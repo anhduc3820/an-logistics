@@ -1,0 +1,1226 @@
+# Đính chính đặc tả – giai đoạn 1
+
+Ngày: 2026-11-26 · Áp dụng cho: *Bộ tài liệu phát triển – Hệ thống Quản lý & Điều phối Vận tải* (PDF 91 trang, bản Nov 25, 2026)
+
+File này ghi các chỗ vênh hoặc còn thiếu trong bộ tài liệu và cách đã chốt.
+
+**Ngày 2026-11-26 đã xuất cả 11 tab ra Markdown (`docs/00-tong-quan.md` … `docs/11-adr.md`) và gộp mọi mục Đ-01…Đ-26 vào đúng tab (Đ-27 trở đi gộp ngay khi viết).** Từ nay các tab Markdown là nguồn chính; bản PDF chỉ còn để tham khảo. File này giữ vai trò nhật ký lý do sửa, và vẫn là nơi duy nhất chứa DDL các bảng phụ (Đ-05, Đ-13, Đ-14, Đ-17, Đ-18, Đ-19) cùng dữ liệu khởi tạo (vai trò, mã lý do, khoá cài đặt); tab 3 trỏ sang đây. Sửa một quyết định thì sửa tab, rồi thêm mục Đ-xx mới vào đây nếu cần ghi lý do.
+
+Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập trình. Có hai việc phải đối chiếu văn bản luật trước khi phát hành: dữ liệu khởi tạo bảng quy tắc hạng GPLX (Đ-14) và danh sách trường bắt buộc của giấy vận tải (Đ-18). Nếu khảo sát cho thấy cần thêm giá trị (loại ngoại lệ, loại giấy tờ, kiểu thùng, loại kỳ), mỗi lần thêm là một migration mới; cấu trúc bảng không đổi.
+
+| # | Nội dung | Tab bị ảnh hưởng | Trạng thái |
+|---|---|---|---|
+| Đ-01 | Số phân hệ là 14, không phải 12 | 1, 9 | Chốt · đã gộp |
+| Đ-02 | Kết quả `DUPLICATE` / `REJECTED` không lưu vào `driver_events` | 3, 4, 5 | Chốt · đã gộp |
+| Đ-03 | Cột `proofs.capture_fallback`; mã lỗi 426 | 3, 4, 5 | Chốt · đã gộp |
+| Đ-04 | `TRANSFERRED` là trạng thái trung gian; điểm dừng có thêm `TRANSFERRED` | 2, 3, 5 | Chốt · đã gộp |
+| Đ-05 | Các bảng chưa có DDL (phần 1: bảng vận hành) | 3 | Chốt · đã gộp |
+| Đ-06 | Số pallet: cảnh báo trong BR-09, không chặn trong BR-07 | 2, 4 | Chốt · đã gộp |
+| Đ-07 | Sự kiện cho phân hệ `settlement` phải mang đủ dữ liệu | 1, 4 | Chốt · đã gộp |
+| Đ-08 | Đổi tên `StopCompleted` → `StopTaskCompleted`; thêm 2 sự kiện | 1, 4 | Chốt · đã gộp |
+| Đ-09 | Quyền DB cho việc tạo/xoá phân vùng và dọn bảng kỹ thuật | 3, 8 | Chốt · đã gộp |
+| Đ-10 | Endpoint nhận log từ ứng dụng tài xế | 4, 5 | Chốt · đã gộp |
+| Đ-11 | Ma trận quyền: đã đối chiếu, dữ liệu khởi tạo vai trò; phạm vi `audit.read.settlement` | 7 | Chốt · đã gộp |
+| Đ-12 | Danh sách giá trị: loại ngoại lệ, nhóm lý do, tham số cài đặt | 2, 5 | Chốt · đã gộp |
+| Đ-13 | DDL `shared`, `identity`, `settings`, `notification`; giới hạn gọi lưu trong PostgreSQL | 3, 7 | Chốt · đã gộp |
+| Đ-14 | DDL `masterdata`, `fleet`; quy tắc hạng GPLX theo khối lượng; `fleet` được gọi `identity` | 1, 2, 3 | Chốt (dữ liệu GPLX cần đối chiếu luật) · đã gộp |
+| Đ-15 | BR-22 cấm tự duyệt lần sửa của chính mình | 2 | Chốt · đã gộp |
+| Đ-16 | Tài xế nghỉ: cảnh báo `DRIVER_ON_LEAVE` trong BR-09 | 2 | Chốt · đã gộp |
+| Đ-17 | Hàng còn trên xe sau giao thất bại, từ chối một phần, huỷ muộn | 2, 4, 5 | Chốt · đã gộp |
+| Đ-18 | Giấy vận tải ở giai đoạn 1: hiện trong ứng dụng tài xế và in PDF | 2, 3, 5, 10 | Chốt (trường bắt buộc cần đối chiếu luật) · đã gộp |
+| Đ-19 | SOS ngoài giờ: danh sách trực, số gọi trực, leo thang | 2, 5, 6 | Chốt · đã gộp |
+| Đ-20 | Phân quyền bằng jCasbin thay cho `@PreAuthorize("hasAuthority…")` (ADR-18) | 7, 9 | Chốt · đã gộp |
+| Đ-21 | Máy chủ build bằng Maven thay cho Gradle; giao diện là React build tĩnh do Caddy phục vụ (ADR-19) | 8, 9, 10 | Chốt · đã gộp |
+| Đ-22 | Redis làm cache chính và kênh tin giữa các máy chủ (ADR-20) | 1, 4, 8 | Chốt · đã gộp |
+| Đ-23 | Casbin dùng JDBC adapter (`identity.casbin_rule`) và watcher Redis (ADR-21); bỏ `role_permissions`, `user_roles` | 3, 7 | Chốt · đã gộp |
+| Đ-24 | Ranh giới phân hệ: 8 luồng phải lấy dữ liệu của phân hệ không được gọi; bảng phụ thuộc mới; 5 sự kiện mới (ADR-22) | 1, 2, 3, 4 | Chốt · đã gộp |
+| Đ-25 | Bốn loại đánh dấu quyền cho use case; `SYSTEM` không phải vai trò Casbin; đường dẫn `/p/` trong Caddyfile (ADR-23) | 4, 7, 8 | Chốt · đã gộp |
+| Đ-26 | Bảng tổng hợp endpoint bổ sung | 4 | Chốt · đã gộp |
+| Đ-27 | Rà soát lần 3: `driver_user_id` chép vào chuyến; cách trả cảnh báo và mã lý do khi gán; DDL `code_counters`; các chỗ thiếu nhỏ | 1, 3, 4, 5 | Chốt · đã gộp |
+| Đ-28 | Nghe sự kiện cũng là phụ thuộc trong Modulith: 18 vòng; sự kiện giữa phân hệ chuyển vào `shared.events` (ADR-24) | 1, 4, 9 | Chốt · đã gộp |
+| Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
+
+Nguồn gốc các mục:
+- Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
+- Đ-07 đến Đ-16: phát sinh trong lúc chốt các điểm trên.
+- Đ-17 đến Đ-19: quy tắc nghiệp vụ tài liệu còn bỏ ngỏ, đã hỏi và chốt.
+- Đ-20 đến Đ-23: quyết định công nghệ của chủ dự án (Casbin, Maven, Redis).
+- Đ-24 đến Đ-26: rà soát chéo toàn bộ tài liệu.
+
+Tất cả chốt ngày 2026-11-26.
+
+Các điểm **không** nằm trong file này vì đang chờ thử nghiệm hoặc chờ khách hàng, và tài liệu đã có cách làm mặc định cho từng điểm:
+- API thiết bị GSHT (M2, ADR-08).
+- Dịch vụ tìm địa chỉ (M1, ADR-15).
+- Thư viện Web Push (Đợt 0, ADR-16).
+- Thư viện xuất PDF (Đợt 6, ADR-17).
+- Danh sách điện thoại được hỗ trợ (M2).
+- Mẫu bảng kê (M3).
+- Tên miền (M1).
+- Công thức chỉ số vận hành và tiêu chí nghiệm thu từng chức năng (M1).
+- Nơi đặt dữ liệu (AWS Singapore; câu 63 khảo sát).
+- Thời hạn lưu ảnh (câu 62 khảo sát).
+
+---
+
+## Đ-01. Số phân hệ
+
+**Vênh:** tab 1 và sơ đồ thành phần ghi "12 phân hệ", nhưng bảng phân hệ và danh sách schema liệt kê 14 tên.
+
+**Chốt:** hệ thống có **14 phân hệ**: `shared`, `identity`, `audit`, `settings`, `notification`, `masterdata`, `fleet`, `order`, `dispatch`, `execution`, `tracking`, `documents`, `settlement`, `reporting`. `shared` cũng là một module với Spring Modulith (module dùng chung) và nằm trong `ApplicationModules.verify()`. Sửa câu mở đầu tab 1, chú thích sơ đồ và mục "Đợt 0" ở tab 10 ("khung 14 phân hệ").
+
+## Đ-02. Kết quả xử lý sự kiện tài xế
+
+**Vênh:** cột `driver_events.result` chỉ cho phép `APPLIED`, `APPLIED_WITH_FLAGS`, `CONFLICT`, nhưng `events:batch` trả thêm `DUPLICATE` và `REJECTED`.
+
+**Chốt:**
+- Bảng `driver_events` chỉ lưu sự kiện **đã được ghi**, nên giữ nguyên CHECK 3 giá trị.
+- `DUPLICATE` chỉ có trong phản hồi API: `eventId` đã có trong bảng, máy chủ không ghi lần hai.
+- `REJECTED` **không được lưu** vào `driver_events`. Lý do: BR-15 trả lại kết quả cũ cho cùng `eventId`. Nếu lưu `REJECTED` (ví dụ do ảnh chưa lên S3) thì lần gửi lại sau khi ảnh đã lên vẫn nhận `REJECTED` mãi. Không lưu thì ứng dụng sửa xong và gửi lại cùng `eventId` sẽ được xử lý bình thường.
+- Để theo dõi `REJECTED` (cảnh báo "> 1% trong 1 giờ", tab 8): bộ đếm Micrometer `tms.driver_events.received{result=…}`, kèm một dòng log JSON có `eventId`, `type`, mã lý do. Log không chứa toạ độ hay nội dung payload.
+- Trong OpenAPI, tách hai kiểu riêng: `DriverEventStoredResult` (3 giá trị, dùng cho đọc lịch sử) và `DriverEventBatchResult` (5 giá trị, dùng trong phản hồi `events:batch`).
+
+## Đ-03. `capture_fallback` và mã 426
+
+**Vênh 1:** tab 5 yêu cầu gắn cờ `capture_fallback` trên Proof khi dùng `<input capture>`, nhưng DDL `execution.proofs` không có cột này.
+
+**Chốt:** thêm cột vào `execution.proofs`:
+
+```sql
+capture_fallback boolean not null default false
+```
+
+Payload của sự kiện có ảnh mang thêm `captureFallback: boolean` cho từng ảnh. Chỉ số "Bằng chứng đúng yêu cầu" vẫn tính ảnh fallback là hợp lệ, nhưng báo cáo hiện số ảnh fallback theo tài xế và theo máy.
+
+**Vênh 2:** tab 5 nói ứng dụng quá cũ "nhận mã 426 kèm yêu cầu cập nhật, nhưng sự kiện đã gửi vẫn được ghi". Mã 426 lại không có trong bảng mã lỗi ở tab 4, và chưa rõ khi đó ứng dụng xoá hàng chờ thế nào.
+
+**Chốt:**
+- Thêm vào bảng mã lỗi: `426 APP_VERSION_UNSUPPORTED`, dùng khi bản ứng dụng thấp hơn tham số `driver.min_app_version` (bảng cài đặt, PLT-05; mỗi lần phát hành thì nâng lên để luôn hỗ trợ 2 bản gần nhất).
+- Ứng dụng gửi phiên bản qua header `X-App-Version` trên mọi yêu cầu.
+- Với `POST /driver/events:batch`, máy chủ **vẫn xử lý cả lô**. Phản hồi 426 là Problem Details có thêm hai trường mở rộng `results[]` và `serverTime`, giống hệt phản hồi 200. Ứng dụng xoá hàng chờ theo `results` như thường, rồi chặn màn hình bằng thông báo cập nhật.
+- Các endpoint khác trả 426 mà không xử lý yêu cầu.
+
+## Đ-04. Trạng thái `TRANSFERRED`
+
+**Vênh:** chữ của BR-26 ("chuyến cũ sang `TRANSFERRED` và kết thúc phần đã làm") đọc như trạng thái cuối. Sơ đồ vòng đời chuyến (trang 18) và phụ lục A.1 của kế hoạch lại vẽ `Chuyển xe → Hoàn thành`.
+
+**Chốt theo sơ đồ:**
+- `TRANSFERRED` là **trạng thái trung gian**: `IN_PROGRESS → TRANSFERRED → COMPLETED`. Không huỷ được chuyến đang `TRANSFERRED`.
+- `TRIP_COMPLETED` có tiền điều kiện mới: chuyến `IN_PROGRESS` **hoặc** `TRANSFERRED`, và mọi điểm đã kết thúc. Điểm có toàn bộ việc `TRANSFERRED` cũng tính là đã kết thúc. Tài xế nhập km cuối như thường; xe hỏng không đọc được đồng hồ thì dùng `odometerBroken` (BR-14).
+- Sự kiện `TripCompleted` của chuyến cũ vẫn được phát để tính dữ kiện phát sinh cho **phần đã chạy**. Chuyến mới có `transferred_from_trip_id` để báo cáo nối hai chuyến lại.
+- Sửa câu BR-26 thành: "…chuyến cũ sang `TRANSFERRED`; khi tài xế kết thúc phần đã làm thì chuyến cũ sang `COMPLETED`".
+
+**Bổ sung cho điểm dừng** (danh sách trạng thái chưa có trường hợp này): thêm `TRANSFERRED` vào `stops.status`.
+- Trạng thái điểm tính từ các việc, **bỏ qua việc `TRANSFERRED`**.
+- Mọi việc của điểm đều `TRANSFERRED` thì điểm là `TRANSFERRED`, không phải `CANCELLED`. Như vậy "điểm bị huỷ" (do điều phối) và "điểm chuyển sang xe khác" không lẫn vào nhau trong chỉ số và dữ kiện "Số điểm dừng".
+- Ví dụ: điểm có một việc `DONE` và một việc `TRANSFERRED` thì điểm là `DONE`.
+
+```sql
+-- dispatch.stops
+status text not null default 'PENDING' check (status in
+  ('PENDING','EN_ROUTE','ARRIVED','IN_SERVICE','DONE','DONE_WITH_ISSUES',
+   'FAILED','SKIPPED','CANCELLED','TRANSFERRED'))
+```
+
+## Đ-05. Các bảng chưa có DDL
+
+Tab 3 chỉ có DDL cho bảng chính. Dưới đây là DDL tham chiếu cho các bảng tài liệu có nhắc tới nhưng chưa định nghĩa. Quy ước giữ như tab 3: `<cột chung>` là khối cột bắt buộc; bảng chỉ ghi thêm thì không có `updated_*` và `version`.
+
+### Bảng có cấu trúc chốt ngay
+
+```sql
+-- identity: đồng ý xử lý dữ liệu vị trí (PLT-06, BR-28)
+create table identity.consents (
+  id uuid primary key default uuidv7(), company_id uuid not null,
+  user_id uuid not null references identity.users(id),
+  policy_version text not null,
+  granted_at timestamptz not null, withdrawn_at timestamptz,
+  device_id uuid, ip inet,
+  created_at timestamptz not null default now()
+);
+-- mỗi người chỉ có một đồng ý còn hiệu lực
+create unique index uq_consents_active on identity.consents (user_id) where withdrawn_at is null;
+
+-- identity: đăng ký Web Push (PLT-03). Bảng kỹ thuật, được xoá khi nhà cung cấp trả 404/410
+create table identity.push_subscriptions (
+  id uuid primary key default uuidv7(), company_id uuid not null,
+  user_id uuid not null references identity.users(id),
+  device_id uuid not null,
+  endpoint text not null unique, p256dh text not null, auth text not null,
+  created_at timestamptz not null default now(), last_success_at timestamptz
+);
+
+-- shared: khoá chống gửi trùng (Idempotency-Key, giữ 24 giờ)
+create table shared.idempotency_keys (
+  user_id uuid not null, key uuid not null,
+  company_id uuid not null,
+  request_method text not null, request_path text not null, request_hash text not null,
+  response_status smallint, response_body jsonb,
+  created_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+-- cùng khoá mà request_hash khác thì trả 409 DUPLICATE
+
+-- dispatch: lịch sử gán, đổi, nhận, từ chối (DSP-01) và lần xác nhận cảnh báo (BR-09). Chỉ ghi thêm
+create table dispatch.trip_assignments (
+  id uuid primary key default uuidv7(), company_id uuid not null,
+  trip_id uuid not null references dispatch.trips(id),
+  action text not null check (action in
+    ('ASSIGNED','UNASSIGNED','DISPATCHED','RECALLED','ACCEPTED','REJECTED','TRANSFERRED')),
+  vehicle_id uuid, trailer_id uuid, driver_id uuid, carrier_id uuid,
+  acknowledged_warnings text[] not null default '{}',  -- SCHEDULE_OVERLAP, NO_SHARE_CUSTOMER, OVER_PALLET_CAPACITY (Đ-06), DRIVER_ON_LEAVE (Đ-16)
+  reason_code text, note text,
+  occurred_at timestamptz not null, actor_user_id uuid,
+  created_at timestamptz not null default now()
+);
+
+-- dispatch: sửa số liệu sau hoàn thành (BR-22)
+create table dispatch.corrections (
+  <cột chung>,
+  trip_id uuid not null references dispatch.trips(id),
+  stop_id uuid references dispatch.stops(id),
+  field text not null check (field in
+    ('ODOMETER_START','ODOMETER_END','ARRIVED_AT','WORK_STARTED_AT','DONE_AT','DEPARTED_AT','HANDLED_BY')),
+  old_value text, new_value text not null,
+  deviation_pct numeric(6,2),
+  reason_code text not null, reason_text text,
+  status text not null check (status in ('APPLIED','PENDING_APPROVAL','REJECTED')),
+  decided_by uuid, decided_at timestamptz, decision_note text,
+  check (decided_by is null or decided_by <> created_by)  -- Đ-15
+);
+
+-- execution: nối ca và chuyến (chuyến nhiều ngày thuộc nhiều ca)
+create table execution.shift_trips (
+  shift_id uuid not null references execution.shifts(id),
+  trip_id uuid not null,
+  company_id uuid not null,
+  primary key (shift_id, trip_id)
+);
+
+-- documents: chứng từ gốc (DOC-01, BR-20)
+create table documents.paperwork (
+  <cột chung>,
+  order_id uuid not null unique,  -- ordering.orders
+  customer_id uuid not null, driver_id uuid,  -- để lọc "còn nợ theo tài xế / theo khách"
+  status text not null check (status in
+    ('NOT_REQUIRED','NOT_COLLECTED','COLLECTED_BY_DRIVER','RECEIVED_BY_OFFICE','RETURNED_TO_CUSTOMER')),
+  return_required boolean not null default false,
+  collected_at timestamptz, collected_event_id uuid,
+  received_at timestamptz, received_by uuid,
+  returned_at timestamptz, returned_by uuid,
+  note text
+);
+
+-- tracking: ghép mã thiết bị GSHT với xe (TRK-02)
+create table tracking.device_mappings (
+  <cột chung>,
+  device_id text not null,            -- mã thiết bị phía nhà cung cấp
+  vehicle_id uuid not null,           -- fleet.vehicles
+  plate_normalized text not null,
+  active_from timestamptz not null, active_to timestamptz
+);
+create unique index uq_device_mappings_active on tracking.device_mappings (device_id) where active_to is null;
+
+-- tracking: đường đi rút gọn của chuyến, lưu trước khi xoá phân vùng vị trí
+create table tracking.trip_tracks (
+  trip_id uuid primary key, company_id uuid not null,
+  vehicle_id uuid,
+  path geography(LineString,4326) not null,
+  point_count int not null, tolerance_m numeric(6,1) not null,
+  created_at timestamptz not null default now()
+);
+
+-- tracking: 1% phản hồi gốc của API thiết bị, giữ 7 ngày để đối chiếu
+create table tracking.provider_raw_samples (
+  id bigint generated always as identity primary key,
+  received_at timestamptz not null default now(),
+  payload jsonb not null  -- đã bỏ thông tin nhạy cảm
+);
+
+-- settlement: đề nghị mở lại kỳ (BR-25). Người duyệt khác người đề nghị, kiểm cả ở DB
+create table settlement.period_reopen_requests (
+  <cột chung>,
+  period_id uuid not null references settlement.settlement_periods(id),
+  reason_code text not null, reason_text text,
+  status text not null default 'PENDING' check (status in ('PENDING','APPROVED','REJECTED')),
+  decided_by uuid, decided_at timestamptz, decision_note text,
+  check (decided_by is null or decided_by <> created_by)
+);
+
+-- settlement: đường dẫn ảnh có hạn trong bảng kê (/p/{code})
+create table settlement.photo_links (
+  code text primary key,              -- ngẫu nhiên, ≥ 128 bit, base62
+  company_id uuid not null,
+  proof_id uuid not null, s3_key text not null,
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+-- shared: việc xuất file chạy nền (bảng kê, đơn hàng ra Excel/PDF)
+create table shared.export_jobs (
+  <cột chung>,
+  kind text not null check (kind in ('ORDERS_XLSX','STATEMENT_XLSX','STATEMENT_PDF','REPORT_XLSX','DRIVER_DATA_ZIP')),
+  params jsonb not null,
+  status text not null default 'QUEUED' check (status in ('QUEUED','RUNNING','DONE','FAILED')),
+  s3_key text, error_code text, finished_at timestamptz
+);
+
+-- shared: bộ đếm mã hiển thị theo tháng (DH-yymm-nnnnn, CX-yymm-nnnnn; ADR-14). Bổ sung ngày 2026-11-27 khi rà soát
+-- Tăng bằng: insert … on conflict (company_id, prefix, yymm) do update set last_value = last_value + 1 returning last_value
+create table shared.code_counters (
+  company_id uuid not null,
+  prefix text not null check (prefix in ('DH','CX')),
+  yymm char(4) not null,               -- theo giờ Việt Nam
+  last_value integer not null,
+  primary key (company_id, prefix, yymm)
+);
+```
+
+Thêm cột cho các bảng đã có DDL:
+
+```sql
+-- settlement.settlement_periods: ghi nhận khách xác nhận (RPT-01)
+customer_confirmed_on date, customer_confirmed_by text, customer_confirmation_note text
+```
+
+### Bảng ngoại lệ, sự cố, dữ kiện phát sinh, giấy tờ
+
+```sql
+-- execution: ngoại lệ tại điểm (DRV-06, BR-13). Chỉ ghi thêm; việc xử lý nằm ở dispatch.work_items
+create table execution.stop_issues (
+  id uuid primary key default uuidv7(), company_id uuid not null,
+  event_id uuid not null references execution.driver_events(id),
+  trip_id uuid not null, stop_id uuid not null, stop_task_id uuid not null, order_id uuid not null,
+  issue_type text not null check (issue_type in
+    ('NOT_READY','SHORT','OVER','WRONG_GOODS','DAMAGED','PARTIAL_REJECT')),  -- Đ-12
+  reason_code text not null,          -- settings.reason_codes nhóm ISSUE
+  note text,
+  created_at timestamptz not null default now()
+);
+create table execution.stop_issue_items (
+  stop_issue_id uuid not null references execution.stop_issues(id),
+  seq smallint not null,
+  order_item_id uuid,                 -- null khi đơn chỉ có tổng
+  expected_qty numeric(12,3), actual_qty numeric(12,3) not null,
+  unit text,
+  primary key (stop_issue_id, seq)
+);
+
+-- execution: sự cố và SOS (DRV-08)
+create table execution.incidents (
+  id uuid primary key default uuidv7(), company_id uuid not null,
+  event_id uuid not null references execution.driver_events(id),
+  trip_id uuid not null, vehicle_id uuid, driver_id uuid,
+  is_sos boolean not null default false,
+  incident_type text,                 -- settings.reason_codes nhóm INCIDENT; null với SOS
+  note text, geo geography(Point,4326),
+  occurred_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+
+-- execution: dữ kiện phát sinh (tab 2). Dạng hàng-dọc để phân hệ cước sau này
+-- ánh xạ fact_type → thành phần giá mà không đổi cấu trúc. Tính lại khi sửa số liệu (kỳ chưa chốt)
+create table execution.billable_facts (
+  <cột chung>,
+  trip_id uuid not null, order_id uuid, stop_id uuid,
+  fact_type text not null check (fact_type in
+    ('TOTAL_KM','LOADED_KM','EMPTY_KM','STOP_COUNT','WAIT_MIN','HANDLING_MIN','HANDLED_BY',
+     'OVERNIGHT_COUNT','REDELIVERY_COUNT','LATE_CANCEL','RETURN','WEIGHT_KG','VOLUME_M3',
+     'PACKAGES','PALLETS','VEHICLE_TYPE_USED')),
+  value_numeric numeric(14,3), value_text text,
+  flags text[] not null default '{}',  -- distance_unavailable, odometer_from_device, backfilled, edited
+  revision int not null default 1,
+  source_event_id uuid,                -- TRIP_COMPLETED hoặc lần sửa gây ra lần tính này
+  unique nulls not distinct (trip_id, order_id, stop_id, fact_type)
+);
+
+-- fleet: giấy tờ xe và tài xế (MDM-02, MDM-03, FLM-01)
+create table fleet.compliance_documents (
+  <cột chung>,
+  owner_type text not null check (owner_type in ('VEHICLE','DRIVER')),
+  owner_id uuid not null,
+  doc_type text not null,             -- fleet.compliance_document_types.code (Đ-14)
+  doc_no text, issued_on date, expires_on date,
+  license_classes text[] not null default '{}',  -- chỉ cho GPLX; một thẻ có thể ghi nhiều hạng
+  license_scheme text check (license_scheme in ('LEGACY_2017','LAW_2024')),  -- GPLX cấp trước / từ 01/01/2025
+  photo_keys text[] not null default '{}',
+  last_reminder_days smallint,        -- 30, 15, 7 hoặc 0 (đã hết hạn); tránh nhắc trùng
+  archived_at timestamptz
+);
+```
+
+DDL của các phân hệ `shared`, `identity`, `settings`, `notification` ở Đ-13; của `masterdata` và `fleet` ở Đ-14.
+
+## Đ-06. Số pallet khi gán xe
+
+**Vênh:** loại xe có khai báo số pallet và đơn có `total_pallets`, nhưng BR-07 chỉ kiểm kg và m³.
+
+**Chốt (quyết định ngày 2026-11-26):** pallet **chỉ cảnh báo, không chặn**.
+- BR-07 giữ nguyên.
+- Thêm một trường hợp cảnh báo vào **BR-09**: số pallet lớn nhất tích luỹ theo thứ tự điểm vượt sức chứa pallet của loại xe. Mã cảnh báo `OVER_PALLET_CAPACITY`.
+- Chỉ xét khi **cả hai** cùng có số liệu: các đơn có số pallet và loại xe có khai báo sức chứa pallet. Thiếu một trong hai thì bỏ qua.
+- Điều phối xác nhận qua `acknowledgedWarnings` như các cảnh báo khác của BR-09; lần xác nhận lưu ở `dispatch.trip_assignments`.
+- Kiểm thử: `BR09_warnsOverPalletCapacity` và `BR09_skipsPalletCheckWhenCapacityUnknown`.
+
+## Đ-07. Sự kiện cho `settlement` phải mang đủ dữ liệu
+
+**Vênh:** tab 4 quy định sự kiện mang "ít dữ liệu nhất có thể; nơi nhận cần thêm thì gọi API của phân hệ phát". Nhưng tab 1 lại cấm `settlement` gọi `order`, `dispatch`, `execution`. Như vậy `settlement` không có cách nào lấy km, mốc giờ, khối lượng, ảnh để dựng dòng bảng kê.
+
+**Chốt:** các sự kiện mà `settlement` nhận là ngoại lệ có chủ đích của quy tắc "ít dữ liệu". Chúng mang **ảnh chụp dữ liệu đủ dựng dòng bảng kê** tại thời điểm phát (event-carried state transfer). Đây đúng là điều ADR-13 muốn: dòng bảng kê không phụ thuộc dữ liệu vận hành về sau.
+- `OrderCompleted`: mã đơn, khách hàng, hợp đồng, mã tham chiếu, loại đơn, các điểm (địa điểm, khung giờ, kết quả, `attempt_no`, bên gây ra), khối lượng thực giao, cờ huỷ muộn, đơn trả hàng liên kết.
+- `StopTaskCompleted`: kết quả (`status`), mốc giờ, người nhận thực tế, danh sách bằng chứng `[{proofId, kind, s3Key}]`, `paperworkCollected`, cờ `backfilled`.
+- `TripCompleted`: xe (hoặc nhà xe và biển số thuê ngoài), tài xế, loại xe thực dùng, km đầu và cuối, mốc đến và rời của từng điểm (Đ-24).
+- Dữ kiện phát sinh đi theo sự kiện riêng ở Đ-08.
+
+Mỗi sự kiện loại này có thêm `schemaVersion` để đổi cấu trúc sau này mà không làm hỏng các bản ghi `event_publication` cũ.
+
+## Đ-08. Tên sự kiện và hai sự kiện bổ sung
+
+**Vênh 1:** tab 1 (và CLAUDE.md) ghi `settlement` nghe `StopCompleted`, nhưng bảng sự kiện ở tab 4 chỉ có `StopTaskCompleted`.
+
+**Chốt:** dùng **`StopTaskCompleted`** (phát bởi `dispatch`, theo từng việc tại điểm). Sửa câu ở tab 1.
+
+**Vênh 2:** dữ kiện phát sinh do `execution` tính sau `TripCompleted`, còn kết quả sửa số liệu (BR-22) được áp ở `dispatch`. Hiện chưa có sự kiện nào đưa hai thứ này sang `settlement`. Nếu `settlement` tự tính từ `TripCompleted` thì sẽ chạy đua với `execution`.
+
+**Chốt:** thêm hai sự kiện:
+
+| Sự kiện | Phát bởi | Khi | Nơi nhận |
+|---|---|---|---|
+| `CorrectionApplied` | dispatch | Lần sửa có hiệu lực (ngay, hoặc sau khi Kế toán duyệt) | execution (tính lại dữ kiện), settlement (gắn cờ `edited`), reporting |
+| `BillableFactsRecorded` | execution | Tính xong hoặc tính lại dữ kiện của một chuyến; mang toàn bộ dữ kiện và `revision` | settlement (cập nhật dòng bảng kê) |
+
+Nơi nhận bỏ qua bản có `revision` nhỏ hơn hoặc bằng bản đã có, để giữ idempotent khi sự kiện đến không theo thứ tự.
+
+## Đ-09. Quyền DB cho phân vùng và bảng kỹ thuật
+
+**Vênh:** vai trò `tms_app` không sở hữu bảng. PostgreSQL chỉ cho chủ sở hữu bảng cha tạo hoặc gắn phân vùng, và chỉ chủ sở hữu mới `DROP` được phân vùng. Như vậy việc nền "tạo trước phân vùng tháng" và "xoá phân vùng quá hạn" (tab 1) chạy bằng `tms_app` sẽ lỗi quyền. Ngoài ra danh sách bảng `tms_app` được `DELETE` (tab 3) chưa có `push_subscriptions` (tab 5 yêu cầu xoá khi nhận 404/410).
+
+**Chốt:**
+- Viết hai hàm `SECURITY DEFINER`, thuộc sở hữu của `tms_owner`, chỉ cấp `EXECUTE` cho `tms_app`:
+  - `tracking.ensure_location_partitions(months_ahead int)` tạo các phân vùng còn thiếu.
+  - `tracking.drop_location_partition(month date)` từ chối nếu chưa có `trip_tracks` cho các chuyến trong tháng đó.
+  - Cả hai đặt `search_path` cố định và chỉ thao tác trên `tracking.location_points`.
+- Không dùng pg_partman, vì đó là thêm thành phần hạ tầng (cần ADR) cho một việc chỉ vài chục dòng SQL.
+- Mở rộng danh sách bảng `tms_app` được `DELETE`: `identity.push_subscriptions`, `identity.user_sessions`, `shared.idempotency_keys`, `shared.rate_limit_buckets`, `tracking.provider_raw_samples`, `shared.export_jobs`, `settlement.photo_links` (đã hết hạn), cộng với các bảng kỹ thuật đã có (phiên, `shedlock`, `event_publication`). Riêng `identity.casbin_rule` (bảng của thư viện Casbin, Đ-23) được `INSERT, UPDATE, DELETE`.
+- Thêm vào bảng việc chạy nền (tab 1): dọn `idempotency_keys` quá 24 giờ, `provider_raw_samples` quá 7 ngày, `export_jobs` và file xuất quá 7 ngày, `user_sessions` quá 90 ngày, `photo_links` đã hết hạn. Các việc này chạy cùng việc dọn hằng ngày lúc 03:00.
+
+## Đ-10. Nhận log từ ứng dụng tài xế
+
+**Vênh:** tab 5 yêu cầu ứng dụng "gửi log về máy chủ" khi sự kiện bị `REJECTED` và khi `navigator.storage.persist()` bị từ chối, nhưng danh mục endpoint ở tab 4 không có endpoint nào nhận log.
+
+**Chốt:** thêm endpoint `POST /api/v1/driver/client-logs`, quyền `driver.self`.
+- Mỗi lần gửi tối đa 50 dòng, mỗi dòng có `level`, `code`, `message` ≤ 500 ký tự, `deviceTime`, `appVersion`.
+- Máy chủ ghi ra log JSON lên CloudWatch, **không lưu vào cơ sở dữ liệu**.
+- Ứng dụng không gửi toạ độ, số điện thoại hay nội dung payload.
+- Giới hạn 10 lần gọi mỗi phút cho mỗi thiết bị; vượt thì trả 429 `RATE_LIMITED`.
+
+---
+
+## Đ-11. Ma trận quyền và vai trò mặc định
+
+Bản văn bản trích từ PDF làm vỡ bảng quyền ở tab 7. Mình đã đọc lại trực tiếp trên ảnh trang 65–66, rồi đối chiếu với mục 5.2 của kế hoạch và cột "Quyền" trong danh mục endpoint ở tab 4: **ba nguồn khớp nhau**. Dưới đây là dữ liệu khởi tạo, ghi bằng migration `R__`. Năm vai trò này có `is_system = true`: quản trị sửa được tập quyền nhưng không xoá được vai trò.
+
+| Vai trò (`code`) | Quyền |
+|---|---|
+| `ADMIN` | `user.manage`, `settings.manage`, `masterdata.read`, `masterdata.write`, `contract.write`, `carrier.write`, `fleet.read`, `fleet.write`, `fleet.status`, `order.read`, `order.write`¹, `trip.read`, `trip.dispatch`¹, `map.view`, `paperwork.read`, `statement.read`, `report.read`, `audit.read` |
+| `DISPATCHER` | `masterdata.read`, `masterdata.write`, `carrier.write`, `fleet.read`, `fleet.status`, `order.read`, `order.write`, `trip.read`, `trip.dispatch`, `trip.backfill`, `trip.edit_completed`, `workitem.handle`, `map.view`, `paperwork.read`, `statement.read`, `report.read` |
+| `ACCOUNTANT` | `masterdata.read`, `contract.write`, `fleet.read`, `order.read`, `trip.read`, `edit.approve`, `map.view`, `paperwork.read`, `paperwork.office`, `statement.read`, `statement.export`, `statement.manage`, `period.close`, `period.reopen.request`, `report.read`, `audit.read.settlement` |
+| `DIRECTOR` | `masterdata.read`, `fleet.read`, `order.read`, `trip.read`, `map.view`, `paperwork.read`, `statement.read`, `statement.export`, `period.reopen.approve`, `report.read`, `report.export`, `audit.read`, `sos.escalation`² |
+| `DRIVER` | `driver.self` |
+
+¹ "Hỗ trợ" trong bảng tab 7. Về mặt mã đây là quyền bình thường, không có xử lý riêng. Nhật ký thao tác đã ghi `actor_roles` chứa `ADMIN`, nên báo cáo lọc được các thao tác hỗ trợ.
+
+² Quyền mới, thêm ở Đ-19: nhận SOS khi bị leo thang.
+
+Chốt thêm:
+- `report.read` và `report.export` là **hai quyền riêng**. Tab 7 gộp chung một dòng, nhưng thực chất BGĐ có cả hai còn các vai trò khác chỉ có `report.read`.
+- Phạm vi của `audit.read.settlement` (tab 7 chỉ ghi "nhật ký phần đối soát"): các dòng `audit_log` có `entity_type` thuộc `SettlementPeriod`, `StatementLine`, `StatementVersion`, `PeriodReopenRequest`, `Correction`, `Paperwork`. Lọc ở câu truy vấn của `GET /audit-log` và có kiểm thử quyền riêng cho trường hợp này.
+
+## Đ-12. Danh sách giá trị
+
+### Loại ngoại lệ tại điểm (`stop_issues.issue_type`)
+
+Lấy theo mô tả DRV-06 trong kế hoạch. Domain kiểm tra loại có hợp lệ với loại điểm hay không.
+
+| Mã | Điểm lấy | Điểm giao | Nghĩa |
+|---|---|---|---|
+| `NOT_READY` | ✔ | | Hàng chưa sẵn sàng |
+| `SHORT` | ✔ | ✔ | Lấy / giao thiếu |
+| `OVER` | ✔ | ✔ | Lấy / giao thừa |
+| `WRONG_GOODS` | ✔ | | Sai hàng |
+| `DAMAGED` | | ✔ | Hư hỏng |
+| `PARTIAL_REJECT` | | ✔ | Bên nhận từ chối một phần |
+
+Giao thất bại toàn bộ **không** phải StopIssue. Đó là sự kiện `TASK_FAILED` (BR-06), ghi lý do theo nhóm `FAILED`.
+
+### Nhóm lý do (`settings.reason_codes.group_code`) và mã mặc định
+
+Mã mặc định chỉ được chèn nếu chưa có (xem lưu ý về migration ở Đ-13). Quản trị sửa, thêm hoặc lưu trữ được.
+
+| Nhóm | Dùng ở | Mã mặc định |
+|---|---|---|
+| `ORDER_EDIT` | Sửa đơn (BR-04) | `CUSTOMER_REQUEST`, `DATA_ENTRY_ERROR`, `OTHER` |
+| `CANCEL` | Huỷ đơn (BR-04) | `CUSTOMER_CANCELLED`, `GOODS_NOT_READY`, `NO_VEHICLE`, `DUPLICATE_ORDER`, `OTHER` |
+| `RESCHEDULE` | Hẹn lại (BR-05) | `RECEIVER_CLOSED`, `RECEIVER_REQUESTED`, `CUSTOMER_REQUESTED`, `OTHER` |
+| `FAILED` | Giao thất bại (BR-06) | `RECEIVER_ABSENT`, `RECEIVER_REFUSED`, `WRONG_ADDRESS`, `NO_ACCESS`, `OTHER` |
+| `REJECT` | Tài xế từ chối chuyến (BR-29) | `NOT_AVAILABLE`, `VEHICLE_PROBLEM`, `HEALTH`, `OTHER` |
+| `ISSUE` | Ngoại lệ tại điểm (BR-13) | `PACKAGING_DAMAGED`, `COUNT_MISMATCH`, `DOCUMENT_MISMATCH`, `OTHER` |
+| `SKIP` | Tài xế bỏ qua điểm (BR-11) | `GATE_CLOSED`, `QUEUE_TOO_LONG`, `ROUTE_CHANGE`, `OTHER` |
+| `INCIDENT` | Sự cố (DRV-08) | `BREAKDOWN`, `ACCIDENT`, `TRAFFIC_STOP`, `CUSTOMER_REFUSED`, `OTHER` |
+| `BACKFILL` | Nhập bù (BR-18) | `NO_PHONE`, `APP_ERROR`, `NO_SIGNAL_LONG`, `OUTSOURCED`, `OTHER` |
+| `EDIT` | Sửa số liệu sau hoàn thành (BR-22) | `ODOMETER_MISREAD`, `TIME_MISSED`, `CUSTOMER_DISPUTE`, `OTHER` |
+| `REOPEN` | Mở lại kỳ (BR-25) | `CUSTOMER_DISPUTE`, `MISSING_ORDER`, `DATA_ERROR`, `OTHER` |
+
+Nhãn tiếng Việt nằm ở cột `label`. Giao diện hiển thị nhãn, không hiển thị mã.
+
+### Tham số cài đặt (`settings.settings`)
+
+Danh sách khoá được khai báo trong mã (kiểu dữ liệu, giới hạn, mặc định). Cơ sở dữ liệu chỉ giữ giá trị.
+
+| Khoá | Mặc định | Dùng ở |
+|---|---|---|
+| `geofence.default_radius_m` | 200 | BR-10 |
+| `odometer.deviation_pct` | 15 | BR-14 |
+| `sync.clock_skew_min` | 10 | BR-17 |
+| `sync.pending_warn_min` | 30 | Tab 5 |
+| `driver.history_days` | 7 | BR-19 |
+| `driver.min_app_version` | `1.0.0` | Đ-03 |
+| `fleet.reminder_days` | `[30, 15, 7]` | BR-21 |
+| `edit.approval_threshold_pct` | 10 | BR-22 |
+| `shift.auto_close_idle_h` | 2 | BR-27 |
+| `dispatch.unseen_alert_min` | 15 | BR-29 |
+| `kpi.on_time_tolerance_min` | 15 | Chỉ số đúng khung giờ |
+| `tracking.poll_interval_s` | 30 | TRK-02 |
+| `tracking.stale_alert_min` | 10 | TRK-02 |
+| `statement.photo_link_days` | 90 | RPT-01 |
+| `settlement.default_period_type` | `MONTH` | Đơn không có hợp đồng (mới) |
+| `settlement.default_assignment_rule` | `LAST_DELIVERY_DONE` | Đơn không có hợp đồng (mới) |
+| `retention.photo_months` | 24 | Tab 3 (mới, trước đây viết trong chữ) |
+| `retention.location_months` | 12 | Tab 3 (mới, trước đây viết trong chữ) |
+| `dispatch.return_auto_attach` | `false` | Đ-17 |
+| `sos.oncall_user_ids` | `[]` | Đ-19 |
+| `sos.hotline` | (trống, bắt buộc nhập trước khi vận hành) | Đ-19 |
+| `sos.escalate_after_min` | 5 | Đ-19 |
+
+Các ngưỡng bảo mật (khoá sau 5 lần sai trong 15 phút, 20 lần đăng nhập mỗi phút mỗi IP, phiên web 8 giờ, phiên tài xế 30 ngày) **không** nằm trong bảng này mà là cấu hình môi trường. Lý do: đây là kiểm soát bảo mật, không phải tham số nghiệp vụ, và không nên để ai hạ được qua giao diện quản trị.
+
+## Đ-13. DDL `shared`, `identity`, `settings`, `notification`
+
+```sql
+create table shared.companies (
+  id uuid primary key default uuidv7(),
+  code text not null unique, name text not null, tax_code text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  version bigint not null default 0
+);
+create table shared.branches (
+  <cột chung>,
+  code text not null, name text not null, address_text text,
+  archived_at timestamptz,
+  unique (company_id, code)
+);
+
+create table identity.users (
+  <cột chung>,
+  phone text not null unique,            -- E.164 (+84…); duy nhất toàn hệ thống vì đăng nhập không chọn công ty
+  full_name text not null,
+  password_hash text not null,           -- Argon2id
+  must_change_password boolean not null default true,
+  status text not null default 'ACTIVE' check (status in ('ACTIVE','DISABLED')),
+  failed_login_count smallint not null default 0,
+  locked_until timestamptz,              -- khoá tạm sau nhiều lần sai; lưu ở DB để không phụ thuộc tiến trình
+  last_login_at timestamptz
+);
+create table identity.permissions (      -- danh mục toàn hệ thống, R__
+  code text primary key, module text not null, description text not null
+);
+create table identity.roles (
+  <cột chung>,
+  code text not null, name text not null, is_system boolean not null default false,
+  archived_at timestamptz,               -- danh mục: lưu trữ, không xoá (Đ-23)
+  unique (company_id, code)
+);
+-- gán quyền cho vai trò và gán vai trò cho người: lưu ở identity.casbin_rule (Đ-23, ADR-21);
+-- không có bảng role_permissions, user_roles
+create table identity.user_branches (    -- không có dòng nào = thấy mọi chi nhánh
+  user_id uuid not null references identity.users(id),
+  branch_id uuid not null,
+  company_id uuid not null,
+  primary key (user_id, branch_id)
+);
+-- phiên theo thiết bị để quản trị xem và thu hồi (tab 7). Bảng kỹ thuật, dọn sau 90 ngày
+create table identity.user_sessions (
+  session_primary_id text primary key,   -- khớp PRIMARY_ID của shared.spring_session; SESSION_ID đổi sau đăng nhập
+                                         -- (chống session fixation), còn PRIMARY_ID thì giữ nguyên
+  company_id uuid not null,
+  user_id uuid not null references identity.users(id),
+  client text not null check (client in ('WEB','DRIVER_PWA')),
+  device_id uuid, device_name text, ip inet, user_agent text,
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),  -- cập nhật tối đa 5 phút một lần
+  revoked_at timestamptz, revoked_by uuid
+);
+
+create table settings.settings (
+  <cột chung>,
+  key text not null, value jsonb not null,
+  unique (company_id, key)
+);
+create table settings.reason_codes (
+  <cột chung>,
+  group_code text not null check (group_code in
+    ('ORDER_EDIT','CANCEL','RESCHEDULE','FAILED','REJECT','ISSUE','SKIP','INCIDENT','BACKFILL','EDIT','REOPEN')),
+  code text not null, label text not null,
+  requires_photo boolean not null default false,
+  requires_note boolean not null default false,
+  sort_order smallint not null default 0,
+  archived_at timestamptz,
+  unique (company_id, group_code, code)
+);
+
+create table notification.notifications (
+  id uuid primary key default uuidv7(), company_id uuid not null,
+  user_id uuid not null,
+  type text not null,                    -- TRIP_DISPATCHED, TRIP_REJECTED, SOS_RAISED…
+  priority text not null default 'NORMAL' check (priority in ('NORMAL','HIGH','CRITICAL')),
+  title text not null,                   -- không chứa dữ liệu cá nhân, như thông báo đẩy
+  ref_type text, ref_id uuid,
+  created_at timestamptz not null default now(), read_at timestamptz
+);
+create index ix_notifications_unread on notification.notifications (user_id, created_at desc) where read_at is null;
+```
+
+Chốt thêm:
+- **Giới hạn số lần gọi:** tab 7 chọn Bucket4j. Nếu Bucket4j giữ bộ đếm trong bộ nhớ thì trái nguyên tắc 6 của tab 1 (không giữ trạng thái trong tiến trình), và khi lên mức C có hai máy chủ thì mỗi máy đếm riêng. Chốt: dùng module PostgreSQL của Bucket4j, bộ đếm nằm ở bảng `shared.rate_limit_buckets` (cấu trúc theo thư viện), và thêm bảng này vào danh sách `tms_app` được `DELETE` ở Đ-09. Đây là thêm thư viện chứ không thêm hạ tầng, nên chỉ cần ghi lý do trong PR, không cần ADR.
+- **Migration `R__` cho dữ liệu khởi tạo:** tab 3 ghi "upsert". Chốt rõ hai cách:
+  - `upsert` (ghi đè) cho danh mục do hệ thống sở hữu: `identity.permissions`, bảng quy tắc hạng GPLX.
+  - `insert … on conflict do nothing` (chỉ thêm khi chưa có) cho dữ liệu quản trị sửa được: vai trò mặc định và tập quyền của chúng (các dòng `p` trong `identity.casbin_rule`), `settings.settings`, `settings.reason_codes`, `fleet.compliance_document_types`.
+  
+  Nếu dùng ghi đè cho nhóm thứ hai thì mỗi lần sửa file `R__`, Flyway chạy lại và xoá mất thay đổi của quản trị.
+
+## Đ-14. DDL `masterdata`, `fleet` và quy tắc hạng GPLX
+
+### Hạng GPLX phải xét theo khối lượng của xe
+
+**Vênh:** MDM-01 cho mỗi loại xe một cột "hạng bằng lái yêu cầu", và BR-08 so hạng của tài xế với cột đó. Làm vậy không đúng luật:
+- GPLX cấp từ 01/01/2025 (15 hạng, Luật 36/2024/QH15 Điều 57) phân hạng theo **khối lượng toàn bộ theo thiết kế**. Ví dụ hạng C1 dùng cho xe tải có khối lượng toàn bộ trên 3.500 kg đến 7.500 kg.
+- GPLX cấp trước ngày đó (B2, C, FC…) vẫn dùng đến hết hạn (Điều 89), nhưng phạm vi lại tính theo **trọng tải** (ví dụ B2 cho xe tải trọng tải dưới 3.500 kg).
+- Cùng một xe có thể cần C1 với người có bằng mới, nhưng chỉ cần B2 với người có bằng cũ. Không có một "hạng yêu cầu" duy nhất cho mỗi loại xe.
+
+**Chốt:**
+- Bỏ cột "hạng bằng yêu cầu" khỏi loại xe.
+- Lưu cả **tải trọng** và **khối lượng toàn bộ** cho loại xe, và cho phép từng xe ghi đè theo giấy đăng kiểm.
+- Thay cách so hạng bằng bảng quy tắc `fleet.license_class_rules`. BR-08 đạt khi tài xế có ít nhất một GPLX còn hạn mọi ngày của chuyến, và một hạng trên GPLX đó có quy tắc khớp với xe:
+  - khớp loại xe;
+  - khớp khối lượng, theo đúng cơ sở mà quy tắc dùng (khối lượng toàn bộ hoặc trọng tải);
+  - nếu chuyến có rơ-moóc thì quy tắc phải cho phép kéo rơ-moóc hoặc sơ mi rơ-moóc đó.
+- Xe thiếu số liệu khối lượng mà quy tắc cần thì **chặn**, mã lý do `MISSING_VEHICLE_WEIGHT`. Chặn vì đây là kiểm tra an toàn: thiếu dữ liệu thì không coi là đạt.
+- Giao diện vẫn hiện "hạng cần có" cho từng xe, nhưng giá trị này được **tính** từ bảng quy tắc, không nhập tay.
+- **Dữ liệu quy tắc** viết trong migration `R__` của đợt 1. Mỗi dòng phải có `legal_ref`. Trước khi phát hành phải đối chiếu **nguyên văn** Điều 57 và Điều 89 Luật 36/2024/QH15, cùng các luật sửa đổi (có bài báo nói luật sửa đổi năm 2025 cho nâng hạng D1, D2, D lên CE từ 01/07/2026). Bảng có `effective_from`/`effective_to`, nên khi luật đổi chỉ cần thêm dòng, không sửa mã.
+
+```sql
+create table fleet.license_class_rules (  -- danh mục toàn hệ thống, R__ ghi đè
+  id uuid primary key default uuidv7(),
+  license_class text not null,            -- B, C1, C, BE, C1E, CE (luật mới); B2, C, FB2, FC (cũ)
+  scheme text not null check (scheme in ('LEGACY_2017','LAW_2024')),
+  vehicle_kind text not null check (vehicle_kind in ('TRUCK','TRACTOR')),
+  weight_basis text not null check (weight_basis in ('GROSS','PAYLOAD')),
+  min_weight_kg numeric(12,2),            -- khoảng (min, max]; null = không giới hạn
+  max_weight_kg numeric(12,2),
+  max_trailer_gross_kg numeric(12,2),     -- rơ-moóc kéo theo được phép; null = chỉ tới 750 kg
+  allows_semi_trailer boolean not null default false,
+  legal_ref text not null,                -- vd. 'Luật 36/2024/QH15, Điều 57'
+  effective_from date not null, effective_to date
+);
+-- ví dụ một dòng đã có nguồn xác nhận:
+-- ('C1','LAW_2024','TRUCK','GROSS', 3500, 7500, null, false, 'Luật 36/2024/QH15, Điều 57', '2025-01-01', null)
+```
+
+GPLX của tài xế là một `compliance_documents` có `doc_type = 'DRIVER_LICENSE'`, có `license_classes` và `license_scheme` (đã thêm vào DDL ở Đ-05). Vì GPLX đã lưu ở đó nên `fleet.drivers` không lưu lại hạng hay hạn.
+
+### `fleet` được gọi `identity`
+
+**Vênh:** tab 2 ghi tài xế "liên kết 1–1 với tài khoản người dùng". Nhưng theo bảng phụ thuộc ở tab 1, `fleet` chỉ được gọi `masterdata` và `settings`. Như vậy `fleet` muốn hiện họ tên và số điện thoại tài xế thì phải chép lại dữ liệu cá nhân từ `identity`, trái nguyên tắc "thu ít nhất" của tab 7.
+
+**Chốt:** thêm `identity` vào danh sách phân hệ mà `fleet` được gọi trực tiếp, **chỉ để đọc** qua `IdentityApi` (họ tên, số điện thoại, tài khoản còn hoạt động không). `identity` không gọi `fleet`, nên không tạo vòng phụ thuộc. Họ tên và số điện thoại chỉ lưu ở `identity.users`. Bảng phân hệ đầy đủ sau rà soát ở Đ-24.
+
+### DDL `masterdata`
+
+```sql
+create table masterdata.customers (
+  <cột chung>,
+  code text not null, name text not null, tax_code text,
+  contact_name text, contact_phone text, contact_email text,
+  billing_address_text text,
+  -- yêu cầu bằng chứng (BR-12)
+  pickup_min_photos smallint not null default 0,
+  delivery_min_photos smallint not null default 1,
+  signature_required boolean not null default false,
+  document_photo_required boolean not null default false,
+  recipient_name_required boolean not null default true,
+  -- chứng từ gốc (BR-20)
+  paperwork_required boolean not null default false,
+  paperwork_return_required boolean not null default false,
+  no_share boolean not null default false,     -- "không ghép chung" (BR-09)
+  photo_retention_months smallint,             -- null = retention.photo_months
+  archived_at timestamptz,
+  unique (company_id, code)
+);
+
+create table masterdata.parties (
+  <cột chung>,
+  customer_id uuid not null references masterdata.customers(id),
+  code text, name text not null,
+  kind text not null check (kind in ('WAREHOUSE','FACTORY','DEALER','STORE','PORT','OTHER')),
+  contact_name text, contact_phone text,
+  archived_at timestamptz
+);
+
+create table masterdata.locations (
+  <cột chung>,
+  party_id uuid references masterdata.parties(id),  -- null: địa điểm dùng chung (cảng, kho trong khu công nghiệp)
+  name text not null, address_text text not null,
+  geo geography(Point,4326) not null,          -- toạ độ cổng do điều phối ghim và xác nhận
+  geofence_radius_m int check (geofence_radius_m between 20 and 2000),  -- null = geofence.default_radius_m
+  receiving_hours jsonb,                        -- [{"dow":[1,2,3,4,5,6],"from":"07:00","to":"17:00"}]; chỉ hiển thị
+  contact_name text, contact_phone text, access_note text,
+  geocode_provider text, geocoded_at timestamptz,
+  archived_at timestamptz
+);
+create index ix_locations_geo on masterdata.locations using gist (geo);
+
+create table masterdata.contracts (
+  <cột chung>,
+  customer_id uuid not null references masterdata.customers(id),
+  code text not null,
+  valid_from date not null, valid_to date,
+  period_type text not null default 'MONTH' check (period_type in ('WEEK','SEMI_MONTH','MONTH')),
+  period_anchor_day smallint not null default 1,
+    -- MONTH: ngày bắt đầu kỳ, 1–28 (vd. 26 = kỳ từ 26 đến 25 tháng sau)
+    -- WEEK: thứ bắt đầu, 1 = Thứ Hai … 7 = Chủ nhật
+    -- SEMI_MONTH: không dùng (kỳ 1–15 và 16–cuối tháng)
+  assignment_rule text not null default 'LAST_DELIVERY_DONE' check (assignment_rule in
+    ('LAST_DELIVERY_DONE','FIRST_PICKUP_DONE','PAPERWORK_RECEIVED')),
+  statement_template text not null default 'STANDARD',  -- mã lớp StatementTemplate (tối đa 2 ở giai đoạn 1)
+  file_keys text[] not null default '{}',
+  notes text, archived_at timestamptz,
+  unique (company_id, code),
+  check (valid_to is null or valid_from <= valid_to)
+);
+
+create table masterdata.vehicle_types (
+  <cột chung>,
+  code text not null, name text not null,
+  kind text not null check (kind in ('TRUCK','TRACTOR','TRAILER')),
+  payload_kg numeric(12,2),            -- tải trọng chở hàng (BR-07); null với đầu kéo
+  gross_weight_kg numeric(12,2),       -- khối lượng toàn bộ theo thiết kế (quy tắc GPLX)
+  volume_m3 numeric(12,3), pallet_capacity smallint,
+  inner_length_m numeric(5,2), inner_width_m numeric(5,2), inner_height_m numeric(5,2),
+  body_type text check (body_type in
+    ('CLOSED','CANVAS','OPEN','REFRIGERATED','FLATBED','CONTAINER_CHASSIS','OTHER')),
+  equipment text[] not null default '{}',  -- TAIL_LIFT (bửng nâng), CRANE (cẩu)
+  archived_at timestamptz,
+  unique (company_id, code)
+);
+
+create table masterdata.carriers (
+  <cột chung>,
+  code text not null, name text not null, tax_code text,
+  contact_name text, contact_phone text,
+  archived_at timestamptz,
+  unique (company_id, code)
+);
+create table masterdata.carrier_vehicles (   -- gợi ý khi lập chuyến thuê ngoài; chuyến vẫn chép biển số dạng chữ
+  <cột chung>,
+  carrier_id uuid not null references masterdata.carriers(id),
+  plate text not null, plate_normalized text not null,
+  vehicle_type_id uuid references masterdata.vehicle_types(id),
+  archived_at timestamptz
+);
+create table masterdata.carrier_drivers (
+  <cột chung>,
+  carrier_id uuid not null references masterdata.carriers(id),
+  full_name text not null, phone text,
+  archived_at timestamptz
+);
+```
+
+Ghi chú về hợp đồng:
+- Ba quy tắc xếp kỳ lấy đúng ba lựa chọn ở câu 40 của bảng khảo sát.
+- `SEMI_MONTH` và `period_anchor_day` là phần mình **thêm** (không có trong PDF). Lý do: ở các công ty logistics Việt Nam, kỳ nửa tháng và kỳ chốt theo ngày cắt (ví dụ 26 → 25) rất phổ biến. Thêm ngay từ đầu rẻ hơn nhiều so với migration lại khi đã có kỳ đã chốt.
+- Quy tắc `PAPERWORK_RECEIVED` dùng sự kiện `PaperworkStatusChanged`, sự kiện này đã có trong tab 4.
+
+### DDL `fleet`
+
+```sql
+create table fleet.drivers (
+  <cột chung>,
+  branch_id uuid,
+  user_id uuid not null unique,         -- identity.users; họ tên, SĐT đọc qua IdentityApi
+  employee_code text,
+  status text not null default 'ACTIVE' check (status in ('ACTIVE','SUSPENDED')),
+  status_note text,
+  default_vehicle_id uuid,
+  archived_at timestamptz
+);
+
+create table fleet.driver_leaves (       -- ngày nghỉ (Đ-16)
+  <cột chung>,
+  driver_id uuid not null references fleet.drivers(id),
+  from_date date not null, to_date date not null,
+  note text,
+  check (from_date <= to_date)
+);
+
+create table fleet.vehicles (
+  <cột chung>,
+  branch_id uuid,
+  plate text not null, plate_normalized text not null,
+  kind text not null check (kind in ('TRUCK','TRACTOR','TRAILER')),
+  vehicle_type_id uuid not null,        -- masterdata.vehicle_types
+  ownership text not null default 'OWNED' check (ownership in ('OWNED','LEASED')),
+  payload_kg numeric(12,2), gross_weight_kg numeric(12,2),  -- theo đăng kiểm; null = lấy theo loại xe
+  default_driver_id uuid references fleet.drivers(id),
+  availability text not null default 'AVAILABLE' check (availability in ('AVAILABLE','MAINTENANCE','SUSPENDED')),
+  availability_note text,
+  archived_at timestamptz,
+  unique (company_id, plate_normalized)
+);
+
+create table fleet.compliance_document_types (
+  <cột chung>,
+  code text not null,
+  owner_type text not null check (owner_type in ('VEHICLE','DRIVER')),
+  name text not null,
+  has_expiry boolean not null default true,
+  blocks_assignment boolean not null default true,  -- hết hạn thì chặn gán (BR-07, BR-08)
+  applies_to_kinds text[] not null default '{}',     -- rỗng = mọi loại xe
+  archived_at timestamptz,
+  unique (company_id, code)
+);
+```
+
+Loại giấy tờ mặc định (chỉ thêm khi chưa có, quản trị sửa được). Danh sách lấy từ MDM-02, MDM-03 và câu 47 của khảo sát.
+
+| Mã | Của | Có hạn | Chặn khi hết hạn |
+|---|---|---|---|
+| `REGISTRATION` (giấy đăng ký xe) | Xe | Không | – |
+| `INSPECTION` (đăng kiểm) | Xe | Có | Có |
+| `BADGE` (phù hiệu xe tải) | Xe (trừ rơ-moóc) | Có | Có |
+| `MANDATORY_INSURANCE` (bảo hiểm TNDS bắt buộc) | Xe | Có | Có |
+| `HULL_INSURANCE` (bảo hiểm vật chất xe) | Xe | Có | Không (chỉ nhắc) |
+| `ACCESS_PERMIT` (giấy phép, thẻ ra vào) | Xe | Có | Không (chỉ nhắc; ràng buộc theo địa điểm là DSP-08, giai đoạn 2) |
+| `DRIVER_LICENSE` (GPLX) | Tài xế | Có | Có |
+
+Với chuyến đầu kéo kéo rơ-moóc, BR-07 lấy tải trọng, thể tích, kiểu thùng của **rơ-moóc**; giấy tờ thì xét cả đầu kéo lẫn rơ-moóc.
+
+## Đ-15. BR-22: không tự duyệt lần sửa của chính mình
+
+**Vênh:** BR-25 cấm người đề nghị mở lại kỳ tự duyệt, nhưng BR-22 (sửa số liệu vượt ngưỡng) không nói gì. Một người có thể giữ nhiều vai trò (mục 5.2 kế hoạch), nên điều phối kiêm kế toán có thể tự sửa rồi tự duyệt số liệu đối soát.
+
+**Chốt (quyết định ngày 2026-11-26):** người duyệt phải khác người đề nghị sửa.
+- Kiểm ở use case: trả 403 `FORBIDDEN`, giống BR-25.
+- Kiểm thêm ở DB bằng ràng buộc `check (decided_by <> created_by)` trên `dispatch.corrections` (đã thêm ở Đ-05).
+- Việc cần xử lý `EDIT_APPROVAL` không được giao cho chính người đề nghị.
+- Kiểm thử: `BR22_blocksSelfApproval` và `BR22_allowsApprovalByAnotherAccountant`.
+
+## Đ-16. Tài xế đang nghỉ
+
+**Vênh:** kế hoạch có trạng thái tài xế "nghỉ", nhưng BR-08 chỉ chặn tài xế "tạm ngưng", còn DDL thì chưa có chỗ ghi ngày nghỉ.
+
+**Chốt (quyết định ngày 2026-11-26):**
+- "Nghỉ" là **khoảng ngày** lưu ở `fleet.driver_leaves`, không phải trạng thái cố định. `drivers.status` chỉ còn `ACTIVE` và `SUSPENDED`. Quyền `fleet.status` cho phép thêm và sửa ngày nghỉ.
+- Thêm một trường hợp cảnh báo vào **BR-09**: có ngày nào của chuyến (theo giờ Việt Nam, từ `planned_start_at` đến `planned_end_at`) trùng ngày nghỉ của tài xế thì cảnh báo, mã `DRIVER_ON_LEAVE`. Không chặn, vì tài xế có thể đi làm bù hoặc đổi ca. Lần xác nhận lưu ở `dispatch.trip_assignments`.
+- BR-08 vẫn chỉ chặn `SUSPENDED`.
+- Kiểm thử: `BR09_warnsDriverOnLeave` và `BR09_noLeaveWarningOutsideLeaveDays`.
+
+## Đ-17. Hàng còn trên xe
+
+**Vênh:** BR-06 chỉ nói "điều phối chọn tạo đơn trả hàng hoặc lượt giao lại". Tài liệu chưa nói hàng đang nằm trên xe được ghi nhận thế nào trong ba trường hợp: giao thất bại (`TASK_FAILED`), bị từ chối một phần (`PARTIAL_REJECT`, cả `SHORT` khi hàng thiếu vẫn còn trên xe), và đơn bị huỷ muộn sau khi xe đã lấy hàng (BR-04).
+
+**Chốt (quyết định ngày 2026-11-26): hỗ trợ cả hai cách.**
+- Mỗi trường hợp trên sinh một việc cần xử lý (`STOP_ISSUE` hoặc theo BR-04).
+- Trên việc đó điều phối có ba nút:
+  1. **Trả về trên chuyến này.** Hệ thống tạo đơn `RETURN` có `return_of_order_id` trỏ về đơn gốc.
+     - Việc lấy của đơn trả được tạo ở **chính điểm dừng vừa xảy ra ngoại lệ**, ở trạng thái `DONE` ngay. Nó dẫn tới sự kiện của tài xế làm phát sinh ngoại lệ, vì hàng đã ở trên xe.
+     - Việc giao được thêm vào chuyến đang chạy thành một điểm dừng mới. Điểm giao mặc định là nơi lấy của đơn gốc; điều phối đổi được.
+     - Thay đổi đi xuống tài xế như mọi thay đổi khác (`TripChanged`); tài xế bấm "Đã xem" (`CHANGE_ACKNOWLEDGED`).
+     - Số lượng: giao thất bại hoặc huỷ muộn thì lấy toàn bộ phần đã lấy; từ chối một phần hoặc giao thiếu thì lấy phần chênh `expected_qty − actual_qty` từ `stop_issue_items`.
+     - Không kiểm BR-07 cho điểm này, vì hàng đã ở trên xe và tải không tăng.
+  2. **Giao lại.** Theo BR-05: tạo `OrderPoint` mới cùng đơn, `attempt_no + 1`. Việc gán vào chuyến làm như đơn thường.
+  3. **Tạo đơn trả thủ công.** Mở biểu mẫu ORD-04, điền sẵn từ đơn gốc; điều phối tự gán vào chuyến bất kỳ. Việc lấy là việc bình thường, tài xế phải làm đủ các mốc.
+- Tham số `dispatch.return_auto_attach` (mặc định `false`):
+  - Bật thì hệ thống **tự làm cách 1** ngay khi nhận sự kiện, việc cần xử lý vẫn được tạo để điều phối xem lại.
+  - Nếu sau đó điều phối đổi sang cách 2 hoặc 3, đơn trả tự tạo được huỷ (huỷ thường) và điểm dừng thêm vào bị bỏ (`CANCELLED`).
+- Dữ kiện phát sinh `RETURN` (tab 2, "Hàng hoàn") tính cho mọi đơn có `return_of_order_id`, dù tạo theo cách nào.
+- Thêm vào tab 4: `POST /work-items/{id}/resolve-return` với `mode = ATTACH_TO_TRIP | REDELIVER | MANUAL`, quyền `workitem.handle`.
+- Cách 1 do **`dispatch` điều phối trong một giao dịch**:
+  - gọi `OrderApi` để tạo đơn trả (`dispatch` được gọi `order`), và `order` phát `OrderCreated` như mọi đơn;
+  - tự thêm việc lấy đã `DONE` (có `origin_event_id` trỏ về sự kiện tài xế gốc, Đ-24) và điểm giao mới vào chuyến.
+  
+  Không cần sự kiện riêng, vì `order` không biết gì về chuyến.
+- Kiểm thử:
+  - `BR06_attachReturnCreatesDonePickupAtSameStop`
+  - `BR06_attachReturnUsesShortfallQty`
+  - `BR06_autoAttachWhenSettingEnabled`
+  - `BR06_switchFromAutoAttachCancelsDraftReturn`
+  - `BR04_lateCancelAfterPickupOffersReturn`
+
+## Đ-18. Giấy vận tải ở giai đoạn 1
+
+**Vênh:** giấy vận tải (DOC-02) xếp ở giai đoạn 2. Nhưng theo nguồn tra cứu, khi chở hàng tài xế phải mang giấy vận tải bằng văn bản giấy, **hoặc** có thiết bị truy cập phần mềm thể hiện nội dung giấy vận tải. Nghị định 158/2024 lại vừa được sửa bởi Nghị định 218/2026. Nếu chờ tới giai đoạn 2 thì công ty phải giữ song song quy trình giấy, đúng lúc đang muốn bỏ.
+
+**Chốt (quyết định ngày 2026-11-26):**
+- **Ứng dụng tài xế** có màn hình "Giấy vận tải" chỉ đọc cho mỗi chuyến xe công ty. Màn hình dựng từ dữ liệu chuyến đã lưu trên máy, nên **xem được khi mất sóng**. Mở được từ chi tiết chuyến kể từ trạng thái `ACCEPTED`. Thuộc DRV-02, làm ở Đợt 2.
+- **Web điều phối** in được giấy vận tải PDF cho mọi chuyến, kể cả xe thuê ngoài. Với xe thuê ngoài thì giấy vận tải trước hết là trách nhiệm của nhà xe, PDF chỉ để hỗ trợ. Thuộc DSP-01, làm ở Đợt 6 cùng ADR-17.
+- Không tính là chức năng mới, nên vẫn giữ con số 40. DOC-02 ở giai đoạn 2 thu hẹp lại còn: ký số, lưu trữ theo quy định, kết nối cơ quan quản lý nếu có yêu cầu.
+- Bổ sung dữ liệu còn thiếu:
+  - `ordering.orders.cargo_description text`: tên, loại hàng. Hiện đơn chỉ có tổng số và dòng hàng tuỳ chọn, không có mô tả hàng.
+  - `shared.companies`: thêm `transport_license_no text` (số giấy phép kinh doanh vận tải), `address_text text`, `phone text`.
+  - Mỗi lần thay đổi chuyến làm nội dung giấy vận tải thay đổi (xe, tài xế, điểm) thì số phiên bản giấy vận tải tăng lên. Số này in trên PDF và hiện trên app, để khi bị kiểm tra biết đang xem bản nào.
+- **Trường bắt buộc chưa chốt.** Danh sách dự kiến:
+  - đơn vị kinh doanh vận tải (tên, số giấy phép);
+  - biển số xe và rơ-moóc;
+  - họ tên lái xe;
+  - người thuê vận tải;
+  - số hợp đồng nếu có;
+  - hành trình: điểm đầu, các điểm dừng, điểm cuối;
+  - loại và khối lượng hàng;
+  - thời gian dự kiến.
+
+  Danh sách này **phải đối chiếu nguyên văn** Nghị định 158/2024/NĐ-CP đã sửa bởi Nghị định 218/2026/NĐ-CP trước M1, kể cả yêu cầu xác nhận hoặc chữ ký (nếu có). Mẫu hiển thị đặt trong `packages/domain`, không viết cứng trong giao diện, để đổi được khi văn bản đổi.
+- Thêm vào luồng Playwright số 3: tài xế mở giấy vận tải khi đang ở chế độ máy bay.
+
+## Đ-19. SOS ngoài giờ điều phối
+
+**Vênh:** tab 4 và tab 5 chỉ đẩy SOS tới điều phối. Với chuyến đêm hoặc liên tỉnh, SOS lúc không có điều phối trực sẽ không ai nhận. Tài liệu cũng chưa nói tài xế làm gì khi bấm SOS lúc đang mất sóng.
+
+**Chốt (quyết định ngày 2026-11-26):**
+- Khi có `SosRaised`, `notification` đẩy Web Push (urgency high, TTL 5 phút) tới:
+  - mọi người có quyền `workitem.handle`;
+  - **cộng** danh sách trực `sos.oncall_user_ids` (tham số cài đặt; quản trị đổi theo lịch trực).
+- **Leo thang:**
+  - Việc nền chạy mỗi phút, **nằm ở `dispatch`** (chủ của `work_items`, Đ-24). Một SOS chưa có người nhận (`assignee_user_id` trống và còn `OPEN`) sau `sos.escalate_after_min` phút (mặc định 5) thì `dispatch` phát `SosEscalated`. `notification` đẩy lại cho danh sách trên, và đẩy thêm cho mọi người có quyền mới `sos.escalation` (mặc định gán cho vai trò `DIRECTOR`).
+  - Chỉ leo thang một lần; nhật ký thao tác ghi `SOS_ESCALATED`.
+  - Quyền nhận người, không nhận theo tên vai trò, đúng quy ước của tab 7.
+- **Ứng dụng tài xế:**
+  - Số `sos.hotline` được tải về qua `/driver/bootstrap` và lưu trên máy.
+  - Gửi SOS xong, ứng dụng luôn hiện nút lớn "Gọi trực ngay" (`tel:`).
+  - Nếu **mất sóng** lúc bấm SOS, sự kiện vẫn vào hàng chờ như mọi sự kiện khác. Màn hình báo rõ "Chưa gửi được – hãy gọi số trực" và hiện nút gọi ngay, không chờ đồng bộ.
+- Trước khi vận hành chính thức phải nhập `sos.hotline`. Kiểm tra sau triển khai (tab 8) cảnh báo nếu tham số này còn trống.
+- Kiểm thử:
+  - `SOS_notifiesHandlersAndOnCall`
+  - `SOS_escalatesOnceAfterTimeout`
+  - `SOS_noEscalationWhenAssigned`
+  - Một ca Vitest cho trường hợp ứng dụng bấm SOS khi đang ngoại tuyến.
+
+## Đ-20. Phân quyền bằng jCasbin
+
+**Thay đổi:** tab 7 và AGENTS.md (tab 9) quy định kiểm quyền bằng `@PreAuthorize("hasAuthority('…')")`. Theo quyết định của chủ dự án và [ADR-18](adr/ADR-18-phan-quyen-jcasbin.md), từ nay:
+- Spring Security chỉ lo xác thực.
+- **jCasbin** quyết định quyền chức năng.
+- Use case đánh dấu bằng `@RequiresPermission(Permission.X)`.
+- Việc nền chạy dưới `Actor.system()` và chỉ gọi use case `@SystemOnly`. `SYSTEM` không phải vai trò trong Casbin (Đ-25).
+
+**Giữ nguyên:**
+- Danh mục 32 mã quyền (tab 7 và Đ-11, gồm `sos.escalation`) và cách gán mặc định ở Đ-11.
+- Kiểm ở tầng use case, theo mã quyền, không theo tên vai trò.
+- 403 khi thiếu quyền, 404 khi tài xế truy cập chuyến không phải của mình.
+- ~~Bảng `identity.roles`, `role_permissions`, `user_roles` là nguồn dữ liệu duy nhất; Casbin đọc qua adapter chỉ đọc.~~ Đã thay bởi Đ-23: nguồn dữ liệu duy nhất là `identity.casbin_rule`, ghi qua JDBC adapter.
+
+**Thêm:**
+- Bốn loại đánh dấu use case (`@RequiresPermission`, `@AuthenticatedOnly`, `@PublicEndpoint`, `@SystemOnly`), xem Đ-25.
+- Nạp lại chính sách sau commit và chia sẻ qua watcher Redis, xem Đ-23. Không dùng sự kiện `AuthorizationPolicyChanged`.
+- Trường `x-permission` cho mỗi API trong `openapi.yaml`.
+
+Chi tiết cách dựng và kiểm thử ở mục 3 của [báo cáo công nghệ](bao-cao-cong-nghe.md).
+
+## Đ-21. Maven và giao diện build tĩnh
+
+**Thay đổi:** theo quyết định của chủ dự án và [ADR-19](adr/ADR-19-maven-va-giao-dien-tinh.md):
+- Máy chủ build bằng **Maven** (Spring Boot thuần, `./mvnw`, một module), không dùng Gradle.
+- Giữ **Spring Modulith**.
+- Giao diện là **SPA React build tĩnh** bằng Vite, Caddy phục vụ. Không render phía máy chủ, không nhúng vào JAR.
+
+**Các chỗ phải sửa trong đặc tả:**
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | CI khi mở pull request, bước 1 | `./gradlew build` | `./mvnw -B verify` (Surefire + Failsafe, Modulith verify, ArchUnit, `spotless:check`, JaCoCo, sinh `openapi.yaml`) |
+| 8 | Merge vào `main`, bước 1 | Build ảnh Docker | `./mvnw -B -DskipTests package` rồi `docker buildx` chép JAR vào ảnh `amazoncorretto:25-al2023-headless` |
+| 9 | Cấu trúc repo | `backend/ # Gradle (Kotlin DSL), Spring Boot` | `backend/ # Maven (pom.xml, mvnw), Spring Boot, một module` |
+| 9 | Cấu trúc repo | `frontend/ # pnpm workspace` | `frontend/ # pnpm workspace; mỗi app build ra file tĩnh (dist/), Caddy phục vụ` |
+| 9 | AGENTS.md, mục "Lệnh" | `./gradlew build`, `./gradlew bootRun` | `./mvnw verify`, `./mvnw spring-boot:run` |
+| 9 | AGENTS.md, "Kiểm tra trước khi xong" | `./gradlew build && pnpm -r lint typecheck test` | `./mvnw verify && pnpm -r lint typecheck test` |
+| 9 | Bảo mật | Dependabot cho Gradle | Dependabot cho Maven |
+| 10 | Đợt 0 | (không nêu công cụ build) | Khởi tạo bằng Spring Initializr với Maven, Java 25, Spring Boot 4.1; thêm Modulith, jCasbin, Spotless, JaCoCo, Failsafe |
+| 1 | Bảng "Công nghệ đã chọn", dòng Giao diện | React, Vite, antd | Ghi rõ: SPA build tĩnh, không render phía máy chủ |
+
+Không đổi: Java 25, Spring Boot 4.1, Spring Modulith 2.1, toàn bộ kiến trúc phân hệ, React 19 + Vite 8 + antd 6, PWA, Caddy, Docker Compose.
+
+## Đ-22. Redis làm cache và kênh tin
+
+**Thay đổi:** theo quyết định của chủ dự án và [ADR-20](adr/ADR-20-redis-cache-va-kenh-tin.md), Redis là **cache chính** và **kênh tin giữa các máy chủ**:
+- kênh `tms:{env}:authz:policy-changed` cho watcher Casbin;
+- kênh `tms:{env}:sse` để phát tin SSE.
+
+Redis không giữ dữ liệu cần bền: phiên, khoá việc, outbox, giới hạn gọi và chính sách quyền vẫn ở PostgreSQL. Danh sách cache và quy tắc ở mục 2.7 của [báo cáo công nghệ](bao-cao-cong-nghe.md).
+
+**Các chỗ phải sửa trong đặc tả:**
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 1 | Ngân sách bộ nhớ mức A | Dự phòng ~0,8 GB | Thêm dòng "Redis, `maxmemory 128mb`, ~0,15 GB"; dự phòng còn ~0,65 GB |
+| 1 | Nguyên tắc 6 "Không trạng thái trong tiến trình" | Phiên, khoá việc, sự kiện ở PostgreSQL | Giữ nguyên; thêm câu: "Cache và tin giữa các máy chủ đi qua Redis; Redis không lưu xuống đĩa và có thể xoá bất cứ lúc nào" |
+| 4 | Cập nhật trực tiếp, mức C | Các máy chia sẻ tin qua `LISTEN/NOTIFY` | Các máy chia sẻ tin qua Redis pub/sub `tms:{env}:sse` (dùng ngay từ mức A) |
+| 8 | Container trên máy chủ | caddy, app, db | Thêm `redis` (mạng nội bộ, `requirepass` từ SSM, `--maxmemory 128mb --maxmemory-policy allkeys-lru --save "" --appendonly no`) |
+| 8 | SSM Parameter Store | Mật khẩu DB, VAPID, khoá API | Thêm `/tms/{env}/redis/password`; ứng dụng nhận `REDIS_URL` |
+| 8 | Cảnh báo | – | Thêm: "Redis không kết nối được > 5 phút", mức Cao |
+| 8 | Nâng cấp mức A → C | RDS, ALB | Thêm: Redis chuyển sang Amazon ElastiCache (Valkey hoặc Redis OSS), đổi `REDIS_URL` |
+| 9 | Kiểm thử tích hợp | Testcontainers PostGIS | Thêm container Redis |
+
+## Đ-23. Casbin: JDBC adapter và watcher Redis
+
+**Thay đổi:** theo quyết định của chủ dự án và [ADR-21](adr/ADR-21-casbin-jdbc-va-watcher-redis.md):
+- Casbin lưu chính sách bằng **JDBC adapter** trên bảng `identity.casbin_rule`. Bảng này là nguồn dữ liệu duy nhất cho gán quyền.
+- Thay đổi được chia sẻ giữa các máy chủ bằng **watcher Redis**, kèm cơ chế bù so phiên bản chính sách mỗi 60 giây.
+- Phần "nơi lưu" của Đ-20 và ADR-18 được thay bởi mục này.
+
+**DDL** (thay hai bảng `role_permissions`, `user_roles` ở Đ-13):
+
+```sql
+-- bảng chuẩn của Casbin (bảng của thư viện, không có <cột chung>)
+create table identity.casbin_rule (
+  id bigint generated always as identity primary key,
+  ptype varchar(100) not null,     -- 'p' (vai trò → quyền) hoặc 'g' (người → vai trò)
+  v0 varchar(100), v1 varchar(100), v2 varchar(100),
+  v3 varchar(100), v4 varchar(100), v5 varchar(100)
+);
+-- p: v0 = role_code, v1 = company_id, v2 = permission_code
+-- g: v0 = user_id,   v1 = role_code,  v2 = company_id
+create unique index uq_casbin_rule on identity.casbin_rule (ptype, v0, v1, v2, v3, v4, v5) nulls not distinct;
+create index ix_casbin_rule_g_user on identity.casbin_rule (v0) where ptype = 'g';
+
+-- phiên bản chính sách: tăng trong cùng giao dịch mỗi lần đổi quyền; các máy so định kỳ để bù khi mất tin Redis
+create table identity.authz_policy_version (
+  id smallint primary key default 1 check (id = 1),
+  version bigint not null default 0,
+  updated_at timestamptz not null default now()
+);
+```
+
+**Quy tắc:**
+- Chỉ use case của `identity` (quyền `user.manage`) được ghi `casbin_rule`. Use case kiểm `role_code` có trong `identity.roles` và `permission_code` có trong `identity.permissions` (vì không có khoá ngoại), ghi nhật ký `AUTHZ_POLICY_CHANGED` với giá trị trước và sau, rồi tăng `authz_policy_version`. Tất cả trong **một giao dịch**.
+- Vai trò không bị xoá mà được lưu trữ (`archived_at`), vì `identity.roles` là danh mục. Khi lưu trữ, các dòng `p` và `g` của vai trò bị xoá khỏi `casbin_rule` trong cùng giao dịch, có nhật ký. Vai trò hệ thống (`is_system`) không lưu trữ được.
+- Dữ liệu khởi tạo Đ-11 ghi thành các dòng `p` trong `R__`, theo kiểu chỉ thêm khi chưa có.
+- Kiểm thử bắt buộc: bốn ca nhiều máy chủ ở ADR-21. Thêm `BR30_policyChangeIsAudited`: mỗi thay đổi quyền đều có dòng nhật ký.
+
+---
+
+## Đ-24. Ranh giới phân hệ và luồng sự kiện (rà soát chéo)
+
+**Vênh:** khi đối chiếu từng luồng với bảng "được gọi trực tiếp" ở tab 1, có tám chỗ một phân hệ phải lấy dữ liệu của phân hệ mà nó không được gọi. Viết đúng như tài liệu thì `ApplicationModules.verify()` làm build lỗi; còn "lách" bằng cách JOIN sang bảng khác thì vi phạm quy tắc tab 3.
+
+| # | Chỗ vênh | Chốt |
+|---|---|---|
+| 1 | `tracking` (tham số chu kỳ hỏi, ngưỡng cảnh báo), `notification` (danh sách trực SOS), `documents`, `identity` cần đọc tham số cài đặt, nhưng không được gọi `settings` | `settings` thành phân hệ nền giống `shared`: **mọi phân hệ được gọi `SettingsApi` để đọc**. `settings` chỉ gọi `shared`, nên không tạo vòng phụ thuộc |
+| 2 | `execution` kiểm BR-12 (bằng chứng theo yêu cầu khách) nhưng yêu cầu nằm ở `masterdata.customers`, và `execution` không được gọi `masterdata` | `dispatch` (được gọi `masterdata`) **chép yêu cầu bằng chứng vào từng `StopTask` lúc gửi chuyến** (`DISPATCHED`). `execution` đọc qua `DispatchApi`; `/driver/trips` trả đúng bản này cho tài xế. Hệ quả nghiệp vụ: khách đổi yêu cầu sau khi chuyến đã gửi thì chuyến đó vẫn theo yêu cầu cũ. Như vậy ứng dụng và máy chủ luôn dùng cùng một quy tắc |
+| 3 | `documents` cần biết khách có yêu cầu trả chứng từ gốc không (BR-20), nhưng chỉ được gọi `order` | `order` chép `paperwork_return_required` từ khách vào đơn lúc tạo đơn (cùng chỗ đang chép `paperwork_required`) |
+| 4 | Nhập bù (`/trips/{id}/backfill-events`) được mô tả là "`dispatch` gọi bộ xử lý của `execution`", nhưng `dispatch` không được gọi `execution` (chỉ có chiều ngược lại) | Endpoint nhập bù **thuộc `execution`** (lớp web của `execution`), đường dẫn giữ nguyên, quyền `trip.backfill`. `execution` gọi `DispatchApi` như với sự kiện tài xế |
+| 5 | BR-28: `execution` phải bỏ toạ độ khi tài xế không còn đồng ý, và `tracking` phải ngừng nhận vị trí điện thoại. Cả hai đều không được gọi `identity` | `identity` phát **`ConsentGranted`** (mới) và `ConsentWithdrawn`. `execution` và `tracking` mỗi bên giữ bảng tra cứu đồng ý của riêng mình. Mẫu vị trí điện thoại (`LOCATION_SAMPLES`): `execution` chỉ chuyển tiếp khi tài xế **đang trong ca**, qua sự kiện **`PhoneLocationsRecorded`** (mới); `tracking` ghi nếu còn đồng ý |
+| 6 | BR-14 và dữ kiện "km có hàng / km rỗng" cần quãng đường từ thiết bị. Quãng đường nằm ở `tracking` (`VehiclePositionProvider`, `location_points`), nhưng `execution` không được gọi `tracking` | `TripCompleted` mang thêm mốc `arrived_at`/`departed_at` của từng điểm. `tracking` nhận, tính tổng quãng đường và quãng đường từng chặng, rồi phát **`TripDistanceMeasured`** (mới; nếu không có dữ liệu thì mang cờ `distance_unavailable`). `execution` nhận sự kiện này, gắn cờ `odometer_anomaly` (BR-14), tính `LOADED_KM`/`EMPTY_KM`, rồi phát `BillableFactsRecorded` |
+| 7 | `tracking` phải "tạo việc cần xử lý `DATA_ANOMALY`" khi xe mất vị trí, nhưng `work_items` thuộc `dispatch` | `tracking` phát **`VehiclePositionStale`** (mới); `dispatch` nhận và tạo việc cần xử lý |
+| 8 | Leo thang SOS (Đ-19) cần biết việc cần xử lý đã có người nhận chưa, nhưng `notification` không được gọi `dispatch` | Việc nền leo thang **nằm ở `dispatch`** (chủ của `work_items`); `dispatch` phát **`SosEscalated`** (mới); `notification` đẩy tới người có `sos.escalation` |
+
+Thêm một chỗ không vi phạm ranh giới nhưng đặc tả chưa nói: `/fleet-map` (TRK-01) cần "trạng thái chuyến, điểm kế tiếp", mà dữ liệu này thuộc `dispatch`. **Chốt:** `/fleet-map` chỉ trả vị trí; giao diện ghép với `/dispatch-board` (đã có trên cùng màn hình) theo `vehicleId`. Không thêm phụ thuộc giữa phân hệ.
+
+**Bảng phân hệ được gọi trực tiếp (thay bảng ở tab 1):**
+
+| Phân hệ | Được gọi trực tiếp |
+|---|---|
+| `shared` | – (mọi phân hệ dùng) |
+| `settings` | `shared` (mọi phân hệ được gọi `settings` để đọc) |
+| `identity`, `audit` | `shared`, `settings` |
+| `notification` | `identity`, `settings` |
+| `masterdata` | `settings` |
+| `fleet` | `masterdata`, `settings`, `identity` (chỉ đọc, Đ-14) |
+| `order` | `masterdata`, `settings` |
+| `dispatch` | `order`, `fleet`, `masterdata`, `settings` |
+| `execution` | `dispatch`, `settings` |
+| `tracking` | `fleet`, `settings` |
+| `documents` | `order`, `settings` |
+| `settlement` | `masterdata`, `settings` |
+| `reporting` | (đọc view) |
+
+**Sự kiện bổ sung (thêm vào bảng sự kiện ở tab 4), cùng với hai sự kiện ở Đ-08:**
+
+| Sự kiện | Phát bởi | Nơi nhận |
+|---|---|---|
+| `ConsentGranted` | identity | execution, tracking (bảng tra cứu đồng ý) |
+| `ConsentWithdrawn` (đã có) | identity | thêm `execution` vào nơi nhận |
+| `PhoneLocationsRecorded` | execution | tracking |
+| `TripDistanceMeasured` | tracking | execution |
+| `VehiclePositionStale` | tracking | dispatch |
+| `SosEscalated` | dispatch | notification |
+
+**Nội dung sự kiện cần bổ sung:**
+- `StopTaskCompleted`: thêm `status` (`DONE`, `DONE_WITH_ISSUES`, `FAILED`) và `paperworkCollected` (`documents` cần).
+- `TripCompleted`: thêm danh sách `stops[{stopId, arrivedAt, departedAt, loadAfterKg}]` (`tracking` cần để tính chặng có hàng và chặng rỗng).
+
+**DDL bổ sung:**
+
+```sql
+-- dispatch.stop_tasks: yêu cầu bằng chứng chép lúc gửi chuyến (#2)
+required_photos smallint not null default 0,
+signature_required boolean not null default false,
+document_photo_required boolean not null default false,
+recipient_name_required boolean not null default false,
+paperwork_collect_required boolean not null default false,
+origin_event_id uuid   -- việc lấy tự DONE của đơn trả gắn vào chuyến (Đ-17) trỏ về sự kiện tài xế gốc
+
+-- ordering.orders (#3)
+paperwork_return_required boolean not null default false
+```
+
+## Đ-25. Đánh dấu quyền cho use case, endpoint công khai, đường dẫn `/p/`
+
+**Vênh 1:** báo cáo công nghệ và ArchUnit chỉ có hai loại đánh dấu (`@RequiresPermission`, `@SystemOnly`). Nhưng tab 4 có:
+- endpoint chỉ cần đăng nhập: `/me`, `/me/password`, `/notifications`, và phần **đọc** của `/settings`, `/reason-codes`;
+- endpoint công khai: `/auth/login`, đường dẫn ảnh `/p/{code}`;
+- endpoint chấp nhận **một trong hai** quyền: `/stream` (`map.view` hoặc `trip.read`).
+
+**Chốt:** bốn loại đánh dấu, mọi use case phải có đúng một loại (ArchUnit kiểm):
+
+| Đánh dấu | Nghĩa | Ví dụ |
+|---|---|---|
+| `@RequiresPermission(Permission.X)` hoặc `@RequiresPermission(anyOf = {X, Y})` | Casbin kiểm quyền | Hầu hết use case; `/stream` dùng `anyOf = {MAP_VIEW, TRIP_READ}` |
+| `@AuthenticatedOnly` | Chỉ cần đăng nhập, không kiểm Casbin | `/me`, đổi mật khẩu, thông báo của mình, đọc tham số và danh mục lý do |
+| `@PublicEndpoint` | Không cần đăng nhập; bắt buộc có giới hạn số lần gọi (Bucket4j) | `/auth/login`, `/p/{code}` |
+| `@SystemOnly` | Chỉ việc nền và nơi nhận sự kiện (`Actor.system()`); người dùng gọi thì 403 | Tạo việc cần xử lý từ sự kiện, cập nhật dòng bảng kê |
+
+`SYSTEM` **không phải vai trò trong Casbin** và không có dòng nào trong `casbin_rule`. Việc nền chỉ được gọi use case `@SystemOnly`, còn `Actor.system()` gọi use case `@RequiresPermission` thì bị từ chối. Như vậy không cần duy trì một tập quyền riêng cho việc nền, và ma trận kiểm thử chính sách chỉ gồm 5 vai trò × 32 quyền. Câu "Tập quyền của nó ghi trong `R__`" ở Đ-20 bỏ đi.
+
+**Vênh 2:** đường dẫn ảnh trong bảng kê là `/p/{code}` (tab 6), nằm ngoài `/api`. Theo Caddyfile ở tab 8, mọi đường dẫn không phải `/api/*` hay `/driver/*` đều trả về giao diện web điều phối. Như vậy khách bấm link ảnh sẽ nhận trang đăng nhập thay vì ảnh.
+
+**Chốt:** thêm vào Caddyfile, trước khối `handle` cuối:
+
+```
+handle /p/* { reverse_proxy app:8080 }
+```
+
+`/p/{code}` do `settlement` phục vụ, là `@PublicEndpoint`:
+- giới hạn 30 lần mỗi phút mỗi IP;
+- mã hết hạn hoặc không tồn tại đều trả 404 giống nhau;
+- trả 302 tới URL S3 ký sẵn có hạn 5 phút;
+- không ghi IP người xem vào nhật ký nghiệp vụ.
+
+## Đ-26. Endpoint bổ sung (tổng hợp)
+
+Các mục trên thêm endpoint ở nhiều chỗ. Bảng này gom lại để bổ sung danh mục endpoint ở tab 4 trong một lần:
+
+| Phương thức | Đường dẫn | Mục đích | Quyền | Phân hệ | Nguồn |
+|---|---|---|---|---|---|
+| POST | `/driver/client-logs` | Nhận log từ ứng dụng tài xế | `driver.self` | execution | Đ-10 |
+| POST | `/work-items/{id}/resolve-return` | Xử lý hàng còn trên xe (`ATTACH_TO_TRIP`, `REDELIVER`, `MANUAL`) | `workitem.handle` | dispatch | Đ-17 |
+| GET, POST, PUT | `/drivers/{id}/leaves` | Ngày nghỉ của tài xế | đọc `fleet.read`; ghi `fleet.status` | fleet | Đ-16 |
+| GET, POST, PUT | `/compliance-document-types` | Loại giấy tờ | đọc `fleet.read`; ghi `fleet.write` | fleet | Đ-14 |
+| GET | `/trips/{id}/waybill.pdf` | Giấy vận tải PDF | `trip.read` | dispatch | Đ-18 |
+| GET | `/exports/{id}` | Trạng thái việc xuất file; khi xong thì trả URL ký sẵn | người tạo việc, hoặc quyền xuất tương ứng | shared | Đ-05 |
+| POST | `/trips/{id}/backfill-events` | Nhập bù (đường dẫn như tab 4, nhưng thuộc `execution`) | `trip.backfill` | execution | Đ-24 |
+| GET | `/p/{code}` (ngoài `/api`) | Ảnh trong bảng kê | công khai, có giới hạn | settlement | Đ-25 |
+
+Các thay đổi chính sách quyền (gán vai trò, sửa tập quyền) dùng các endpoint đã có ở tab 4 (`/users`, `/roles/{id}/permissions`). Từ Đ-23, các endpoint này ghi vào `identity.casbin_rule`.
+
+## Đ-27. Rà soát lần 3 (2026-11-27): danh tính tài xế giữa phân hệ, cảnh báo khi gán, các chỗ thiếu nhỏ
+
+**Vênh 1. Phân hệ không biết tài xế đang đăng nhập là ai.** Phiên đăng nhập chỉ có `user_id` (`identity`). Chuyến lưu `driver_id` (`fleet.drivers`), và chỉ `fleet` biết `driver_id` ứng với `user_id` nào. Theo bảng phụ thuộc (Đ-24):
+- `execution` phục vụ `/driver/trips` và lọc theo BR-19 nhưng không được gọi `fleet`;
+- `notification` đẩy chuyến mới tới tài xế, nhưng sự kiện chỉ có `driver_id` và `notification` không được gọi `fleet`;
+- `/driver/bootstrap` (thuộc `execution`) trả "hồ sơ" tài xế, mà hồ sơ nằm ở `identity` và `fleet`.
+
+**Chốt** (áp dụng quy tắc "chép lúc xảy ra" của ADR-22, không thêm chiều gọi):
+- `dispatch.trips` thêm cột `driver_user_id uuid`. `dispatch` chép từ `fleet` lúc gán tài xế (`dispatch` được gọi `fleet`), và cập nhật khi đổi tài xế.
+- `AccessScope` của tài xế lọc theo `driver_user_id = <user_id của phiên>`. `/driver/trips` và kiểm BR-19 không cần gọi `fleet`.
+- Các sự kiện chuyến gửi cho `notification` (`TripDispatched`, `TripChanged`, `TripRecalled`, `TripCancelled`) mang thêm `driverUserId`.
+- `/driver/bootstrap` **không** trả hồ sơ. Ứng dụng tài xế gọi thêm `/me` (`identity`, `@AuthenticatedOnly`) để lấy họ tên và lưu cùng `meta`. Giao diện ghép như `/fleet-map` với `/dispatch-board` (ADR-22). Trạng thái đồng ý trong bootstrap lấy từ bảng tra cứu đồng ý của `execution` (Đ-24).
+
+```sql
+-- dispatch.trips
+driver_user_id uuid   -- chép từ fleet.drivers.user_id lúc gán tài xế; null với xe thuê ngoài
+```
+
+**Vênh 2. API gán xe không nói cách trả cảnh báo.** BR-09 là cảnh báo cần điều phối xác nhận (`acknowledgedWarnings`), nhưng tab 4 không nói gửi `assign` khi chưa xác nhận thì nhận gì. Tab 4 cũng không liệt kê mã lý do trong `errors[]` của `VEHICLE_NOT_ELIGIBLE` / `DRIVER_NOT_ELIGIBLE`. Riêng `MISSING_VEHICLE_WEIGHT` (Đ-14) không rõ là mã lỗi riêng hay mã lý do.
+
+**Chốt** (đặt tên kỹ thuật theo đúng các điều kiện đã có ở BR-07, BR-08, BR-09; không đổi nghiệp vụ):
+
+| Tình huống | HTTP, `code` | `errors[].code` hoặc `warnings[].code` |
+|---|---|---|
+| Xe không đạt BR-07 | 422 `VEHICLE_NOT_ELIGIBLE` | `OVER_CAPACITY`, `OVER_VOLUME`, `BODY_TYPE_MISMATCH`, `DOCUMENT_EXPIRED`, `VEHICLE_UNAVAILABLE` |
+| Tài xế không đạt BR-08 | 422 `DRIVER_NOT_ELIGIBLE` | `LICENSE_EXPIRED`, `LICENSE_CLASS_MISMATCH`, `MISSING_VEHICLE_WEIGHT`, `DRIVER_SUSPENDED` |
+| Có cảnh báo BR-09 chưa nằm trong `acknowledgedWarnings` | 409 `WARNINGS_NOT_ACKNOWLEDGED`, không ghi gì | `SCHEDULE_OVERLAP`, `NO_SHARE_CUSTOMER`, `OVER_PALLET_CAPACITY`, `DRIVER_ON_LEAVE` |
+
+- `MISSING_VEHICLE_WEIGHT` là **mã lý do** trong `errors[]` của `DRIVER_NOT_ELIGIBLE`, không phải mã lỗi riêng.
+- Giao diện hiện cảnh báo, điều phối bấm xác nhận, rồi gửi lại `assign` kèm `acknowledgedWarnings`. `GET /trips/{id}/eligible-vehicles` và `eligible-drivers` trả sẵn cả `reasons[]` (chặn) lẫn `warnings[]` để giao diện hiện trước.
+
+**Vênh 3. Các chỗ thiếu nhỏ:**
+- Tab 3 trỏ DDL `shared.code_counters` sang Đ-05/Đ-13, nhưng chưa có DDL. Đã bổ sung ở Đ-05 (`company_id, prefix, yymm, last_value`, khoá chính ghép).
+- Tab 1 ghi `execution` sở hữu DRV-01–DRV-09, nhưng DRV-03 (dẫn đường) chỉ là đường dẫn mở Google Maps ở giao diện, không có mã máy chủ (tab 10). Sửa tab 1.
+- Báo cáo công nghệ ghi DRV-02 thuộc `dispatch`, trong khi tab 10 ghi `execution`. Chốt: endpoint `/driver/trips` thuộc `execution`, đọc qua `DispatchApi`.
+- Sơ đồ ER ở tab 3 ghi "12 bảng" nhưng vẽ 11 bảng. Sửa thành 11.
+
+## Đ-28. Vòng phụ thuộc giữa phân hệ do nghe sự kiện (ADR-24)
+
+**Vênh:** bảng phụ thuộc ở Đ-24 chỉ tính lời gọi trực tiếp. Nhưng Spring Modulith tính cả việc nghe sự kiện là phụ thuộc (`EVENT_LISTENER`), và `ApplicationModules.verify()` cấm vòng phụ thuộc giữa phân hệ. Cộng chiều gọi ở tab 1 với chiều nghe ở bảng sự kiện tab 4 thì có 18 vòng. Sáu vòng hai phân hệ:
+
+| Vòng | Vì sao |
+|---|---|
+| `dispatch` ↔ `order` | `dispatch` gọi `OrderApi`; `order` nghe `StopTaskCompleted` |
+| `dispatch` ↔ `execution` | `execution` gọi `DispatchApi`; `dispatch` nghe `StopIssueReported`, `IncidentReported`, `SosRaised`, `SyncConflictDetected`, `DataAnomalyDetected` |
+| `dispatch` ↔ `tracking` | `tracking` nghe `TripCompleted`; `dispatch` nghe `VehiclePositionStale` |
+| `execution` ↔ `tracking` | `execution` nghe `TripDistanceMeasured`; `tracking` nghe `PhoneLocationsRecorded` |
+| `dispatch` ↔ `settlement` | `settlement` nghe sự kiện chuyến; `dispatch` nghe `PeriodClosed` |
+| `order` ↔ `settlement` | `settlement` nghe `OrderCompleted`; `order` nghe `PeriodClosed` |
+
+Còn 12 vòng dài hơn ghép từ các cạnh trên, ví dụ `documents` → `order` → `settlement` → `documents`.
+
+**Chốt (chủ dự án chọn, ADR-24):**
+- Mọi sự kiện đi giữa phân hệ là record thuần trong `vn.anlogistics.tms.shared.events.<phân hệ phát>`. Bên nghe chỉ phụ thuộc `shared`, nên chiều nghe không còn tạo phụ thuộc giữa các phân hệ nghiệp vụ. Đồ thị chỉ còn lời gọi trực tiếp ở tab 1, và đồ thị này không có vòng.
+- ArchUnit kiểm chỉ phân hệ chủ mới được tạo và phát sự kiện thuộc `shared.events.<phân hệ đó>`.
+- Mỗi phân hệ chỉ còn `<Module>Api.java` là phần công khai. Không còn package `events/` trong từng phân hệ.
+- Bảng phụ thuộc (Đ-24) và bảng sự kiện (tab 4) giữ nguyên nội dung.
+
+## Đ-29. Rà soát lần 4 (2026-11-27): trạng thái đơn, ràng buộc liệt kê, thời hạn lưu toạ độ, các chỗ thiếu nhỏ
+
+**Vênh 1. `order` không có dữ liệu để tính trạng thái đơn.** Bảng trạng thái đơn (tab 2) cần biết từng điểm đã thuộc chuyến chưa, chuyến đã chạy chưa, việc đã kết thúc thế nào. Nhưng `order` không được gọi `dispatch`, và chỉ nghe `StopTaskCompleted` (lúc việc kết thúc). Vì vậy `order` không phân biệt được `UNASSIGNED`, `ASSIGNED`, `PICKING_UP`. Cột `order_points.status` có trong DDL nhưng chưa có danh sách giá trị.
+
+**Chốt** (theo ADR-22, ADR-24; không đổi nghiệp vụ):
+- `dispatch` phát sự kiện mới **`StopTaskChanged`** mỗi khi một việc tại điểm thay đổi: được tạo trên chuyến, bỏ khỏi chuyến, chuyển sang chuyến khác, huỷ, kết thúc, hoặc chuyến chứa nó bắt đầu, bị huỷ. Sự kiện mang `orderId`, `orderPointId`, `stopTaskId`, `tripId`, `taskStatus`, `tripStatus`.
+- `order` nghe `StopTaskChanged`, chép vào `order_points.status` và `order_points.trip_id`, rồi tính lại trạng thái đơn. `order` không cần nghe `StopTaskCompleted` nữa; sự kiện này vẫn dành cho `documents` và `settlement`.
+- `order_points.status`: `UNPLANNED` (chưa thuộc chuyến), `PLANNED` (thuộc chuyến chưa chạy), `IN_PROGRESS` (chuyến đã chạy, việc chưa kết thúc), `DONE`, `DONE_WITH_ISSUES`, `FAILED`, `CANCELLED`. Việc bị chuyển xe (`TRANSFERRED`) không tạo giá trị riêng: việc mới trên chuyến mới phát `StopTaskChanged` và điểm về `PLANNED`.
+
+**Vênh 2. Thiếu `CHECK` cho các cột liệt kê.** Quy ước ở tab 3 là liệt kê dùng `text` + `CHECK`, nhưng `orders.status`, `order_points.status`, `trips.status`, `stop_tasks.status` và `driver_events.type` chưa có. Đã thêm vào DDL ở tab 3, giá trị lấy từ tab 2 và tab 5. `LOCATION_SAMPLES` không nằm trong danh sách của `driver_events`, vì tab 5 ghi sự kiện này không lưu ở đó (chuyển thẳng sang `tracking`).
+
+**Vênh 3. Toạ độ tại thao tác bị giữ mãi.** Tab 7 quy định vị trí điện thoại giữ 12 tháng. Nhưng `driver_events.geo` và `proofs.geo` nằm trong hai bảng chỉ ghi thêm, không bao giờ xoá, nên toạ độ bị giữ mãi.
+
+**Chốt (chủ dự án chọn ngày 2026-11-27):**
+- Toạ độ tại thao tác là một phần bằng chứng giao hàng, giữ **cùng hạn với ảnh: 24 tháng** (`retention.photo_months`).
+- Toạ độ chuyển sang bảng mới `execution.event_locations`, phân vùng theo tháng, xoá phân vùng quá hạn. `driver_events` và `proofs` bỏ cột `geo`, nên vẫn không bao giờ bị sửa. Toạ độ của ảnh là toạ độ của sự kiện sinh ra ảnh.
+- Hai hàm `SECURITY DEFINER` mới: `execution.ensure_event_location_partitions(months_ahead int)` và `execution.drop_event_location_partition(month date)`, cùng cách với `tracking` ở Đ-09. Hàm xoá chỉ chạy với tháng cũ hơn `retention.photo_months`.
+- Toạ độ in trên ảnh vẫn theo ảnh (24 tháng).
+- Vị trí điện thoại liên tục (`LOCATION_SAMPLES`, `tracking.location_points` nguồn `PHONE`) vẫn giữ 12 tháng.
+
+```sql
+create table execution.event_locations (
+  event_id uuid not null, company_id uuid not null,
+  device_time timestamptz not null,
+  geo geography(Point,4326) not null, accuracy_m real,
+  primary key (event_id, device_time)
+) partition by range (device_time);
+```
+
+**Vênh 4. Các chỗ thiếu nhỏ:**
+- `execution` cần tìm ca đang mở và ghi sự kiện theo người đăng nhập, nhưng `shifts` và `driver_events` chỉ có `driver_id` (thuộc `fleet`). Thêm `driver_user_id` vào cả hai, cùng lý do với Đ-27.
+- `/audit-log` chỉ nhận `audit.read`, nên Kế toán (chỉ có `audit.read.settlement`, tab 7) không gọi được. Chốt: `@RequiresPermission(anyOf = {AUDIT_READ, AUDIT_READ_SETTLEMENT})`; chỉ có quyền thứ hai thì `AccessScope` lọc theo `entity_type` thuộc phần đối soát (Đ-11).
+- `/exports/{id}` ghi quyền là "người tạo việc, hoặc quyền xuất tương ứng", không khớp loại đánh dấu nào (ADR-23). Chốt: `@AuthenticatedOnly`; use case kiểm người tạo hoặc quyền xuất, sai thì 404.
+- Tab 2 ghi điểm `SKIPPED` "quay lại thì về `EN_ROUTE`", nhưng không có sự kiện nào gây ra chuyển trạng thái đó. Chốt: nhận `STOP_ARRIVED` cho điểm `SKIPPED` thì điểm sang `ARRIVED`.
+- Ngân sách bộ nhớ ở tab 1: các thành phần cộng lại khoảng 3,15 GB, còn dự phòng 0,65 GB tính trên khoảng 3,8 GB hệ điều hành thấy được (không phải 4 GB). Ghi rõ ở tab 1.

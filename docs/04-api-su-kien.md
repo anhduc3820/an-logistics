@@ -1,0 +1,204 @@
+# 4. API & sự kiện
+
+Web điều phối và ứng dụng tài xế dùng chung một API REST tại `/api/v1`, mô tả bằng OpenAPI 3.1. Bên trong, các phân hệ báo cho nhau bằng sự kiện nghiệp vụ đi qua outbox; màn hình điều phối nhận cập nhật trực tiếp qua Server-Sent Events.
+
+## Quy ước API
+
+| Hạng mục | Quy ước |
+| --- | --- |
+| Đường dẫn | `/api/v1/{tài nguyên số nhiều}`, kebab-case: `/api/v1/orders/{id}/split`. Hành động nghiệp vụ là `POST` tới đường dẫn con mang tên động từ (`/cancel`, `/dispatch`, `/close`), không dùng `PATCH` để đổi trạng thái. API cho tài xế nằm dưới `/api/v1/driver/` |
+| Dữ liệu | JSON, tên trường camelCase; ID là chuỗi UUID; thời điểm ISO 8601 có múi giờ (`2026-12-01T08:30:00Z`); ngày `YYYY-MM-DD`; liệt kê UPPER_SNAKE; số đo là số thập phân dạng chuỗi khi cần chính xác (`"1250.50"`) |
+| Phân trang | Danh sách trên web: `?page=0&size=50&sort=createdAt,desc`, trả `{items, page, size, total}`, `size` tối đa 200. Luồng đồng bộ và dữ liệu lớn: `?cursor=&limit=`, trả `{items, nextCursor}` |
+| Sửa đồng thời | Mọi yêu cầu sửa gửi kèm `version` đã đọc; lệch thì trả `409 VERSION_CONFLICT`, giao diện tải lại và báo người dùng |
+| Chống gửi trùng | `POST` tạo mới nhận header `Idempotency-Key` (UUID); cùng khoá trong 24 giờ trả lại kết quả cũ. Sự kiện tài xế dùng `eventId` (BR-15) |
+| Lỗi | Problem Details theo RFC 9457: `{type, title, status, detail, code, errors[], requestId}`. `code` là mã ổn định cho giao diện hiển thị tiếng Việt; `errors[]` là lỗi theo trường `{field, code, message}` |
+| Xác thực | Cookie phiên `HttpOnly; Secure; SameSite=Lax` sau khi đăng nhập; yêu cầu ghi cần header `X-XSRF-TOKEN` (tab 7). Chưa đăng nhập: 401; không đủ quyền: 403; tài xế truy cập chuyến không phải của mình: 404. Quyền do jCasbin quyết định ở tầng use case (Đ-20); mỗi API công bố quyền cần có qua trường `x-permission` trong `openapi.yaml` |
+| Đường dẫn ngoài `/api` | Chỉ có `/p/{code}`: đường dẫn ảnh công khai trong bảng kê, có giới hạn số lần gọi (Đ-25) |
+| Phiên bản | Thay đổi trong `v1` chỉ được thêm (trường mới, endpoint mới). Thay đổi phá vỡ thì mở `v2` chạy song song ít nhất một đợt |
+| Tài liệu | springdoc sinh OpenAPI từ mã; kiểm thử `OpenApiExportIT` trong `./mvnw verify` xuất ra `api/openapi.yaml`, CI so sánh với bản trong repo, khác mà không commit thì build lỗi (Đ-21). Giao diện sinh kiểu TypeScript từ file này bằng `openapi-typescript` và gọi qua `openapi-fetch` |
+| Truy vết | Mỗi phản hồi có header `X-Request-Id`; cùng mã này xuất hiện trong log và nhật ký thao tác |
+
+## Mã lỗi
+
+| HTTP | `code` | Khi nào |
+| --- | --- | --- |
+| 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu |
+| 401 | `UNAUTHENTICATED`, `SESSION_REVOKED` | Chưa đăng nhập; phiên bị thu hồi (đăng xuất từ xa) |
+| 403 | `FORBIDDEN` | Thiếu quyền; tự duyệt đề nghị của mình (BR-25) hoặc lần sửa của mình (BR-22, Đ-15) |
+| 404 | `NOT_FOUND` | Không tồn tại hoặc không được xem |
+| 409 | `VERSION_CONFLICT`, `INVALID_STATE_TRANSITION`, `DUPLICATE`, `WARNINGS_NOT_ACKNOWLEDGED` | Sửa đồng thời; chuyển trạng thái sai; trùng mã; gán có cảnh báo BR-09 chưa xác nhận, kèm `warnings[]` (Đ-27) |
+| 422 | `VALIDATION_FAILED`, `VEHICLE_NOT_ELIGIBLE`, `DRIVER_NOT_ELIGIBLE`, `PROOF_REQUIRED`, `PERIOD_CLOSED`, `SPLIT_EXCEEDS_PARENT`, `REASON_REQUIRED` | Vi phạm quy tắc nghiệp vụ (tab 2); lý do cụ thể nằm trong `errors[]` |
+| 426 | `APP_VERSION_UNSUPPORTED` | Ứng dụng tài xế thấp hơn `driver.min_app_version` (header `X-App-Version`). Riêng `events:batch` vẫn xử lý cả lô và trả kèm `results[]`, `serverTime` (Đ-03) |
+| 429 | `RATE_LIMITED` | Đăng nhập sai quá nhiều, gọi quá nhanh |
+| 500 | `INTERNAL_ERROR` | Lỗi không lường trước; chỉ trả `requestId`, không lộ chi tiết |
+
+Ví dụ phản hồi khi gán xe không đủ điều kiện:
+
+```json
+{
+  "type": "https://tms.anlogistics.vn/errors/vehicle-not-eligible",
+  "title": "Xe không đủ điều kiện",
+  "status": 422,
+  "code": "VEHICLE_NOT_ELIGIBLE",
+  "errors": [
+    {"field": "vehicleId", "code": "OVER_CAPACITY", "message": "Tải lớn nhất 8.450 kg > tải trọng 8.000 kg"},
+    {"field": "vehicleId", "code": "DOCUMENT_EXPIRED", "message": "Đăng kiểm hết hạn 28/11/2026"}
+  ],
+  "requestId": "01JD8Z7Q3K9V2C"
+}
+```
+
+Mã lý do khi gán (Đ-27):
+
+| `code` chính | Mã trong `errors[]` hoặc `warnings[]` |
+| --- | --- |
+| 422 `VEHICLE_NOT_ELIGIBLE` (BR-07) | `OVER_CAPACITY`, `OVER_VOLUME`, `BODY_TYPE_MISMATCH`, `DOCUMENT_EXPIRED`, `VEHICLE_UNAVAILABLE` |
+| 422 `DRIVER_NOT_ELIGIBLE` (BR-08) | `LICENSE_EXPIRED`, `LICENSE_CLASS_MISMATCH`, `MISSING_VEHICLE_WEIGHT`, `DRIVER_SUSPENDED` |
+| 409 `WARNINGS_NOT_ACKNOWLEDGED` (BR-09) | `SCHEDULE_OVERLAP`, `NO_SHARE_CUSTOMER`, `OVER_PALLET_CAPACITY`, `DRIVER_ON_LEAVE`. Không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings` |
+
+## Danh mục endpoint
+
+Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/openapi.yaml`. Cột "Quyền" dùng mã quyền ở tab 7: "công khai" là use case `@PublicEndpoint`, "đã đăng nhập" là `@AuthenticatedOnly`, còn lại là `@RequiresPermission` (ADR-23, Đ-25). Mọi danh sách đều có `GET` theo ID tương ứng, không liệt kê lại.
+
+### Nền tảng
+
+| Phương thức | Đường dẫn | Mục đích | Quyền | Mã |
+| --- | --- | --- | --- | --- |
+| POST | `/auth/login` · `/auth/logout` | Đăng nhập bằng số điện thoại + mật khẩu; đăng xuất | công khai / đã đăng nhập | PLT-01 |
+| GET | `/me` | Người dùng hiện tại, vai trò, quyền (Casbin tính), cài đặt hiển thị | đã đăng nhập | PLT-02 |
+| POST | `/me/password` | Đổi mật khẩu | đã đăng nhập | PLT-01 |
+| GET, POST, PUT | `/users` | Quản lý tài khoản, gán vai trò, khoá/mở | `user.manage` | PLT-01 |
+| POST | `/users/{id}/reset-password` · `/users/{id}/revoke-sessions` | Đặt lại mật khẩu; đăng xuất mọi thiết bị | `user.manage` | PLT-01 |
+| GET, PUT | `/roles`, `/roles/{id}/permissions` | Vai trò và tập quyền (ghi vào `identity.casbin_rule`, Đ-23) | `user.manage` | PLT-02 |
+| GET, PUT | `/settings` | Tham số vận hành | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
+| GET, POST, PUT | `/reason-codes` | Danh mục lý do theo nhóm | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
+| GET, POST | `/notifications`, `/notifications/{id}/read` | Thông báo trong ứng dụng | đã đăng nhập | PLT-03 |
+| GET | `/audit-log` | Tra cứu nhật ký (lọc theo đối tượng, người, thời gian). Chỉ có `audit.read.settlement` thì chỉ thấy dòng thuộc phần đối soát (lọc bằng `AccessScope`, tab 7) | `audit.read` hoặc `audit.read.settlement` (`anyOf`, Đ-29) | PLT-04 |
+
+### Danh mục và đội xe
+
+| Phương thức | Đường dẫn | Mục đích | Quyền | Mã |
+| --- | --- | --- | --- | --- |
+| GET, POST, PUT | `/vehicle-types` | Loại xe | đọc: `masterdata.read`; ghi: `fleet.write` | MDM-01 |
+| GET, POST, PUT | `/vehicles`, `/vehicles/{id}/documents` | Hồ sơ xe, giấy tờ kèm ảnh | đọc: `fleet.read`; ghi: `fleet.write` | MDM-02 |
+| POST | `/vehicles/{id}/availability` | Đổi trạng thái sẵn sàng, bảo dưỡng, tạm ngưng | `fleet.status` | DSP-03 |
+| GET, POST, PUT | `/drivers`, `/drivers/{id}/documents` | Hồ sơ tài xế, GPLX | đọc: `fleet.read`; ghi: `fleet.write` | MDM-03 |
+| GET, POST, PUT | `/drivers/{id}/leaves` | Ngày nghỉ của tài xế (Đ-16) | đọc: `fleet.read`; ghi: `fleet.status` | MDM-03 |
+| GET, POST, PUT | `/compliance-document-types` | Loại giấy tờ (Đ-14) | đọc: `fleet.read`; ghi: `fleet.write` | MDM-02 |
+| GET | `/fleet/expiring-documents` | Giấy tờ sắp hết hạn | `fleet.read` | FLM-01 |
+| GET, POST, PUT | `/customers`, `/customers/{id}/parties` | Khách hàng, bên gửi/nhận, yêu cầu bằng chứng | đọc: `masterdata.read`; ghi: `masterdata.write` | MDM-04 |
+| GET, POST, PUT | `/contracts` | Hợp đồng, kỳ bảng kê, quy tắc xếp kỳ | đọc: `masterdata.read`; ghi: `contract.write` | MDM-05 |
+| GET, POST, PUT | `/locations` | Địa điểm thường dùng | đọc: `masterdata.read`; ghi: `masterdata.write` | MDM-06 |
+| GET | `/geocode?q=` | Tìm địa chỉ qua dịch vụ bản đồ (máy chủ gọi hộ, giữ khoá API) | `order.write` | ORD-01 |
+| GET, POST, PUT | `/carriers` | Nhà xe thuê ngoài, xe và tài xế thường dùng | đọc: `masterdata.read`; ghi: `carrier.write` | MDM-07 |
+
+### Đơn hàng và điều phối
+
+| Phương thức | Đường dẫn | Mục đích | Quyền | Mã |
+| --- | --- | --- | --- | --- |
+| GET, POST, PUT | `/orders` | Tạo, sửa, tìm kiếm, lọc | đọc: `order.read`; ghi: `order.write` | ORD-01, ORD-05 |
+| GET | `/orders/export` | Xuất Excel theo bộ lọc | `order.read` | ORD-05 |
+| POST | `/orders/{id}/split` | Tách đơn | `order.write` | ORD-02 |
+| POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới) | `order.write` | ORD-03 |
+| POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại | `order.write` | ORD-04 |
+| GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
+| GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27) | `trip.dispatch` | DSP-02 |
+| POST | `/trips/{id}/assign` | Gán xe, rơ-moóc, tài xế (xác nhận cảnh báo bằng `acknowledgedWarnings`) | `trip.dispatch` | DSP-02 |
+| POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế; thu hồi về Nháp; huỷ | `trip.dispatch` | DSP-01 |
+| POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới | `trip.dispatch` | DSP-04 |
+| GET | `/trips/{id}/waybill.pdf` | Giấy vận tải PDF (Đ-18) | `trip.read` | DSP-01 |
+| POST | `/trips/{id}/backfill-events` | Nhập bù (cùng định dạng sự kiện tài xế, bắt buộc lý do + ảnh). Endpoint thuộc phân hệ `execution` (Đ-24) | `trip.backfill` | DSP-05, DSP-06 |
+| POST | `/trips/{id}/corrections` | Sửa số liệu sau hoàn thành | `trip.edit_completed` | BR-22 |
+| POST | `/corrections/{id}/approve` · `/reject` | Kế toán xác nhận lần sửa vượt ngưỡng | `edit.approve` | BR-22 |
+| GET | `/dispatch-board?date=` | Dữ liệu màn hình điều phối trong ngày: đơn chờ, chuyến, lịch xe | `trip.read` | DSP-03 |
+| GET, POST | `/work-items`, `/work-items/{id}/assign` · `/close` | Việc cần xử lý | đọc: `trip.read`; xử lý: `workitem.handle` | DSP-03 |
+| POST | `/work-items/{id}/resolve-return` | Xử lý hàng còn trên xe: `mode = ATTACH_TO_TRIP \| REDELIVER \| MANUAL` (Đ-17) | `workitem.handle` | ORD-04 |
+| GET | `/exports/{id}` | Trạng thái việc xuất file; khi xong trả URL ký sẵn (Đ-26) | `@AuthenticatedOnly`; use case kiểm người gọi là người tạo việc hoặc có quyền xuất tương ứng, sai thì 404 (Đ-29) | ORD-05, RPT-01, RPT-03 |
+
+### Theo dõi, chứng từ, đối soát, báo cáo
+
+| Phương thức | Đường dẫn | Mục đích | Quyền | Mã |
+| --- | --- | --- | --- | --- |
+| GET | `/fleet-map` | Vị trí mới nhất của mọi xe. Trạng thái chuyến và điểm kế tiếp lấy từ `/dispatch-board`, giao diện ghép theo `vehicleId` (Đ-24) | `map.view` | TRK-01 |
+| GET | `/stream` | Server-Sent Events: vị trí, trạng thái chuyến, việc cần xử lý | `map.view` hoặc `trip.read` (`@RequiresPermission(anyOf = …)`, Đ-25) | TRK-01, DSP-03 |
+| GET, PUT | `/tracking/device-mappings` | Gắn mã thiết bị GSHT với xe | `fleet.write` | TRK-02 |
+| GET | `/paperwork?status=&driverId=&customerId=` | Đơn còn nợ chứng từ gốc | `paperwork.read` | DOC-01 |
+| POST | `/paperwork/{orderId}/receive` · `/return-to-customer` | Văn phòng đã nhận; đã trả khách | `paperwork.office` | DOC-01 |
+| GET | `/settlement/periods`, `/settlement/periods/{id}/lines` | Kỳ và dòng bảng kê | `statement.read` | RPT-01 |
+| GET | `/settlement/periods/{id}/export?template=&format=xlsx\|pdf` | Xuất bảng kê theo mẫu | `statement.export` | RPT-01 |
+| POST | `/settlement/periods/{id}/customer-confirmation` | Ghi ngày khách xác nhận | `statement.manage` | RPT-01 |
+| POST | `/settlement/periods/{id}/close` | Chốt kỳ, tạo phiên bản | `period.close` | RPT-02 |
+| POST | `/settlement/periods/{id}/reopen-requests` · `/reopen-requests/{id}/approve` | Đề nghị mở lại; duyệt | `period.reopen.request` / `period.reopen.approve` | RPT-02 |
+| GET | `/settlement/periods/{id}/versions`, `/versions/{a}/diff/{b}` | Xem và so sánh phiên bản | `statement.read` | RPT-02 |
+| GET | `/reports/operations?from=&to=&groupBy=` · `/reports/kpis` | Báo cáo vận hành, bảng chỉ số; xuất Excel cần `report.export` | `report.read`; xuất: `report.export` | RPT-03 |
+| GET | `/p/{code}` (ngoài `/api`) | Ảnh trong bảng kê: trả 302 tới URL S3 ký sẵn 5 phút; mã hết hạn hoặc không tồn tại đều trả 404 (Đ-25) | công khai, giới hạn 30 lần/phút/IP | RPT-01 |
+
+### Dành cho tài xế (`/api/v1/driver`)
+
+| Phương thức | Đường dẫn | Mục đích | Mã |
+| --- | --- | --- | --- |
+| GET | `/driver/bootstrap` | Một lần gọi khi mở ứng dụng: ca đang mở, tham số, danh mục lý do, trạng thái đồng ý. Không có hồ sơ: ứng dụng lấy họ tên qua `/me` (Đ-27) | DRV-01, PLT-06 |
+| GET | `/driver/trips?since={cursor}` | Chuyến được giao và thay đổi kể từ lần đồng bộ trước (kèm điểm dừng, việc, hàng, yêu cầu bằng chứng) | DRV-02 |
+| POST | `/driver/events:batch` | Gửi tối đa 50 sự kiện; trả kết quả từng sự kiện (tab 5). Kiểu kết quả trong OpenAPI là `DriverEventBatchResult` (5 giá trị), khác `DriverEventStoredResult` (3 giá trị lưu trong DB) (Đ-02) | DRV-01–DRV-09 |
+| POST | `/driver/client-logs` | Nhận log từ ứng dụng (≤ 50 dòng/lần, ≤ 10 lần/phút/thiết bị); chỉ ghi ra log, không lưu DB (Đ-10) | DRV-09 |
+| POST | `/driver/uploads` | Xin URL ký sẵn để tải ảnh lên S3 (hết hạn 15 phút, giới hạn kích thước) | DRV-05, DRV-07 |
+| POST | `/driver/consents` | Đồng ý hoặc rút đồng ý xử lý vị trí | PLT-06 |
+| POST, DELETE | `/driver/push-subscriptions` | Đăng ký, huỷ đăng ký thông báo đẩy | PLT-03 |
+
+Tất cả endpoint tài xế yêu cầu quyền `driver.self` và chỉ trả dữ liệu theo BR-19 (lọc theo `trips.driver_user_id`, Đ-27). `/driver/consents` và `/driver/push-subscriptions` thuộc `identity`; các endpoint còn lại thuộc `execution`. Nhận chuyến, từ chối, bắt đầu, mốc giờ, bằng chứng, ngoại lệ, km, sự cố đều là sự kiện trong `events:batch`, không có endpoint riêng, để mọi thao tác của tài xế đi qua một đường duy nhất và hoạt động được khi mất sóng.
+
+## Sự kiện nghiệp vụ
+
+Sự kiện là `record` bất biến trong package `shared.events.<phân hệ phát>` (ADR-24), tên ở thì quá khứ. Chỉ phân hệ ghi ở cột "Phát bởi" được tạo và phát sự kiện đó. Mọi sự kiện có `eventId`, `occurredAt`, `companyId`, ID các đối tượng liên quan và ít dữ liệu nhất có thể; nơi nhận cần thêm thì gọi API của phân hệ phát, **nếu bảng phụ thuộc ở tab 1 cho phép**.
+
+Ngoại lệ có chủ đích (ADR-22, Đ-07, Đ-24): khi nơi nhận không được gọi phân hệ phát, sự kiện mang đủ dữ liệu nơi nhận cần. Cụ thể là các sự kiện cho `settlement` (dựng dòng bảng kê) và các sự kiện giữa `execution`, `tracking`, `identity`. Những sự kiện này có thêm trường `schemaVersion`.
+
+Cách phát và nhận:
+
+1. Use case gọi `ApplicationEventPublisher.publishEvent(...)` bên trong giao dịch.
+2. Spring Modulith ghi một dòng vào `event_publication` cho từng nơi nhận, cùng giao dịch với dữ liệu.
+3. Sau khi giao dịch thành công, nơi nhận (`@ApplicationModuleListener`, chạy bất đồng bộ trong giao dịch riêng) xử lý và đánh dấu hoàn tất.
+4. Nơi nhận lỗi thì bản ghi ở trạng thái `FAILED`; việc nền phát lại mỗi phút, tối đa 10 lần, sau đó cảnh báo qua CloudWatch.
+
+Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cùng một `eventId` hai lần cho kết quả như một lần.
+
+| Sự kiện | Phát bởi | Khi | Nơi nhận ở giai đoạn 1 |
+| --- | --- | --- | --- |
+| `OrderCreated`, `OrderUpdated`, `OrderSplit` | order | Tạo, sửa, tách đơn | documents (tạo bản ghi chứng từ gốc nếu cần) |
+| `OrderCancelled` | order | Huỷ đơn | dispatch (huỷ việc tại điểm, báo tài xế), settlement |
+| `OrderStatusChanged` | order | Trạng thái tính lại thay đổi | (chưa có; giai đoạn 2 gửi thông báo cho khách) |
+| `OrderCompleted` | order | Đơn kết thúc (mọi trạng thái cuối); mang mã đơn, khách hàng, hợp đồng, mã tham chiếu, loại đơn, các điểm (địa điểm, khung giờ, kết quả, `attempt_no`, bên gây ra), khối lượng thực giao, cờ huỷ muộn, đơn trả hàng liên kết (Đ-07) | settlement (tạo, cập nhật dòng bảng kê, xếp kỳ) |
+| `TripDispatched`, `TripChanged`, `TripRecalled` | dispatch | Gửi, đổi, thu hồi chuyến; mang `driverUserId` (Đ-27) | notification (đẩy tới tài xế) |
+| `TripAccepted`, `TripRejected` | dispatch | Tài xế nhận hoặc từ chối | notification (báo điều phối khi từ chối) |
+| `TripStarted`, `TripCompleted`, `TripTransferred`, `TripCancelled` | dispatch | Thay đổi vòng đời chuyến. `TripCompleted` mang xe (hoặc nhà xe, biển số thuê ngoài), tài xế, loại xe thực dùng, km đầu và cuối, mốc đến và rời của từng điểm (Đ-07, Đ-24) | execution (tính dữ kiện phát sinh), tracking (gắn vị trí vào chuyến, đo quãng đường), settlement; notification nhận `TripCancelled` để đẩy tới tài xế (mang `driverUserId`, `Urgency: high`, Đ-27) |
+| `StopTaskChanged` | dispatch | Việc tại điểm được tạo, bỏ khỏi chuyến, chuyển chuyến, huỷ, kết thúc, hoặc chuyến của nó bắt đầu, bị huỷ; mang `orderId`, `orderPointId`, `stopTaskId`, `tripId`, `taskStatus`, `tripStatus` (Đ-29) | order (cập nhật `order_points.status`, tính lại trạng thái đơn) |
+| `StopTaskCompleted` | dispatch | Một việc tại điểm kết thúc; mang kết quả (`status`), mốc giờ, người nhận thực tế, bằng chứng `[{proofId, kind, s3Key}]`, `paperworkCollected`, cờ `backfilled` (Đ-07, Đ-24) | documents (tài xế đã thu chứng từ), settlement. `order` dùng `StopTaskChanged` (Đ-29) |
+| `StopIssueReported` | execution | Tài xế ghi ngoại lệ | dispatch (tạo việc cần xử lý; xử lý hàng còn trên xe theo Đ-17), notification |
+| `IncidentReported`, `SosRaised` | execution | Sự cố, SOS | dispatch (tạo việc cần xử lý; SOS mức `CRITICAL`), notification (đẩy tới người có `workitem.handle` và danh sách trực, Đ-19) |
+| `SosEscalated` | dispatch | SOS chưa có người nhận sau `sos.escalate_after_min` phút (Đ-19, Đ-24) | notification (đẩy thêm cho người có `sos.escalation`) |
+| `SyncConflictDetected`, `DataAnomalyDetected` | execution | BR-16, BR-17, BR-14 | dispatch (tạo việc cần xử lý) |
+| `CorrectionRequested` | dispatch | Sửa số liệu vượt ngưỡng | notification (báo Kế toán) |
+| `CorrectionApplied` | dispatch | Lần sửa có hiệu lực (ngay, hoặc sau khi Kế toán duyệt) (Đ-08) | execution (tính lại dữ kiện), settlement (gắn cờ `edited`), reporting |
+| `BillableFactsRecorded` | execution | Tính xong hoặc tính lại dữ kiện của một chuyến; mang toàn bộ dữ kiện và `revision` (Đ-08) | settlement (cập nhật dòng bảng kê; bỏ qua bản có `revision` cũ hơn) |
+| `TripDistanceMeasured` | tracking | Đo xong quãng đường cả chuyến và từng chặng (hoặc cờ `distance_unavailable`) (Đ-24) | execution (BR-14, km có hàng / rỗng) |
+| `VehiclePositionStale` | tracking | Xe đang có chuyến mà không có vị trí mới quá `tracking.stale_alert_min` phút (Đ-24) | dispatch (tạo việc cần xử lý `DATA_ANOMALY`) |
+| `PhoneLocationsRecorded` | execution | Tài xế gửi `LOCATION_SAMPLES` khi đang trong ca (Đ-24) | tracking (ghi `location_points` nguồn `PHONE` nếu còn đồng ý) |
+| `DocumentExpiring`, `DocumentExpired` | fleet | Việc nhắc hạn hằng ngày | notification |
+| `PaperworkStatusChanged` | documents | Chuyển trạng thái chứng từ gốc | settlement (cập nhật cột trạng thái chứng từ) |
+| `PeriodClosed`, `PeriodReopenRequested`, `PeriodReopened` | settlement | Chốt, đề nghị mở, mở lại kỳ | order, dispatch (khoá/mở sửa dữ liệu thuộc kỳ), notification (báo Ban giám đốc) |
+| `ConsentGranted`, `ConsentWithdrawn` | identity | Tài xế đồng ý hoặc rút đồng ý (Đ-24) | execution và tracking (mỗi bên giữ bảng tra cứu đồng ý; bỏ toạ độ, ngừng nhận vị trí điện thoại khi không còn đồng ý) |
+
+Vị trí từ thiết bị giám sát hành trình (khoảng 2 dòng mỗi giây) **không** đi qua outbox: ghi thẳng vào `location_points` và đẩy ra luồng cập nhật trực tiếp bên dưới.
+
+## Cập nhật trực tiếp cho màn hình điều phối
+
+Web điều phối mở một kết nối `GET /api/v1/stream` (Server-Sent Events) khi vào màn hình bản đồ hoặc màn hình điều phối. Chọn SSE thay vì WebSocket vì luồng chỉ một chiều, chạy qua HTTP thường, trình duyệt tự kết nối lại.
+
+| Loại tin | Nội dung | Tần suất |
+| --- | --- | --- |
+| `position` | `vehicleId`, toạ độ, tốc độ, nguồn, thời điểm | Gộp theo lần hỏi API thiết bị (mỗi 30 giây) |
+| `trip` | `tripId`, trạng thái chuyến, điểm hiện tại | Khi có thay đổi |
+| `work-item` | Việc cần xử lý mới hoặc đổi trạng thái | Khi có thay đổi |
+| `heartbeat` | Rỗng | 25 giây, giữ kết nối qua proxy |
+
+Tin trên luồng chỉ là gợi ý làm mới: giao diện nhận tin rồi tải lại dữ liệu qua API thường (TanStack Query `invalidateQueries`), nên mất tin không làm sai dữ liệu. Tin được phát qua Redis pub/sub kênh `tms:{env}:sse`, để máy chủ nào đang giữ kết nối của người dùng cũng gửi được. Cách này dùng ngay từ mức A (một máy, cùng đường mã), nên lên mức C có nhiều máy chủ không phải sửa mã (Đ-22, ADR-20).

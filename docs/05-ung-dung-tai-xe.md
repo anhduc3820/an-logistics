@@ -1,0 +1,185 @@
+# 5. Ứng dụng tài xế (PWA) & đồng bộ
+
+Ứng dụng tài xế là một PWA **ghi trước trên máy, gửi sau**: mọi thao tác được lưu vào IndexedDB và hiện kết quả ngay, sau đó bộ đồng bộ gửi lên máy chủ khi có mạng. Nhờ vậy tài xế làm việc bình thường ở nơi mất sóng, và gửi lại nhiều lần cũng không ghi trùng.
+
+## Thành phần
+
+| Thành phần | Công nghệ | Vai trò |
+| --- | --- | --- |
+| Vỏ ứng dụng | React 19 + Vite 8, `vite-plugin-pwa` (Workbox, chiến lược `injectManifest`), đường dẫn gốc `/driver/`; build thành file tĩnh, Caddy phục vụ | File giao diện được lưu sẵn (precache) nên mở được khi không có mạng |
+| Dữ liệu trên máy | IndexedDB qua Dexie; giao diện đọc bằng `useLiveQuery` | Bảng `trips`, `stops`, `tasks`, `outbox` (sự kiện chờ gửi), `blobs` (ảnh chờ tải), `meta` (cursor đồng bộ, tham số, số gọi trực SOS) |
+| Bộ đồng bộ | Mã TypeScript chạy trong trang, không dựa vào Background Sync | Gửi ảnh, gửi sự kiện, kéo thay đổi; chạy khi có mạng và ứng dụng đang mở |
+| Service Worker | Workbox | Precache giao diện, nhận thông báo đẩy, mở đúng chuyến khi bấm thông báo. Không lưu phản hồi API vào cache |
+| Camera, chữ ký | `getUserMedia` + canvas; `signature_pad` | Chụp trực tiếp, nén, in giờ và toạ độ lên ảnh |
+
+Android Chrome có Background Sync, iPhone thì không. Vì vậy thiết kế không phụ thuộc vào nó; nếu trình duyệt hỗ trợ thì đăng ký thêm như một lợi ích phụ.
+
+## Luồng đồng bộ
+
+*Luồng đồng bộ · ghi trước, gửi sau*
+
+```mermaid
+sequenceDiagram
+  actor TX as Tài xế
+  participant UI as Giao diện PWA
+  participant IDB as IndexedDB (outbox, blobs)
+  participant SY as Bộ đồng bộ
+  participant S3 as Amazon S3
+  participant API as Máy chủ /api/v1/driver
+  TX->>UI: bấm thao tác
+  UI->>IDB: ghi sự kiện + cập nhật bản sao (một giao dịch)
+  UI-->>TX: hiện kết quả ngay
+  SY->>API: POST /driver/uploads (xin URL ký sẵn)
+  SY->>S3: PUT ảnh kèm SHA-256
+  SY->>API: POST /driver/events:batch (≤ 50, theo deviceTime)
+  API-->>SY: kết quả từng sự kiện
+  SY->>IDB: xoá sự kiện đã nhận khỏi outbox
+  SY->>API: GET /driver/trips?since=
+  API-->>SY: thay đổi từ điều phối
+  SY->>IDB: ghi đè bản sao bằng trạng thái máy chủ
+```
+
+1. Khi tài xế bấm, ứng dụng tạo sự kiện có `eventId` (UUIDv7), `deviceTime` và vị trí; lưu vào `outbox` cùng giao dịch IndexedDB với việc cập nhật bản sao trạng thái trên máy, rồi hiện kết quả ngay.
+2. Bộ đồng bộ chạy ngay sau thao tác, khi trang hiện lại (`visibilitychange`), khi có mạng (`online`), và mỗi 20 giây nếu còn việc chờ. Chỉ một vòng đồng bộ chạy tại một thời điểm (khoá bằng Web Locks API).
+3. Ảnh được tải trước: xin URL ký sẵn, `PUT` thẳng lên S3 kèm checksum SHA-256, đánh dấu đã tải. Sự kiện chỉ được gửi khi mọi ảnh nó tham chiếu đã lên S3.
+4. Sự kiện gửi theo lô tối đa 50, đúng thứ tự `deviceTime`. Máy chủ xử lý từng sự kiện trong giao dịch riêng và trả kết quả cho từng cái; sự kiện đã nhận (kể cả trùng) bị xoá khỏi `outbox`.
+5. Sau khi gửi, ứng dụng kéo thay đổi bằng `GET /driver/trips?since=` và ghi đè bản sao trên máy bằng trạng thái từ máy chủ. Thay đổi từ điều phối (thêm điểm, đổi thứ tự, huỷ, gắn đơn trả hàng vào chuyến theo Đ-17) hiện thành thông báo và tài xế phải bấm "Đã xem".
+6. Màn hình luôn hiện số thao tác chờ gửi. Còn việc chờ quá [sync.pending_warn_min = 30] phút thì nhắc tài xế mở ứng dụng ở nơi có sóng. Đăng xuất bị chặn khi còn việc chờ.
+
+Mọi yêu cầu gửi header `X-App-Version` (Đ-03). Yêu cầu bằng chứng của từng việc (số ảnh, chữ ký, ảnh biên bản, tên người nhận, thu chứng từ) đi kèm việc trong `/driver/trips`: đây là bản `dispatch` chép từ khách lúc gửi chuyến, nên ứng dụng và máy chủ luôn kiểm cùng một quy tắc (Đ-24).
+
+## Loại sự kiện
+
+Mọi sự kiện có các trường chung `eventId`, `type`, `tripId`, `stopId?`, `stopTaskId?`, `deviceTime`, `location? {lat, lon, accuracyM}`, `appVersion`, `payload`. Cột "Tiền điều kiện" được kiểm tra cả trên máy và ở máy chủ.
+
+| `type` | `payload` | Tiền điều kiện | Kết quả ở máy chủ |
+| --- | --- | --- | --- |
+| `TRIP_SEEN` | – | Chuyến `DISPATCHED` | Ghi `first_seen_at` |
+| `TRIP_ACCEPTED` | – | `DISPATCHED` | Chuyến `ACCEPTED` |
+| `TRIP_REJECTED` | `reasonCode`, `note` | `DISPATCHED` | Chuyến về `DRAFT` (BR-29) |
+| `CHANGE_ACKNOWLEDGED` | `tripVersion` | Có thay đổi chưa xem | Ghi đã xem |
+| `TRIP_STARTED` | `odometerKm`, `odometerPhotoKey` | `ACCEPTED` | Chuyến `IN_PROGRESS`; mở ca nếu chưa có (BR-14, BR-27) |
+| `STOP_ARRIVED` | – | Chuyến `IN_PROGRESS` | Điểm `ARRIVED`, so vùng địa lý (BR-10) |
+| `STOP_WORK_STARTED` | `handledBy` | Điểm `ARRIVED` | Điểm `IN_SERVICE` |
+| `TASK_COMPLETED` | `recipientName`, `photoKeys[]`, `signatureKey?`, `documentPhotoKeys[]`, `paperworkCollected`, `captureFallback` cho từng ảnh (Đ-03) | Điểm `IN_SERVICE`; đủ bằng chứng theo yêu cầu đã chép vào việc (BR-12, Đ-24) | Việc `DONE`; tạo Proof |
+| `TASK_ISSUE_REPORTED` | `issueType`, `reasonCode`, `items[{orderItemId?, expectedQty, actualQty}]`, `photoKeys[]`, `note` | Điểm `IN_SERVICE`; `issueType` hợp lệ với loại điểm (Đ-12) | Việc `DONE_WITH_ISSUES`; StopIssue + việc cần xử lý |
+| `TASK_FAILED` | `reasonCode`, `failureParty`, `photoKeys[]` | Điểm `ARRIVED` hoặc `IN_SERVICE` | Việc `FAILED`; việc cần xử lý về hàng còn trên xe (Đ-17) |
+| `STOP_SKIPPED` | `reasonCode` | Điểm chưa xong | Điểm `SKIPPED` |
+| `STOPS_REORDERED` | `stopIds[]` | Chuyến `IN_PROGRESS` | Ghi thứ tự thực tế (thứ tự kế hoạch giữ nguyên) |
+| `STOP_DEPARTED` | – | Điểm đã kết thúc | Ghi `departed_at` |
+| `TRIP_COMPLETED` | `odometerKm`, `odometerPhotoKey`, `odometerBroken` | Chuyến `IN_PROGRESS` hoặc `TRANSFERRED`; mọi điểm đã kết thúc (điểm `TRANSFERRED` tính là đã kết thúc, Đ-04) | Chuyến `COMPLETED`; phát `TripCompleted` |
+| `INCIDENT_REPORTED` | `incidentType`, `note`, `photoKeys[]` | Đang trong ca | Incident + việc cần xử lý |
+| `SOS_RAISED` | `note?` | Đang trong ca | Việc cần xử lý mức `CRITICAL`, đẩy ngay tới mọi người có quyền `workitem.handle` và danh sách trực; leo thang nếu chưa ai nhận (Đ-19) |
+| `SHIFT_ENDED` | – | Không còn chuyến `IN_PROGRESS` | Đóng ca, ngừng nhận vị trí điện thoại |
+| `LOCATION_SAMPLES` | `points[{t, lat, lon, accuracyM}]` | Đang trong ca, có đồng ý (BR-28) | `execution` chuyển tiếp qua sự kiện `PhoneLocationsRecorded`; `tracking` ghi vào `location_points` nguồn `PHONE` nếu còn đồng ý (Đ-24); không lưu trong `driver_events` |
+
+## Gói gửi và kết quả
+
+```json
+POST /api/v1/driver/events:batch
+{
+  "deviceId": "0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60",
+  "events": [
+    {
+      "eventId": "0193a6d2-1a00-7c41-8a55-3e9d2f0b7a11",
+      "type": "TASK_COMPLETED",
+      "tripId": "…", "stopId": "…", "stopTaskId": "…",
+      "deviceTime": "2026-12-03T02:41:17.230Z",
+      "location": {"lat": 10.7769, "lon": 106.7009, "accuracyM": 12},
+      "appVersion": "1.4.0",
+      "payload": {
+        "recipientName": "Nguyễn Văn B",
+        "photoKeys": ["proofs/…/0193a6d2-19f0.jpg"],
+        "signatureKey": "proofs/…/0193a6d2-19f5.png",
+        "documentPhotoKeys": [],
+        "paperworkCollected": true
+      }
+    }
+  ]
+}
+
+200 OK
+{
+  "results": [
+    {"eventId": "0193a6d2-1a00-7c41-8a55-3e9d2f0b7a11", "result": "APPLIED", "flags": []}
+  ],
+  "serverTime": "2026-12-03T02:44:02.118Z"
+}
+```
+
+| `result` | Ý nghĩa | Ứng dụng làm gì |
+| --- | --- | --- |
+| `APPLIED` | Đã ghi và áp dụng | Xoá khỏi hàng chờ |
+| `APPLIED_WITH_FLAGS` | Đã ghi, kèm cờ (`geofence_mismatch`, `clock_skew`, `out_of_order`) | Xoá khỏi hàng chờ |
+| `DUPLICATE` | `eventId` đã nhận trước đó | Xoá khỏi hàng chờ |
+| `CONFLICT` | Đã ghi nhưng xung đột với thay đổi của điều phối; việc cần xử lý đã được tạo (BR-16) | Xoá khỏi hàng chờ, hiện thông báo "Điều phối sẽ kiểm tra" |
+| `REJECTED` | Không hợp lệ vì lỗi của ứng dụng (thiếu trường, ảnh chưa có trên S3). **Không lưu** vào `driver_events`, nên gửi lại cùng `eventId` sau khi sửa vẫn được xử lý (Đ-02) | Giữ lại, đánh dấu lỗi, gửi log qua `POST /driver/client-logs` (Đ-10); không tự xoá để không mất dữ liệu |
+
+Chỉ `APPLIED`, `APPLIED_WITH_FLAGS`, `CONFLICT` được lưu trong `driver_events`; `DUPLICATE` và `REJECTED` chỉ có trong phản hồi (Đ-02).
+
+Máy chủ không bao giờ từ chối một sự kiện hợp lệ chỉ vì trạng thái đã thay đổi trong lúc tài xế mất sóng; việc tài xế đã làm ngoài thực tế luôn được ghi lại (BR-16).
+
+## Ảnh và chữ ký
+
+1. Mở camera sau bằng `getUserMedia({video: {facingMode: 'environment'}})`, hiện khung xem trước ngay trong ứng dụng. Không có nút chọn ảnh từ thư viện.
+2. Chụp vào canvas, thu cạnh dài nhất về 1.600 px, nén JPEG chất lượng 0,75 (khoảng 200–350 KB). In vào góc dưới ảnh: giờ chụp, toạ độ, mã chuyến.
+3. Tính SHA-256, lưu Blob vào bảng `blobs` kèm khoá S3 đã định sẵn. Khoá gồm UUIDv7 nên ảnh chưa tải vẫn được sự kiện tham chiếu.
+4. URL ký sẵn chỉ cho phép `PUT` đúng khoá đó, đúng `Content-Type`, kích thước ≤ 2 MB, hết hạn sau 15 phút. Khi nhận sự kiện, máy chủ kiểm tra ảnh đã có trên S3 và đúng checksum rồi mới tạo Proof.
+5. Nếu trình duyệt không cho dùng camera, dùng dự phòng `<input type="file" accept="image/*" capture="environment">` và gắn cờ `capture_fallback` trên Proof (cột đã có trong DDL, Đ-03).
+
+Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt, cùng luồng tải như ảnh.
+
+## Vị trí điện thoại
+
+- **Tại mỗi thao tác:** `getCurrentPosition({enableHighAccuracy: true, timeout: 10000, maximumAge: 30000})`. Quá 10 giây không có vị trí thì vẫn ghi sự kiện, không có toạ độ; không bao giờ chặn tài xế vì thiếu GPS.
+- **Khi ứng dụng đang mở trong ca:** `watchPosition`, lấy mẫu tối đa 1 điểm mỗi 60 giây, gửi gộp bằng sự kiện `LOCATION_SAMPLES`. Tắt màn hình hoặc chuyển ứng dụng thì trình duyệt ngừng; đây là giới hạn đã biết, vị trí liên tục lấy từ thiết bị giám sát hành trình.
+- Ngoài ca hoặc chưa đồng ý thì không gọi API vị trí (BR-28). Quyền vị trí của trình duyệt chỉ được xin sau khi tài xế đã đọc và đồng ý chính sách trong ứng dụng. Máy chủ cũng tự bỏ toạ độ khi không có đồng ý: `execution` và `tracking` giữ bảng tra cứu đồng ý từ sự kiện `ConsentGranted`/`ConsentWithdrawn` (Đ-24).
+
+## Thông báo đẩy
+
+- Web Push với khoá VAPID (khoá riêng trong SSM Parameter Store). Mỗi thiết bị một đăng ký, lưu ở `identity.push_subscriptions`; đăng ký trả về `404/410` thì xoá.
+- Nội dung thông báo không chứa dữ liệu cá nhân hay địa chỉ: `{type, tripId, title}` ("Bạn có chuyến mới CX-2612-00045"). Bấm vào thì mở đúng chuyến; ứng dụng tự đồng bộ để lấy chi tiết.
+- Trên iPhone, đăng ký thông báo chỉ được khi ứng dụng đã thêm vào màn hình chính (iOS 16.4+) và phải xin quyền từ một lần bấm nút của tài xế.
+- Thông báo đẩy không đảm bảo tới nơi. Nếu tài xế chưa mở chuyến sau 15 phút, điều phối được báo để gọi điện (BR-29).
+
+## Giấy vận tải (Đ-18)
+
+- Màn hình "Giấy vận tải" chỉ đọc cho mỗi chuyến xe công ty, mở từ chi tiết chuyến kể từ trạng thái `ACCEPTED`. Thuộc DRV-02.
+- Dựng từ dữ liệu chuyến đã lưu trên máy, nên **xem được khi mất sóng**. Hiện số phiên bản giấy vận tải; số này tăng mỗi khi xe, tài xế hoặc điểm của chuyến đổi.
+- Danh sách trường lấy từ `packages/domain`, không viết cứng; danh sách cuối cùng chờ đối chiếu Nghị định 158/2024 (đã sửa bởi Nghị định 218/2026) trước M1.
+
+## SOS (Đ-19)
+
+- Nút SOS cố định, giữ 2 giây để gửi.
+- Số `sos.hotline` tải về qua `/driver/bootstrap` và lưu trong `meta`. Gửi SOS xong, ứng dụng luôn hiện nút lớn "Gọi trực ngay" (`tel:`).
+- Nếu mất sóng lúc bấm SOS: sự kiện vẫn vào hàng chờ, màn hình báo "Chưa gửi được – hãy gọi số trực" và hiện nút gọi ngay, không chờ đồng bộ.
+
+## Cài đặt, lưu trữ và cập nhật
+
+- `manifest.webmanifest`: tên "An Logistics – Tài xế", `display: standalone`, `orientation: portrait`, `start_url: /driver/`, biểu tượng 192/512 px và maskable.
+- Lần đầu mở: màn hình hướng dẫn thêm vào màn hình chính, có hình minh hoạ cho Android và iPhone. Trên iPhone bắt buộc cài vào màn hình chính mới cho đăng nhập, vì ứng dụng cài vào màn hình chính không bị Safari xoá dữ liệu sau 7 ngày không dùng và mới nhận được thông báo đẩy.
+- Gọi `navigator.storage.persist()` sau khi đăng nhập; nếu bị từ chối thì ghi log về máy chủ qua `POST /driver/client-logs` (Đ-10).
+- Cập nhật: Workbox `registerType: 'prompt'`. Có bản mới thì hiện "Có bản cập nhật" và chỉ áp dụng khi hàng chờ trống và không đứng giữa một điểm. Cấu trúc IndexedDB có số phiên bản Dexie; mỗi lần đổi phải viết hàm nâng cấp giữ nguyên `outbox` và `blobs`.
+- Máy chủ nhận sự kiện từ ít nhất hai phiên bản ứng dụng gần nhất (tham số `driver.min_app_version`). Phiên bản quá cũ nhận mã `426 APP_VERSION_UNSUPPORTED`. Riêng với `events:batch`, máy chủ vẫn xử lý cả lô và phản hồi 426 kèm `results[]`, `serverTime`; ứng dụng xoá hàng chờ theo `results` như thường rồi chặn màn hình bằng thông báo cập nhật (Đ-03).
+
+## Nguyên tắc giao diện cho tài xế
+
+- Chữ thân tối thiểu 17 px, chế độ chữ to 20 px; vùng bấm tối thiểu 48 × 48 px; tương phản đạt WCAG AA ngoài nắng.
+- Mỗi màn hình một việc chính và một nút chính lớn ở cuối màn hình, bấm được bằng ngón cái.
+- Thanh trạng thái luôn hiện: có mạng / mất mạng, số thao tác chờ gửi.
+- Nút SOS cố định, cần giữ 2 giây để tránh bấm nhầm.
+- Lý do (từ chối, ngoại lệ, sự cố) chọn từ danh sách, ghi chú là tuỳ chọn.
+- Toàn bộ tiếng Việt, không dùng thuật ngữ kỹ thuật.
+
+## Thử trên thiết bị (tuần 2–4, kết luận ở M2)
+
+| Kịch bản | Đạt khi |
+| --- | --- |
+| Cài vào màn hình chính, đăng nhập, đồng ý chính sách | Tài xế tự làm được theo hướng dẫn trong dưới 5 phút |
+| Chụp 20 ảnh liên tiếp, ký nhận | Mỗi ảnh xử lý xong dưới 2 giây, không tràn bộ nhớ |
+| Bật chế độ máy bay 30 phút, làm hết 3 điểm, bật mạng lại | Mọi thao tác lên máy chủ trong 2 phút, không mất, không trùng |
+| Tắt hẳn ứng dụng khi còn việc chờ, mở lại sau 1 giờ | Việc chờ vẫn còn và được gửi |
+| Nhận thông báo chuyến mới khi màn hình khoá | Thông báo hiện trên màn hình khoá cả Android và iPhone đã cài |
+| Dùng 8 giờ liên tục | Hao pin do ứng dụng dưới 15% |
+
+Thử trên ít nhất: 2 máy Android tầm thấp (Android 10–12), 1 máy Android mới, 1 iPhone iOS 16.4–17, 1 iPhone iOS mới nhất; ưu tiên đúng mẫu máy tài xế đang dùng (bảng câu hỏi khảo sát, câu 48). Kết quả thành danh sách máy hỗ trợ chính thức.
