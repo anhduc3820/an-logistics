@@ -48,7 +48,7 @@ tms/
 
 ## Git và pull request
 
-- Trunk-based: nhánh ngắn từ `main`, tên có mã chức năng: `feat/DSP-02-assign-checks`, `fix/DRV-09-duplicate-event`.
+- Trunk-based: nhánh ngắn từ `master` (nhánh chính của repo, Đ-30), tên có mã chức năng: `feat/DSP-02-assign-checks`, `fix/DRV-09-duplicate-event`.
 - Commit theo Conventional Commits, ghi mã: `feat(dispatch): DSP-02 chặn gán xe quá tải (BR-07)`.
 - Mỗi pull request một mục đích, dưới khoảng 400 dòng thay đổi (không tính mã sinh tự động). Mẫu PR có: mã chức năng/BR, ảnh chụp màn hình nếu đổi giao diện, migration có hay không, tab tài liệu đã cập nhật.
 - Làm một mình vẫn dùng pull request để CI kiểm tra và có lịch sử. Mã do AI agent viết phải được người đọc lại trước khi merge, nhất là phần quyền, migration và đồng bộ.

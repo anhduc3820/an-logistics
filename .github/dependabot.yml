@@ -1,0 +1,21 @@
+# Cập nhật phụ thuộc hằng tuần (tab 9 § Bảo mật; ADR-19: Maven thay Gradle). CI chạy đủ kiểm thử trên mỗi PR.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+  - package-ecosystem: docker-compose
+    directory: /infra
+    schedule:
+      interval: weekly
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

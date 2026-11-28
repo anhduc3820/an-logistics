@@ -58,5 +58,4 @@
 | ADR-05 | Thử PWA trên thiết bị thật (quyết định đã chốt; không đạt thì xem lại ADR-05) | Tuần 2–4 |
 | ADR-16 | Chọn thư viện Web Push | Đợt 0 |
 | ADR-21 | Kiểm jdbc-adapter của jCasbin (đặt schema, tắt tự tạo bảng) | Đợt 0 |
-| ADR-20 | Chọn ảnh Docker `redis` hay `valkey` | Đợt 0 |
 | ADR-17 | Chọn thư viện chuyển HTML sang PDF | Đợt 6, sau M3 |

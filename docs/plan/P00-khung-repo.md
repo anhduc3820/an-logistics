@@ -66,5 +66,6 @@ Không viết phân hệ, migration nghiệp vụ, hay Terraform (P01, P03).
 
 ## Điểm chặn / câu hỏi
 
-- Nhánh chính đang là `master`; tab 9 ghi `main`. Hỏi chủ dự án trước khi cấu hình CI theo tên nhánh.
-- Ảnh `redis:8` hay `valkey` (memory: chưa chốt). Mặc định dùng `redis:8` như tab 8 cho tới khi chủ dự án chọn khác.
+- ~~Nhánh chính `master` hay `main`~~: chủ dự án chốt giữ `master` (2026-11-28, Đ-30).
+- ~~Ảnh `redis:8` hay `valkey`~~: chủ dự án chốt `redis:8` (2026-11-28, Đ-30).
+- ~~MinIO~~: hết ảnh Docker, chủ dự án chốt RustFS (2026-11-28, Đ-30).

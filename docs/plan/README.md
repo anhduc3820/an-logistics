@@ -36,7 +36,7 @@ Mỗi đợt ở tab 10 được chia thành 1–4 phase cho vừa sức một a
 
 | Phase | Tên | Đợt | Mốc | Chức năng xong | Cần xong trước | Trạng thái |
 | --- | --- | --- | --- | --- | --- | --- |
-| [P00](P00-khung-repo.md) | Khung repo, build, CI kiểm tra PR | 0 | | – | – | ĐANG LÀM (P00-T03) |
+| [P00](P00-khung-repo.md) | Khung repo, build, CI kiểm tra PR | 0 | | – | – | ĐANG LÀM (P00-T04) |
 | [P01](P01-nen-tang-shared-audit.md) | Nền tảng `shared`, ranh giới phân hệ, outbox, cache, nhật ký thao tác | 0 | | PLT-04 (phần ghi) | P00 | TODO |
 | [P02](P02-phan-quyen-casbin.md) | Phân quyền jCasbin, bốn đánh dấu, kiểm thử ma trận quyền | 0 | | PLT-04 (tra cứu) | P01 | TODO |
 | [P03](P03-ha-tang-aws-cicd.md) | Hạ tầng AWS, triển khai, sao lưu, giám sát | 0 | M2 | – | P00 (chạy song song P01–P02) | TODO |
@@ -108,8 +108,10 @@ Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lậ
 
 | Điểm | Chặn phase | Nguồn |
 | --- | --- | --- |
-| Nhánh chính: repo đang là `master`, tab 9 ghi trunk-based từ `main`. Đổi tên hay giữ? | P00 | tab 9 § Git |
-| Ảnh `redis` hay `valkey` | P00, P03 | tab 8, memory |
+| ~~Nhánh chính `master` hay `main`~~: đã chốt giữ `master` (2026-11-28) | – | Đ-30 |
+| ~~Ảnh `redis` hay `valkey`~~: đã chốt `redis:8` (2026-11-28) | – | Đ-30 |
+| ~~MinIO hết ảnh Docker~~: đã chốt RustFS cho môi trường cục bộ (2026-11-28) | – | Đ-30 |
+| File xuất (`shared.export_jobs`) lưu ở bucket nào: tài liệu chỉ có `…-proofs`, `…-static`, `…-backups` | P08-T06 | tab 6 § 75, ADR-10, Đ-30 |
 | jCasbin `jdbc-adapter` có đặt được schema `identity` và tắt tự tạo bảng không (agent thử, chủ dự án duyệt kết quả) | P02 | báo cáo công nghệ § 3.3 |
 | Thư viện Web Push (ADR-16) | P09 (thử ở P01) | ADR-16 |
 | Tài khoản AWS của khách, tên miền, GitHub OIDC; agent không tự `terraform apply` | P03 | tab 8 |

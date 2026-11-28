@@ -146,7 +146,7 @@ Thay đổi trong CI/CD theo ADR-19:
   - `./mvnw -B verify`, gồm: biên dịch, kiểm thử đơn vị, kiểm thử tích hợp có PostGIS thật, Modulith verify, ArchUnit, `spotless:check`, JaCoCo, sinh `openapi.yaml`.
   - Sau đó `git diff --exit-code api/openapi.yaml` và oasdiff.
 - **Pull request, phần giao diện:** `pnpm verify` (lint, typecheck, test, build cho mọi package; Đ-30).
-- **Merge vào `main`:**
+- **Merge vào `master` (Đ-30):**
   - `./mvnw -B -DskipTests package` tạo JAR, rồi `docker buildx` (ARM64, base `amazoncorretto:25-al2023-headless`) chép JAR vào ảnh.
   - Hai thư mục `dist/` của giao diện được đóng gói rồi chép vào `/opt/tms/web` như tab 8.
 
@@ -477,5 +477,5 @@ Quy ước chung cho mọi chức năng, không nhắc lại trong bảng:
    - Kiểm tra jCasbin, springdoc, Hibernate Spatial, Bucket4j chạy với Java 25 + Spring Boot 4.1.
    - Chọn thư viện Web Push (ADR-16).
    - Dựng JDBC adapter, `RedisPolicyWatcher`, việc so phiên bản chính sách, `PermissionChecker`, `@RequiresPermission` và quy tắc ArchUnit **trước** khi có use case đầu tiên. Nếu làm sau thì phải gắn lại cho từng use case.
-   - Thêm container Redis vào `infra/compose.local.yaml` và `compose.yaml`; chọn ảnh `redis` hoặc `valkey` (ADR-20).
+   - Thêm container Redis vào `infra/compose.local.yaml` và `compose.yaml`; ảnh đã chọn là `redis:8` (ADR-20, Đ-30).
 4. **Đợt 6:** chốt thư viện PDF (ADR-17) với mẫu bảng kê và mẫu giấy vận tải đã duyệt.

@@ -34,6 +34,7 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 ### P03-T03 · Triển khai `staging` khi merge
 
 - `backend/Dockerfile` ARM64, base `amazoncorretto:25-al2023-headless`, `JAVA_TOOL_OPTIONS` như tab 8.
+- `.github/dependabot.yml`: thêm hệ `docker` cho `/backend` và `/infra/postgres` (P00 mới có `docker-compose` cho `/infra` vì chưa có Dockerfile).
 - `.github/workflows/main.yml`: OIDC tới AWS (không lưu khoá); `./mvnw -B -DskipTests package`; `docker buildx` ARM64, tag = mã commit; Trivy quét ảnh; đẩy ECR; build hai SPA; SSM Run Command chép file tĩnh, sinh `.env` từ SSM, `docker compose pull && up -d`.
 - Kiểm tra nhanh sau triển khai: `/actuator/health`, đăng nhập tài khoản kiểm thử (bật sau P04), cảnh báo nếu `sos.hotline` trống.
 
@@ -60,4 +61,4 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 ## Điểm chặn / câu hỏi
 
 - Cần chủ dự án: tài khoản AWS đứng tên khách, tên miền (chốt ở M1), GitHub OIDC role, địa chỉ email nhận cảnh báo.
-- Ảnh `redis` hay `valkey` (cùng câu hỏi P00).
+- ~~Ảnh `redis` hay `valkey`~~: đã chốt `redis:8` (Đ-30); `compose.yaml` trên EC2 ghim cùng bản với `compose.local.yaml`.

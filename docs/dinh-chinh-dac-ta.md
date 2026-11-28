@@ -39,7 +39,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-27 | Rà soát lần 3: `driver_user_id` chép vào chuyến; cách trả cảnh báo và mã lý do khi gán; DDL `code_counters`; các chỗ thiếu nhỏ | 1, 3, 4, 5 | Chốt · đã gộp |
 | Đ-28 | Nghe sự kiện cũng là phụ thuộc trong Modulith: 18 vòng; sự kiện giữa phân hệ chuyển vào `shared.events` (ADR-24) | 1, 4, 9 | Chốt · đã gộp |
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
-| Đ-30 | Đợt 0 (2026-11-28): RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react` | 6, 8, 9, ADR-19 | Chốt · đã gộp |
+| Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react` | 6, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1227,6 +1227,24 @@ create table execution.event_locations (
 - Ngân sách bộ nhớ ở tab 1: các thành phần cộng lại khoảng 3,15 GB, còn dự phòng 0,65 GB tính trên khoảng 3,8 GB hệ điều hành thấy được (không phải 4 GB). Ghi rõ ở tab 1.
 
 ## Đ-30. Quyết định Đợt 0 khi dựng khung repo (2026-11-28)
+
+### Nhánh chính: giữ `master`
+
+**Vênh:** tab 9 (Git) và tab 8 (CI/CD) ghi trunk-based từ `main`, nhưng repo trên GitHub đã có nhánh chính `master`.
+
+**Chốt (chủ dự án chọn ngày 2026-11-28):** giữ `master`. CI (`.github/workflows/pr.yml`) chạy cho pull request vào `master`; mọi chỗ trong tài liệu ghi `main` đổi thành `master`.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 9 | Git và pull request | nhánh ngắn từ `main` | nhánh ngắn từ `master` |
+| 8 | Quy trình CI/CD | Nhánh `main` luôn triển khai được; Khi merge vào `main` | `master` |
+| báo cáo công nghệ | § 2.6 | Merge vào `main` | Merge vào `master` |
+
+### Ảnh Redis: `redis:8`
+
+**Vênh:** ADR-20 và tab 8 để ngỏ việc chọn ảnh `redis` hay `valkey` ở Đợt 0.
+
+**Chốt (chủ dự án chọn ngày 2026-11-28):** dùng ảnh chính thức `redis:8`, ghim bản cụ thể (`redis:8.12.0` lúc chốt) trong `infra/compose.local.yaml` và Testcontainers; `compose.yaml` trên EC2 (P03) ghim cùng bản. Mã ứng dụng chỉ dùng giao thức Redis, nên về sau đổi sang Valkey (hoặc ElastiCache ở mức C) chỉ là đổi ảnh. Không cần ADR mới: ADR-20 đã để quyết định này cho Đợt 0; đã thêm dòng Lịch sử vào ADR-20 và bỏ dòng ADR-20 khỏi "Việc còn mở" ở tab 11.
 
 ### Giả lập S3 cục bộ: RustFS thay MinIO
 

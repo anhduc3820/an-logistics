@@ -78,3 +78,4 @@ Về giấy phép: Redis 8 phát hành theo nhiều giấy phép, trong đó có
 ## Lịch sử
 
 - 2026-11-26: tạo theo yêu cầu của chủ dự án (Redis là công nghệ cache chính), trạng thái Đã chốt (Đ-22).
+- 2026-11-28: chủ dự án chọn ảnh `redis:8` (không dùng `valkey`); compose cục bộ và Testcontainers ghim `redis:8.12.0` (Đ-30).

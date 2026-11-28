@@ -1,0 +1,82 @@
+# Kiểm tra mỗi pull request vào master (tab 8 § Quy trình CI/CD, "Khi mở pull request"; Đ-30).
+# Action bên thứ ba ghim theo mã commit, ghi tag kèm theo; Dependabot (github-actions) cập nhật.
+name: pr
+
+on:
+  pull_request:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  backend: # bước 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: ./mvnw verify (unit, IT trên PostGIS + Redis thật, Spotless, JaCoCo)
+        run: ./mvnw -B verify
+
+  frontend: # bước 2
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+          cache: true
+          cache_dependency_path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: pnpm verify (lint, typecheck, test, build)
+        run: pnpm verify
+
+  # api-contract: # bước 3 — bật ở P01-T03 khi có OpenApiExportIT sinh api/openapi.yaml
+  #   needs: backend
+  #   - git diff --exit-code api/openapi.yaml
+  #   - oasdiff breaking so với api/openapi.yaml của master, lỗi nếu có thay đổi phá vỡ trong v1
+
+  security: # bước 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Semgrep (Java, TypeScript, OWASP Top 10)
+        run: >
+          docker run --rm -v "${PWD}:/src" -w /src semgrep/semgrep:1.187.0
+          semgrep scan --error --metrics=off
+          --config p/java --config p/typescript --config p/owasp-top-ten
+      - name: Trivy quét phụ thuộc (High trở lên là lỗi)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln
+          severity: HIGH,CRITICAL # tab 7, tab 8: High trở lên là lỗi, kể cả lỗ hổng chưa có bản vá
+          exit-code: '1'

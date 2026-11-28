@@ -51,7 +51,7 @@ services:
       postgres -c shared_buffers=1GB -c work_mem=16MB -c max_connections=50
                -c archive_mode=on -c archive_timeout=900
                -c archive_command='pgbackrest --stanza=tms archive-push %p'
-  redis:                                 # chỉ làm cache và kênh tin (ADR-20); ảnh redis hoặc valkey chọn ở Đợt 0
+  redis:                                 # chỉ làm cache và kênh tin (ADR-20); ảnh redis:8, ghim bản cụ thể (Đ-30)
     image: redis:8
     command: >
       redis-server --requirepass ${REDIS_PASSWORD}
@@ -82,7 +82,7 @@ Tên miền thật chốt ở M1. Web điều phối và ứng dụng tài xế 
 
 ## Quy trình CI/CD
 
-GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong GitHub). Nhánh `main` luôn triển khai được; mọi thay đổi đi qua pull request.
+GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong GitHub). Nhánh `master` (Đ-30) luôn triển khai được; mọi thay đổi đi qua pull request.
 
 **Khi mở pull request** (chạy song song, tất cả phải xanh mới được merge):
 
@@ -92,7 +92,7 @@ GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong G
 4. Bảo mật: gitleaks, Semgrep, Trivy quét phụ thuộc.
 5. Kiểm thử giao diện Playwright cho các luồng chính (tab 9), chạy trên môi trường Compose dựng trong CI.
 
-**Khi merge vào `main`:**
+**Khi merge vào `master`:**
 
 1. `./mvnw -B -DskipTests package` tạo JAR, rồi build ảnh Docker ARM64 (`docker buildx`, base `amazoncorretto:25-al2023-headless`) chép JAR vào ảnh, gắn tag là mã commit, Trivy quét ảnh, đẩy lên ECR. Build hai ứng dụng giao diện thành gói file tĩnh.
 2. Triển khai `staging` qua SSM Run Command: chép file tĩnh, sinh `.env` từ SSM, `docker compose pull && docker compose up -d`. Flyway chạy khi ứng dụng khởi động.
