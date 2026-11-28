@@ -14,11 +14,11 @@
 - Plan chỉ sắp thứ tự việc. Plan vênh với docs/ thì docs/ đúng, sửa plan.
 
 ## Lệnh
-- Backend: cd backend && ./mvnw verify        (kiểm thử cần Docker; KHÔNG dùng Gradle)
+- Backend: cd backend && ./mvnw verify        (kiểm thử tích hợp cần Docker; chưa có Docker: -DskipITs; KHÔNG dùng Gradle)
 - Định dạng mã: ./mvnw spotless:apply
-- Chạy cục bộ: docker compose -f infra/compose.local.yaml up -d && cd backend && ./mvnw spring-boot:run
+- Chạy cục bộ: chép infra/.env.example thành infra/.env, docker compose -f infra/compose.local.yaml --env-file infra/.env up -d, nạp biến infra/.env vào shell, rồi cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local
 - Frontend: cd frontend && pnpm i && pnpm dev:admin | pnpm dev:driver
-- Build giao diện (file tĩnh): cd frontend && pnpm -r build
+- Kiểm và build giao diện (file tĩnh): cd frontend && pnpm verify   (lint, typecheck, test, build; Đ-30)
 - Sinh client API: pnpm gen:api   (sau khi sửa controller)
 - Kiểm tra trước khi xong: cd backend && ./mvnw verify && cd ../frontend && pnpm verify
 

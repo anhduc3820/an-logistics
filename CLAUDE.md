@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-There is **no source code yet**. The repo holds the project specification in `docs/`, all written in Vietnamese, and the phased implementation plan in `docs/plan/` (see "Implementation plan and how to work" below):
+Phase P00 (repo skeleton) has its code in place, but the phase is not closed: CI has not run on GitHub yet, and nothing that needs Docker has been run. What exists: `backend/` (Maven, Spring Boot 4.1.3, only `TmsApplication` and a temporary security config that opens `/actuator/health`), `frontend/` (pnpm workspace, placeholder apps), `infra/compose.local.yaml`, PR CI in `.github/workflows/pr.yml`. There is **no business code, module or migration yet**; P01 starts them. The repo holds the project specification in `docs/`, all written in Vietnamese, and the phased implementation plan in `docs/plan/` (see "Implementation plan and how to work" below):
 
 - `docs/00-tong-quan.md` … `docs/11-adr.md` are the 11 spec tabs plus the overview, exported to Markdown on 2026-11-26 with every errata item merged in. They are **the source of truth for coding phase 1**. If something is unclear, look it up there; don't guess the business logic. Ask the user about open business points.
 - `AGENTS.md` at the root is the short rule sheet for coding agents (tab 9 text, updated for Casbin and Maven).
@@ -32,17 +32,22 @@ The build-out is split into 18 phases, `P00`…`P17`, in `docs/plan/` (Vietnames
 - Before each commit: run the `spec-reviewer` subagent on the branch diff and the `tms-done-check` skill.
 - The plan only orders the work. If it disagrees with `docs/`, the docs win: stop, tell the user, then fix the plan. If the docs are silent, ask the user; once they decide, update the tab and add a new Đ-xx (or ADR) in the same PR.
 
-## Planned commands (spec tab 9 as changed by ADR-19 / Đ-21: Maven, not Gradle; not yet verified)
+## Commands (tab 9 as changed by ADR-19 / Đ-21 / Đ-30: Maven, not Gradle)
+
+Toolchain: Corretto 25, Node ≥ 22.22.2, pnpm 12.23.0, Docker. See `README.md`.
 
 ```
-cd backend && ./mvnw verify                                     # compile, unit (Surefire) + integration *IT (Failsafe, needs Docker), Modulith verify, ArchUnit, spotless:check, JaCoCo domain/ ≥90%, writes api/openapi.yaml
-./mvnw spotless:apply                                           # format Java
-docker compose -f infra/compose.local.yaml up -d && cd backend && ./mvnw spring-boot:run   # compose.local: PostGIS, Redis, RustFS (S3)
-cd frontend && pnpm i && pnpm dev:admin    # or: pnpm dev:driver
-pnpm gen:api                                                    # regenerate TS client after changing controllers
-cd frontend && pnpm -r build                                    # static files in each app's dist/
-cd backend && ./mvnw verify && cd ../frontend && pnpm verify   # pre-done check (pnpm verify = pnpm -r lint, typecheck, test, build in turn; Đ-30)
+cd backend && ./mvnw verify                 # compile, unit (Surefire), integration *IT (Failsafe, needs Docker), spotless:check, JaCoCo domain/ ≥90%
+cd backend && ./mvnw verify -DskipITs       # same without Docker
+./mvnw spotless:apply                       # format Java (LF line endings, .gitattributes)
+cd frontend && pnpm i && pnpm verify        # pnpm verify = pnpm -r lint, typecheck, test, build in turn (Đ-30)
+cd frontend && pnpm dev:admin               # or: pnpm dev:driver (base /driver/)
+docker compose -f infra/compose.local.yaml --env-file infra/.env up -d   # PostGIS, Redis, RustFS (S3); copy infra/.env.example first
+cd backend && ./mvnw spring-boot:run "-Dspring-boot.run.profiles=local"  # needs the infra/.env variables in the shell
+cd backend && ./mvnw verify && cd ../frontend && pnpm verify             # pre-done check
 ```
+
+Verified on 2026-11-28: `./mvnw verify -DskipITs` and `pnpm verify` pass. Not yet verified: anything that needs Docker (`TmsApplicationIT`, compose, `spring-boot:run` with profile `local`) and the CI run on GitHub. Still placeholders: `pnpm gen:api` prints a notice until P06-T01; `api/openapi.yaml` is generated from P01-T03 (`OpenApiExportIT`); Modulith verify and ArchUnit rules arrive in P01.
 
 ## Planned architecture
 
