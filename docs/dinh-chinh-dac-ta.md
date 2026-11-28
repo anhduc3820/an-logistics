@@ -39,6 +39,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-27 | Rà soát lần 3: `driver_user_id` chép vào chuyến; cách trả cảnh báo và mã lý do khi gán; DDL `code_counters`; các chỗ thiếu nhỏ | 1, 3, 4, 5 | Chốt · đã gộp |
 | Đ-28 | Nghe sự kiện cũng là phụ thuộc trong Modulith: 18 vòng; sự kiện giữa phân hệ chuyển vào `shared.events` (ADR-24) | 1, 4, 9 | Chốt · đã gộp |
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
+| Đ-30 | Đợt 0 (2026-11-28): RustFS thay MinIO để giả lập S3 cục bộ | 6, 8, 9 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -47,7 +48,7 @@ Nguồn gốc các mục:
 - Đ-20 đến Đ-23: quyết định công nghệ của chủ dự án (Casbin, Maven, Redis).
 - Đ-24 đến Đ-26: rà soát chéo toàn bộ tài liệu.
 
-Tất cả chốt ngày 2026-11-26.
+Đ-01…Đ-26 chốt ngày 2026-11-26; Đ-27…Đ-29 ngày 2026-11-27; Đ-30 ngày 2026-11-28 (khi dựng khung repo ở P00).
 
 Các điểm **không** nằm trong file này vì đang chờ thử nghiệm hoặc chờ khách hàng, và tài liệu đã có cách làm mặc định cho từng điểm:
 - API thiết bị GSHT (M2, ADR-08).
@@ -1224,3 +1225,25 @@ create table execution.event_locations (
 - `/exports/{id}` ghi quyền là "người tạo việc, hoặc quyền xuất tương ứng", không khớp loại đánh dấu nào (ADR-23). Chốt: `@AuthenticatedOnly`; use case kiểm người tạo hoặc quyền xuất, sai thì 404.
 - Tab 2 ghi điểm `SKIPPED` "quay lại thì về `EN_ROUTE`", nhưng không có sự kiện nào gây ra chuyển trạng thái đó. Chốt: nhận `STOP_ARRIVED` cho điểm `SKIPPED` thì điểm sang `ARRIVED`.
 - Ngân sách bộ nhớ ở tab 1: các thành phần cộng lại khoảng 3,15 GB, còn dự phòng 0,65 GB tính trên khoảng 3,8 GB hệ điều hành thấy được (không phải 4 GB). Ghi rõ ở tab 1.
+
+## Đ-30. Quyết định Đợt 0 khi dựng khung repo (2026-11-28)
+
+### Giả lập S3 cục bộ: RustFS thay MinIO
+
+**Vênh:** tab 8 (môi trường `local`) và tab 9 (kiểm thử tích hợp) dùng MinIO thay S3; tab 6 ghi "LocalStack hoặc MinIO". Ngày 2026-11-28, Docker Hub API trả 404 cho `minio/minio` và `minio/mc`: MinIO đã ngừng phát hành ảnh Docker cộng đồng, nên không ghim được ảnh nào còn được vá.
+
+**Chốt (chủ dự án chọn ngày 2026-11-28):**
+- Dùng **RustFS** (`rustfs/rustfs`, giấy phép Apache-2.0, API tương thích S3) cho `infra/compose.local.yaml` và cho Testcontainers (chạy bằng `GenericContainer`).
+- Ảnh ghim `rustfs/rustfs:1.0.7`; bucket tạo sẵn bằng `amazon/aws-cli`.
+- Bucket cục bộ: `tms-local-proofs` và `tms-local-static`, ứng với `…-proofs` và `…-static` trên AWS (ADR-10). Không tạo `backups` vì pgBackRest chỉ chạy trên AWS.
+- Ứng dụng nhận cấu hình qua biến `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET_PROOFS`, `S3_BUCKET_STATIC`. P05 (`FileStorage`) đọc các biến này.
+- Đây là công cụ phát triển, không phải hạ tầng chạy thật, nên không cần ADR mới. Môi trường AWS vẫn dùng S3.
+
+Plan P00 cũ có ghi bucket `exports`, nhưng tài liệu không có căn cứ cho bucket này. File xuất (tab 6, `shared.export_jobs`) lưu ở bucket nào vẫn chưa chốt; câu hỏi đã chuyển vào điểm chặn của P08.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 6 | Kiểm thử tích hợp | LocalStack hoặc MinIO trong Testcontainers | RustFS trong Testcontainers |
+| 8 | Môi trường `local` | PostGIS, Redis, MinIO thay S3 | PostGIS, Redis, RustFS thay S3 |
+| 9 | Chiến lược kiểm thử, dòng use case | Testcontainers PostGIS, Redis, MinIO | Testcontainers PostGIS, Redis, RustFS |
+| báo cáo công nghệ | § 2.5 Tích hợp | MinIO hoặc LocalStack | RustFS |

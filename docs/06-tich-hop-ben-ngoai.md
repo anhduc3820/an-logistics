@@ -78,5 +78,5 @@ public interface GeocodingProvider {
 ## Kiểm thử tích hợp
 
 - WireMock giả API thiết bị và dịch vụ tìm địa chỉ, dùng phản hồi thật đã ghi lại ở M2 (bỏ thông tin nhạy cảm).
-- LocalStack hoặc MinIO trong Testcontainers cho S3; container Redis cho cache và kênh tin (ADR-20).
+- RustFS trong Testcontainers cho S3 (Đ-30); container Redis cho cache và kênh tin (ADR-20).
 - Mỗi adapter có bài kiểm thử cho: phản hồi bình thường, lỗi 5xx, hết giờ chờ, dữ liệu thiếu trường, bị giới hạn số lần gọi.

@@ -48,7 +48,7 @@ Có đủ danh mục mà đơn hàng và điều phối cần: loại xe, khách
 
 ### P05-T06 · MDM-02 xe và giấy tờ (`fleet`)
 
-- `FileStorage` trong `shared` (S3 thật / MinIO cục bộ): URL ký sẵn PUT và GET, kiểm checksum và kiểu file thật (magic bytes; chỉ JPEG/PNG/PDF, tab 7).
+- `FileStorage` trong `shared` (S3 thật / RustFS cục bộ, Đ-30): URL ký sẵn PUT và GET, kiểm checksum và kiểu file thật (magic bytes; chỉ JPEG/PNG/PDF, tab 7).
 - `fleet.vehicles` (kind `TRUCK`/`TRACTOR`/`TRAILER`, chuẩn hoá biển số, trùng → 409 `DUPLICATE`), `fleet.compliance_document_types` (`R__` chỉ thêm khi chưa có), `fleet.compliance_documents` (xe hoặc tài xế, `expires_on`, `blocks_assignment`).
 - `/vehicles`, `/vehicles/{id}/documents`, `/compliance-document-types` (đọc `fleet.read`, ghi `fleet.write`); `POST /vehicles/{id}/availability` (`fleet.status`).
 

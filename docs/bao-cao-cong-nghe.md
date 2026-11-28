@@ -120,7 +120,7 @@ Ký hiệu cột "Nguồn": **ĐT** = đã có trong đặc tả; **Mới** = b�
 |---|---|---|
 | Chạy kiểm thử | `./mvnw verify`: Surefire chạy kiểm thử đơn vị, Failsafe chạy kiểm thử tích hợp (`*IT`), JaCoCo chặn build nếu `domain/` dưới 90% | Mới (ADR-19) |
 | Quy tắc nghiệp vụ | JUnit 5, AssertJ; jqwik cho máy trạng thái và đồng bộ | ĐT |
-| Tích hợp | Testcontainers (`postgis/postgis:18-3.6`, **Redis**, MinIO hoặc LocalStack), WireMock | ĐT + ADR-20 |
+| Tích hợp | Testcontainers (`postgis/postgis:18-3.6`, **Redis**, RustFS thay S3), WireMock | ĐT + ADR-20 + Đ-30 |
 | Phân hệ | Scenario API của Spring Modulith | ĐT |
 | Quyền | REST Assured, bảng tham số sinh từ ma trận quyền Đ-11; **kiểm thử chính sách Casbin** chạy độc lập không cần HTTP | ĐT + Mới |
 | Kiến trúc | ArchUnit | Mới |

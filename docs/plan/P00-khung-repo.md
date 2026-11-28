@@ -25,7 +25,7 @@ Không viết phân hệ, migration nghiệp vụ, hay Terraform (P01, P03).
 ### P00-T01 · Khung máy chủ Maven
 
 - Tạo `backend/` bằng Spring Initializr: Maven, Java 25, Spring Boot 4.1.x, group `vn.anlogistics`, artifact `tms`, package gốc `vn.anlogistics.tms`, `./mvnw` (wrapper commit vào repo).
-- Phụ thuộc theo báo cáo công nghệ § 2.1, § 2.2, § 2.5: web, validation, data-jpa, jdbc, flyway (+ postgresql), security, session-jdbc, actuator, cache, data-redis (Lettuce), Spring Modulith (core, jdbc events, test), springdoc, Testcontainers (postgresql, redis, minio hoặc localstack theo § 2.5), ArchUnit, jqwik, REST Assured, JSpecify. Các thư viện ngoài BOM (jCasbin, ShedLock, Bucket4j, Resilience4j, Apache POI, libphonenumber, Hibernate Spatial, thư viện UUIDv7 nếu cần) **ghim phiên bản cụ thể trong `pom.xml`**; tra phiên bản ổn định mới nhất bằng context7 hoặc Maven Central, không đoán.
+- Phụ thuộc theo báo cáo công nghệ § 2.1, § 2.2, § 2.5: web, validation, data-jpa, jdbc, flyway (+ postgresql), security, session-jdbc, actuator, cache, data-redis (Lettuce), Spring Modulith (core, jdbc events, test), springdoc, Testcontainers (postgresql; Redis và RustFS chạy bằng `GenericContainer`, Đ-30), ArchUnit, jqwik, REST Assured, JSpecify. Các thư viện ngoài BOM (jCasbin, ShedLock, Bucket4j, Resilience4j, Apache POI, libphonenumber, Hibernate Spatial, thư viện UUIDv7 nếu cần) **ghim phiên bản cụ thể trong `pom.xml`**; tra phiên bản ổn định mới nhất bằng context7 hoặc Maven Central, không đoán.
 - Plugin: Surefire (unit), Failsafe (`*IT`), `spotless-maven-plugin` với palantir-java-format (`spotless:check` gắn vào `verify`), JaCoCo với luật độ phủ dòng ≥ 90% chỉ cho package `**/domain/**` (luật không được làm hỏng build khi chưa có lớp domain nào).
 - Profile `local`, `test`. Không dùng Lombok.
 - Kiểm thử: `TmsApplicationIT` nạp context trên PostGIS `postgis/postgis:18-3.6` và Redis qua Testcontainers (`ddl-auto=validate`).
@@ -33,9 +33,9 @@ Không viết phân hệ, migration nghiệp vụ, hay Terraform (P01, P03).
 
 ### P00-T02 · Môi trường cục bộ
 
-- `infra/compose.local.yaml`: PostGIS 18-3.6, Redis (không lưu xuống đĩa, `maxmemory 128mb`, `allkeys-lru`, theo tab 8), MinIO thay S3 kèm tạo sẵn bucket proofs/static/exports.
+- `infra/compose.local.yaml`: PostGIS 18-3.6, Redis (không lưu xuống đĩa, `maxmemory 128mb`, `allkeys-lru`, theo tab 8), RustFS thay S3 (Đ-30) kèm tạo sẵn bucket `tms-local-proofs`, `tms-local-static` (tài liệu chỉ có ba bucket `…-proofs`, `…-static`, `…-backups`; `backups` chỉ dùng trên AWS).
 - Script khởi tạo DB tạo ba vai trò `tms_owner`, `tms_app`, `tms_readonly` (tab 3 § Quyền cơ sở dữ liệu); Flyway chạy bằng `tms_owner`, ứng dụng chạy bằng `tms_app`. Mật khẩu cục bộ lấy từ biến môi trường, có file `.env.example`, không commit `.env`.
-- `application-local.yaml` đọc `DB_URL`, `REDIS_URL`, cấu hình S3 endpoint MinIO.
+- `application-local.yaml` đọc `DB_URL`, `REDIS_URL`, cấu hình S3 endpoint RustFS.
 - Xong khi: `docker compose -f infra/compose.local.yaml up -d && cd backend && ./mvnw spring-boot:run -Dspring-boot.run.profiles=local` khởi động được, `/actuator/health` trả `UP`.
 
 ### P00-T03 · Khung giao diện pnpm

@@ -74,3 +74,4 @@
 ## Điểm chặn / câu hỏi
 
 - Mẫu bảng kê cần chủ dự án gửi khách (M3).
+- File xuất (tab 6 dòng 75) lưu ở bucket nào? Tài liệu chỉ có ba bucket `…-proofs`, `…-static`, `…-backups` (ADR-10); plan P00 cũ ghi bucket `exports` nhưng không có căn cứ (Đ-30). Hỏi chủ dự án trước P08-T06.

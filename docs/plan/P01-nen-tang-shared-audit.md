@@ -31,7 +31,7 @@ Dựng mọi cơ chế dùng chung mà mọi phân hệ sau sẽ dựa vào, và
 
 - Migration `V{yyyyMMddHHmm}__shared_create_schemas.sql`: tạo 14 schema, extension `postgis`, `pg_trgm`; `GRANT` theo tab 3 § Quyền cơ sở dữ liệu với `ALTER DEFAULT PRIVILEGES` để bảng mới tự có quyền đúng cho `tms_app`/`tms_readonly`.
 - `shared.companies`, `shared.branches` theo Đ-13; dữ liệu khởi tạo một công ty, một chi nhánh (`R__`, chỉ thêm khi chưa có).
-- Lớp nền `IntegrationTestBase`: PostGIS `postgis/postgis:18-3.6`, Redis, MinIO (container dùng lại giữa các lớp), `ddl-auto=validate`, chạy Flyway bằng vai trò owner và ứng dụng bằng `tms_app` để kiểm luôn quyền DB.
+- Lớp nền `IntegrationTestBase`: PostGIS `postgis/postgis:18-3.6`, Redis, RustFS (Đ-30) (container dùng lại giữa các lớp), `ddl-auto=validate`, chạy Flyway bằng vai trò owner và ứng dụng bằng `tms_app` để kiểm luôn quyền DB.
 - Kiểm thử: `MigrationIT` chạy toàn bộ migration trên DB trống; `tms_app` không tạo được bảng.
 
 ### P01-T03 · Lõi `shared`: ID, thời gian, lỗi, truy vết, OpenAPI

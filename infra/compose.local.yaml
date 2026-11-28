@@ -1,0 +1,58 @@
+# Môi trường local (tab 8 § Môi trường; Đ-30).
+# Chạy: docker compose -f infra/compose.local.yaml --env-file infra/.env up -d
+# Cổng chỉ mở trên 127.0.0.1.
+name: tms-local
+
+services:
+  db:
+    image: postgis/postgis:18-3.6
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?đặt trong infra/.env}
+      TMS_OWNER_PASSWORD: ${TMS_OWNER_PASSWORD:?đặt trong infra/.env}
+      TMS_APP_PASSWORD: ${TMS_APP_PASSWORD:?đặt trong infra/.env}
+      TMS_READONLY_PASSWORD: ${TMS_READONLY_PASSWORD:?đặt trong infra/.env}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql          # ảnh PostgreSQL 18 giữ dữ liệu dưới /var/lib/postgresql/18
+      - ./local/db-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d tms"]
+      interval: 5s
+      retries: 20
+
+  redis:   # chỉ cache và kênh tin (ADR-20); cấu hình như tab 8, ảnh redis:8
+    image: redis:8.12.0
+    command: >
+      redis-server --requirepass ${REDIS_PASSWORD:?đặt trong infra/.env}
+                   --maxmemory 128mb --maxmemory-policy allkeys-lru
+                   --save "" --appendonly no
+    ports: ["127.0.0.1:6379:6379"]
+
+  s3:      # RustFS giả lập S3 (Đ-30); API cổng 9000, giao diện quản trị cổng 9001
+    image: rustfs/rustfs:1.0.7
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?đặt trong infra/.env}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?đặt trong infra/.env}
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    volumes: [s3data:/data]
+
+  s3-init: # tạo sẵn bucket rồi thoát
+    image: amazon/aws-cli:2.42.5
+    depends_on: [s3]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY}
+      AWS_DEFAULT_REGION: ap-southeast-1
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        for i in $$(seq 1 30); do aws --endpoint-url http://s3:9000 s3 ls >/dev/null 2>&1 && break; sleep 1; done
+        for b in tms-local-proofs tms-local-static; do
+          aws --endpoint-url http://s3:9000 s3 mb "s3://$$b" 2>/dev/null || true
+        done
+        aws --endpoint-url http://s3:9000 s3 ls
+
+volumes:
+  pgdata: {}
+  s3data: {}

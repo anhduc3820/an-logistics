@@ -10,3 +10,15 @@ spring:
   data:
     redis:
       url: ${REDIS_URL}
+
+# S3 giả lập bằng RustFS (Đ-30); P05 (FileStorage) đọc các khoá này
+tms:
+  storage:
+    s3:
+      endpoint: ${S3_ENDPOINT}
+      region: ${S3_REGION}
+      access-key: ${S3_ACCESS_KEY}
+      secret-key: ${S3_SECRET_KEY}
+      path-style-access: true
+      bucket-proofs: ${S3_BUCKET_PROOFS}
+      bucket-static: ${S3_BUCKET_STATIC}

@@ -61,7 +61,7 @@ Phần quan trọng nhất cần kiểm thử kỹ là quy tắc nghiệp vụ (
 | --- | --- | --- | --- |
 | Quy tắc nghiệp vụ | JUnit 5, AssertJ | `domain/` của mọi phân hệ; mỗi BR ít nhất một ca đúng và một ca vi phạm, tên chứa mã (`BR07_blocksOverCapacity`) | Độ phủ dòng `domain/` ≥ 90% (JaCoCo chặn build) |
 | Máy trạng thái, đồng bộ | jqwik (kiểm thử theo thuộc tính) | Sinh ngẫu nhiên chuỗi sự kiện, gửi lặp, đảo thứ tự: kết quả cuối phải giống nhau và không có sự kiện mất | Bắt buộc cho `execution` |
-| Use case, repository, migration | Spring Boot Test + Testcontainers (`postgis/postgis:18-3.6`, Redis, MinIO) | Giao dịch, ràng buộc cơ sở dữ liệu, truy vấn SQL | Chạy trong mọi PR |
+| Use case, repository, migration | Spring Boot Test + Testcontainers (`postgis/postgis:18-3.6`, Redis, RustFS thay S3 (Đ-30)) | Giao dịch, ràng buộc cơ sở dữ liệu, truy vấn SQL | Chạy trong mọi PR |
 | Phân hệ và sự kiện | `@ApplicationModuleTest`, Scenario API của Spring Modulith | Phát sự kiện đúng, nơi nhận xử lý đúng và idempotent | Mỗi sự kiện ở tab 4 |
 | Kiến trúc | `ApplicationModules.verify()`, ArchUnit | Ranh giới phân hệ theo bảng Đ-24, đồ thị phụ thuộc không có vòng; sự kiện giữa phân hệ chỉ do phân hệ chủ phát (`shared.events.<phân hệ>`, ADR-24); `domain/` không import Spring; mỗi use case có đúng một đánh dấu quyền; không gọi `Instant.now()` | Chạy trong mọi PR |
 | Quyền | Kiểm thử chính sách Casbin (không cần HTTP); REST Assured, bảng tham số sinh từ ma trận quyền | Ma trận 5 vai trò × 32 quyền; mọi endpoint × mọi vai trò: 2xx / 403 / 404 đúng mong đợi; bốn ca nhiều máy chủ ở ADR-21 | Bắt buộc, không được bỏ qua |

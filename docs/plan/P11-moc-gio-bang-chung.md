@@ -29,7 +29,7 @@ Tài xế bắt đầu chuyến, đến điểm, bốc/dỡ, hoàn thành việc
 
 - `POST /driver/uploads` (`driver.self`): URL PUT ký sẵn đúng khoá `proofs/{company}/{yyyy}/{mm}/{proof_id}.jpg`, đúng `Content-Type`, ≤ 2 MB, checksum SHA-256, hết hạn 15 phút (`S3Presigner`).
 - Khi nhận sự kiện có `photoKeys`: `HeadObject` kiểm tồn tại, checksum, kiểu file thật (magic bytes); chưa có ảnh → `REJECTED` (không lưu, gửi lại được, Đ-02).
-- Kiểm thử trên MinIO: ảnh sai checksum, sai kiểu, quá cỡ đều bị từ chối.
+- Kiểm thử trên RustFS (Đ-30): ảnh sai checksum, sai kiểu, quá cỡ đều bị từ chối.
 
 ### P11-T03 · Hoàn thành việc và bằng chứng (BR-12)
 

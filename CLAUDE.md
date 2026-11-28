@@ -12,7 +12,7 @@ There is **no source code yet**. The repo holds the project specification in `do
 - `docs/ke-hoach-phat-trien-du-an.pdf` is the 30-page client-facing plan (scope, the 71 feature codes across 3 phases, permission matrix, timeline, AWS cost).
 - `docs/Bảng câu hỏi khảo sát … .xlsx` is the survey questionnaire for the client (68 questions, none answered yet as of 2026-11-26).
 - `docs/bao-cao-cong-nghe.md` is the technology report: the stack per layer and, for each of the 40 features, the libraries and techniques that implement it. `docs/adr/` holds one file per ADR (ADR-01…ADR-24, all in the same template; process, statuses and template in `docs/adr/README.md`; index in `docs/11-adr.md`). ADR-01…17 come from the original spec; the owner decided 13 of them on 2026-11-27, and 4 still await trials (ADR-08 GPS API, ADR-15 geocoding provider, ADR-16 Web Push library, ADR-17 PDF library). ADR-18…21 are the owner's decisions (jCasbin, Maven + static frontend, Redis, Casbin JDBC adapter + Redis watcher). ADR-22 (cross-module data via copy or event), ADR-23 (four use-case markers) and ADR-24 (cross-module events live in `shared.events`) record Đ-24, Đ-25 and Đ-28. Never rewrite an ADR: add a new one, then mark the old one with `> Thay bởi …` and a history line.
-- `docs/dinh-chinh-dac-ta.md` is the errata log (Đ-01…Đ-29, all merged into the tabs). It records why each change was made, and it is still the only place for:
+- `docs/dinh-chinh-dac-ta.md` is the errata log (Đ-01…Đ-30, all merged into the tabs). It records why each change was made, and it is still the only place for:
   - the DDL of the secondary tables (tab 3 links to it);
   - the default roles/permissions, reason codes and settings keys.
   When a decision changes, edit the tab and, if the reason is worth keeping, add a new Đ-xx entry.
@@ -37,7 +37,7 @@ The build-out is split into 18 phases, `P00`…`P17`, in `docs/plan/` (Vietnames
 ```
 cd backend && ./mvnw verify                                     # compile, unit (Surefire) + integration *IT (Failsafe, needs Docker), Modulith verify, ArchUnit, spotless:check, JaCoCo domain/ ≥90%, writes api/openapi.yaml
 ./mvnw spotless:apply                                           # format Java
-docker compose -f infra/compose.local.yaml up -d && cd backend && ./mvnw spring-boot:run   # compose.local: PostGIS, Redis, MinIO
+docker compose -f infra/compose.local.yaml up -d && cd backend && ./mvnw spring-boot:run   # compose.local: PostGIS, Redis, RustFS (S3)
 cd frontend && pnpm i && pnpm dev:admin    # or: pnpm dev:driver
 pnpm gen:api                                                    # regenerate TS client after changing controllers
 cd frontend && pnpm -r build                                    # static files in each app's dist/

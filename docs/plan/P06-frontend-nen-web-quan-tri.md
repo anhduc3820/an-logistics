@@ -55,4 +55,4 @@ Dựng ba package dùng chung (`api-client`, `domain`, `ui`) và vỏ web điề
 
 ## Điểm chặn / câu hỏi
 
-- File PMTiles Việt Nam và bucket `…-static` (cục bộ có thể đặt file nhỏ trong MinIO).
+- File PMTiles Việt Nam và bucket `…-static` (cục bộ có thể đặt file nhỏ trong RustFS, bucket `tms-local-static`).
