@@ -29,7 +29,7 @@
             dependencyManagement; phase cần đến thì thêm dependency mà không ghi version.
             Hibernate Spatial, Testcontainers, PostgreSQL JDBC, Flyway, JSpecify: theo BOM Spring Boot, không ghim riêng.
         -->
-        <springdoc.version>3.1.1</springdoc.version>
+        <springdoc.version>3.2.1</springdoc.version>
         <rest-assured.version>7.0.0</rest-assured.version>
         <archunit.version>1.5.1</archunit.version>
         <jqwik.version>1.10.2</jqwik.version>
