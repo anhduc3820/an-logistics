@@ -1,0 +1,22 @@
+# Java
+backend/target/
+.jqwik-database
+*.class
+*.log
+
+# Node
+node_modules/
+dist/
+coverage/
+
+# IDE, hệ điều hành
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Bí mật: không commit .env (tab 8)
+.env
+.env.*
+!.env.example

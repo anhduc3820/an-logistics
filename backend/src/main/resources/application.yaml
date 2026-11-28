@@ -1,0 +1,29 @@
+spring:
+  application:
+    name: tms
+  threads:
+    virtual:
+      enabled: true          # ADR-02
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate     # schema chỉ do Flyway tạo
+  flyway:
+    locations: classpath:db/migration
+  session:
+    jdbc:
+      cleanup-cron: "-"      # bảng shared.spring_session* tạo ở P01; bật lại khi có bảng
+  modulith:
+    events:
+      jdbc:
+        schema-initialization:
+          enabled: false     # bảng shared.event_publication tạo bằng Flyway ở P01
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never

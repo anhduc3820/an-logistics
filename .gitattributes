@@ -1,0 +1,7 @@
+# Mọi file văn bản dùng LF trong repo, kể cả trên Windows (Spotless và CI chạy trên Linux)
+* text=auto eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+*.pdf binary
+*.xlsx binary
+mvnw text eol=lf

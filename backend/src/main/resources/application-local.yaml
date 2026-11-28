@@ -1,0 +1,12 @@
+# Chạy cục bộ với infra/compose.local.yaml. Giá trị lấy từ biến môi trường (xem infra/.env.example).
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_APP_USER:tms_app}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    user: ${DB_OWNER_USER:tms_owner}      # Flyway chạy bằng tms_owner (tab 3 § Quyền cơ sở dữ liệu)
+    password: ${DB_OWNER_PASSWORD}
+  data:
+    redis:
+      url: ${REDIS_URL}
