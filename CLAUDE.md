@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-Phase P00 (repo skeleton) has its code in place, but the phase is not closed: CI has not run on GitHub yet, and nothing that needs Docker has been run. What exists: `backend/` (Maven, Spring Boot 4.1.3, only `TmsApplication` and a temporary security config that opens `/actuator/health`), `frontend/` (pnpm workspace, placeholder apps), `infra/compose.local.yaml`, PR CI in `.github/workflows/pr.yml`. There is **no business code, module or migration yet**; P01 starts them. The repo holds the project specification in `docs/`, all written in Vietnamese, and the phased implementation plan in `docs/plan/` (see "Implementation plan and how to work" below):
+Phase P00 (repo skeleton) is done (2026-11-29; PR CI green). Only the local compose stack has not been tried, because the dev machine has no Docker yet. What exists: `backend/` (Maven, Spring Boot 4.1.3, only `TmsApplication` and a temporary security config that opens `/actuator/health`), `frontend/` (pnpm workspace, placeholder apps), `infra/compose.local.yaml`, PR CI in `.github/workflows/pr.yml`. There is **no business code, module or migration yet**; P01 starts them. The repo holds the project specification in `docs/`, all written in Vietnamese, and the phased implementation plan in `docs/plan/` (see "Implementation plan and how to work" below):
 
 - `docs/00-tong-quan.md` … `docs/11-adr.md` are the 11 spec tabs plus the overview, exported to Markdown on 2026-11-26 with every errata item merged in. They are **the source of truth for coding phase 1**. If something is unclear, look it up there; don't guess the business logic. Ask the user about open business points.
 - `AGENTS.md` at the root is the short rule sheet for coding agents (tab 9 text, updated for Casbin and Maven).
@@ -47,7 +47,7 @@ cd backend && ./mvnw spring-boot:run "-Dspring-boot.run.profiles=local"  # needs
 cd backend && ./mvnw verify && cd ../frontend && pnpm verify             # pre-done check
 ```
 
-Verified on 2026-11-28: `./mvnw verify -DskipITs` and `pnpm verify` pass. Not yet verified: anything that needs Docker (`TmsApplicationIT`, compose, `spring-boot:run` with profile `local`) and the CI run on GitHub. Still placeholders: `pnpm gen:api` prints a notice until P06-T01; `api/openapi.yaml` is generated from P01-T03 (`OpenApiExportIT`); Modulith verify and ArchUnit rules arrive in P01.
+Verified: `./mvnw verify -DskipITs` and `pnpm verify` pass locally (2026-11-28); the PR CI (`./mvnw -B verify` including `TmsApplicationIT` on real PostGIS + Redis, `pnpm verify`, gitleaks, Semgrep, Trivy) passed on PR #8 (2026-11-29). Not yet verified: `infra/compose.local.yaml` and `spring-boot:run` with profile `local` (no Docker on the dev machine yet). Still placeholders: `pnpm gen:api` prints a notice until P06-T01; `api/openapi.yaml` is generated from P01-T03 (`OpenApiExportIT`); Modulith verify and ArchUnit rules arrive in P01.
 
 ## Planned architecture
 
