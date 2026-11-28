@@ -1,0 +1,8 @@
+packages:
+  - apps/*
+  - packages/*
+
+# Script cài đặt của thư viện mặc định bị chặn (pnpm 12). lefthook không cần postinstall:
+# script "prepare" ở package.json đã chạy `lefthook install`.
+allowBuilds:
+  lefthook: false

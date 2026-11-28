@@ -35,6 +35,8 @@ Ràng buộc: một người phát triển và vận hành; build trong CI phả
 | Kiểm tra trước khi xong | `cd backend && ./mvnw verify && cd ../frontend && pnpm -r lint typecheck test` |
 | Build giao diện | `cd frontend && pnpm -r build` |
 
+> Sửa lệnh (Đ-30): `pnpm -r lint typecheck test` chỉ chạy `lint` và coi phần còn lại là đối số. Lệnh kiểm giao diện là `cd frontend && pnpm verify`, chạy lần lượt `pnpm -r lint`, `typecheck`, `test`, `build`.
+
 ## Phương án đã xem xét
 
 - **Gradle (Kotlin DSL), như đặc tả cũ:** build nhanh hơn nhờ cache tăng dần. Nhưng script build là mã, khó đọc với người mới, và chủ dự án không muốn dùng.
@@ -57,3 +59,4 @@ Ràng buộc: một người phát triển và vận hành; build trong CI phả
 
 - 2026-11-26: tạo theo yêu cầu của chủ dự án (không dùng Gradle; React build tĩnh), trạng thái Đã chốt (Đ-21).
 - 2026-11-26: Caddy chuyển thêm `/p/*` vào ứng dụng (Đ-25).
+- 2026-11-28: lệnh kiểm giao diện đổi thành `pnpm verify` vì `pnpm -r lint typecheck test` chỉ chạy `lint` (Đ-30). Quyết định không đổi.

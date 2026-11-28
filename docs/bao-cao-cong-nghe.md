@@ -145,7 +145,7 @@ Thay đổi trong CI/CD theo ADR-19:
   - `actions/setup-java` (Corretto 25, cache Maven).
   - `./mvnw -B verify`, gồm: biên dịch, kiểm thử đơn vị, kiểm thử tích hợp có PostGIS thật, Modulith verify, ArchUnit, `spotless:check`, JaCoCo, sinh `openapi.yaml`.
   - Sau đó `git diff --exit-code api/openapi.yaml` và oasdiff.
-- **Pull request, phần giao diện:** `pnpm -r lint typecheck test build`.
+- **Pull request, phần giao diện:** `pnpm verify` (lint, typecheck, test, build cho mọi package; Đ-30).
 - **Merge vào `main`:**
   - `./mvnw -B -DskipTests package` tạo JAR, rồi `docker buildx` (ARM64, base `amazoncorretto:25-al2023-headless`) chép JAR vào ảnh.
   - Hai thư mục `dist/` của giao diện được đóng gói rồi chép vào `/opt/tms/web` như tab 8.

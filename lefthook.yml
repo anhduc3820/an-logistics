@@ -1,0 +1,13 @@
+# Chạy ESLint và Prettier trên file giao diện đã stage trước mỗi commit (tab 9 § Quy ước giao diện).
+# Cài hook: `pnpm i` trong frontend/ (script "prepare").
+pre-commit:
+  parallel: true
+  jobs:
+    - name: frontend-eslint
+      root: "frontend/"
+      glob: "*.{ts,tsx,js}"
+      run: pnpm exec eslint {staged_files}
+    - name: frontend-prettier
+      root: "frontend/"
+      glob: "*.{ts,tsx,js,json,css,md,yaml,html}"
+      run: pnpm exec prettier --check {staged_files}

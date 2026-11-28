@@ -29,7 +29,7 @@ Với mỗi task `Pxx-Tyy`, theo thứ tự trong file phase (máy chủ và ki�
 3. TDD bằng `superpowers:test-driven-development`: kiểm thử ở mục "Kiểm thử" của task viết trước, tên mang mã BR (`BR07_…`), chạy thấy đỏ, viết mã tối thiểu, chạy xanh.
 4. Ngay trước khi viết một migration, entity, endpoint, sự kiện, đánh dấu quyền hay khoá cài đặt: Grep lại đúng định nghĩa trong `docs/` (skill `tms-spec`) và chép đúng tên, kiểu, ràng buộc. Không dựa vào trí nhớ hay vào plan.
 5. Gặp chỗ tài liệu im lặng hoặc mâu thuẫn: dừng task, hỏi người dùng. Khi được chốt: sửa tab + thêm Đ-xx (hoặc ADR) trong cùng PR.
-6. Chạy kiểm tra: `cd backend && ./mvnw verify`; có giao diện thì thêm `cd frontend && pnpm -r lint typecheck test`. Đỏ thì sửa (dùng `superpowers:systematic-debugging`), không bỏ qua, không tắt kiểm thử.
+6. Chạy kiểm tra: `cd backend && ./mvnw verify`; có giao diện thì thêm `cd frontend && pnpm verify`. Đỏ thì sửa (dùng `superpowers:systematic-debugging`), không bỏ qua, không tắt kiểm thử.
 7. Chạy subagent `spec-reviewer` trên diff của nhánh; sửa mọi phát hiện mức "vi phạm".
 8. Chạy skill `tms-done-check` cho task.
 9. Commit theo Conventional Commits có mã (`feat(dispatch): DSP-02 … (BR-07)`). Hỏi người dùng trước khi push hoặc mở PR. Mô tả PR theo `.github/pull_request_template.md` (khi đã có), kèm mục Căn cứ.

@@ -10,7 +10,7 @@ Chạy từng mục, ghi **bằng chứng** (lệnh + kết quả, hoặc `file:
 ## A. Lệnh phải xanh
 
 - [ ] `cd backend && ./mvnw verify` (unit, IT với PostGIS + Redis thật, Modulith verify, ArchUnit, Spotless, JaCoCo `domain/` ≥ 90%, sinh `api/openapi.yaml`)
-- [ ] Có đổi giao diện: `cd frontend && pnpm -r lint typecheck test build`
+- [ ] Có đổi giao diện: `cd frontend && pnpm verify` (lint, typecheck, test, build; Đ-30)
 - [ ] `git diff --exit-code api/openapi.yaml` sau khi build (file sinh ra đã được commit)
 
 ## B. Đặc tả (đối chiếu bằng Grep, ghi trích dẫn)

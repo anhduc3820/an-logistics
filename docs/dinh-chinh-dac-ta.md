@@ -39,7 +39,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-27 | Rà soát lần 3: `driver_user_id` chép vào chuyến; cách trả cảnh báo và mã lý do khi gán; DDL `code_counters`; các chỗ thiếu nhỏ | 1, 3, 4, 5 | Chốt · đã gộp |
 | Đ-28 | Nghe sự kiện cũng là phụ thuộc trong Modulith: 18 vòng; sự kiện giữa phân hệ chuyển vào `shared.events` (ADR-24) | 1, 4, 9 | Chốt · đã gộp |
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
-| Đ-30 | Đợt 0 (2026-11-28): RustFS thay MinIO để giả lập S3 cục bộ | 6, 8, 9 | Chốt · đã gộp |
+| Đ-30 | Đợt 0 (2026-11-28): RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react` | 6, 8, 9, ADR-19 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1247,3 +1247,27 @@ Plan P00 cũ có ghi bucket `exports`, nhưng tài liệu không có căn cứ c
 | 8 | Môi trường `local` | PostGIS, Redis, MinIO thay S3 | PostGIS, Redis, RustFS thay S3 |
 | 9 | Chiến lược kiểm thử, dòng use case | Testcontainers PostGIS, Redis, MinIO | Testcontainers PostGIS, Redis, RustFS |
 | báo cáo công nghệ | § 2.5 Tích hợp | MinIO hoặc LocalStack | RustFS |
+
+### Lệnh kiểm giao diện: `pnpm verify`
+
+**Vênh:** tab 8 (CI bước 2), báo cáo công nghệ § 2.6, ADR-19, AGENTS.md và CLAUDE.md ghi `pnpm -r lint typecheck test build`. Thử trên pnpm 12.23 ngày 2026-11-28: pnpm chỉ chạy script `lint` và truyền `typecheck test build` vào làm đối số của `lint`. Ba script còn lại không chạy.
+
+**Chốt (chủ dự án chọn ngày 2026-11-28):** `frontend/package.json` có script `verify` chạy lần lượt `pnpm -r lint && pnpm -r typecheck && pnpm -r test && pnpm -r build`. Mọi chỗ ghi lệnh kiểm giao diện đổi thành `cd frontend && pnpm verify`, giống `./mvnw verify` ở máy chủ. ADR-19 giữ nguyên quyết định; bảng lệnh của nó có thêm một dòng ghi chú.
+
+| Chỗ | Cũ | Mới |
+|---|---|---|
+| Tab 8, CI khi mở PR, bước 2 | `pnpm -r lint typecheck test build` | `pnpm verify` |
+| Báo cáo công nghệ § 2.6 | `pnpm -r lint typecheck test build` | `pnpm verify` |
+| ADR-19, bảng lệnh | `pnpm -r lint typecheck test` | ghi chú trỏ sang `pnpm verify` |
+| AGENTS.md, CLAUDE.md, skill `tms-phase`, `tms-done-check` | `pnpm -r lint typecheck test` | `pnpm verify` |
+
+### ESLint 10 và `@eslint-react`
+
+**Vênh:** plan P00 ghi luật `react/no-danger` của `eslint-plugin-react`. Ngày 2026-11-28, npm đánh dấu ESLint 9 (9.39.5) là "no longer supported", còn `eslint-plugin-react` 7.37.5 mới nhận ESLint tới 9.7, chưa nhận ESLint 10.
+
+**Chốt (agent chọn khi làm P00-T03 ngày 2026-11-28; chủ dự án duyệt qua PR của task):** dùng ESLint 10 cùng `@eslint-react/eslint-plugin`. Luật cấm `dangerouslySetInnerHTML` (tab 9) là `@eslint-react/dom-no-dangerously-set-innerhtml`. Quy ước ở tab 9 không đổi, chỉ đổi tên luật. Thư viện đổi nên ghi lý do trong PR, không cần ADR.
+
+| Chỗ | Cũ | Mới |
+|---|---|---|
+| `docs/plan/P00-khung-repo.md`, task P00-T03 | `react/no-danger` | `@eslint-react/dom-no-dangerously-set-innerhtml` |
+| `docs/plan/chi-tiet/P00-khung-repo.md` | ESLint 9.39.5 + `eslint-plugin-react` | ESLint 10.16.0 + `@eslint-react/eslint-plugin` 5.30.6 |

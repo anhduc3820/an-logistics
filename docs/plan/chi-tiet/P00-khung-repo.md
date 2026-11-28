@@ -6,7 +6,7 @@
 
 **Architecture:** Một module Maven kế thừa `spring-boot-starter-parent`, chỉ có lớp khởi động và một cấu hình bảo mật tạm ở package gốc (chưa có phân hệ nào). Frontend là pnpm workspace gồm hai SPA Vite (admin, driver) và ba package nguồn TypeScript dùng chung. CI chạy song song backend, frontend, bảo mật.
 
-**Tech Stack:** Java 25 (Corretto 25.0.5), Spring Boot 4.1.3, Spring Modulith 2.1.3, Maven 3.9.16, Testcontainers 2 (theo BOM Boot), PostGIS 18-3.6, Redis 8.12.0, RustFS 1.0.7; Node ≥ 22.22, pnpm 12.23.0, React 19.3, Vite 8.4, antd 6.7, TypeScript 5.9.3, ESLint 9.39, Vitest 5.1.
+**Tech Stack:** Java 25 (Corretto 25.0.5), Spring Boot 4.1.3, Spring Modulith 2.1.3, Maven 3.9.16, Testcontainers 2 (theo BOM Boot), PostGIS 18-3.6, Redis 8.12.0, RustFS 1.0.7; Node ≥ 22.22, pnpm 12.23.0, React 19.3, Vite 8.4, antd 6.7, TypeScript 5.9.3, ESLint 10.16, Vitest 5.1.
 
 ## Global Constraints
 
@@ -17,7 +17,7 @@
 - Kiểm thử tích hợp tên `*IT`, chạy bằng Failsafe; kiểm thử đơn vị `*Test`, chạy bằng Surefire.
 - JaCoCo ≥ 90% dòng chỉ cho `**/domain/**`; không có lớp domain thì không làm hỏng build.
 - Testcontainers dùng `postgis/postgis:18-3.6`, `ddl-auto=validate`.
-- TypeScript `strict: true`; ESLint cấm `any` (`@typescript-eslint/no-explicit-any`) và `dangerouslySetInnerHTML` (`react/no-danger`).
+- TypeScript `strict: true`; ESLint cấm `any` (`@typescript-eslint/no-explicit-any`) và `dangerouslySetInnerHTML` (`@eslint-react/dom-no-dangerously-set-innerhtml`, Đ-30).
 - Chữ hiển thị nằm trong `vi.ts`, không viết cứng trong JSX.
 - Nhánh chính là **`master`** (chủ dự án chốt 2026-11-28); ảnh Redis là **`redis:8`** (ghim `8.12.0`); giả lập S3 cục bộ là **RustFS** thay MinIO (chủ dự án chốt 2026-11-28). Ba điểm này ghi ở Đ-30 (task T04).
 - Không log số điện thoại, toạ độ, mật khẩu, token. Không commit `.env`.
@@ -78,9 +78,9 @@ Phiên bản đã tra trên Maven Central / npm / Docker Hub ngày 2026-11-28 (l
 | `vite` / `@vitejs/plugin-react` | 8.4.0 / 6.3.0 | |
 | `antd` | 6.7.2 | |
 | `typescript` | 5.9.3 | `typescript-eslint` 8.74 chỉ nhận `<6.1`, `openapi-typescript` 7.13 chỉ nhận `^5` |
-| `eslint` / `@eslint/js` | 9.39.5 | `eslint-plugin-react` 7.37.5 (có luật `react/no-danger`) chưa nhận ESLint 10 |
+| `eslint` / `@eslint/js` | 10.16.0 / 10.0.1 | ESLint 9 bị npm đánh dấu hết hỗ trợ (phát hiện khi `pnpm i`, Lệch 6) |
 | `typescript-eslint` | 8.74.0 | |
-| `eslint-plugin-react` / `eslint-plugin-react-hooks` | 7.37.5 / 7.1.1 | |
+| `@eslint-react/eslint-plugin` / `eslint-plugin-react-hooks` | 5.30.6 / 7.1.1 | Thay `eslint-plugin-react` (chưa nhận ESLint 10). 5.30.6 thay 5.30.7 vì bản 5.30.7 mới hơn ngưỡng tuổi tối thiểu của pnpm 12 |
 | `prettier` | 3.10.1 | |
 | `vitest` / `jsdom` | 5.1.2 / 31.0.1 | |
 | `@testing-library/react` / `dom` / `jest-dom` | 16.3.3 / 10.4.2 / 8.0.0 | |
@@ -96,6 +96,11 @@ Phiên bản đã tra trên Maven Central / npm / Docker Hub ngày 2026-11-28 (l
 2. **Ảnh Redis.** ADR-20 dòng 57 và tab 8 dòng 54 để mở `redis`/`valkey`. Chủ dự án chốt `redis:8` (2026-11-28). T04 sửa chú thích tab 8 dòng 54, thêm dòng Lịch sử vào ADR-20, bỏ dòng ADR-20 khỏi "Việc còn mở" ở `docs/11-adr.md:61`, ghi vào Đ-30. Không cần ADR mới vì ADR-20 đã để quyết định này cho Đợt 0.
 3. **MinIO không còn ảnh Docker.** Docker Hub API trả 404 cho `minio/minio` và `minio/mc` (kiểm 2026-11-28). Chủ dự án chọn **RustFS** (`rustfs/rustfs`, Apache-2.0, API S3) cho `compose.local` và Testcontainers. T02 sửa tab 8 dòng 9, tab 9 dòng 64, tab 6 dòng 81, báo cáo công nghệ dòng 123, `CLAUDE.md` dòng 40 và các plan P01/P05/P06/P11 nhắc MinIO; ghi vào Đ-30. Đây là công cụ phát triển, không phải hạ tầng chạy thật, nên không cần ADR mới.
 4. **Plan P00-T02 ghi bucket `proofs/static/exports`**, nhưng tài liệu chỉ có ba bucket `…-proofs`, `…-static`, `…-backups` (ADR-10 dòng 22). Tài liệu đúng: `compose.local` tạo `tms-local-proofs` và `tms-local-static`; không tạo `backups` (pgBackRest chỉ chạy trên AWS). Tài liệu chưa nói file xuất (tab 6 dòng 75) nằm ở bucket nào: để câu hỏi này cho P08 (ghi vào "Điểm chặn" của P08). T02 sửa dòng 36 của `docs/plan/P00-khung-repo.md`.
+6. **Phát hiện khi làm T03 (chủ dự án chốt 2026-11-28, ghi Đ-30):**
+   - `pnpm verify` chỉ chạy `lint`. Thay bằng script `pnpm verify` ở `frontend/package.json`. Các bước bên dưới còn ghi lệnh cũ: hiểu là `pnpm verify`.
+   - ESLint 9 hết hỗ trợ: dùng ESLint 10 + `@eslint-react`, luật `@eslint-react/dom-no-dangerously-set-innerhtml` thay `react/no-danger`. Cấu hình thật ở `frontend/eslint.config.js`.
+   - pnpm 12 chặn script cài đặt: `allowBuilds: { lefthook: false }` trong `pnpm-workspace.yaml` (hook do script `prepare` cài).
+   - `.gitignore` gốc làm ngay ở T01 (thay cho `backend/.gitignore`), có thêm `.gitattributes` ép LF vì Spotless báo lỗi xuống dòng CRLF trên Windows.
 5. **Tên biến môi trường S3 cục bộ** chưa có trong tài liệu: dùng `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET_PROOFS`, `S3_BUCKET_STATIC`, theo kiểu `DB_URL`, `REDIS_URL` ở tab 8 dòng 42. P05 (`FileStorage`) đọc các biến này.
 
 ## Cách chia nhánh
@@ -743,7 +748,7 @@ git commit -m "chore(infra): P00-T02 compose cục bộ PostGIS, Redis, RustFS v
 ### Task P00-T03: Khung giao diện pnpm
 
 **Files:**
-- Create: `frontend/package.json`, `frontend/pnpm-workspace.yaml`, `frontend/tsconfig.base.json`, `frontend/eslint.config.js`, `frontend/.prettierrc.json`, `frontend/.prettierignore`, `frontend/.gitignore`
+- Create: `frontend/package.json`, `frontend/pnpm-workspace.yaml`, `frontend/tsconfig.base.json`, `frontend/eslint.config.js`, `frontend/.prettierrc.json`, `frontend/.prettierignore`
 - Create: `frontend/apps/admin/{package.json,tsconfig.json,vite.config.ts,index.html}`, `frontend/apps/admin/src/{main.tsx,App.tsx,vi.ts,test-setup.ts}`
 - Test: `frontend/apps/admin/src/App.test.tsx`
 - Create: `frontend/apps/driver/{package.json,tsconfig.json,vite.config.ts,index.html}`, `frontend/apps/driver/src/{main.tsx,App.tsx,vi.ts,test-setup.ts}`
@@ -754,7 +759,7 @@ git commit -m "chore(infra): P00-T02 compose cục bộ PostGIS, Redis, RustFS v
 **Interfaces:**
 - Produces: tên package `@tms/admin`, `@tms/driver`, `@tms/api-client`, `@tms/ui`, `@tms/domain`; mỗi package có script `lint`, `typecheck`, `test` (app có thêm `dev`, `build`, `preview`). P06 điền `api-client` và `gen:api`.
 
-- [ ] **Step 1: Kiểm cú pháp `pnpm -r lint typecheck test build`**
+- [ ] **Step 1: Kiểm cú pháp `pnpm -r lint typecheck test build`** (kết quả: chỉ chạy `lint`; chốt `pnpm verify`, Đ-30)
 
 Lệnh ở tab 8 và `CLAUDE.md` gọi nhiều script trong một lệnh `pnpm -r`. Tạo workspace thử trong scratchpad với hai script in ra tên, chạy `pnpm -r a b` và xem pnpm 12 chạy cả hai script hay coi `b` là đối số của `a`. Nếu pnpm không hỗ trợ, dùng `pnpm -r --workspace-concurrency=1 run "/^(lint|typecheck|test|build)$/"`… — **dừng và hỏi chủ dự án** trước khi đổi lệnh trong tài liệu.
 
@@ -768,7 +773,7 @@ packages:
 ```
 (Nếu pnpm 12 yêu cầu khai báo gói được chạy script cài đặt, thêm `lefthook` vào mục tương ứng theo thông báo của `pnpm i`.)
 
-`frontend/package.json`:
+`frontend/package.json` (bản viết khi lập plan; bản thật ở `frontend/package.json` có thêm script `verify`, `prepare` và dùng ESLint 10 + `@eslint-react`, Đ-30):
 ```json
 {
   "name": "tms-frontend",
@@ -829,35 +834,37 @@ packages:
 }
 ```
 
-`frontend/eslint.config.js`:
+`frontend/eslint.config.js` (đã đổi khi làm sang ESLint 10 + `@eslint-react`, Đ-30):
 ```js
+import eslintReact from '@eslint-react/eslint-plugin';
 import js from '@eslint/js';
-import react from 'eslint-plugin-react';
+import { defineConfig } from 'eslint/config';
 import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-export default tseslint.config(
+export default defineConfig(
   { ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**'] },
-  js.configs.recommended,
-  ...tseslint.configs.strictTypeChecked,
   {
     files: ['**/*.{ts,tsx}'],
+    extends: [
+      js.configs.recommended,
+      tseslint.configs.strictTypeChecked,
+      eslintReact.configs['recommended-type-checked'],
+      reactHooks.configs.flat.recommended,
+    ],
     languageOptions: {
       parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
       globals: { ...globals.browser },
     },
-    plugins: { react, 'react-hooks': reactHooks },
-    settings: { react: { version: 'detect' } },
     rules: {
-      ...reactHooks.configs.recommended.rules,
       '@typescript-eslint/no-explicit-any': 'error', // tab 9: cấm any
-      'react/no-danger': 'error', // tab 9: cấm dangerouslySetInnerHTML
+      '@eslint-react/dom-no-dangerously-set-innerhtml': 'error', // tab 9: cấm dangerouslySetInnerHTML
     },
   },
   {
-    files: ['**/*.js', '**/vite.config.ts'],
-    ...tseslint.configs.disableTypeChecked,
+    files: ['**/*.js'],
+    extends: [js.configs.recommended],
     languageOptions: { globals: { ...globals.node } },
   },
 );
@@ -868,14 +875,14 @@ export default tseslint.config(
 { "singleQuote": true, "trailingComma": "all", "printWidth": 100 }
 ```
 
-`frontend/.prettierignore` và `frontend/.gitignore`:
+`frontend/.prettierignore`:
 ```
 node_modules/
 dist/
 coverage/
 pnpm-lock.yaml
 ```
-(`.gitignore` của frontend không có dòng `pnpm-lock.yaml`: file khoá phải commit.)
+Không tạo `frontend/.gitignore`: `.gitignore` gốc (T01) đã chặn `node_modules/`, `dist/`, `coverage/`; `pnpm-lock.yaml` phải commit.
 
 - [ ] **Step 3: Kiểm thử đỏ cho hai app**
 
@@ -1078,13 +1085,13 @@ export {};
 
 - [ ] **Step 6: Chạy xanh toàn workspace**
 
-Run: `cd frontend; pnpm i; pnpm exec prettier --write .; pnpm -r lint typecheck test build` (hoặc lệnh đã chốt ở Step 1)
+Run: `cd frontend; pnpm i; pnpm exec prettier --write .; pnpm verify` (hoặc lệnh đã chốt ở Step 1)
 Expected: mọi package xanh; có `apps/admin/dist/index.html` và `apps/driver/dist/index.html`; trong `apps/driver/dist/index.html` đường dẫn script bắt đầu bằng `/driver/`.
 
 - [ ] **Step 7: Kiểm luật ESLint thật sự chặn**
 
 Tạm thêm vào `apps/admin/src/App.tsx` dòng `const x: any = 1;` và `<div dangerouslySetInnerHTML={{ __html: '' }} />`, chạy `pnpm --filter @tms/admin lint`.
-Expected: lỗi `@typescript-eslint/no-explicit-any` và `react/no-danger`. Bỏ hai dòng thử.
+Expected: lỗi `@typescript-eslint/no-explicit-any` và `@eslint-react/dom-no-dangerously-set-innerhtml`. Bỏ hai dòng thử.
 
 - [ ] **Step 8: lefthook**
 
@@ -1124,7 +1131,7 @@ git commit -m "chore(frontend): P00-T03 pnpm workspace admin, driver và ba pack
 - Modify (Đ-30, phần nhánh và Redis): `docs/09-quy-chuan-phat-trien.md:51`, `docs/08-ha-tang-van-hanh.md:54,85,95`, `docs/bao-cao-cong-nghe.md:149,480`, `docs/adr/ADR-20-redis-cache-va-kenh-tin.md` (dòng Lịch sử), `docs/11-adr.md:61`, `docs/dinh-chinh-dac-ta.md` (Đ-30), `docs/plan/README.md:111-112`, `docs/plan/P03-ha-tang-aws-cicd.md:63`
 
 **Interfaces:**
-- Consumes: `./mvnw -B verify` (T01), `pnpm -r lint typecheck test build` (T03).
+- Consumes: `./mvnw -B verify` (T01), `pnpm verify` (T03).
 - Produces: ba job `backend`, `frontend`, `security`; chỗ để job `api-contract` bật ở P01-T03.
 
 - [ ] **Step 1: Tra phiên bản action và ghim theo mã commit**
@@ -1164,7 +1171,7 @@ jobs:
       - uses: actions/setup-node@<sha> # vX
         with: { node-version: '22', cache: pnpm, cache-dependency-path: frontend/pnpm-lock.yaml }
       - run: pnpm install --frozen-lockfile
-      - run: pnpm -r lint typecheck test build
+      - run: pnpm verify
 
   # api-contract:     # tab 8 § CI/CD bước 3 — bật ở P01-T03 khi có OpenApiExportIT
   #   needs: backend
@@ -1239,7 +1246,7 @@ BR: <!-- vd. BR-07, BR-08; không có thì ghi "–" -->
 - [ ] Ảnh chụp màn hình (nếu đổi giao diện)
 - [ ] Thư viện mới và lý do chọn (nếu có)
 - [ ] Kết quả `spec-reviewer`: <!-- không có vi phạm / đã sửa những gì -->
-- [ ] `./mvnw verify` và `pnpm -r lint typecheck test build` xanh
+- [ ] `./mvnw verify` và `pnpm verify` xanh
 ```
 
 - [ ] **Step 5: `.gitignore` gốc**
@@ -1329,7 +1336,7 @@ Maven không cần cài: dùng `backend/mvnw`.
 
 - Máy chủ: `cd backend; ./mvnw verify` (kiểm thử đơn vị, kiểm thử tích hợp trên PostGIS và Redis thật qua Testcontainers, Spotless, JaCoCo). Cần Docker.
 - Định dạng Java: `./mvnw spotless:apply`.
-- Giao diện: `cd frontend; pnpm -r lint typecheck test build`.
+- Giao diện: `cd frontend; pnpm verify`.
 ```
 (Lệnh ở bước 3 và mục Kiểm thử chép đúng lệnh đã chạy được ở T01–T03.)
 
@@ -1341,7 +1348,7 @@ Maven không cần cài: dùng `backend/mvnw`.
 
 ```powershell
 cd backend; ./mvnw -B verify
-cd ../frontend; pnpm -r lint typecheck test build
+cd ../frontend; pnpm verify
 git grep -n -i -E "gradle|lombok|next\b|\"next\"" -- backend frontend
 ```
 Expected: hai lệnh đầu `BUILD SUCCESS` / không lỗi; lệnh ba không có kết quả trong mã (chỉ được có trong `docs/`). CI trên PR thử xanh mọi job.
@@ -1358,6 +1365,6 @@ git commit -m "docs: P00-T05 README chạy trong 10 phút, lệnh đã kiểm tr
 
 ## Tiêu chí ra phase (từ file phase)
 
-- [ ] `./mvnw verify` và `pnpm -r lint typecheck test build` xanh trên máy và CI.
+- [ ] `./mvnw verify` và `pnpm verify` xanh trên máy và CI.
 - [ ] Phiên bản mọi thư viện ngoài BOM ghim trong `pom.xml` / `package.json`, lý do chọn ghi trong PR (bảng phiên bản ở mục Căn cứ).
 - [ ] Không có Gradle, Lombok, Next.js.

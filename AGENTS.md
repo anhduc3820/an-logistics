@@ -20,7 +20,7 @@
 - Frontend: cd frontend && pnpm i && pnpm dev:admin | pnpm dev:driver
 - Build giao diện (file tĩnh): cd frontend && pnpm -r build
 - Sinh client API: pnpm gen:api   (sau khi sửa controller)
-- Kiểm tra trước khi xong: cd backend && ./mvnw verify && cd ../frontend && pnpm -r lint typecheck test
+- Kiểm tra trước khi xong: cd backend && ./mvnw verify && cd ../frontend && pnpm verify
 
 ## Quy tắc bắt buộc
 - Nghiệp vụ nằm trong domain/ của đúng phân hệ; không import nội bộ phân hệ khác (Modulith verify sẽ lỗi).

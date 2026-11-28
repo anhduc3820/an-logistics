@@ -87,7 +87,7 @@ GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong G
 **Khi mở pull request** (chạy song song, tất cả phải xanh mới được merge):
 
 1. Backend: `actions/setup-java` (Corretto 25, cache Maven), `./mvnw -B verify` — biên dịch, kiểm thử đơn vị (Surefire), kiểm thử tích hợp với PostGIS và Redis thật (Testcontainers, Failsafe), kiểm tra ranh giới phân hệ (Modulith) và quy tắc ArchUnit, `spotless:check`, độ phủ kiểm thử của `domain/` (JaCoCo), sinh `openapi.yaml` (Đ-21).
-2. Frontend: `pnpm -r lint typecheck test build` cho cả hai ứng dụng.
+2. Frontend: `pnpm verify` trong `frontend/` (lần lượt `pnpm -r lint`, `typecheck`, `test`, `build` cho mọi package; Đ-30).
 3. Hợp đồng API: so `openapi.yaml` vừa sinh với bản trong repo (`git diff --exit-code`); có thay đổi phá vỡ trong `v1` (dò bằng `oasdiff`) thì lỗi.
 4. Bảo mật: gitleaks, Semgrep, Trivy quét phụ thuộc.
 5. Kiểm thử giao diện Playwright cho các luồng chính (tab 9), chạy trên môi trường Compose dựng trong CI.

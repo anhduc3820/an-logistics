@@ -41,7 +41,7 @@ docker compose -f infra/compose.local.yaml up -d && cd backend && ./mvnw spring-
 cd frontend && pnpm i && pnpm dev:admin    # or: pnpm dev:driver
 pnpm gen:api                                                    # regenerate TS client after changing controllers
 cd frontend && pnpm -r build                                    # static files in each app's dist/
-cd backend && ./mvnw verify && cd ../frontend && pnpm -r lint typecheck test   # pre-done check
+cd backend && ./mvnw verify && cd ../frontend && pnpm verify   # pre-done check (pnpm verify = pnpm -r lint, typecheck, test, build in turn; Đ-30)
 ```
 
 ## Planned architecture

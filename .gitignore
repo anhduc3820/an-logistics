@@ -1,6 +1,8 @@
 # Java
 backend/target/
 .jqwik-database
+# Spring Modulith (bộ xử lý javadoc) ghi ra đây khi IDE biên dịch từ gốc repo
+/build/
 *.class
 *.log
 

@@ -41,13 +41,13 @@ Không viết phân hệ, migration nghiệp vụ, hay Terraform (P01, P03).
 ### P00-T03 · Khung giao diện pnpm
 
 - `frontend/` là pnpm workspace: `apps/admin` (base `/`), `apps/driver` (base `/driver/`), `packages/api-client`, `packages/ui`, `packages/domain`.
-- React 19, Vite 8, antd 6 (admin), TypeScript `strict: true`. ESLint cấm `any` (`@typescript-eslint/no-explicit-any`) và `dangerouslySetInnerHTML` (`react/no-danger`); Prettier; Vitest + Testing Library; lefthook chạy lint/format trước commit.
-- Script ở gốc `frontend/package.json`: `dev:admin`, `dev:driver`, `gen:api` (tạm in thông báo cho tới P06-T01), và `pnpm -r lint typecheck test build` chạy được.
-- Xong khi: `cd frontend && pnpm i && pnpm -r lint typecheck test build` xanh, mỗi app ra `dist/` tĩnh.
+- React 19, Vite 8, antd 6 (admin), TypeScript `strict: true`. ESLint cấm `any` (`@typescript-eslint/no-explicit-any`) và `dangerouslySetInnerHTML` (`@eslint-react/dom-no-dangerously-set-innerhtml`, vì `eslint-plugin-react` chưa chạy với ESLint 10; Đ-30); Prettier; Vitest + Testing Library; lefthook chạy lint/format trước commit.
+- Script ở gốc `frontend/package.json`: `dev:admin`, `dev:driver`, `gen:api` (tạm in thông báo cho tới P06-T01), và `verify` (lần lượt `pnpm -r lint`, `typecheck`, `test`, `build`; Đ-30: `pnpm -r lint typecheck test build` chỉ chạy `lint`).
+- Xong khi: `cd frontend && pnpm i && pnpm verify` xanh, mỗi app ra `dist/` tĩnh.
 
 ### P00-T04 · CI cho pull request và quy trình repo
 
-- `.github/workflows/pr.yml` theo tab 8 § Quy trình CI/CD, bước 1, 2, 4: Corretto 25 + cache Maven, `./mvnw -B verify`; pnpm `lint typecheck test build`; gitleaks, Semgrep (Java, TypeScript, OWASP), Trivy quét phụ thuộc (High trở lên là lỗi). Bước 3 (so `openapi.yaml`, oasdiff) để chỗ sẵn, bật ở P01-T03.
+- `.github/workflows/pr.yml` theo tab 8 § Quy trình CI/CD, bước 1, 2, 4: Corretto 25 + cache Maven, `./mvnw -B verify`; `pnpm verify`; gitleaks, Semgrep (Java, TypeScript, OWASP), Trivy quét phụ thuộc (High trở lên là lỗi). Bước 3 (so `openapi.yaml`, oasdiff) để chỗ sẵn, bật ở P01-T03.
 - `.github/dependabot.yml` cho Maven, npm, Docker.
 - `.github/pull_request_template.md` có: mã chức năng/BR, ảnh chụp nếu đổi giao diện, migration có/không, tab tài liệu đã cập nhật, kết quả `spec-reviewer`.
 - `.gitignore` cho Java, Node, `.env`, `dist/`.
@@ -60,7 +60,7 @@ Không viết phân hệ, migration nghiệp vụ, hay Terraform (P01, P03).
 
 ## Tiêu chí ra phase
 
-- [ ] `./mvnw verify` và `pnpm -r lint typecheck test build` xanh trên máy và CI.
+- [ ] `./mvnw verify` và `pnpm verify` xanh trên máy và CI.
 - [ ] Phiên bản mọi thư viện ngoài BOM được ghim trong `pom.xml` / `package.json`, ghi lý do chọn trong PR.
 - [ ] Không có Gradle, Lombok, Next.js.
 
