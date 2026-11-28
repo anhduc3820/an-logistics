@@ -21,7 +21,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
         <!-- BOM ngoài Spring Boot -->
-        <spring-modulith.version>2.1.3</spring-modulith.version>
+        <spring-modulith.version>2.2.0</spring-modulith.version>
         <awssdk.version>2.59.11</awssdk.version>
 
         <!--
