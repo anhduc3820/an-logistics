@@ -2,6 +2,19 @@ packages:
   - apps/*
   - packages/*
 
+# Chống tấn công chuỗi cung ứng (Semgrep p/typescript chặn nếu thiếu):
+# - chỉ cài bản đã phát hành ít nhất 7 ngày (10080 phút);
+# - không cho gói phụ thuộc gián tiếp lấy từ nguồn lạ (git, URL tarball);
+# - không cho bản mới hạ mức tin cậy so với bản trước (vd. mất provenance).
+# Bản vá bảo mật khẩn chưa đủ 7 ngày: thêm đúng bản đó vào minimumReleaseAgeExclude, ghi lý do trong PR (tab 7, Đ-30).
+minimumReleaseAge: 10080
+blockExoticSubdeps: true
+trustPolicy: no-downgrade
+trustPolicyExclude:
+  # @types/node 22.x (khớp Node 22 của CI) bắt buộc undici-types ~6.21.0; bản 6.21.0 phát hành năm 2024,
+  # trước khi undici bật provenance cho dòng 6.x, nên bị coi là hạ mức tin cậy. Chỉ loại trừ đúng bản này.
+  - undici-types@6.21.0
+
 # Script cài đặt của thư viện mặc định bị chặn (pnpm 12). lefthook không cần postinstall:
 # script "prepare" ở package.json đã chạy `lefthook install`.
 allowBuilds:

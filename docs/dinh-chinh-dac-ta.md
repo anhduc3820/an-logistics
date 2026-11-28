@@ -39,7 +39,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-27 | Rà soát lần 3: `driver_user_id` chép vào chuyến; cách trả cảnh báo và mã lý do khi gán; DDL `code_counters`; các chỗ thiếu nhỏ | 1, 3, 4, 5 | Chốt · đã gộp |
 | Đ-28 | Nghe sự kiện cũng là phụ thuộc trong Modulith: 18 vòng; sự kiện giữa phân hệ chuyển vào `shared.events` (ADR-24) | 1, 4, 9 | Chốt · đã gộp |
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
-| Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react` | 6, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
+| Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1288,4 +1288,19 @@ Plan P00 cũ có ghi bucket `exports`, nhưng tài liệu không có căn cứ c
 | Chỗ | Cũ | Mới |
 |---|---|---|
 | `docs/plan/P00-khung-repo.md`, task P00-T03 | `react/no-danger` | `@eslint-react/dom-no-dangerously-set-innerhtml` |
-| `docs/plan/chi-tiet/P00-khung-repo.md` | ESLint 9.39.5 + `eslint-plugin-react` | ESLint 10.16.0 + `@eslint-react/eslint-plugin` 5.30.6 |
+| `docs/plan/chi-tiet/P00-khung-repo.md` | ESLint 9.39.5 + `eslint-plugin-react` | ESLint 10 + `@eslint-react/eslint-plugin` (bản cụ thể ở bảng phiên bản của plan) |
+
+### Chính sách chuỗi cung ứng cho pnpm và Dependabot
+
+**Vênh:** lần CI đầu tiên (2026-11-29) Semgrep `p/typescript` chặn 7 chỗ. Dependabot thiếu `cooldown` ở cả 4 hệ, còn `pnpm-workspace.yaml` thiếu `minimumReleaseAge`, `blockExoticSubdeps` và `trustPolicy`. Tab 7 chỉ ghi "Dependabot cho Maven, npm, Docker", chưa nói tới các thiết lập này.
+
+**Chốt (chủ dự án duyệt sửa ngày 2026-11-29, "sửa luôn"):**
+- Dependabot: `cooldown.default-days: 7` cho mọi hệ. Bỏ qua bản major của `@types/node`, vì gói này phải cùng major với Node 22 mà CI và `engines` dùng.
+- pnpm: `minimumReleaseAge: 10080` (chỉ cài bản đã phát hành ít nhất 7 ngày), `blockExoticSubdeps: true`, `trustPolicy: no-downgrade`.
+- Ngoại lệ duy nhất là `trustPolicyExclude: undici-types@6.21.0`. `@types/node` 22.x bắt buộc `~6.21.0`, mà bản này phát hành trước khi dòng 6.x có provenance. Xem lại khi lên Node 24.
+- Bản vá bảo mật khẩn chưa đủ 7 ngày: thêm đúng bản đó vào `minimumReleaseAgeExclude` và ghi lý do trong PR.
+- Hệ quả: các bản ghim ở P00 mới hơn 7 ngày được lùi về bản cũ hơn cùng major (vite, antd, ESLint, typescript-eslint, `@eslint-react`, vitest, lefthook, `@types/react`, `@types/node`). lefthook dùng 2.2.1, vì 2.2.2 không có provenance.
+
+| Chỗ | Cũ | Mới |
+|---|---|---|
+| Tab 7, dòng "Thư viện có lỗ hổng" | Dependabot cho Maven, npm, Docker | Thêm `cooldown` 7 ngày, ba thiết lập pnpm và cách xử lý bản vá khẩn |

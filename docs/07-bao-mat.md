@@ -109,7 +109,7 @@ Cơ chế bắt buộc:
 | Header bảo mật | Caddy thêm `Strict-Transport-Security`, `Content-Security-Policy` chặt (chỉ nguồn của hệ thống và bucket bản đồ), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), geolocation=(self)` |
 | Gọi từ trang khác | Không bật CORS cho API (cùng tên miền); cookie `SameSite=Lax` + CSRF token |
 | Endpoint công khai | Chỉ `/auth/login` và `/p/{code}` (Đ-25); cả hai có giới hạn số lần gọi; mã ảnh ngẫu nhiên ≥ 128 bit, hết hạn hoặc không tồn tại đều trả 404 như nhau |
-| Thư viện có lỗ hổng | Dependabot cho Maven, npm, Docker (Đ-21); Trivy quét ảnh Docker trong CI, lỗi mức High trở lên thì build lỗi; cập nhật bản vá Spring Boot trong vòng 2 tuần |
+| Thư viện có lỗ hổng | Dependabot cho Maven, npm, Docker (Đ-21), chờ 7 ngày sau khi bản mới phát hành (`cooldown`; Đ-30); pnpm chỉ cài bản đã phát hành ≥ 7 ngày, chặn gói phụ thuộc gián tiếp từ nguồn lạ, không nhận bản hạ mức tin cậy (`minimumReleaseAge`, `blockExoticSubdeps`, `trustPolicy`; Đ-30). Bản vá khẩn chưa đủ 7 ngày: thêm đúng bản đó vào `minimumReleaseAgeExclude`, ghi lý do trong PR; Trivy quét ảnh Docker trong CI, lỗi mức High trở lên thì build lỗi; cập nhật bản vá Spring Boot trong vòng 2 tuần |
 | Khoá bí mật lọt vào repo | gitleaks chạy trước khi commit và trong CI; mọi khoá (kể cả mật khẩu Redis) nằm trong SSM Parameter Store |
 | Log chứa dữ liệu cá nhân | Che số điện thoại (`+84****5678`), không ghi toạ độ, mật khẩu, cookie, URL ký sẵn vào log |
 | Phân tích mã tĩnh | Semgrep (bộ quy tắc Java, TypeScript, OWASP) chạy trong CI cho mọi pull request |

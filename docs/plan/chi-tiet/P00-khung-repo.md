@@ -75,17 +75,17 @@ Phiên bản đã tra trên Maven Central / npm / Docker Hub ngày 2026-11-28 (l
 | Hibernate Spatial, Testcontainers, REST Assured, PostgreSQL JDBC, Flyway | theo BOM Boot 4.1.3 | Có trong BOM nên không ghim riêng |
 | `pnpm` | 12.23.0 | Bản mới nhất, trường `packageManager` |
 | `react`, `react-dom` | 19.3.1 | |
-| `vite` / `@vitejs/plugin-react` | 8.4.0 / 6.3.0 | |
-| `antd` | 6.7.2 | |
+| `vite` / `@vitejs/plugin-react` | 8.3.8 / 6.3.0 | Lùi từ 8.4.0 (Lệch 7) |
+| `antd` | 6.7.1 | Lùi từ 6.7.2 (Lệch 7) |
 | `typescript` | 5.9.3 | `typescript-eslint` 8.74 chỉ nhận `<6.1`, `openapi-typescript` 7.13 chỉ nhận `^5` |
-| `eslint` / `@eslint/js` | 10.16.0 / 10.0.1 | ESLint 9 bị npm đánh dấu hết hỗ trợ (phát hiện khi `pnpm i`, Lệch 6) |
-| `typescript-eslint` | 8.74.0 | |
-| `@eslint-react/eslint-plugin` / `eslint-plugin-react-hooks` | 5.30.6 / 7.1.1 | Thay `eslint-plugin-react` (chưa nhận ESLint 10). 5.30.6 thay 5.30.7 vì bản 5.30.7 mới hơn ngưỡng tuổi tối thiểu của pnpm 12 |
+| `eslint` / `@eslint/js` | 10.15.0 / 10.0.1 | Lùi từ 10.16.0 (Lệch 7). ESLint 9 bị npm đánh dấu hết hỗ trợ (phát hiện khi `pnpm i`, Lệch 6) |
+| `typescript-eslint` | 8.73.0 | Lùi từ 8.74.0 (Lệch 7) |
+| `@eslint-react/eslint-plugin` / `eslint-plugin-react-hooks` | 5.30.5 / 7.1.1 | Thay `eslint-plugin-react` (chưa nhận ESLint 10). Lùi về 5.30.5 cho đủ 7 ngày (Lệch 7) |
 | `prettier` | 3.10.1 | |
-| `vitest` / `jsdom` | 5.1.2 / 31.0.1 | |
+| `vitest` / `jsdom` | 5.1.1 / 31.0.1 | Lùi từ 5.1.2 (Lệch 7) |
 | `@testing-library/react` / `dom` / `jest-dom` | 16.3.3 / 10.4.2 / 8.0.0 | |
-| `lefthook` | 2.2.4 | |
-| `globals` / `@types/react` / `@types/react-dom` / `@types/node` | 17.14.0 / 19.3.3 / 19.3.0 / 22.20.7 | `@types/node` theo Node 22 |
+| `lefthook` | 2.2.1 | 2.2.2 không có provenance (bị `trustPolicy` chặn), 2.2.3+ chưa đủ 7 ngày (Lệch 7) |
+| `globals` / `@types/react` / `@types/react-dom` / `@types/node` | 17.14.0 / 19.3.0 / 19.3.0 / 22.20.5 | `@types/node` theo Node 22; hai bản `@types` lùi cho đủ 7 ngày (Lệch 7) |
 | Ảnh `postgis/postgis` | 18-3.6 | Đúng tab 9 |
 | Ảnh `redis` | 8.12.0 | Chủ dự án chọn `redis:8`; ghim bản mới nhất |
 | Ảnh `rustfs/rustfs` | 1.0.7 | Thay MinIO (xem Lệch) |
@@ -96,12 +96,17 @@ Phiên bản đã tra trên Maven Central / npm / Docker Hub ngày 2026-11-28 (l
 2. **Ảnh Redis.** ADR-20 dòng 57 và tab 8 dòng 54 để mở `redis`/`valkey`. Chủ dự án chốt `redis:8` (2026-11-28). T04 sửa chú thích tab 8 dòng 54, thêm dòng Lịch sử vào ADR-20, bỏ dòng ADR-20 khỏi "Việc còn mở" ở `docs/11-adr.md:61`, ghi vào Đ-30. Không cần ADR mới vì ADR-20 đã để quyết định này cho Đợt 0.
 3. **MinIO không còn ảnh Docker.** Docker Hub API trả 404 cho `minio/minio` và `minio/mc` (kiểm 2026-11-28). Chủ dự án chọn **RustFS** (`rustfs/rustfs`, Apache-2.0, API S3) cho `compose.local` và Testcontainers. T02 sửa tab 8 dòng 9, tab 9 dòng 64, tab 6 dòng 81, báo cáo công nghệ dòng 123, `CLAUDE.md` dòng 40 và các plan P01/P05/P06/P11 nhắc MinIO; ghi vào Đ-30. Đây là công cụ phát triển, không phải hạ tầng chạy thật, nên không cần ADR mới.
 4. **Plan P00-T02 ghi bucket `proofs/static/exports`**, nhưng tài liệu chỉ có ba bucket `…-proofs`, `…-static`, `…-backups` (ADR-10 dòng 22). Tài liệu đúng: `compose.local` tạo `tms-local-proofs` và `tms-local-static`; không tạo `backups` (pgBackRest chỉ chạy trên AWS). Tài liệu chưa nói file xuất (tab 6 dòng 75) nằm ở bucket nào: để câu hỏi này cho P08 (ghi vào "Điểm chặn" của P08). T02 sửa dòng 36 của `docs/plan/P00-khung-repo.md`.
+5. **Tên biến môi trường S3 cục bộ** chưa có trong tài liệu: dùng `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET_PROOFS`, `S3_BUCKET_STATIC`, theo kiểu `DB_URL`, `REDIS_URL` ở tab 8 dòng 42. P05 (`FileStorage`) đọc các biến này.
 6. **Phát hiện khi làm T03 (chủ dự án chốt 2026-11-28, ghi Đ-30):**
-   - `pnpm verify` chỉ chạy `lint`. Thay bằng script `pnpm verify` ở `frontend/package.json`. Các bước bên dưới còn ghi lệnh cũ: hiểu là `pnpm verify`.
+   - `pnpm -r lint typecheck test build` chỉ chạy `lint`. Thay bằng script `pnpm verify` ở `frontend/package.json`. Các bước bên dưới còn ghi lệnh cũ: hiểu là `pnpm verify`.
    - ESLint 9 hết hỗ trợ: dùng ESLint 10 + `@eslint-react`, luật `@eslint-react/dom-no-dangerously-set-innerhtml` thay `react/no-danger`. Cấu hình thật ở `frontend/eslint.config.js`.
    - pnpm 12 chặn script cài đặt: `allowBuilds: { lefthook: false }` trong `pnpm-workspace.yaml` (hook do script `prepare` cài).
    - `.gitignore` gốc làm ngay ở T01 (thay cho `backend/.gitignore`), có thêm `.gitattributes` ép LF vì Spotless báo lỗi xuống dòng CRLF trên Windows.
-5. **Tên biến môi trường S3 cục bộ** chưa có trong tài liệu: dùng `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY`, `S3_BUCKET_PROOFS`, `S3_BUCKET_STATIC`, theo kiểu `DB_URL`, `REDIS_URL` ở tab 8 dòng 42. P05 (`FileStorage`) đọc các biến này.
+7. **Phát hiện ở lần CI đầu tiên (2026-11-29, run 46167919235, sửa trên nhánh `fix/P00-ci-first-run`):**
+   - `TmsApplicationIT`: request bị chặn được Spring Security lưu vào phiên, Spring Session JDBC ghi vào `spring_session` (chưa có tới P01) nên trả 500. `BootstrapSecurityConfig` đặt `STATELESS` và tắt request cache.
+   - REST Assured 7.0.0 tách bộ đọc JSON path: thêm `io.rest-assured:json-path-gpath`.
+   - Semgrep (`p/typescript`) chặn cấu hình thiếu chống tấn công chuỗi cung ứng. Đã thêm `cooldown: 7 ngày` cho Dependabot, và `minimumReleaseAge: 10080`, `blockExoticSubdeps`, `trustPolicy: no-downgrade` cho pnpm. Vì vậy các bản phát hành chưa đủ 7 ngày phải lùi về bản cũ hơn (xem bảng phiên bản). `undici-types@6.21.0` được loại trừ khỏi `trustPolicy`, vì `@types/node` 22.x bắt buộc dùng bản này.
+   - Dependabot bỏ qua bản major của `@types/node`, vì phải khớp Node 22. PR #7 (`@types/node` 26) nên đóng.
 
 ## Cách chia nhánh
 
