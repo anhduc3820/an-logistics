@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-There is **no source code yet**. The repo only holds the project specification in `docs/`, all written in Vietnamese:
+There is **no source code yet**. The repo holds the project specification in `docs/`, all written in Vietnamese, and the phased implementation plan in `docs/plan/` (see "Implementation plan and how to work" below):
 
 - `docs/00-tong-quan.md` … `docs/11-adr.md` are the 11 spec tabs plus the overview, exported to Markdown on 2026-11-26 with every errata item merged in. They are **the source of truth for coding phase 1**. If something is unclear, look it up there; don't guess the business logic. Ask the user about open business points.
 - `AGENTS.md` at the root is the short rule sheet for coding agents (tab 9 text, updated for Casbin and Maven).
@@ -22,6 +22,15 @@ The project is a Transport Management & Dispatch System (TMS) for An Logistics V
 Spec tabs: `00-tong-quan` Overview · `01-kien-truc` Architecture · `02-nghiep-vu` Domain, glossary & BR rules · `03-co-so-du-lieu` Database · `04-api-su-kien` API & events · `05-ung-dung-tai-xe` Driver PWA & sync · `06-tich-hop-ben-ngoai` External integrations · `07-bao-mat` Security & personal data · `08-ha-tang-van-hanh` Infra & ops · `09-quy-chuan-phat-trien` Dev standards & testing · `10-ke-hoach-dot` Sprint plan & traceability · `11-adr` ADRs.
 
 If you ever need the PDF on Windows: `pdftotext` can't open the Unicode filename and outputs Latin-1 by default. Copy the PDF to an ASCII name first, then run `pdftotext -enc UTF-8 -layout in.pdf out.txt`.
+
+## Implementation plan and how to work
+
+The build-out is split into 18 phases, `P00`…`P17`, in `docs/plan/` (Vietnamese). `docs/plan/README.md` holds the status board, the dependency graph, the BR → phase map and every decision still waiting on the owner. Each phase file lists the doc sections to read first, the tasks (`Pxx-Tyy`, one PR each), the mandatory tests and the exit criteria.
+
+- Start or resume work with `/tms-phase Pxx` (or `Pxx-Tyy`). The skill reads the plan and the listed docs, writes the detailed TDD plan into `docs/plan/chi-tiet/` once per phase, then runs task by task.
+- Before writing any migration, entity, endpoint, event, permission marker or setting key, look it up again in `docs/` with the `tms-spec` skill (it maps each kind of fact to its tab and gives grep patterns). For questions that span several tabs, use the `spec-navigator` subagent, which answers with `docs/<file>.md:<line>` citations.
+- Before each commit: run the `spec-reviewer` subagent on the branch diff and the `tms-done-check` skill.
+- The plan only orders the work. If it disagrees with `docs/`, the docs win: stop, tell the user, then fix the plan. If the docs are silent, ask the user; once they decide, update the tab and add a new Đ-xx (or ADR) in the same PR.
 
 ## Planned commands (spec tab 9 as changed by ADR-19 / Đ-21: Maven, not Gradle; not yet verified)
 

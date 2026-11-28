@@ -1,0 +1,128 @@
+# Kế hoạch triển khai mã nguồn – giai đoạn 1
+
+Lập ngày 2026-11-28 từ bộ đặc tả trong `docs/` (tab 00…11, đính chính Đ-01…Đ-29, ADR-01…ADR-24, báo cáo công nghệ). Người thực hiện chính là AI agent (Claude Code); chủ dự án đọc lại và duyệt từng pull request.
+
+## Plan này là gì, không là gì
+
+- **Plan chỉ sắp thứ tự và chia nhỏ việc.** Nó không định nghĩa nghiệp vụ, bảng, API hay quyền. Mọi chi tiết đó nằm trong `docs/`, và plan chỉ trỏ tới đúng mục cần đọc.
+- **Khi plan và `docs/` vênh nhau, `docs/` đúng.** Agent dừng lại, báo chỗ vênh, và sửa plan (không sửa mã cho khớp plan).
+- **Khi `docs/` không nói, agent không đoán.** Ghi câu hỏi vào mục "Điểm chặn" của phase, hỏi chủ dự án; nếu chủ dự án chốt thì sửa tab liên quan và thêm mục Đ-xx (hoặc ADR nếu là quyết định kỹ thuật) trong cùng PR.
+
+Thứ tự ưu tiên nguồn: tab Markdown (`docs/00…11`) > `docs/dinh-chinh-dac-ta.md` (chỉ dùng cho DDL bảng phụ, dữ liệu khởi tạo, và lý do) > `docs/adr/` > `docs/bao-cao-cong-nghe.md` > plan này > bản PDF.
+
+## Hai tầng kế hoạch
+
+| Tầng | Ở đâu | Ai viết | Nội dung |
+| --- | --- | --- | --- |
+| 1. Plan phase (file này và `Pxx-*.md`) | `docs/plan/` | Lập sẵn | Mục tiêu, mục tài liệu phải đọc, danh sách task, kiểm thử bắt buộc, tiêu chí xong, điểm chặn |
+| 2. Plan chi tiết của một phase | `docs/plan/chi-tiet/Pxx-*.md` | Agent viết **khi bắt đầu phase**, sau khi đã đọc tài liệu | Từng bước TDD: file cụ thể, mã kiểm thử, lệnh chạy, commit (skill `superpowers:writing-plans`) |
+
+Plan chi tiết được viết muộn có chủ đích: lúc đó mã của phase trước đã có, phiên bản thư viện đã ghim, nên tên lớp và chữ ký hàm khớp thật thay vì đoán trước 18 tuần.
+
+## Cách agent làm một phase
+
+Gõ `/tms-phase P05` (skill ở `.claude/skills/tms-phase/`). Skill dẫn qua đủ các bước; tóm tắt:
+
+1. Đọc `docs/plan/README.md` (bảng trạng thái), file phase, rồi **mọi mục trong "Đọc trước"** của phase đó. Tra cứu thêm bằng skill `tms-spec` hoặc subagent `spec-navigator`.
+2. Kiểm tra phase phụ thuộc đã `XONG`, điểm chặn đã gỡ. Chưa gỡ thì hỏi chủ dự án, không làm vòng qua.
+3. Viết plan chi tiết vào `docs/plan/chi-tiet/` bằng `superpowers:writing-plans`.
+4. Làm từng task theo TDD (`superpowers:test-driven-development`): kiểm thử mang mã BR viết trước, chạy đỏ, viết mã, chạy xanh.
+5. Trước khi commit một task: chạy subagent `spec-reviewer` trên diff và skill `tms-done-check`.
+6. Mỗi task một nhánh, một PR (< ~400 dòng không tính mã sinh). Cập nhật cột trạng thái bên dưới.
+
+## Các phase
+
+Mỗi đợt ở tab 10 được chia thành 1–4 phase cho vừa sức một agent. Chức năng vẫn xong đúng đợt như tab 10, nên các mốc M2–M6 không đổi.
+
+| Phase | Tên | Đợt | Mốc | Chức năng xong | Cần xong trước | Trạng thái |
+| --- | --- | --- | --- | --- | --- | --- |
+| [P00](P00-khung-repo.md) | Khung repo, build, CI kiểm tra PR | 0 | | – | – | TODO |
+| [P01](P01-nen-tang-shared-audit.md) | Nền tảng `shared`, ranh giới phân hệ, outbox, cache, nhật ký thao tác | 0 | | PLT-04 (phần ghi) | P00 | TODO |
+| [P02](P02-phan-quyen-casbin.md) | Phân quyền jCasbin, bốn đánh dấu, kiểm thử ma trận quyền | 0 | | PLT-04 (tra cứu) | P01 | TODO |
+| [P03](P03-ha-tang-aws-cicd.md) | Hạ tầng AWS, triển khai, sao lưu, giám sát | 0 | M2 | – | P00 (chạy song song P01–P02) | TODO |
+| [P04](P04-identity-settings.md) | Đăng nhập, tài khoản, vai trò, cài đặt, đồng ý | 1 | | PLT-01, PLT-02, PLT-05, PLT-06 | P02 | TODO |
+| [P05](P05-danh-muc-doi-xe.md) | Danh mục và đội xe (máy chủ), dữ liệu giả lập ban đầu | 1 | | MDM-01…MDM-07 | P04 | TODO |
+| [P06](P06-frontend-nen-web-quan-tri.md) | Nền giao diện, web quản trị đợt 1 | 1 | | (giao diện của PLT-01/02/05, MDM) | P04, P05 (API) | TODO |
+| [P07](P07-pwa-tai-xe-dong-bo-ca.md) | Vỏ PWA tài xế, bộ đồng bộ, ca làm việc, lõi `execution` | 1 | | DRV-01 | P04, P06-T01/T02 | TODO |
+| [P08](P08-don-hang.md) | Đơn hàng | 2 | | ORD-01…ORD-05 | P05, P06 | TODO |
+| [P09](P09-chuyen-tai-xe-thong-bao.md) | Lõi chuyến (`dispatch`), chuyến của tài xế, thông báo, giấy vận tải trên app | 2 | M3 | PLT-03, DRV-02 | P07, P08 | TODO |
+| [P10](P10-dieu-phoi.md) | Lập chuyến, gán xe có ràng buộc, màn hình điều phối, nhắc hạn giấy tờ | 3 | | DSP-01, DSP-02, DSP-03, FLM-01 | P09 | TODO |
+| [P11](P11-moc-gio-bang-chung.md) | Mốc giờ tại điểm, bằng chứng, dẫn đường | 3 | M4 | DRV-03, DRV-04, DRV-05 | P09 (P10 cho luồng đầu cuối) | TODO |
+| [P12](P12-ban-do-sse-doi-xe.md) | Luồng SSE, bản đồ đội xe, đổi xe, xung đột đồng bộ | 4 | | TRK-01, DSP-04 | P10, P11 | TODO |
+| [P13](P13-ngoai-le-km-sos-mat-song.md) | Ngoại lệ, hàng còn trên xe, km, sự cố/SOS, mất sóng hoàn chỉnh | 4 | M5 | DRV-06, DRV-07, DRV-08, DRV-09 | P11, P12-T01 | TODO |
+| [P14](P14-gsht-thue-ngoai-nhap-bu-chung-tu.md) | Thiết bị GSHT, xe thuê ngoài, nhập bù, chứng từ gốc | 5 | | TRK-02, DSP-05, DSP-06, DOC-01 | P13 | TODO |
+| [P15](P15-doi-soat-chot-ky.md) | Bảng kê, sửa số liệu, chốt kỳ có phiên bản | 6 | | RPT-01, RPT-02 | P14 | TODO |
+| [P16](P16-bao-cao-giay-van-tai-pdf.md) | Báo cáo vận hành, giấy vận tải PDF | 6 | | RPT-03 (+ PDF của DSP-01) | P15-T04 (thư viện PDF) | TODO |
+| [P17](P17-hoan-thien.md) | Dọn dữ liệu, kiểm thử tải, đủ 10 luồng đầu cuối, khôi phục thử, tài liệu | 7 | M6 | (đủ 40) | P00…P16 | TODO |
+
+Trạng thái dùng: `TODO`, `ĐANG LÀM (task Pxx-Tyy)`, `CHẶN (lý do)`, `XONG (ngày)`. Agent cập nhật cột này trong PR của task cuối mỗi phase.
+
+```mermaid
+flowchart LR
+  P00 --> P01 --> P02 --> P04
+  P00 --> P03
+  P04 --> P05 --> P06
+  P04 --> P07
+  P06 --> P07
+  P05 --> P08
+  P06 --> P08
+  P07 --> P09
+  P08 --> P09
+  P09 --> P10
+  P09 --> P11
+  P10 --> P12
+  P11 --> P12
+  P11 --> P13
+  P12 --> P13
+  P13 --> P14 --> P15 --> P16 --> P17
+  P03 --> P17
+```
+
+## Một chỗ khác thứ tự với tab 10
+
+Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lập chuyến) ở Đợt 3. DRV-02 đọc chuyến qua `DispatchApi` (báo cáo công nghệ § 4.5), nên P09 dựng trước **lõi** của `dispatch`: bảng `trips`, `stops`, `stop_tasks`, máy trạng thái chuyến, và use case tạo/gửi chuyến tối thiểu (chưa kiểm ràng buộc gán) để có dữ liệu cho tài xế. Màn hình lập chuyến, kiểm BR-07/08/09 và việc cần xử lý vẫn ở P10 (Đợt 3). Chức năng DSP-01 chỉ tính là xong ở P10.
+
+## Quy ước task
+
+- Mã task: `Pxx-Tyy`. Nhánh: `feat/<mã chức năng>-<mô tả ngắn>` (vd. `feat/DSP-02-assign-checks`); task nền không có mã chức năng thì dùng mã phase: `chore/P01-outbox`.
+- Commit: Conventional Commits có mã, vd. `feat(dispatch): DSP-02 chặn gán xe quá tải (BR-07)`.
+- Mỗi task kết thúc bằng kiểm thử xanh và một PR có thể duyệt riêng. Task lớn hơn ~400 dòng thì agent tách tiếp trong plan chi tiết.
+- Tên kiểm thử mang mã BR: `BR07_blocksOverCapacity`, `BR07_allowsWithinCapacity`.
+- Thư viện mới: ghi lý do trong PR; hạ tầng mới: cần ADR mới (`docs/adr/README.md`).
+
+## Truy vết quy tắc nghiệp vụ → phase
+
+| BR | Phase | BR | Phase | BR | Phase |
+| --- | --- | --- | --- | --- | --- |
+| BR-01, BR-02 | P08 | BR-11 | P11 | BR-21 | P10 |
+| BR-03 | P08 | BR-12 | P11 | BR-22 | P15 |
+| BR-04, BR-05 | P08 | BR-13 | P13 | BR-23 | P15 (tính kỳ ở P05) |
+| BR-06 | P08 (đơn trả), P13 (Đ-17) | BR-14 | P13 | BR-24, BR-25 | P15 |
+| BR-07, BR-08, BR-09 | P10 (hàm hạng GPLX ở P05) | BR-15 | P07 | BR-26 | P12 |
+| BR-10 | P11 | BR-16 | P12 | BR-27, BR-28 | P07 (đồng ý ở P04) |
+| | | BR-17 | P07 | BR-29 | P09 (từ chối), P10 (cảnh báo chưa xem) |
+| | | BR-18 | P14 | BR-30 | P01 |
+| | | BR-19 | P09 | BR-20 | P14 |
+
+## Điểm cần chủ dự án quyết hoặc làm (tổng hợp)
+
+| Điểm | Chặn phase | Nguồn |
+| --- | --- | --- |
+| Nhánh chính: repo đang là `master`, tab 9 ghi trunk-based từ `main`. Đổi tên hay giữ? | P00 | tab 9 § Git |
+| Ảnh `redis` hay `valkey` | P00, P03 | tab 8, memory |
+| jCasbin `jdbc-adapter` có đặt được schema `identity` và tắt tự tạo bảng không (agent thử, chủ dự án duyệt kết quả) | P02 | báo cáo công nghệ § 3.3 |
+| Thư viện Web Push (ADR-16) | P09 (thử ở P01) | ADR-16 |
+| Tài khoản AWS của khách, tên miền, GitHub OIDC; agent không tự `terraform apply` | P03 | tab 8 |
+| Nhà cung cấp tìm địa chỉ (ADR-15) | P05-T04 (adapter thật) | ADR-15 |
+| Dữ liệu `license_class_rules` phải đối chiếu Luật 36/2024/QH15 trước khi phát hành | P05-T07, P10 | Đ-14 |
+| Định dạng file Excel của khách để nhập dữ liệu ban đầu | P05-T08 | tab 10 Đợt 1 |
+| File PMTiles Việt Nam và bucket tĩnh | P06-T05, P12 | tab 6 § Nền bản đồ |
+| Kết quả thử thiết bị (M2): danh sách máy hỗ trợ | P07 | tab 5 § Thử trên thiết bị |
+| Trường bắt buộc của giấy vận tải (NĐ 158/2024, sửa bởi NĐ 218/2026) | P09-T05, P16 | Đ-18 |
+| API thiết bị GSHT (ADR-08, M2) | P14-T01 (adapter thật) | ADR-08 |
+| Mẫu bảng kê khách duyệt (M3) | P15-T04 | tab 10 |
+| Thư viện PDF (ADR-17) | P15-T04, P16 | ADR-17 |
+| Công thức chỉ số vận hành, tiêu chí nghiệm thu từng chức năng (M1) | P16, mọi phase | tab 2 § Chỉ số, tab 10 |
+| Câu trả lời khảo sát (0/68): có thể thêm giá trị liệt kê → migration mới | mọi phase | file `.xlsx` khảo sát |
+
+Thiếu một điểm chặn thì agent vẫn làm được phần không phụ thuộc (interface, bản giả lập, kiểm thử) và đánh dấu task còn lại `CHẶN`.

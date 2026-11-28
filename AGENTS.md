@@ -8,6 +8,11 @@
 - docs/dinh-chinh-dac-ta.md: nhật ký các chỗ đã sửa so với bản gốc (Đ-01…Đ-29); DDL các bảng phụ và dữ liệu khởi tạo nằm ở đây. docs/adr/: mỗi ADR một file (ADR-01…ADR-24), quy trình và mẫu ở docs/adr/README.md; mục lục ở docs/11-adr.md. Đổi quyết định kỹ thuật thì viết ADR mới, không sửa ADR cũ.
 - Task luôn ghi mã chức năng (vd. DSP-02) và BR liên quan. Không rõ thì hỏi, không tự đoán nghiệp vụ.
 
+## Làm theo plan
+- docs/plan/README.md: 18 phase P00…P17, bảng trạng thái, điểm chặn. Mỗi phase có mục "Đọc trước", task Pxx-Tyy (một PR), kiểm thử bắt buộc, tiêu chí ra phase.
+- Bắt đầu bằng /tms-phase Pxx. Tra đặc tả bằng skill tms-spec hoặc subagent spec-navigator; trước commit chạy subagent spec-reviewer và skill tms-done-check.
+- Plan chỉ sắp thứ tự việc. Plan vênh với docs/ thì docs/ đúng, sửa plan.
+
 ## Lệnh
 - Backend: cd backend && ./mvnw verify        (kiểm thử cần Docker; KHÔNG dùng Gradle)
 - Định dạng mã: ./mvnw spotless:apply
