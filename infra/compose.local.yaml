@@ -5,7 +5,7 @@ name: tms-local
 
 services:
   db:
-    image: postgis/postgis:18-3.6
+    image: postgis/postgis:18-3.7
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?đặt trong infra/.env}
       TMS_OWNER_PASSWORD: ${TMS_OWNER_PASSWORD:?đặt trong infra/.env}
