@@ -13,10 +13,15 @@ Tài xế nhận thông báo đẩy khi có chuyến, xem danh sách và chi ti�
 - `docs/dinh-chinh-dac-ta.md` Đ-05 (`dispatch.trip_assignments`, `identity.push_subscriptions`), Đ-13 (`notification.notifications`), Đ-18 (giấy vận tải), Đ-24 (chép yêu cầu bằng chứng lúc gửi), Đ-27 (`driver_user_id`, `TripCancelled` mang `driverUserId`)
 - `docs/04-api-su-kien.md` § Dành cho tài xế, § Sự kiện nghiệp vụ (`TripDispatched`, `TripChanged`, `TripRecalled`, `TripAccepted`, `TripRejected`, `TripCancelled`, `StopTaskChanged`)
 - `docs/05-ung-dung-tai-xe.md` § Loại sự kiện (`TRIP_SEEN`, `TRIP_ACCEPTED`, `TRIP_REJECTED`, `CHANGE_ACKNOWLEDGED`), § Thông báo đẩy, § Giấy vận tải
-- `docs/06-tich-hop-ben-ngoai.md` § Thông báo đẩy; `docs/adr/ADR-16-thu-vien-web-push.md` (kết quả thử ở P01-T08)
+- `docs/06-tich-hop-ben-ngoai.md` § Thông báo đẩy; `docs/adr/ADR-16-thu-vien-web-push.md` (kết quả thử ở P09-T00)
 - `docs/bao-cao-cong-nghe.md` § 4.1 (PLT-03), § 4.4 (DSP-01 cột Máy chủ), § 4.5 (DRV-02)
 
 ## Task
+
+### P09-T00 · Thử thư viện Web Push (ADR-16)
+
+- Dời từ P01-T08 (chủ dự án chốt 2026-11-29). Theo § Tiêu chí chọn của `docs/adr/ADR-16-thu-vien-web-push.md`: dựng thử từng ứng viên trên Java 25 với VAPID, gửi tới một trình duyệt thật (Chrome và Safari iOS đã cài PWA nếu có máy). Ghi kết quả vào § Kết quả của ADR-16 theo quy trình `docs/adr/README.md` và ghim phiên bản; **chủ dự án duyệt** trước khi đổi trạng thái ADR.
+- Mã thử để ở nhánh riêng, không merge vào `backend/`.
 
 ### P09-T01 · Lõi `dispatch`: bảng, máy trạng thái chuyến
 

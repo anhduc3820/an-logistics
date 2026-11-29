@@ -69,10 +69,9 @@ Dựng mọi cơ chế dùng chung mà mọi phân hệ sau sẽ dựa vào, và
 - Kiểm thử: `BR30_auditWriteFailureRollsBackChange`, `BR30_updateAuditLogRejectedByDatabase`, `BR30_deleteAuditLogRejectedByDatabase`, `BR30_recordsBeforeAndAfter`.
 - Endpoint `GET /audit-log` cần Casbin nên làm ở P02-T06.
 
-### P01-T08 · Thử thư viện Web Push (ADR-16)
+### ~~P01-T08 · Thử thư viện Web Push (ADR-16)~~
 
-- Theo § Tiêu chí chọn của `docs/adr/ADR-16-thu-vien-web-push.md`: dựng thử từng ứng viên trên Java 25 với VAPID, gửi tới một trình duyệt thật (Chrome và Safari iOS đã cài PWA nếu có máy). Ghi kết quả vào § Kết quả của ADR-16 theo quy trình `docs/adr/README.md` và ghim phiên bản; **chủ dự án duyệt** trước khi đổi trạng thái ADR.
-- Mã thử để ở nhánh riêng, không merge vào `backend/`.
+- Dời sang P09-T00 (chủ dự án chốt 2026-11-29).
 
 ## Tiêu chí ra phase
 
@@ -83,4 +82,4 @@ Dựng mọi cơ chế dùng chung mà mọi phân hệ sau sẽ dựa vào, và
 
 ## Điểm chặn / câu hỏi
 
-- ADR-16 cần chủ dự án duyệt kết quả thử (chặn P09-T04, không chặn phase này).
+- ADR-16: phần thử dời sang P09-T00; chủ dự án duyệt kết quả trước P09-T04.
