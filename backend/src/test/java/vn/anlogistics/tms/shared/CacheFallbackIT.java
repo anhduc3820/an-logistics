@@ -23,7 +23,12 @@ import vn.anlogistics.tms.IntegrationTestBase;
 class CacheFallbackIT extends IntegrationTestBase {
 
     static class CountingSource {
-        final AtomicInteger calls = new AtomicInteger();
+        private final AtomicInteger calls = new AtomicInteger();
+
+        // đọc qua phương thức: bean được bọc proxy (@Cacheable), trường của proxy luôn rỗng
+        public int calls() {
+            return calls.get();
+        }
 
         @Cacheable(cacheNames = "settings", key = "T(vn.anlogistics.tms.shared.CacheKeys).global(#key)")
         public String value(String key) {
@@ -51,9 +56,11 @@ class CacheFallbackIT extends IntegrationTestBase {
 
     @Test
     void secondReadComesFromRedis() {
-        source.value("a");
-        source.value("a");
-        assertThat(source.calls.get()).isEqualTo(1);
+        var key = java.util.UUID.randomUUID().toString();
+        int before = source.calls();
+        source.value(key);
+        source.value(key);
+        assertThat(source.calls() - before).isEqualTo(1);
     }
 
     @Test
@@ -61,10 +68,11 @@ class CacheFallbackIT extends IntegrationTestBase {
         var docker = REDIS.getDockerClient();
         docker.pauseContainerCmd(REDIS.getContainerId()).exec();
         try {
-            int before = source.calls.get();
-            assertThat(source.value("b")).isEqualTo("value-of-b");
-            assertThat(source.value("b")).isEqualTo("value-of-b");
-            assertThat(source.calls.get() - before).isEqualTo(2);
+            var downKey = java.util.UUID.randomUUID().toString();
+            int before = source.calls();
+            assertThat(source.value(downKey)).isEqualTo("value-of-" + downKey);
+            assertThat(source.value(downKey)).isEqualTo("value-of-" + downKey);
+            assertThat(source.calls() - before).isEqualTo(2);
             assertThat(meters.counter("tms.cache.errors").count()).isPositive();
 
             given().port(port).get("/actuator/health").then().statusCode(200).body("status", equalTo("UP"));
