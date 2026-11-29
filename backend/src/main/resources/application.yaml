@@ -20,6 +20,29 @@ spring:
       jdbc:
         schema-initialization:
           enabled: false     # bảng shared.event_publication tạo bằng Flyway ở P01
+  jackson:
+    deserialization:
+      fail-on-unknown-properties: true   # từ chối trường lạ (tab 7 § Bảo mật ứng dụng)
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  error:
+    include-stacktrace: never
+    include-message: never
+    whitelabel:
+      enabled: false
+
+springdoc:
+  paths-to-match: /api/v1/**
+
+logging:
+  structured:
+    format:
+      console: logstash      # log JSON ra stdout, CloudWatch agent đẩy đi (tab 8 § Giám sát)
+    json:
+      customizer: vn.anlogistics.tms.shared.logging.MaskingJsonMembersCustomizer
 
 management:
   endpoints:

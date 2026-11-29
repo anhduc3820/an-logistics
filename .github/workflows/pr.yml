@@ -28,8 +28,30 @@ jobs:
           java-version: '25'
           cache: maven
           cache-dependency-path: backend/pom.xml
-      - name: ./mvnw verify (unit, IT trên PostGIS + Redis thật, Spotless, JaCoCo)
+      - name: ./mvnw verify (unit, IT trên PostGIS + Redis thật, Spotless, JaCoCo, sinh api/openapi.yaml)
         run: ./mvnw -B verify
+      # bước 3: hợp đồng API. OpenApiExportIT vừa sinh lại api/openapi.yaml; khác hoặc chưa commit thì lỗi
+      - name: api/openapi.yaml khớp bản trong repo
+        working-directory: .
+        run: |
+          if [ -n "$(git status --porcelain -- api/openapi.yaml)" ]; then
+            echo "::error::api/openapi.yaml khác bản sinh ra; chạy ./mvnw verify rồi commit file"
+            git --no-pager diff -- api/openapi.yaml || true
+            cat api/openapi.yaml
+            exit 1
+          fi
+      - name: oasdiff – không có thay đổi phá vỡ trong v1
+        working-directory: .
+        run: |
+          git fetch --depth=1 origin master
+          if git show origin/master:api/openapi.yaml > /tmp/base-openapi.yaml 2>/dev/null; then
+            # tufin/oasdiff v1.39.0, ghim digest
+            docker run --rm -v /tmp:/base:ro -v "$PWD/api:/head:ro" \
+              tufin/oasdiff@sha256:004bef22058ace818b61f0eb2f05efb89fc6a3882f68bf4db0b6a86f40723fe0 \
+              breaking /base/base-openapi.yaml /head/openapi.yaml --fail-on ERR
+          else
+            echo "master chưa có api/openapi.yaml, bỏ qua so sánh"
+          fi
 
   frontend: # bước 2
     runs-on: ubuntu-latest
@@ -50,11 +72,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: pnpm verify (lint, typecheck, test, build)
         run: pnpm verify
-
-  # api-contract: # bước 3 — bật ở P01-T03 khi có OpenApiExportIT sinh api/openapi.yaml
-  #   needs: backend
-  #   - git diff --exit-code api/openapi.yaml
-  #   - oasdiff breaking so với api/openapi.yaml của master, lỗi nếu có thay đổi phá vỡ trong v1
 
   security: # bước 4
     runs-on: ubuntu-latest
