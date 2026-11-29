@@ -10,9 +10,11 @@ spring:
       ddl-auto: validate     # schema chỉ do Flyway tạo
   flyway:
     locations: classpath:db/migration
+    default-schema: shared   # flyway_schema_history nằm ở schema shared (tab 3)
+    create-schemas: true
   session:
     jdbc:
-      cleanup-cron: "-"      # bảng shared.spring_session* tạo ở P01; bật lại khi có bảng
+      cleanup-cron: "-"      # bảng shared.spring_session* tạo cùng đăng nhập ở P04; bật lại khi có bảng
   modulith:
     events:
       jdbc:

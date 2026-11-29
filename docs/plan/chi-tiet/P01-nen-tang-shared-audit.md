@@ -70,7 +70,7 @@
 | Task | Nhánh | Kiểm trên máy | Kiểm trên CI |
 | --- | --- | --- | --- |
 | T01 | `chore/P01-module-boundaries` | `ModularityTests`, `ArchitectureRulesTest` (không cần Docker) | toàn bộ |
-| T02 | `chore/P01-base-migrations` | biên dịch, Spotless | `MigrationIT`, `DbPermissionsIT` |
+| T02 | `chore/P01-base-migrations` | biên dịch, Spotless | `MigrationIT` (gồm cả kiểm quyền DB của `tms_app`, `tms_readonly`) |
 | T03 | `chore/P01-shared-core` | unit test của `PhoneMasker`, `ProblemDetailsFactory` | `ErrorHandlingIT`, `RequestIdIT`, `OpenApiExportIT` |
 | T04 | `chore/P01-codes-idempotency` | unit test | `CodeGeneratorIT`, `IdempotencyIT` |
 | T06 | `chore/P01-cache-scheduling` | unit test của khoá cache | `CacheFallbackIT`, `ShedLockIT` |
