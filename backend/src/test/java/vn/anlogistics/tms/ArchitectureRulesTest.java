@@ -37,7 +37,11 @@ class ArchitectureRulesTest {
             "java.time.LocalDate",
             "java.time.LocalTime",
             "java.time.ZonedDateTime",
-            "java.time.OffsetDateTime");
+            "java.time.OffsetDateTime",
+            "java.time.OffsetTime",
+            "java.time.YearMonth",
+            "java.time.Year",
+            "java.time.MonthDay");
 
     @ArchTest
     static final ArchRule domainHasNoSpring = noClasses()
@@ -126,7 +130,10 @@ class ArchitectureRulesTest {
                 for (JavaMethodCall call : item.getMethodCallsFromSelf()) {
                     var owner = call.getTargetOwner().getName();
                     var name = call.getName();
-                    boolean wallClock = ("now".equals(name) && WALL_CLOCK_OWNERS.contains(owner))
+                    // now(Clock) với Clock được tiêm vào là cách đúng; chỉ cấm now() và now(ZoneId)
+                    boolean takesClock = call.getTarget().getRawParameterTypes().stream()
+                            .anyMatch(type -> type.isEquivalentTo(java.time.Clock.class));
+                    boolean wallClock = ("now".equals(name) && WALL_CLOCK_OWNERS.contains(owner) && !takesClock)
                             || ("java.lang.System".equals(owner) && "currentTimeMillis".equals(name));
                     if (wallClock) {
                         events.add(SimpleConditionEvent.violated(call, call.getDescription()));

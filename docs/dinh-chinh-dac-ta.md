@@ -40,6 +40,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-28 | Nghe sự kiện cũng là phụ thuộc trong Modulith: 18 vòng; sự kiện giữa phân hệ chuyển vào `shared.events` (ADR-24) | 1, 4, 9 | Chốt · đã gộp |
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
+| Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE` | 4 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -48,7 +49,7 @@ Nguồn gốc các mục:
 - Đ-20 đến Đ-23: quyết định công nghệ của chủ dự án (Casbin, Maven, Redis).
 - Đ-24 đến Đ-26: rà soát chéo toàn bộ tài liệu.
 
-Đ-01…Đ-26 chốt ngày 2026-11-26; Đ-27…Đ-29 ngày 2026-11-27; Đ-30 ngày 2026-11-28 (khi dựng khung repo ở P00).
+Đ-01…Đ-26 chốt ngày 2026-11-26; Đ-27…Đ-29 ngày 2026-11-27; Đ-30 ngày 2026-11-28 (khi dựng khung repo ở P00); Đ-31 ngày 2026-11-29 (P01).
 
 Các điểm **không** nằm trong file này vì đang chờ thử nghiệm hoặc chờ khách hàng, và tài liệu đã có cách làm mặc định cho từng điểm:
 - API thiết bị GSHT (M2, ADR-08).
@@ -1304,3 +1305,21 @@ Plan P00 cũ có ghi bucket `exports`, nhưng tài liệu không có căn cứ c
 | Chỗ | Cũ | Mới |
 |---|---|---|
 | Tab 7, dòng "Thư viện có lỗ hổng" | Dependabot cho Maven, npm, Docker | Thêm `cooldown` 7 ngày, ba thiết lập pnpm và cách xử lý bản vá khẩn |
+
+## Đ-31. Quyết định khi làm P01 (2026-11-29)
+
+### `Idempotency-Key` không bắt buộc
+
+**Vênh:** tab 4 ghi "`POST` tạo mới nhận header `Idempotency-Key`" nhưng không nói thiếu header thì làm gì. Plan P01 ghi "cùng khoá, khác thân → 422", còn Đ-05 ghi 409 `DUPLICATE`.
+
+**Chốt (chủ dự án chọn ngày 2026-11-29):**
+- Header không bắt buộc. Thiếu header thì yêu cầu được xử lý như bình thường, không chống gửi trùng. Giao diện luôn gửi khoá qua `packages/api-client`.
+- Khoá phải là UUID; sai định dạng thì `400 MALFORMED_REQUEST`.
+- Cùng khoá, khác thân yêu cầu: `409 DUPLICATE`, theo Đ-05. Plan P01 sửa theo.
+- Yêu cầu trước còn đang xử lý mà gửi lại cùng khoá: cũng `409 DUPLICATE`.
+- Yêu cầu lỗi phía máy chủ (5xx) thì bỏ khoá, để client gửi lại được.
+- Áp dụng cho mọi `POST` có header, kiểm bằng một bộ lọc chạy sau Spring Security, nên không cần đánh dấu từng controller.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 4 | Quy ước API, dòng Chống gửi trùng | Chỉ nói "nhận header", "trả lại kết quả cũ" | Thêm: không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE` |

@@ -46,7 +46,7 @@ Dựng mọi cơ chế dùng chung mà mọi phân hệ sau sẽ dựa vào, và
 ### P01-T04 · Mã hiển thị và chống gửi trùng
 
 - `CodeGenerator` trên `shared.code_counters` (Đ-27): `DH-yymm-nnnnn`, `CX-yymm-nnnnn`, đếm lại theo tháng giờ Việt Nam, an toàn khi nhiều giao dịch song song (khoá dòng).
-- Bộ lọc `Idempotency-Key` cho `POST` tạo mới + `shared.idempotency_keys` (24 giờ): cùng khoá cùng người trả lại đúng phản hồi cũ; khác thân yêu cầu với cùng khoá → 422.
+- Bộ lọc `Idempotency-Key` cho `POST` tạo mới + `shared.idempotency_keys` (24 giờ): cùng khoá cùng người trả lại đúng phản hồi cũ; khác thân yêu cầu với cùng khoá → 409 `DUPLICATE` (Đ-05; sửa từ 422 theo Đ-31); thiếu header thì xử lý bình thường (Đ-31).
 - Kiểm thử: 50 luồng song song không trùng mã; sang tháng mới đếm lại từ 1; gửi trùng khoá trả kết quả cũ.
 
 ### P01-T05 · Sự kiện qua outbox
