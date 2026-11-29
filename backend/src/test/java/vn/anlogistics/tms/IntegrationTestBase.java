@@ -1,17 +1,20 @@
 package vn.anlogistics.tms;
 
+import java.time.Duration;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.GenericContainer;
+import org.testcontainers.containers.wait.strategy.Wait;
 import org.testcontainers.lifecycle.Startables;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 /**
- * Lớp nền cho mọi kiểm thử tích hợp: PostGIS, Redis, RustFS thật (tab 9 § Chiến lược kiểm thử; Đ-30), container chạy
- * một lần cho mọi lớp. Flyway chạy bằng {@code tms_owner}, ứng dụng bằng {@code tms_app}, để kiểm luôn quyền DB (tab 3).
+ * Lớp nền cho mọi kiểm thử tích hợp: PostGIS và Redis thật (tab 9 § Chiến lược kiểm thử), container chạy một lần cho
+ * mọi lớp. Flyway chạy bằng {@code tms_owner}, ứng dụng bằng {@code tms_app}, để kiểm luôn quyền DB (tab 3). RustFS
+ * (S3, Đ-30) chỉ khởi động khi kiểm thử gọi {@link #startS3()}, để container không dùng tới không làm hỏng mọi IT.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @ActiveProfiles("test")
@@ -28,10 +31,19 @@ public abstract class IntegrationTestBase {
                     DockerImageName.parse("rustfs/rustfs:1.0.7"))
             .withEnv("RUSTFS_ACCESS_KEY", "test-access")
             .withEnv("RUSTFS_SECRET_KEY", "test-secret-key")
-            .withExposedPorts(9000);
+            .withExposedPorts(9000)
+            .waitingFor(Wait.forListeningPort().withStartupTimeout(Duration.ofSeconds(60)));
 
     static {
-        Startables.deepStart(POSTGIS, REDIS, RUSTFS).join();
+        Startables.deepStart(POSTGIS, REDIS).join();
+    }
+
+    /** Kiểm thử cần S3 (từ P05: FileStorage) gọi trong {@code @BeforeAll} hoặc {@code @DynamicPropertySource}. */
+    protected static synchronized String startS3() {
+        if (!RUSTFS.isRunning()) {
+            RUSTFS.start();
+        }
+        return "http://" + RUSTFS.getHost() + ":" + RUSTFS.getMappedPort(9000);
     }
 
     @DynamicPropertySource
@@ -43,6 +55,5 @@ public abstract class IntegrationTestBase {
         registry.add("spring.flyway.password", () -> "owner");
         registry.add("spring.data.redis.host", REDIS::getHost);
         registry.add("spring.data.redis.port", () -> REDIS.getMappedPort(6379));
-        registry.add("tms.storage.s3.endpoint", () -> "http://" + RUSTFS.getHost() + ":" + RUSTFS.getMappedPort(9000));
     }
 }
