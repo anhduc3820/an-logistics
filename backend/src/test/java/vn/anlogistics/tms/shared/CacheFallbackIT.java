@@ -6,10 +6,15 @@ import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
+import org.junit.jupiter.api.MethodOrderer;
+import org.junit.jupiter.api.Order;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestMethodOrder;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.cache.annotation.Cacheable;
@@ -23,6 +28,8 @@ import vn.anlogistics.tms.IntegrationTestBase;
  * báo cáo công nghệ § 2.7, tab 8 § Giám sát).
  */
 @Import(CacheFallbackIT.Config.class)
+// bài tạm dừng Redis chạy sau cùng: cả lớp dùng chung một kết nối Lettuce
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 class CacheFallbackIT extends IntegrationTestBase {
 
     static class CountingSource {
@@ -60,16 +67,24 @@ class CacheFallbackIT extends IntegrationTestBase {
     @LocalServerPort
     int port;
 
+    @Value("${tms.env}")
+    String env;
+
     @Test
+    @Order(1)
     void secondReadComesFromRedis() {
         var key = java.util.UUID.randomUUID().toString();
         int before = source.calls();
         source.value(key);
+        assertThat(redisHasKey(CacheKeys.prefix(env, "settings") + CacheKeys.global(key)))
+                .as("lần đọc đầu đã ghi vào Redis")
+                .isTrue();
         source.value(key);
         assertThat(source.calls() - before).isEqualTo(1);
     }
 
     @Test
+    @Order(2)
     void redisDownFallsBackToSourceAndHealthStaysUp() {
         var docker = REDIS.getDockerClient();
         docker.pauseContainerCmd(REDIS.getContainerId()).exec();
@@ -86,6 +101,12 @@ class CacheFallbackIT extends IntegrationTestBase {
             docker.unpauseContainerCmd(REDIS.getContainerId()).exec();
             // kết nối Lettuce dùng chung cả ngữ cảnh: chờ Redis trả lời lại để bài sau không gặp lệnh quá hạn
             await().atMost(Duration.ofSeconds(15)).ignoreExceptions().until(this::redisAnswers);
+        }
+    }
+
+    private boolean redisHasKey(String key) {
+        try (var connection = redis.getConnection()) {
+            return Boolean.TRUE.equals(connection.keyCommands().exists(key.getBytes(StandardCharsets.UTF_8)));
         }
     }
 
