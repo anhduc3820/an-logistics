@@ -2,9 +2,11 @@ package vn.anlogistics.tms.shared;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import java.time.Duration;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -13,6 +15,7 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.connection.RedisConnectionFactory;
 import vn.anlogistics.tms.IntegrationTestBase;
 
 /**
@@ -51,6 +54,9 @@ class CacheFallbackIT extends IntegrationTestBase {
     @Autowired
     MeterRegistry meters;
 
+    @Autowired
+    RedisConnectionFactory redis;
+
     @LocalServerPort
     int port;
 
@@ -78,6 +84,14 @@ class CacheFallbackIT extends IntegrationTestBase {
             given().port(port).get("/actuator/health").then().statusCode(200).body("status", equalTo("UP"));
         } finally {
             docker.unpauseContainerCmd(REDIS.getContainerId()).exec();
+            // kết nối Lettuce dùng chung cả ngữ cảnh: chờ Redis trả lời lại để bài sau không gặp lệnh quá hạn
+            await().atMost(Duration.ofSeconds(15)).ignoreExceptions().until(this::redisAnswers);
+        }
+    }
+
+    private boolean redisAnswers() {
+        try (var connection = redis.getConnection()) {
+            return "PONG".equals(connection.ping());
         }
     }
 }
