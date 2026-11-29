@@ -4,5 +4,6 @@ spring:
       ddl-auto: validate
 
 # controller thử nghiệm (/api/v1/test-*) không được lọt vào api/openapi.yaml
+# (springdoc so bằng AntPathMatcher: "test-**" chỉ khớp một đoạn, nên cần thêm "/**" cho đường dẫn con)
 springdoc:
-  paths-to-exclude: /api/v1/test-**
+  paths-to-exclude: /api/v1/test-*, /api/v1/test-*/**
