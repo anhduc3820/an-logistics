@@ -44,7 +44,9 @@ class MigrationIT extends IntegrationTestBase {
 
     @Test
     void appRoleCannotCreateTables() {
+        // Spring bọc lỗi PostgreSQL (BadSqlGrammarException); thông điệp của PostgreSQL nằm ở nguyên nhân gốc
         assertThatThrownBy(() -> jdbc.sql("create table shared.probe (id int)").update())
+                .rootCause()
                 .hasMessageContaining("permission denied");
     }
 
@@ -75,6 +77,7 @@ class MigrationIT extends IntegrationTestBase {
     void appRoleCanUpdateButNotDeleteBusinessTables() {
         assertThat(jdbc.sql("update shared.branches set name = name").update()).isEqualTo(1);
         assertThatThrownBy(() -> jdbc.sql("delete from shared.branches").update())
+                .rootCause()
                 .hasMessageContaining("permission denied");
     }
 
