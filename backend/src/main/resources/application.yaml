@@ -18,8 +18,16 @@ spring:
   modulith:
     events:
       jdbc:
+        schema: shared       # outbox shared.event_publication (tab 3, ADR-04)
         schema-initialization:
-          enabled: false     # bảng shared.event_publication tạo bằng Flyway ở P01
+          enabled: false     # bảng tạo bằng Flyway (V202612011200)
+      republish-outstanding-events-on-restart: false   # EventRepublisher phát lại mỗi phút, tối đa 10 lần
+      # bản ghi treo (đang xử lý hoặc chờ quá lâu) bị đánh FAILED để EventRepublisher phát lại (tab 4 bước 4)
+      staleness:
+        check-interval: PT1M
+        processing: PT5M
+        published: PT5M
+        resubmitted: PT5M
   jackson:
     deserialization:
       fail-on-unknown-properties: true   # từ chối trường lạ (tab 7 § Bảo mật ứng dụng)

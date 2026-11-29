@@ -334,7 +334,7 @@ DDL của các bảng dưới đây nằm trong [file đính chính](dinh-chinh-
 
 | Phân hệ | Bảng | Ở mục |
 | --- | --- | --- |
-| `shared` | `companies`, `branches`, `idempotency_keys`, `export_jobs`, `code_counters` | Đ-05, Đ-13 |
+| `shared` | `companies`, `branches`, `idempotency_keys`, `export_jobs`, `code_counters`, `processed_events` | Đ-05, Đ-13, Đ-31 |
 | `identity` | `users`, `permissions`, `roles`, `casbin_rule`, `authz_policy_version`, `user_branches`, `user_sessions`, `consents`, `push_subscriptions` | Đ-05, Đ-13, Đ-23 |
 | `settings` | `settings`, `reason_codes` | Đ-13 |
 | `notification` | `notifications` | Đ-13 |
@@ -357,6 +357,7 @@ Với 30 xe, thiết bị gửi 15 giây một lần và 10 giờ chạy mỗi n
 | Ảnh, chữ ký (S3) | Khoá `proofs/{company}/{yyyy}/{mm}/{proof_id}.jpg` | 24 tháng (`retention.photo_months`; dài hơn nếu hợp đồng yêu cầu) | Quy tắc vòng đời S3: sang Standard-IA sau 90 ngày; việc nền xoá theo danh sách, bỏ qua khách có hạn riêng |
 | Đơn, chuyến, bảng kê đã chốt, nhật ký | Bảng thường | Không giới hạn | Không dọn |
 | `shared.event_publication` | Bảng của Modulith | 30 ngày sau khi hoàn tất | Xoá bản ghi đã hoàn tất cũ hơn 30 ngày |
+| `shared.processed_events` | Dấu "đã xử lý" của nơi nhận sự kiện (Đ-31) | 30 ngày, như `event_publication` | Xoá dòng cũ hơn 30 ngày |
 | Phiên đăng nhập | `spring_session` | Theo hạn phiên | Spring Session tự dọn |
 | Bảng kỹ thuật (Đ-09) | `idempotency_keys`, `provider_raw_samples`, `export_jobs`, `user_sessions`, `photo_links`, `rate_limit_buckets` | 24 giờ đến 90 ngày tuỳ bảng | Việc dọn hằng ngày 03:00 (tab 1) |
 
@@ -378,7 +379,7 @@ Kiểm tra bằng `EXPLAIN ANALYZE` cho mọi truy vấn màn hình chính trên
 | Vai trò | Dùng cho | Quyền |
 | --- | --- | --- |
 | `tms_owner` | Flyway khi triển khai | Sở hữu mọi schema; không dùng cho ứng dụng |
-| `tms_app` | Ứng dụng lúc chạy | `SELECT, INSERT, UPDATE` trên bảng nghiệp vụ; chỉ `SELECT, INSERT` trên `audit.audit_log`, `execution.driver_events`, `execution.proofs`, `settlement.statement_versions`; `DELETE` chỉ trên bảng kỹ thuật (phiên, `shedlock`, `event_publication`, `push_subscriptions`, `user_sessions`, `idempotency_keys`, `rate_limit_buckets`, `provider_raw_samples`, `export_jobs`, `photo_links`) và `identity.casbin_rule` (Đ-09, Đ-23); `EXECUTE` trên các hàm phân vùng `tracking.ensure_location_partitions`, `tracking.drop_location_partition`, `execution.ensure_event_location_partitions`, `execution.drop_event_location_partition` (Đ-29); `SELECT, INSERT` trên `execution.event_locations` |
+| `tms_app` | Ứng dụng lúc chạy | `SELECT, INSERT, UPDATE` trên bảng nghiệp vụ; chỉ `SELECT, INSERT` trên `audit.audit_log`, `execution.driver_events`, `execution.proofs`, `settlement.statement_versions`; `DELETE` chỉ trên bảng kỹ thuật (phiên, `shedlock`, `event_publication`, `processed_events`, `push_subscriptions`, `user_sessions`, `idempotency_keys`, `rate_limit_buckets`, `provider_raw_samples`, `export_jobs`, `photo_links`) và `identity.casbin_rule` (Đ-09, Đ-23); `EXECUTE` trên các hàm phân vùng `tracking.ensure_location_partitions`, `tracking.drop_location_partition`, `execution.ensure_event_location_partitions`, `execution.drop_event_location_partition` (Đ-29); `SELECT, INSERT` trên `execution.event_locations` |
 | `tms_readonly` | Truy vấn hỗ trợ, báo cáo ad-hoc | `SELECT` trên schema `reporting` và các view; không đọc bảng vị trí chi tiết |
 
 Mật khẩu các vai trò nằm trong SSM Parameter Store (SecureString), không nằm trong repo.

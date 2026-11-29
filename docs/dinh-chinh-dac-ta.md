@@ -40,7 +40,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-28 | Nghe sự kiện cũng là phụ thuộc trong Modulith: 18 vòng; sự kiện giữa phân hệ chuyển vào `shared.events` (ADR-24) | 1, 4, 9 | Chốt · đã gộp |
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
-| Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE` | 4 | Chốt · đã gộp |
+| Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1323,3 +1323,27 @@ Plan P00 cũ có ghi bucket `exports`, nhưng tài liệu không có căn cứ c
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 4 | Quy ước API, dòng Chống gửi trùng | Chỉ nói "nhận header", "trả lại kết quả cũ" | Thêm: không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE` |
+
+### Bảng `shared.processed_events` cho nơi nhận sự kiện idempotent
+
+**Vênh:** tab 4 yêu cầu "mọi nơi nhận phải idempotent: xử lý cùng một `eventId` hai lần cho kết quả như một lần", nhưng không nói làm bằng cách nào. Sự kiện có thể được phát lại (tối đa 10 lần) hoặc gửi trùng.
+
+**Chốt (chủ dự án chọn ngày 2026-11-29):** một bảng kỹ thuật dùng chung cho mọi listener. Listener gọi `ProcessedEvents.firstTime(listener, eventId)` ở đầu, trong giao dịch của chính nó. Lần đầu thì hàm trả `true`; nếu sự kiện đã xử lý thì trả `false` và listener bỏ qua. Listener lỗi thì giao dịch rollback, dấu "đã xử lý" mất theo, nên lần phát lại vẫn chạy.
+
+```sql
+create table shared.processed_events (
+  listener     text not null,
+  event_id     uuid not null,
+  processed_at timestamptz not null default now(),
+  primary key (listener, event_id)
+);
+-- bảng kỹ thuật: tms_app được DELETE; dọn sau 30 ngày như event_publication
+```
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 3 | Các bảng còn lại, dòng `shared` | `companies`, …, `code_counters` | thêm `processed_events` (Đ-31) |
+| 3 | Khối lượng, phân vùng và thời hạn lưu | – | thêm dòng `shared.processed_events`, 30 ngày |
+| 3 | Quyền cơ sở dữ liệu, `tms_app` DELETE | phiên, `shedlock`, `event_publication`, … | thêm `processed_events` |
+| 4 | Sự kiện nghiệp vụ, "mọi nơi nhận phải idempotent" | không nói cách làm | trỏ tới `shared.processed_events` (Đ-31) |
+| 1 | Việc chạy nền, dọn hằng ngày 03:00 | không có `event_publication`, `processed_events` | thêm cả hai, > 30 ngày |

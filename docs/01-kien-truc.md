@@ -99,7 +99,7 @@ Tất cả chạy trong cùng tiến trình ứng dụng, dùng `@Scheduled` kè
 | So phiên bản chính sách phân quyền, nạp lại nếu lệch (Đ-23) | 60 giây | identity |
 | Nhắc hạn giấy tờ 30/15/7 ngày | Hằng ngày 06:00 | fleet |
 | Tạo trước phân vùng tháng cho bảng vị trí và bảng toạ độ tại thao tác (qua hàm `SECURITY DEFINER`, Đ-09, Đ-29) | Hằng ngày 02:00 (tạo trước 2 tháng) | tracking, execution |
-| Xoá dữ liệu quá hạn lưu (vị trí > 12 tháng; ảnh và toạ độ tại thao tác > 24 tháng, Đ-29); dọn bảng kỹ thuật: khoá chống gửi trùng > 24 giờ, mẫu phản hồi GSHT > 7 ngày, việc xuất file > 7 ngày, `user_sessions` > 90 ngày, đường dẫn ảnh hết hạn (Đ-09) | Hằng ngày 03:00 | tracking, shared, identity, settlement |
+| Xoá dữ liệu quá hạn lưu (vị trí > 12 tháng; ảnh và toạ độ tại thao tác > 24 tháng, Đ-29); dọn bảng kỹ thuật: khoá chống gửi trùng > 24 giờ, `event_publication` hoàn tất và `processed_events` > 30 ngày (Đ-31), mẫu phản hồi GSHT > 7 ngày, việc xuất file > 7 ngày, `user_sessions` > 90 ngày, đường dẫn ảnh hết hạn (Đ-09) | Hằng ngày 03:00 | tracking, shared, identity, settlement |
 | Xoá phiên đăng nhập hết hạn | Hằng giờ | identity |
 
 ## Ngân sách bộ nhớ trên máy chủ mức A

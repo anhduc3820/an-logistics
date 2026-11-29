@@ -160,7 +160,7 @@ Cách phát và nhận:
 3. Sau khi giao dịch thành công, nơi nhận (`@ApplicationModuleListener`, chạy bất đồng bộ trong giao dịch riêng) xử lý và đánh dấu hoàn tất.
 4. Nơi nhận lỗi thì bản ghi ở trạng thái `FAILED`; việc nền phát lại mỗi phút, tối đa 10 lần, sau đó cảnh báo qua CloudWatch.
 
-Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cùng một `eventId` hai lần cho kết quả như một lần.
+Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cùng một `eventId` hai lần cho kết quả như một lần. Cách làm chung: ghi dấu vào `shared.processed_events` trong giao dịch của nơi nhận (Đ-31).
 
 | Sự kiện | Phát bởi | Khi | Nơi nhận ở giai đoạn 1 |
 | --- | --- | --- | --- |

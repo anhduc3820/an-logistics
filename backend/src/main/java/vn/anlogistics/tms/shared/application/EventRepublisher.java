@@ -1,0 +1,63 @@
+package vn.anlogistics.tms.shared.application;
+
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.concurrent.atomic.AtomicLong;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.modulith.events.FailedEventPublications;
+import org.springframework.modulith.events.ResubmissionOptions;
+import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.stereotype.Component;
+
+/**
+ * Việc nền phát lại sự kiện mà nơi nhận xử lý lỗi hoặc bị treo, mỗi phút, tối đa 10 lần; quá 10 lần thì để số đo cảnh
+ * báo (tab 4 § Sự kiện nghiệp vụ bước 4, tab 1 § Việc chạy nền, tab 8 § Giám sát). Chạy dưới tư cách hệ thống, ShedLock
+ * để nhiều máy chủ chỉ một nơi chạy.
+ */
+@Component
+public class EventRepublisher {
+
+    public static final int MAX_ATTEMPTS = 10;
+    static final Duration FAILED_ALERT_AFTER = Duration.ofMinutes(10);
+
+    private final FailedEventPublications failed;
+    private final JdbcClient jdbc;
+    private final Clock clock;
+    private final AtomicLong failedTooLong = new AtomicLong();
+    private final AtomicLong exhausted = new AtomicLong();
+
+    EventRepublisher(FailedEventPublications failed, JdbcClient jdbc, Clock clock, MeterRegistry meters) {
+        this.failed = failed;
+        this.jdbc = jdbc;
+        this.clock = clock;
+        Gauge.builder("tms.events.failed", failedTooLong, AtomicLong::get)
+                .description("Bản ghi sự kiện FAILED quá 10 phút")
+                .register(meters);
+        Gauge.builder("tms.events.exhausted", exhausted, AtomicLong::get)
+                .description("Bản ghi sự kiện đã hết 10 lần phát lại")
+                .register(meters);
+    }
+
+    @Scheduled(fixedDelayString = "PT1M", initialDelayString = "PT1M")
+    @SchedulerLock(name = "shared.event-republish", lockAtMostFor = "PT5M")
+    public void republish() {
+        failed.resubmit(ResubmissionOptions.defaults().withFilter(p -> p.getCompletionAttempts() < MAX_ATTEMPTS));
+        refreshGauges();
+    }
+
+    private void refreshGauges() {
+        var alertBefore = Timestamp.from(Instant.now(clock).minus(FAILED_ALERT_AFTER));
+        failedTooLong.set(
+                jdbc.sql("""
+                        select count(*) from shared.event_publication
+                        where status = 'FAILED' and coalesce(last_resubmission_date, publication_date) < :before""").param("before", alertBefore).query(Long.class).single());
+        exhausted.set(jdbc.sql("""
+                        select count(*) from shared.event_publication
+                        where status = 'FAILED' and completion_attempts >= :max""").param("max", MAX_ATTEMPTS).query(Long.class).single());
+    }
+}
