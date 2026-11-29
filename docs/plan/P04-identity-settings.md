@@ -43,7 +43,7 @@ Người dùng thật đăng nhập được bằng số điện thoại, phiên
 ### P04-T04 · PLT-05 cài đặt và danh mục lý do
 
 - Khoá cài đặt khai báo trong mã: `SettingKey<T>` (kiểu, giới hạn, mặc định) cho **đúng** các khoá ở bảng Đ-12; giá trị JSONB trong `settings.settings`; `R__` chỉ thêm khi chưa có.
-- `SettingsApi.get(SettingKey<T>)` cho mọi phân hệ, cache Redis tên `settings`, `@CacheEvict` sau commit.
+- `SettingsApi.get(SettingKey<T>)` cho mọi phân hệ, cache Redis tên `settings`, `@CacheEvict` sau commit. Cache `settings` và `reason-codes` đã khai báo TTL trong `CacheConfig.TTL` (P01-T06); khoá dùng `CacheKeys.company(...)`; `@Cacheable(unless = "#result == null")` vì cache không lưu null.
 - `settings.reason_codes` + `R__` mã mặc định theo Đ-12 (nhãn tiếng Việt ở cột `label`); cache `reason-codes`.
 - Endpoint `GET /settings`, `GET /reason-codes` (`@AuthenticatedOnly`); `PUT /settings`, `POST, PUT /reason-codes` (`settings.manage`); trả kèm thông tin khoá (kiểu, giới hạn) để giao diện sinh biểu mẫu.
 - Kiểm thử: giá trị ngoài giới hạn bị từ chối; cache được làm mới sau khi ghi; Redis tắt vẫn đọc được.

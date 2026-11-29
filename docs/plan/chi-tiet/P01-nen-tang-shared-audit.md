@@ -502,6 +502,12 @@ Commit: `feat(shared): P01-T06 cache Redis theo ADR-20, ShedLock`
 
 ---
 
+**Ghi chú khi làm T06:**
+- Kiểm `/actuator/health` khi mất Redis được gộp vào `CacheFallbackIT`, không tách `RedisHealthIT`.
+- Thêm `CacheConfigTest`: vòng ghi/đọc record lồng qua serializer JSON, so bảng TTL với § 2.7.
+- Cache chưa khai báo trong `CacheConfig.TTL` bị từ chối (`disableCreateOnMissingCache`); cache không lưu null.
+- Timeout Redis 500 ms là cấu hình hạ tầng, không phải tham số nghiệp vụ.
+
 ### Task P01-T05: Sự kiện qua outbox
 
 **Files:**

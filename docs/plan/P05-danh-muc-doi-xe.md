@@ -39,7 +39,7 @@ Có đủ danh mục mà đơn hàng và điều phối cần: loại xe, khách
 ### P05-T04 · MDM-06 địa điểm và tìm địa chỉ
 
 - `masterdata.locations` (`geography(Point,4326)`, bán kính, giờ nhận hàng), Hibernate Spatial, chỉ mục GiST; `/locations` (đọc `masterdata.read`, ghi `masterdata.write`).
-- `GeocodingProvider` interface + `FakeGeocodingProvider` (cho kiểm thử và `local`); Resilience4j (hết giờ, ngắt mạch); cache Redis `geocode` với TTL theo điều khoản nhà cung cấp; `GET /geocode?q=` (`order.write`, tối thiểu 3 ký tự).
+- `GeocodingProvider` interface + `FakeGeocodingProvider` (cho kiểm thử và `local`); Resilience4j (hết giờ, ngắt mạch); cache Redis `geocode` với TTL theo điều khoản nhà cung cấp (thêm tên và TTL vào `CacheConfig.TTL`, P01-T06: cache chưa khai báo bị từ chối); `GET /geocode?q=` (`order.write`, tối thiểu 3 ký tự).
 - Adapter thật làm khi ADR-15 chọn xong nhà cung cấp; kiểm thử bằng WireMock: 5xx, hết giờ, bị giới hạn gọi.
 
 ### P05-T05 · MDM-07 nhà xe thuê ngoài

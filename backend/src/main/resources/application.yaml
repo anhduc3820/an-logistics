@@ -26,6 +26,15 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  data:
+    redis:
+      # Redis chỉ là cache (ADR-20): hỏng thì bỏ qua nhanh, đọc thẳng PostgreSQL thay vì chờ lâu
+      timeout: 500ms
+      connect-timeout: 500ms
+
+# tên môi trường trong khoá Redis tms:{env}:cache:… (ADR-20): local, staging, prod
+tms:
+  env: ${TMS_ENV:local}
 
 server:
   error:
@@ -52,3 +61,6 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    redis:
+      enabled: false         # mất Redis không làm /actuator/health DOWN (tab 8 § Giám sát); cảnh báo Redis riêng
