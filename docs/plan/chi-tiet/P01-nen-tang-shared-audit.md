@@ -533,7 +533,7 @@ Commit: `feat(shared): P01-T05 outbox Modulith trong schema shared, phát lại 
 **Files:**
 - Create: `db/migration/V202612011300__audit_create_audit_log.sql`: DDL tab 3 dòng 311–326 (bảng, hàm `audit.forbid_change`, trigger), kèm `revoke update on audit.audit_log from tms_app` (default privileges cấp `update`, tab 3 chỉ cho `SELECT, INSERT`)
 - Create: `shared/AuditRecord.java`: record `(UUID companyId, String action, String entityType, @Nullable UUID entityId, @Nullable Object before, @Nullable Object after, @Nullable String reasonCode, @Nullable String reasonText)`. `companyId` lấy từ dữ liệu thay đổi vì `Actor.system()` không có công ty. Tên trường giữ như `docs/bao-cao-cong-nghe.md:407` cộng `companyId` và tách `reason` thành `reasonCode`/`reasonText` theo cột DDL.
-- Create: `audit/application/AuditLogWriter.java`: `@EventListener` (đồng bộ) nhận `AuditRecord`, ghi bằng `JdbcClient` trong giao dịch đang chạy. Lấy `actor_user_id`, `actor_roles` từ `Actor` hiện tại (`{SYSTEM}` cho việc nền), `request_id` từ MDC, `before`/`after` dạng JSONB.
+- Create: `audit/application/AuditLogWriter.java`: `@EventListener` (đồng bộ) nhận `AuditRecord`, ghi bằng `JdbcClient` trong giao dịch đang chạy. Lấy `actor_user_id`, `actor_roles` từ `Actor` hiện tại (`{SYSTEM}` cho việc nền), `request_id` từ MDC, `before`/`after` dạng JSONB. *Ghi chú khi làm:* `ip`, `user_agent` để trống tới P04 (đăng nhập thật, cùng nhật ký truy cập ở tab 7); `occurred_at` lấy từ `Clock`. Thêm ca `BR30_auditRecordOutsideTransactionRejected` (phát ngoài giao dịch bị từ chối, `MANDATORY`). Ca rollback ép lỗi bằng giá trị `before` không chuyển được sang JSON, vì `AuditRecord` từ chối `entityType` null ngay khi tạo.
 - Test: `audit/AuditLogIT.java`
 
 Kiểm thử (tên mang mã BR):

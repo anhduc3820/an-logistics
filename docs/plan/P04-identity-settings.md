@@ -32,6 +32,7 @@ Người dùng thật đăng nhập được bằng số điện thoại, phiên
 - `GET, POST, PUT /users`, `POST /users/{id}/reset-password`, `POST /users/{id}/revoke-sessions` (`user.manage`); danh sách phiên theo thiết bị và thu hồi từng phiên (xoá trong Spring Session + đặt `revoked_at`).
 - Mật khẩu tối thiểu 8 ký tự, không nằm trong danh sách mật khẩu phổ biến (file danh sách trong resources); mật khẩu quản trị đặt thì `must_change_password = true`.
 - Ghi `AuditRecord` mọi thay đổi; không ghi số điện thoại đầy đủ vào log.
+- `AuditLogWriter` (P01-T07) để trống `audit_log.ip`, `user_agent`: điền từ yêu cầu khi có đăng nhập thật; chốt tên hành động `PERSONAL_DATA_VIEWED` / `PERSONAL_DATA_EXPORTED` (tab 7 dòng 96, báo cáo công nghệ dòng 407 viết tắt).
 
 ### P04-T03 · PLT-02 vai trò và quyền qua API
 

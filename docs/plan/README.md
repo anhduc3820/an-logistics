@@ -37,7 +37,7 @@ Mỗi đợt ở tab 10 được chia thành 1–4 phase cho vừa sức một a
 | Phase | Tên | Đợt | Mốc | Chức năng xong | Cần xong trước | Trạng thái |
 | --- | --- | --- | --- | --- | --- | --- |
 | [P00](P00-khung-repo.md) | Khung repo, build, CI kiểm tra PR | 0 | | – | – | XONG (2026-11-29; CI PR #8 xanh cả backend gồm `TmsApplicationIT`, frontend, security. Còn mở: compose cục bộ chưa chạy thử vì máy chưa có Docker; câu hỏi bucket file xuất chuyển sang P08) |
-| [P01](P01-nen-tang-shared-audit.md) | Nền tảng `shared`, ranh giới phân hệ, outbox, cache, nhật ký thao tác | 0 | | PLT-04 (phần ghi) | P00 | ĐANG LÀM (P01-T05) |
+| [P01](P01-nen-tang-shared-audit.md) | Nền tảng `shared`, ranh giới phân hệ, outbox, cache, nhật ký thao tác | 0 | | PLT-04 (phần ghi) | P00 | ĐANG LÀM (P01-T07) |
 | [P02](P02-phan-quyen-casbin.md) | Phân quyền jCasbin, bốn đánh dấu, kiểm thử ma trận quyền | 0 | | PLT-04 (tra cứu) | P01 | TODO |
 | [P03](P03-ha-tang-aws-cicd.md) | Hạ tầng AWS, triển khai, sao lưu, giám sát | 0 | M2 | – | P00 (chạy song song P01–P02) | TODO |
 | [P04](P04-identity-settings.md) | Đăng nhập, tài khoản, vai trò, cài đặt, đồng ý | 1 | | PLT-01, PLT-02, PLT-05, PLT-06 | P02 | TODO |
