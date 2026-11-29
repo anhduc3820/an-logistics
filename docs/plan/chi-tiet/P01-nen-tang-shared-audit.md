@@ -553,8 +553,8 @@ Dời sang trước P09 (Lệch 8).
 
 ## Kết thúc phase
 
-- [ ] `./mvnw verify` trên CI xanh, gồm Modulith verify, ArchUnit, Spotless, JaCoCo và mọi IT.
-- [ ] `api/openapi.yaml` có trong repo; job `api-contract` chặn khi lệch.
-- [ ] BR-30 có ca đúng và ca vi phạm, xanh.
-- [ ] `CacheFallbackIT` và `RedisHealthIT` xanh (tắt Redis vẫn đúng).
-- [ ] `docs/plan/README.md`: P01 `XONG (ngày)`; sửa câu 422 → 409 `DUPLICATE` ở `docs/plan/P01-nen-tang-shared-audit.md` (Lệch 1).
+- [x] `./mvnw verify` trên CI xanh, gồm Modulith verify, ArchUnit, Spotless, JaCoCo và mọi IT (PR #15, chứa cả T01…T07).
+- [x] `api/openapi.yaml` có trong repo; bước "api/openapi.yaml khớp bản trong repo" và oasdiff trong job `backend` chặn khi lệch (không tách job `api-contract` riêng).
+- [x] BR-30 có ca đúng và ca vi phạm, xanh (`AuditLogIT`).
+- [x] `CacheFallbackIT` xanh (tắt Redis vẫn đúng); ca health khi Redis tắt nằm luôn trong `CacheFallbackIT.redisDownFallsBackToSourceAndHealthStaysUp`, không tách `RedisHealthIT`.
+- [x] `docs/plan/README.md`: P01 `XONG (2026-11-29)`; câu 422 → 409 `DUPLICATE` ở `docs/plan/P01-nen-tang-shared-audit.md` đã sửa ở T04 (Lệch 1).
