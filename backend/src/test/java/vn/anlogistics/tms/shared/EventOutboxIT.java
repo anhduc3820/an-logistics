@@ -34,11 +34,14 @@ class EventOutboxIT extends IntegrationTestBase {
 
     record OutboxProbe(UUID eventId, Instant occurredAt, UUID companyId, String mode) implements DomainEvent {}
 
-    /** Nơi nhận thử: "ok" luôn thành công, "flaky" lỗi lần đầu, "broken" luôn lỗi. */
+    /**
+     * Nơi nhận thử: "ok" luôn thành công, "flaky" lỗi lần đầu, "broken" luôn lỗi. Đọc số đếm qua phương thức: bean được
+     * bọc proxy (nơi nhận bất đồng bộ), trường của proxy luôn rỗng.
+     */
     static class ProbeListener {
-        final Map<UUID, AtomicInteger> handled = new ConcurrentHashMap<>();
-        final Map<UUID, AtomicInteger> attempts = new ConcurrentHashMap<>();
-        final ProcessedEvents processed;
+        private final Map<UUID, AtomicInteger> handled = new ConcurrentHashMap<>();
+        private final Map<UUID, AtomicInteger> attempts = new ConcurrentHashMap<>();
+        private final ProcessedEvents processed;
 
         ProbeListener(ProcessedEvents processed) {
             this.processed = processed;
@@ -55,6 +58,16 @@ class EventOutboxIT extends IntegrationTestBase {
                 handled.computeIfAbsent(event.eventId(), id -> new AtomicInteger())
                         .incrementAndGet();
             }
+        }
+
+        public int attempts(UUID eventId) {
+            var count = attempts.get(eventId);
+            return count == null ? 0 : count.get();
+        }
+
+        public int handled(UUID eventId) {
+            var count = handled.get(eventId);
+            return count == null ? 0 : count.get();
         }
     }
 
@@ -96,7 +109,7 @@ class EventOutboxIT extends IntegrationTestBase {
     }
 
     private int handled(UUID eventId) {
-        return listener.handled.getOrDefault(eventId, new AtomicInteger()).get();
+        return listener.handled(eventId);
     }
 
     @Test
@@ -118,7 +131,7 @@ class EventOutboxIT extends IntegrationTestBase {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(publicationRows(event.eventId())).isZero();
-        assertThat(listener.attempts).doesNotContainKey(event.eventId());
+        assertThat(listener.attempts(event.eventId())).isZero();
     }
 
     @Test
@@ -126,8 +139,8 @@ class EventOutboxIT extends IntegrationTestBase {
         var event = probe("flaky");
         tx.executeWithoutResult(status -> events.publishEvent(event));
         await().atMost(Duration.ofSeconds(10))
-                .until(() -> listener.attempts.containsKey(event.eventId())
-                        && status(event).equals("FAILED"));
+                .until(() ->
+                        listener.attempts(event.eventId()) == 1 && status(event).equals("FAILED"));
 
         republisher.republish();
 
@@ -142,9 +155,7 @@ class EventOutboxIT extends IntegrationTestBase {
         tx.executeWithoutResult(status -> events.publishEvent(event));
         tx.executeWithoutResult(status -> events.publishEvent(event));
 
-        await().atMost(Duration.ofSeconds(10))
-                .until(() -> listener.attempts.get(event.eventId()) != null
-                        && listener.attempts.get(event.eventId()).get() == 2);
+        await().atMost(Duration.ofSeconds(10)).until(() -> listener.attempts(event.eventId()) == 2);
         assertThat(handled(event.eventId())).isEqualTo(1);
     }
 
@@ -159,7 +170,7 @@ class EventOutboxIT extends IntegrationTestBase {
         }
         await().atMost(Duration.ofSeconds(10)).until(() -> status(event).equals("FAILED"));
 
-        assertThat(listener.attempts.get(event.eventId()).get()).isEqualTo(EventRepublisher.MAX_ATTEMPTS);
+        assertThat(listener.attempts(event.eventId())).isEqualTo(EventRepublisher.MAX_ATTEMPTS);
         assertThat(meters.get("tms.events.exhausted").gauge().value()).isGreaterThanOrEqualTo(1);
     }
 
