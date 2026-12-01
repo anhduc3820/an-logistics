@@ -55,6 +55,8 @@ springdoc:
   paths-to-match: /api/v1/**
 
 logging:
+  level:
+    org.casbin: WARN         # mức INFO ghi cả mô hình và mỗi lần kiểm quyền kèm mã người dùng
   structured:
     format:
       console: logstash      # log JSON ra stdout, CloudWatch agent đẩy đi (tab 8 § Giám sát)

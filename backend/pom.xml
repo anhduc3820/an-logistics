@@ -173,6 +173,11 @@
             <groupId>com.github.f4b6a3</groupId>
             <artifactId>uuid-creator</artifactId>
         </dependency>
+        <!-- Phân quyền RBAC có miền company_id (ADR-18); adapter tự viết, không dùng jdbc-adapter (ADR-25) -->
+        <dependency>
+            <groupId>org.casbin</groupId>
+            <artifactId>jcasbin</artifactId>
+        </dependency>
         <!-- Việc nền chạy một nơi khi nhiều máy chủ (tab 1 § Việc chạy nền) -->
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>
