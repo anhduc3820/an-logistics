@@ -1069,11 +1069,11 @@ Luật 6 `endpointCallsItsDeclaredUseCase`: phương thức `@UseCaseEndpoint(X.
 
 ## Kết thúc phase
 
-- [ ] Ma trận 5 × 32 xanh (`PermissionMatrixTest`, `IdentitySeedIT.databaseSeedMatchesMatrix`); bốn ca ADR-21 xanh (`CasbinMultiInstanceIT`) – bằng chứng: lượt CI.
-- [ ] Use case thiếu đánh dấu hoặc có hai làm build lỗi (`UseCaseRulesTest` với lớp mẫu, `ArchitectureRulesTest`).
-- [ ] `EndpointPermissionIT` chạy trên `GET /api/v1/audit-log`.
-- [ ] Không có bảng `role_permissions`, `user_roles` (`IdentitySeedIT.noRolePermissionTables`); `grep -r "@PreAuthorize" backend/src` rỗng và luật `noMethodSecurityAnnotations` xanh.
-- [ ] `docs/plan/README.md` cập nhật; Đ-32, ADR-25, tab 1/3/4/7 khớp mã.
+- [x] Ma trận 5 × 32 xanh (`PermissionMatrixTest`, `IdentitySeedIT.databaseSeedMatchesMatrix`); bốn ca ADR-21 xanh (`CasbinMultiInstanceIT`) – bằng chứng: lượt CI.
+- [x] Use case thiếu đánh dấu hoặc có hai làm build lỗi (`UseCaseRulesTest` với lớp mẫu, `ArchitectureRulesTest`).
+- [x] `EndpointPermissionIT` chạy trên `GET /api/v1/audit-log`.
+- [x] Không có bảng `role_permissions`, `user_roles` (`IdentitySeedIT.noRolePermissionTables`); `grep -r "@PreAuthorize" backend/src` rỗng và luật `noMethodSecurityAnnotations` xanh.
+- [x] `docs/plan/README.md` cập nhật; Đ-32, ADR-25, tab 1/3/4/7 khớp mã.
 
 ## Chuyển sang phase sau
 

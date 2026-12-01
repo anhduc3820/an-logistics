@@ -60,10 +60,12 @@ Phân quyền chạy và được kiểm thử đầy đủ **trước use case 
 
 ## Tiêu chí ra phase
 
-- [ ] Ma trận 5 × 32 xanh; bốn ca ADR-21 xanh.
-- [ ] Use case không có đánh dấu (hoặc có hai) làm build lỗi.
-- [ ] `EndpointPermissionIT` chạy trên `/audit-log`.
-- [ ] Không có bảng `role_permissions`, `user_roles`; không có `@PreAuthorize`.
+- [x] Ma trận 5 × 32 xanh; bốn ca ADR-21 xanh.
+- [x] Use case không có đánh dấu (hoặc có hai) làm build lỗi.
+- [x] `EndpointPermissionIT` chạy trên `/audit-log`.
+- [x] Không có bảng `role_permissions`, `user_roles`; không có `@PreAuthorize`.
+
+Kiểm ngày 2026-12-02 trên CI của PR #24 (commit `3fa99f8`): `PermissionMatrixTest` 162/162, `CasbinMultiInstanceIT` 4/4, `IdentitySeedIT` 11/11, `UseCaseRulesTest` 22/22, `ArchitectureRulesTest` 19/19, `EndpointPermissionIT` 6/6.
 
 ## Điểm chặn / câu hỏi
 
