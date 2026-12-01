@@ -47,7 +47,7 @@ Kế toán xem bảng kê theo khách và kỳ (dựng hoàn toàn từ sự ki�
 - Mỗi mẫu đã duyệt ở M3 là một lớp `StatementTemplate`; `GET /settlement/periods/{id}/export?template=&format=xlsx|pdf` (`statement.export`) chạy nền qua `export_jobs`.
 - `/p/{code}` ngoài `/api` (`@PublicEndpoint`, 30 lần/phút/IP): mã ngẫu nhiên ≥ 128 bit trong `photo_links` hạn `statement.photo_link_days`; trả 302 tới URL S3 ký sẵn 5 phút; hết hạn hoặc không tồn tại đều 404 như nhau.
 - `POST /settlement/periods/{id}/customer-confirmation` (`statement.manage`).
-- Kiểm thử: xuất một khách một tháng dưới 1 phút (NFR); `/p/` vượt giới hạn → 429; mã sai và mã hết hạn trả cùng một phản hồi.
+- Kiểm thử: xuất một khách một tháng dưới 1 phút (NFR); `/p/` vượt giới hạn → 429; mã sai và mã hết hạn trả cùng một phản hồi; gọi không đăng nhập vẫn được (`EndpointPermissionIT` của P02 chỉ phủ `/api/v1/**` nên không kiểm đường dẫn này).
 
 ### P15-T05 · Màn hình đối soát
 

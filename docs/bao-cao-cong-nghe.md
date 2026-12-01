@@ -311,7 +311,7 @@ class AssignTripUseCase {
 ### 3.5 Kiểm thử phân quyền
 
 1. **Kiểm thử chính sách** (không cần HTTP, chạy rất nhanh): nạp dữ liệu khởi tạo Đ-11 vào `Enforcer`, rồi kiểm toàn bộ ma trận 5 vai trò × 32 mã quyền theo một file kỳ vọng `permission-matrix.yaml`.
-2. **Kiểm thử endpoint** (REST Assured, theo tab 9): mỗi endpoint × mỗi vai trò, mong đợi 2xx, 403 hoặc 404. Danh sách endpoint lấy từ `x-permission` trong `openapi.yaml`, nên endpoint mới không thể bị quên.
+2. **Kiểm thử endpoint** (REST Assured, theo tab 9): mỗi endpoint × mỗi vai trò, mong đợi 2xx, 403 hoặc 404. Danh sách endpoint `/api/v1/**` và `x-permission` lấy từ `/v3/api-docs` của ứng dụng đang chạy (cùng nội dung `openapi.yaml`, Đ-32), nên endpoint mới không bị quên.
 3. **Nhiều máy chủ** (Testcontainers PostGIS + Redis, hai `SyncedEnforcer` mô phỏng hai máy):
    - đổi quyền ở A → B thấy trong 1 giây;
    - dừng Redis rồi đổi quyền → B bắt kịp trong 60 giây nhờ so phiên bản;

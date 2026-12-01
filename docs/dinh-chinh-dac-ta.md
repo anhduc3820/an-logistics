@@ -1434,3 +1434,7 @@ Chủ dự án duyệt cùng plan ngày 2026-12-01: `PermissionMatrixTest` khôn
 |---|---|---|---|
 | 3 | Chỉ mục cần có ngay từ đầu | không có chỉ mục nhật ký | ba chỉ mục của `audit.audit_log` |
 | 4 | Quy ước API, dòng Xác thực; `/audit-log`; Mã lỗi | không nêu định dạng, tham số | định dạng `x-permission`, tham số và trường; `INVALID_RANGE`, `OUT_OF_RANGE`; `entityType` chỉ gồm chữ, tối đa 64 ký tự |
+
+### Kiểm thử quyền mọi endpoint (P02-T06b)
+
+Chủ dự án duyệt cùng plan ngày 2026-12-01: `EndpointPermissionIT` đọc `/v3/api-docs` của ứng dụng đang chạy (cùng nội dung `OpenApiExportIT` ghi ra `api/openapi.yaml`, không phụ thuộc thứ tự chạy IT; CI vẫn chặn khi file trong repo lệch). Endpoint thiếu `x-permission`, hoặc nhận thân yêu cầu mà chưa có mẫu thân trong kiểm thử, làm kiểm thử lỗi. Không đổi tab đặc tả.

@@ -55,15 +55,17 @@ Phân quyền chạy và được kiểm thử đầy đủ **trước use case 
 ### P02-T06 · Khung kiểm thử quyền endpoint và `GET /audit-log`
 
 - springdoc `OperationCustomizer` thêm `x-permission` cho mỗi API từ đánh dấu của use case mà controller gọi (cách lấy: annotation phụ trên controller method trỏ tới use case, hoặc bảng đăng ký; chọn cách đơn giản nhất và ghi vào CLAUDE.md).
-- `EndpointPermissionIT`: đọc `api/openapi.yaml`, với mỗi endpoint × 5 vai trò gọi bằng REST Assured và kiểm 2xx / 403 / 404 theo `x-permission` và ma trận. Endpoint mới tự vào bảng; endpoint thiếu `x-permission` làm build lỗi. Tạm dùng cơ chế đăng nhập giả trong test cho tới P04-T01.
+- `EndpointPermissionIT`: đọc `/v3/api-docs` của ứng dụng đang chạy (cùng nội dung ghi ra `api/openapi.yaml`, Đ-32), với mỗi endpoint × 5 vai trò gọi bằng REST Assured và kiểm 2xx / 403 / 404 theo `x-permission` và ma trận. Endpoint mới tự vào bảng; endpoint thiếu `x-permission` làm build lỗi. Tạm dùng cơ chế đăng nhập giả trong test cho tới P04-T01.
 - `GET /audit-log` (PLT-04): `@RequiresPermission(anyOf = {AUDIT_READ, AUDIT_READ_SETTLEMENT})`; chỉ có `audit.read.settlement` thì `AccessScope` lọc theo danh sách `entity_type` ở tab 7. Lọc theo đối tượng, người, thời gian; phân trang `{items,page,size,total}`.
 
 ## Tiêu chí ra phase
 
-- [ ] Ma trận 5 × 32 xanh; bốn ca ADR-21 xanh.
-- [ ] Use case không có đánh dấu (hoặc có hai) làm build lỗi.
-- [ ] `EndpointPermissionIT` chạy trên `/audit-log`.
-- [ ] Không có bảng `role_permissions`, `user_roles`; không có `@PreAuthorize`.
+- [x] Ma trận 5 × 32 xanh; bốn ca ADR-21 xanh.
+- [x] Use case không có đánh dấu (hoặc có hai) làm build lỗi.
+- [x] `EndpointPermissionIT` chạy trên `/audit-log`.
+- [x] Không có bảng `role_permissions`, `user_roles`; không có `@PreAuthorize`.
+
+Kiểm ngày 2026-12-02 trên CI của PR #24 (commit `3fa99f8`): `PermissionMatrixTest` 162/162, `CasbinMultiInstanceIT` 4/4, `IdentitySeedIT` 11/11, `UseCaseRulesTest` 22/22, `ArchitectureRulesTest` 19/19, `EndpointPermissionIT` 6/6.
 
 ## Điểm chặn / câu hỏi
 
