@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.yaml.snakeyaml.Yaml;
 import vn.anlogistics.tms.IntegrationTestBase;
 
 /**
@@ -52,6 +53,23 @@ class IdentitySeedIT extends IntegrationTestBase {
         assertThat(counts)
                 .containsExactlyInAnyOrderEntriesOf(
                         Map.of("ADMIN", 18L, "DISPATCHER", 16L, "ACCOUNTANT", 16L, "DIRECTOR", 13L, "DRIVER", 1L));
+    }
+
+    /** Dữ liệu thật trong DB khớp bảng tab 7 chép tay ở permission-matrix.yaml (PermissionMatrixTest đọc file SQL). */
+    @Test
+    void databaseSeedMatchesMatrix() throws IOException {
+        Map<String, List<String>> matrix;
+        try (var in = new ClassPathResource("authz/permission-matrix.yaml").getInputStream()) {
+            matrix = new Yaml().load(in);
+        }
+        var expected = matrix.entrySet().stream()
+                .flatMap(entry -> entry.getValue().stream().map(role -> role + " " + entry.getKey()))
+                .toList();
+        var actual = jdbc.sql("select v0 || ' ' || v2 from identity.casbin_rule where ptype = 'p' and v1 = :company")
+                .param("company", companyId().toString())
+                .query(String.class)
+                .list();
+        assertThat(actual).containsExactlyInAnyOrderElementsOf(expected);
     }
 
     @Test

@@ -1419,3 +1419,7 @@ ArchUnit còn chặn các đường đi vòng qua proxy (nơi quyền được k
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 1 | Việc chạy nền, dòng so phiên bản | mọi việc nền dùng ShedLock | việc này chạy trên mọi máy, không ShedLock |
+
+### Kiểm thử ma trận quyền (P02-T05)
+
+Chủ dự án duyệt cùng plan ngày 2026-12-01: `PermissionMatrixTest` không cần cơ sở dữ liệu, đọc khối `grants` trong `R__zz_identity_default_roles.sql` và so 5 × 32 ô với `authz/permission-matrix.yaml` (chép tay từ bảng tab 7); `IdentitySeedIT` so thêm dữ liệu trong cơ sở dữ liệu với cùng file.
