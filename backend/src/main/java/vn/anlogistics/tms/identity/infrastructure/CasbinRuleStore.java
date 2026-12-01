@@ -4,6 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import javax.sql.DataSource;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
@@ -18,8 +20,13 @@ public class CasbinRuleStore implements PolicySource {
 
     private final JdbcClient jdbc;
 
-    CasbinRuleStore(JdbcClient jdbc) {
-        this.jdbc = jdbc;
+    /** Một truy vấn treo không được giữ khoá nạp chính sách mãi (độ trễ tối đa 60 giây của ADR-21). */
+    private static final int QUERY_TIMEOUT_SECONDS = 5;
+
+    CasbinRuleStore(DataSource dataSource) {
+        var template = new JdbcTemplate(dataSource);
+        template.setQueryTimeout(QUERY_TIMEOUT_SECONDS);
+        this.jdbc = JdbcClient.create(template);
     }
 
     @Override

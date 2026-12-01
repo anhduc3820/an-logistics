@@ -11,7 +11,7 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 /**
  * Việc nền: {@code @Scheduled} + ShedLock (khoá trong PostgreSQL, bảng shared.shedlock) để nhiều máy chủ thì mỗi việc
- * chỉ chạy một nơi (tab 1 § Việc chạy nền, nguyên tắc 6). Giờ khoá lấy từ DB để không lệch giờ giữa các máy.
+ * chỉ chạy một nơi (tab 1 § Việc chạy nền, nguyên tắc 6), trừ việc so phiên bản chính sách quyền chạy ở mọi máy (Đ-32). Giờ khoá lấy từ DB để không lệch giờ giữa các máy.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
