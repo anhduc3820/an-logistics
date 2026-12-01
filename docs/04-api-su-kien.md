@@ -27,7 +27,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 | 403 | `FORBIDDEN` | Thiếu quyền; tự duyệt đề nghị của mình (BR-25) hoặc lần sửa của mình (BR-22, Đ-15) |
 | 404 | `NOT_FOUND` | Không tồn tại hoặc không được xem |
 | 409 | `VERSION_CONFLICT`, `INVALID_STATE_TRANSITION`, `DUPLICATE`, `WARNINGS_NOT_ACKNOWLEDGED` | Sửa đồng thời; chuyển trạng thái sai; trùng mã; gán có cảnh báo BR-09 chưa xác nhận, kèm `warnings[]` (Đ-27) |
-| 422 | `VALIDATION_FAILED`, `VEHICLE_NOT_ELIGIBLE`, `DRIVER_NOT_ELIGIBLE`, `PROOF_REQUIRED`, `PERIOD_CLOSED`, `SPLIT_EXCEEDS_PARENT`, `REASON_REQUIRED` | Vi phạm quy tắc nghiệp vụ (tab 2); lý do cụ thể nằm trong `errors[]` |
+| 422 | `VALIDATION_FAILED`, `VEHICLE_NOT_ELIGIBLE`, `DRIVER_NOT_ELIGIBLE`, `PROOF_REQUIRED`, `PERIOD_CLOSED`, `SPLIT_EXCEEDS_PARENT`, `REASON_REQUIRED` | Vi phạm quy tắc nghiệp vụ (tab 2); lý do cụ thể nằm trong `errors[]`. Khi đổi quyền hoặc gán vai trò: `UNKNOWN_PERMISSION`, `UNKNOWN_ROLE` trong `errors[]` (Đ-32) |
 | 426 | `APP_VERSION_UNSUPPORTED` | Ứng dụng tài xế thấp hơn `driver.min_app_version` (header `X-App-Version`). Riêng `events:batch` vẫn xử lý cả lô và trả kèm `results[]`, `serverTime` (Đ-03) |
 | 429 | `RATE_LIMITED` | Đăng nhập sai quá nhiều, gọi quá nhanh |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; chỉ trả `requestId`, không lộ chi tiết |

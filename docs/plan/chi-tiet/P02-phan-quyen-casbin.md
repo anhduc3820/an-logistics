@@ -776,9 +776,9 @@ public void unassign(UUID companyId, UUID userId, String roleCode);
 
 Trình tự trong **một giao dịch** (cả hai use case):
 1. `companyId` lấy từ `Actor`. Khoá dòng đích `for update` theo `(id, company_id)` (vai trò: thêm `archived_at is null`); không có → 404 `NOT_FOUND`.
-2. `version` khác `expectedVersion` → 409 `VERSION_CONFLICT`.
+2. `version` khác `expectedVersion` → 409 `VERSION_CONFLICT`. Rồi khoá dòng phiên bản chính sách (`for update`) **trước** khi kiểm mã, để lần ghi khác không chen giữa kiểm và ghi.
 3. Kiểm mã: quyền không có trong `identity.permissions` → 422 `VALIDATION_FAILED`, `errors[] = {permissionCodes, UNKNOWN_PERMISSION}`; vai trò không có hoặc đã lưu trữ → `{roleCodes, UNKNOWN_ROLE}`.
-4. `select … from identity.authz_policy_version where id = 1 for update` (mọi lần ghi chính sách xếp hàng), đọc tập hiện tại, tính phần thêm và bớt. Không đổi gì → trả về, không ghi.
+4. Đọc tập hiện tại, tính phần thêm và bớt. Không đổi gì → trả về, không ghi.
 5. `revoke`/`grant` (hoặc `unassign`/`assign`); `update … set version = version + 1, updated_at = :now (Clock), updated_by = :actor`.
 6. `bumpVersion()` trả số mới; `publishEvent(new AuditRecord(companyId, "AUTHZ_POLICY_CHANGED", "Role"|"User", id, Map.of("permissions"|"roles", trước đã sắp xếp), Map.of(…sau), null, null))`.
 7. `publisher.afterCommit(newVersion)`.
@@ -1080,4 +1080,4 @@ Luật 6 `endpointCallsItsDeclaredUseCase`: phương thức `@UseCaseEndpoint(X.
 - P04-T01: thay đăng nhập giả của `TestWebSecurityConfig`/`EndpointPermissionIT`; trả 401 ở tầng bộ lọc; `BootstrapSecurityConfig` hiện chặn `/api/v1/audit-log` trên môi trường thật cho tới lúc đó.
 - P04: `IdempotencyFilter` lưu cả phản hồi 403 trong 24 giờ và trả lại phản hồi thành công cũ mà không kiểm lại quyền; chốt cách xử lý khi có đăng nhập thật.
 - P04-T01: `@PublicEndpoint` đầu tiên (`/auth/login`) cần Bucket4j và kiểm thử 429 (ADR-23).
-- P04-T03: endpoint `/roles` gọi hai use case của T04a; lưu trữ vai trò (xoá dòng `p`, `g`; vai trò hệ thống không lưu trữ được); tab 4 chưa có endpoint lưu trữ, P04 sửa tab 4 nếu thêm.
+- P04-T03: endpoint `/roles` gọi hai use case của T04a; lưu trữ vai trò (xoá dòng `p`, `g`; vai trò hệ thống không lưu trữ được), use case lưu trữ khoá dòng vai trò rồi dòng phiên bản như hai use case của T04a; tab 4 chưa có endpoint lưu trữ, P04 sửa tab 4 nếu thêm.
