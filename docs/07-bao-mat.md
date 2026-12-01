@@ -64,7 +64,7 @@ Bảng dưới là gán mặc định, chuyển từ ma trận phân quyền tro
 | `sos.escalation` | Nhận SOS khi bị leo thang (Đ-19) | | | | ✔ | |
 | `driver.self` | Dùng API tài xế với dữ liệu của mình | | | | | ✔ |
 
-Mã vai trò: `ADMIN`, `DISPATCHER`, `ACCOUNTANT`, `DIRECTOR`, `DRIVER`, đều có `is_system = true`: quản trị sửa được tập quyền nhưng không lưu trữ được vai trò. Bản gốc gộp `report.read` / `report.export` thành một dòng; ở đây tách thành hai quyền riêng (Đ-11).
+Mã vai trò: `ADMIN` (Quản trị), `DISPATCHER` (Điều phối), `ACCOUNTANT` (Kế toán), `DIRECTOR` (Ban giám đốc), `DRIVER` (Tài xế), đều có `is_system = true`: quản trị sửa được tập quyền nhưng không lưu trữ được vai trò. Bản gốc gộp `report.read` / `report.export` thành một dòng; ở đây tách thành hai quyền riêng (Đ-11).
 
 - **"hỗ trợ":** Quản trị có quyền này để xử lý dữ liệu khi cần. Về mặt mã đây là quyền bình thường; mọi thao tác ghi nhật ký với `actor_roles` chứa `ADMIN`.
 - **Phạm vi `audit.read.settlement`:** các dòng `audit_log` có `entity_type` thuộc `SettlementPeriod`, `StatementLine`, `StatementVersion`, `PeriodReopenRequest`, `Correction`, `Paperwork` (Đ-11).

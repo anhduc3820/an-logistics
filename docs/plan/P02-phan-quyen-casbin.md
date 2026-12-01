@@ -28,7 +28,7 @@ Phân quyền chạy và được kiểm thử đầy đủ **trước use case 
 
 - Migration theo Đ-13, Đ-23: `identity.users`, `roles`, `permissions`, `user_branches`, `casbin_rule`, `authz_policy_version` (`user_sessions` làm ở P04-T01).
 - `R__identity_permissions.sql` (ghi đè): đúng 32 mã quyền ở tab 7.
-- `R__identity_default_roles.sql` (chỉ thêm khi chưa có): 5 vai trò `ADMIN`, `DISPATCHER`, `ACCOUNTANT`, `DIRECTOR`, `DRIVER` (`is_system = true`) và các dòng `p, <role>, <company_id>, <permission>` theo ma trận tab 7 / Đ-11, gồm cả các ô "hỗ trợ" của Quản trị.
+- `R__zz_identity_default_roles.sql` (chỉ thêm khi chưa có; tiền tố `zz_` để chạy sau seed công ty, Đ-32): 5 vai trò `ADMIN`, `DISPATCHER`, `ACCOUNTANT`, `DIRECTOR`, `DRIVER` (`is_system = true`) và các dòng `p, <role>, <company_id>, <permission>` theo ma trận tab 7 / Đ-11, gồm cả các ô "hỗ trợ" của Quản trị.
 - Kiểm thử: chạy `R__` hai lần không nhân đôi; quản trị đã bỏ một quyền thì chạy lại không thêm lại.
 
 ### P02-T03 · Bốn đánh dấu và điểm kiểm tra
