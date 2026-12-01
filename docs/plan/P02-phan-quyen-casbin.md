@@ -55,7 +55,7 @@ Phân quyền chạy và được kiểm thử đầy đủ **trước use case 
 ### P02-T06 · Khung kiểm thử quyền endpoint và `GET /audit-log`
 
 - springdoc `OperationCustomizer` thêm `x-permission` cho mỗi API từ đánh dấu của use case mà controller gọi (cách lấy: annotation phụ trên controller method trỏ tới use case, hoặc bảng đăng ký; chọn cách đơn giản nhất và ghi vào CLAUDE.md).
-- `EndpointPermissionIT`: đọc `api/openapi.yaml`, với mỗi endpoint × 5 vai trò gọi bằng REST Assured và kiểm 2xx / 403 / 404 theo `x-permission` và ma trận. Endpoint mới tự vào bảng; endpoint thiếu `x-permission` làm build lỗi. Tạm dùng cơ chế đăng nhập giả trong test cho tới P04-T01.
+- `EndpointPermissionIT`: đọc `/v3/api-docs` của ứng dụng đang chạy (cùng nội dung ghi ra `api/openapi.yaml`, Đ-32), với mỗi endpoint × 5 vai trò gọi bằng REST Assured và kiểm 2xx / 403 / 404 theo `x-permission` và ma trận. Endpoint mới tự vào bảng; endpoint thiếu `x-permission` làm build lỗi. Tạm dùng cơ chế đăng nhập giả trong test cho tới P04-T01.
 - `GET /audit-log` (PLT-04): `@RequiresPermission(anyOf = {AUDIT_READ, AUDIT_READ_SETTLEMENT})`; chỉ có `audit.read.settlement` thì `AccessScope` lọc theo danh sách `entity_type` ở tab 7. Lọc theo đối tượng, người, thời gian; phân trang `{items,page,size,total}`.
 
 ## Tiêu chí ra phase

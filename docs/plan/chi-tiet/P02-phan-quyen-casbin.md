@@ -1077,6 +1077,8 @@ Luật 6 `endpointCallsItsDeclaredUseCase`: phương thức `@UseCaseEndpoint(X.
 
 ## Chuyển sang phase sau
 
+- `EndpointPermissionIT` chỉ thấy `/api/v1/**` (springdoc `paths-to-match`): P15 làm `/p/{code}` phải kiểm quyền công khai và 429 bằng kiểm thử riêng.
+- `EndpointPermissionIT` thay tham số đường dẫn bằng UUID ngẫu nhiên và chấp nhận 404 cho người đủ quyền: phase làm API tài xế phải có kiểm thử riêng cho "tài xế khác thì 404" (BR-19).
 - P04-T01: thay đăng nhập giả của `TestWebSecurityConfig`/`EndpointPermissionIT`; trả 401 ở tầng bộ lọc; `BootstrapSecurityConfig` hiện chặn `/api/v1/audit-log` trên môi trường thật cho tới lúc đó.
 - P04: `IdempotencyFilter` lưu cả phản hồi 403 trong 24 giờ và trả lại phản hồi thành công cũ mà không kiểm lại quyền; chốt cách xử lý khi có đăng nhập thật.
 - P04-T01: `@PublicEndpoint` đầu tiên (`/auth/login`) cần Bucket4j và kiểm thử 429 (ADR-23).
