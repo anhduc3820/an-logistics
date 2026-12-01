@@ -8,10 +8,10 @@ Phân quyền chạy và được kiểm thử đầy đủ **trước use case 
 
 ## Đọc trước (bắt buộc)
 
-- `docs/adr/ADR-18-phan-quyen-jcasbin.md`, `ADR-21-casbin-jdbc-va-watcher-redis.md`, `ADR-23-bon-danh-dau-quyen-use-case.md`
+- `docs/adr/ADR-18-phan-quyen-jcasbin.md`, `ADR-21-casbin-jdbc-va-watcher-redis.md`, `ADR-23-bon-danh-dau-quyen-use-case.md`, `ADR-25-casbin-adapter-tu-viet-jdbcclient.md`
 - `docs/bao-cao-cong-nghe.md` § 3.1–3.5 (mô hình `model.conf`, luồng ghi chính sách, `PermissionChecker`, `AuthorizationManager`, ba loại kiểm thử)
 - `docs/07-bao-mat.md` § Quyền (ma trận 5 vai trò × 32 quyền, "hỗ trợ", phạm vi `audit.read.settlement`, kiểm tra theo dữ liệu)
-- `docs/dinh-chinh-dac-ta.md` Đ-11 (vai trò mặc định), Đ-13 (DDL `identity.users`, `roles`, `permissions`, `user_branches`, `user_sessions`), Đ-20, Đ-23 (DDL `casbin_rule`, `authz_policy_version`), Đ-25
+- `docs/dinh-chinh-dac-ta.md` Đ-11 (vai trò mặc định), Đ-13 (DDL `identity.users`, `roles`, `permissions`, `user_branches`, `user_sessions`), Đ-20, Đ-23 (DDL `casbin_rule`, `authz_policy_version`), Đ-25, Đ-32
 - `docs/03-co-so-du-lieu.md` § Migration (hai kiểu `R__`: ghi đè và chỉ thêm khi chưa có)
 - `docs/04-api-su-kien.md` § Quy ước API (dòng Xác thực, `x-permission`), § Nền tảng (`/audit-log`)
 
@@ -22,6 +22,7 @@ Phân quyền chạy và được kiểm thử đầy đủ **trước use case 
 - Theo báo cáo công nghệ § 3.3: kiểm bản `jdbc-adapter` của jCasbin có trỏ được bảng `identity.casbin_rule`, có tắt được tự tạo bảng không, có chạy trên `TransactionAwareDataSourceProxy` (ghi cùng giao dịch) không. Không được thì viết adapter tương đương bằng `JdbcClient`.
 - Kiểm có watcher Redis dựng sẵn dùng được với Lettuce không; không thì viết `RedisPolicyWatcher` (~50 dòng).
 - Ghi kết quả vào PR và báo chủ dự án; nếu phải đổi cách làm so với ADR-21 thì viết ADR mới, không sửa ADR-21.
+- **Kết quả (2026-12-01, chủ dự án duyệt):** adapter thư viện tự `commit()` → ADR-25, adapter tự viết trên `JdbcClient`; watcher tự viết `RedisPolicyWatcher`. Chi tiết ở `chi-tiet/P02-phan-quyen-casbin.md`.
 
 ### P02-T02 · Bảng `identity` cho phân quyền và dữ liệu khởi tạo
 
@@ -36,11 +37,12 @@ Phân quyền chạy và được kiểm thử đầy đủ **trước use case 
 - `identity` cài `PermissionChecker` bằng `SyncedEnforcer` với `authz/model.conf` (copy đúng § 3.2), miền là `company_id`.
 - `AuthorizationManager<MethodInvocation>` đăng ký vào method security: đọc đánh dấu, lấy `Actor`, gọi `PermissionChecker`; từ chối → `AccessDeniedException` → 403 `FORBIDDEN`. `Actor.system()` chỉ qua được `@SystemOnly`; người dùng không gọi được `@SystemOnly`.
 - ArchUnit: mọi phương thức public của lớp trong `..application..` có `@Transactional` hoặc tên lớp kết thúc `UseCase` mang **đúng một** trong bốn đánh dấu (quy ước nhận biết use case ghi vào CLAUDE.md nếu chọn khác).
+- Việc nền đã có từ P01 (`shared/application/EventRepublisher`, dời từ P01-T05) nhận `@SystemOnly` và chạy dưới `Actor.system()`; luật ArchUnit phủ cả phương thức `@Scheduled` và listener `@ApplicationModuleListener`, không chỉ use case gọi từ controller.
 - Kiểm thử: `PermissionEnumMatchesTableIT` (enum khớp `identity.permissions`); mỗi loại đánh dấu một ca được, một ca bị chặn.
 
 ### P02-T04 · Đường ghi chính sách và đồng bộ nhiều máy chủ
 
-- Hai use case `identity` (`@RequiresPermission(USER_MANAGE)`): đổi tập quyền của vai trò, gán vai trò cho người dùng. Trong một giao dịch: kiểm vai trò và mã quyền tồn tại, ghi qua adapter, tăng `authz_policy_version`, ghi `AuditRecord`.
+- Hai use case `identity` (`@RequiresPermission(USER_MANAGE)`): đổi tập quyền của vai trò, gán vai trò cho người dùng. Trong một giao dịch: kiểm vai trò và mã quyền tồn tại, ghi qua `CasbinRuleStore` (ADR-25), tăng `authz_policy_version`, ghi `AuditRecord`.
 - Không sửa enforcer trong bộ nhớ trước commit. Sau commit (`TransactionSynchronization.afterCommit`): `loadPolicy()` rồi phát `tms:{env}:authz:policy-changed` (kèm phiên bản). Máy nhận tin có phiên bản mới hơn thì nạp lại.
 - Việc nền 60 giây so `authz_policy_version`, lệch thì nạp lại; nạp lại ngay khi kết nối Redis được lập lại.
 - Endpoint `/roles`, `/roles/{id}/permissions` để P04-T03 (cần đăng nhập thật).
@@ -65,4 +67,4 @@ Phân quyền chạy và được kiểm thử đầy đủ **trước use case 
 
 ## Điểm chặn / câu hỏi
 
-- Kết quả P02-T01 cần chủ dự án duyệt nếu phải tự viết adapter (ảnh hưởng ADR-21).
+- ~~Kết quả P02-T01 cần chủ dự án duyệt nếu phải tự viết adapter~~: đã duyệt 2026-12-01 (ADR-25).

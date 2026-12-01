@@ -41,7 +41,7 @@ Mọi nghiệp vụ, bảng, API, quyền đều đã có trong `docs/`. **Tra t
 | Mã lý do theo nhóm, khoá cài đặt kèm mặc định, loại ngoại lệ | `dinh-chinh-dac-ta.md` Đ-12 | khoá, vd. `geofence.default_radius_m` |
 | Quy tắc hạng GPLX | `dinh-chinh-dac-ta.md` Đ-14 | `license_class_rules` |
 | Hàng còn trên xe / giấy vận tải / SOS | `dinh-chinh-dac-ta.md` Đ-17 / Đ-18 / Đ-19 | |
-| Casbin: mô hình, nơi lưu, điểm kiểm, kiểm thử | `bao-cao-cong-nghe.md` § 3; ADR-18, 21, 23 | |
+| Casbin: mô hình, nơi lưu, điểm kiểm, kiểm thử | `bao-cao-cong-nghe.md` § 3; ADR-18, 21, 23, 25 | |
 | Redis: khoá cache, được/không được cache | `bao-cao-cong-nghe.md` § 2.7; ADR-20 | |
 | Thư viện, kỹ thuật, kiểm thử trọng tâm cho một mã chức năng | `bao-cao-cong-nghe.md` § 4.1–4.6 | mã, vd. `\| DSP-02 \|` |
 | Cơ chế dùng chung (nhật ký, khoá lạc quan, ID, lỗi, file, SSE) | `bao-cao-cong-nghe.md` § 5 | |

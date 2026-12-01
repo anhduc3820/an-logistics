@@ -22,7 +22,7 @@ Bộ tài liệu này, cùng [file đính chính](dinh-chinh-dac-ta.md), là că
 | [10. Kế hoạch đợt & truy vết](10-ke-hoach-dot.md) | Nội dung 8 đợt, ánh xạ chức năng – phân hệ – API – kiểm thử | Lập kế hoạch đợt, nghiệm thu |
 | [11. Nhật ký quyết định (ADR)](11-adr.md) | Các quyết định kiến trúc, lý do và phương án đã loại | Trước khi đổi một quyết định |
 
-Tài liệu đi kèm: [báo cáo công nghệ](bao-cao-cong-nghe.md) (công nghệ cho từng chức năng), [đính chính đặc tả](dinh-chinh-dac-ta.md) (nhật ký các chỗ đã sửa), [`adr/`](adr/) (mỗi ADR một file, ADR-01…ADR-24; mục lục ở [tab 11](11-adr.md)), [kế hoạch triển khai mã](plan/README.md) (18 phase cho AI agent, chỉ sắp thứ tự việc; vênh với các tab thì các tab đúng).
+Tài liệu đi kèm: [báo cáo công nghệ](bao-cao-cong-nghe.md) (công nghệ cho từng chức năng), [đính chính đặc tả](dinh-chinh-dac-ta.md) (nhật ký các chỗ đã sửa), [`adr/`](adr/) (mỗi ADR một file, ADR-01…ADR-25; mục lục ở [tab 11](11-adr.md)), [kế hoạch triển khai mã](plan/README.md) (18 phase cho AI agent, chỉ sắp thứ tự việc; vênh với các tab thì các tab đúng).
 
 ### Quy ước chung
 
@@ -62,7 +62,7 @@ Hệ thống là một ứng dụng Java chia phân hệ (modular monolith) trê
 | Ngôn ngữ máy chủ | Java (Amazon Corretto) | 25 LTS | Hỗ trợ miễn phí tới 10/2032; kiểu tĩnh chặt, ít lỗi thời gian chạy; chạy tốt trên máy ARM Graviton |
 | Framework | Spring Boot + Spring Modulith | 4.1.x + 2.1.x | Chuẩn doanh nghiệp, vá bảo mật đều; Modulith kiểm tra ranh giới phân hệ và có sẵn outbox cho sự kiện |
 | Build máy chủ (Đ-21) | Maven (một module, `./mvnw`) | theo Spring Boot | Mặc định của Spring; không dùng Gradle (ADR-19) |
-| Phân quyền (Đ-20, Đ-23) | jCasbin, RBAC có miền; JDBC adapter + watcher Redis | ghim ở Đợt 0 | Quyền đổi có hiệu lực ngay trên mọi máy chủ (ADR-18, ADR-21) |
+| Phân quyền (Đ-20, Đ-23) | jCasbin, RBAC có miền; adapter tự viết trên `JdbcClient` + watcher Redis | ghim ở Đợt 0 | Quyền đổi có hiệu lực ngay trên mọi máy chủ (ADR-18, ADR-21, ADR-25) |
 | Cơ sở dữ liệu | PostgreSQL + PostGIS | 18 + 3.6 | Cùng phiên bản với RDS nên chuyển mức A sang B không phải nâng cấp |
 | Cache, tin giữa máy chủ (Đ-22) | Redis (không lưu xuống đĩa) | ghim ở Đợt 0 | Cache dùng chung; pub/sub cho watcher Casbin và SSE (ADR-20) |
 | Truy cập dữ liệu | Spring Data JPA (ghi) + JdbcClient/SQL (báo cáo), Flyway | theo Spring Boot | JPA cho nghiệp vụ, SQL thuần cho truy vấn nặng; migration có phiên bản |

@@ -32,7 +32,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-20 | Phân quyền bằng jCasbin thay cho `@PreAuthorize("hasAuthority…")` (ADR-18) | 7, 9 | Chốt · đã gộp |
 | Đ-21 | Máy chủ build bằng Maven thay cho Gradle; giao diện là React build tĩnh do Caddy phục vụ (ADR-19) | 8, 9, 10 | Chốt · đã gộp |
 | Đ-22 | Redis làm cache chính và kênh tin giữa các máy chủ (ADR-20) | 1, 4, 8 | Chốt · đã gộp |
-| Đ-23 | Casbin dùng JDBC adapter (`identity.casbin_rule`) và watcher Redis (ADR-21); bỏ `role_permissions`, `user_roles` | 3, 7 | Chốt · đã gộp |
+| Đ-23 | Casbin dùng JDBC adapter (`identity.casbin_rule`) và watcher Redis (ADR-21; adapter thay ở ADR-25); bỏ `role_permissions`, `user_roles` | 3, 7 | Chốt · đã gộp |
 | Đ-24 | Ranh giới phân hệ: 8 luồng phải lấy dữ liệu của phân hệ không được gọi; bảng phụ thuộc mới; 5 sự kiện mới (ADR-22) | 1, 2, 3, 4 | Chốt · đã gộp |
 | Đ-25 | Bốn loại đánh dấu quyền cho use case; `SYSTEM` không phải vai trò Casbin; đường dẫn `/p/` trong Caddyfile (ADR-23) | 4, 7, 8 | Chốt · đã gộp |
 | Đ-26 | Bảng tổng hợp endpoint bổ sung | 4 | Chốt · đã gộp |
@@ -41,6 +41,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
+| Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25) | 0, 7, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -49,7 +50,7 @@ Nguồn gốc các mục:
 - Đ-20 đến Đ-23: quyết định công nghệ của chủ dự án (Casbin, Maven, Redis).
 - Đ-24 đến Đ-26: rà soát chéo toàn bộ tài liệu.
 
-Đ-01…Đ-26 chốt ngày 2026-11-26; Đ-27…Đ-29 ngày 2026-11-27; Đ-30 ngày 2026-11-28 (khi dựng khung repo ở P00); Đ-31 ngày 2026-11-29 (P01).
+Đ-01…Đ-26 chốt ngày 2026-11-26; Đ-27…Đ-29 ngày 2026-11-27; Đ-30 ngày 2026-11-28 (khi dựng khung repo ở P00); Đ-31 ngày 2026-11-29 (P01); Đ-32 ngày 2026-12-01 (P02).
 
 Các điểm **không** nằm trong file này vì đang chờ thử nghiệm hoặc chờ khách hàng, và tài liệu đã có cách làm mặc định cho từng điểm:
 - API thiết bị GSHT (M2, ADR-08).
@@ -928,7 +929,7 @@ Với chuyến đầu kéo kéo rơ-moóc, BR-07 lấy tải trọng, thể tíc
 - Danh mục 32 mã quyền (tab 7 và Đ-11, gồm `sos.escalation`) và cách gán mặc định ở Đ-11.
 - Kiểm ở tầng use case, theo mã quyền, không theo tên vai trò.
 - 403 khi thiếu quyền, 404 khi tài xế truy cập chuyến không phải của mình.
-- ~~Bảng `identity.roles`, `role_permissions`, `user_roles` là nguồn dữ liệu duy nhất; Casbin đọc qua adapter chỉ đọc.~~ Đã thay bởi Đ-23: nguồn dữ liệu duy nhất là `identity.casbin_rule`, ghi qua JDBC adapter.
+- ~~Bảng `identity.roles`, `role_permissions`, `user_roles` là nguồn dữ liệu duy nhất; Casbin đọc qua adapter chỉ đọc.~~ Đã thay bởi Đ-23: nguồn dữ liệu duy nhất là `identity.casbin_rule`, ghi qua JDBC adapter. *(Adapter thay ở ADR-25, Đ-32.)*
 
 **Thêm:**
 - Bốn loại đánh dấu use case (`@RequiresPermission`, `@AuthenticatedOnly`, `@PublicEndpoint`, `@SystemOnly`), xem Đ-25.
@@ -984,7 +985,7 @@ Redis không giữ dữ liệu cần bền: phiên, khoá việc, outbox, giới
 ## Đ-23. Casbin: JDBC adapter và watcher Redis
 
 **Thay đổi:** theo quyết định của chủ dự án và [ADR-21](adr/ADR-21-casbin-jdbc-va-watcher-redis.md):
-- Casbin lưu chính sách bằng **JDBC adapter** trên bảng `identity.casbin_rule`. Bảng này là nguồn dữ liệu duy nhất cho gán quyền.
+- Casbin lưu chính sách bằng **JDBC adapter** trên bảng `identity.casbin_rule`. Bảng này là nguồn dữ liệu duy nhất cho gán quyền. *(Adapter của thư viện thay bằng adapter tự viết: ADR-25, Đ-32.)*
 - Thay đổi được chia sẻ giữa các máy chủ bằng **watcher Redis**, kèm cơ chế bù so phiên bản chính sách mỗi 60 giây.
 - Phần "nơi lưu" của Đ-20 và ADR-18 được thay bởi mục này.
 
@@ -1347,3 +1348,19 @@ create table shared.processed_events (
 | 3 | Quyền cơ sở dữ liệu, `tms_app` DELETE | phiên, `shedlock`, `event_publication`, … | thêm `processed_events` |
 | 4 | Sự kiện nghiệp vụ, "mọi nơi nhận phải idempotent" | không nói cách làm | trỏ tới `shared.processed_events` (Đ-31) |
 | 1 | Việc chạy nền, dọn hằng ngày 03:00 | không có `event_publication`, `processed_events` | thêm cả hai, > 30 ngày |
+
+## Đ-32. Quyết định khi làm P02 (2026-12-01)
+
+### Adapter Casbin tự viết (ADR-25)
+
+**Vênh:** ADR-21, Đ-23 và báo cáo công nghệ § 3.3 ghi dùng JDBC adapter của jCasbin trên `TransactionAwareDataSourceProxy` để ghi cùng giao dịch. Thử ở P02-T01: `jdbc-adapter` 2.13.0 giữ riêng một kết nối và tự `commit()`, nên use case rollback vẫn để lại dòng quyền, không kèm nhật ký.
+
+**Chốt (chủ dự án duyệt ngày 2026-12-01):** theo [ADR-25](adr/ADR-25-casbin-adapter-tu-viet-jdbcclient.md): đọc, ghi `identity.casbin_rule` bằng `JdbcClient`; bỏ thư viện `jdbc-adapter`. Watcher Redis tự viết đúng như ADR-21 đã định.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 7 | Quyền, dòng Nơi lưu | "ghi qua JDBC adapter" | "ghi bằng `JdbcClient` (adapter tự viết, ADR-25)" |
+| 0, 10 | Công nghệ phân quyền, Đợt 0 | JDBC adapter | adapter tự viết trên `JdbcClient` |
+| Báo cáo công nghệ § 3.3 | Nơi lưu, "Kiểm ở Đợt 0" | JDBC adapter của jCasbin | adapter tự viết, ghi kết quả thử |
+| 11 | Mục lục, quan hệ ADR, việc còn mở | 24 ADR | thêm ADR-25; ADR-21 thay một phần |
+| ADR-21 | Mục Adapter | JDBC adapter của jCasbin | ghi chú "Thay bởi ADR-25" |
