@@ -79,9 +79,11 @@ class PolicyVersionCheckScheduleTest {
             context.register(Beans.class, PolicyVersionCheck.class);
             context.refresh();
 
-            await().atMost(Duration.ofSeconds(5)).until(() -> CHECKS.get() >= 5);
-        } finally {
-            RELEASE.countDown();
+            try {
+                await().atMost(Duration.ofSeconds(5)).until(() -> CHECKS.get() >= 5);
+            } finally {
+                RELEASE.countDown(); // trước khi đóng context, để việc treo kết thúc bình thường
+            }
         }
     }
 }

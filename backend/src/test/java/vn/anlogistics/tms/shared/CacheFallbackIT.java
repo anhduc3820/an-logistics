@@ -76,9 +76,10 @@ class CacheFallbackIT extends IntegrationTestBase {
         var key = java.util.UUID.randomUUID().toString();
         int before = source.calls();
         source.value(key);
-        assertThat(redisHasKey(CacheKeys.prefix(env, "settings") + CacheKeys.global(key)))
-                .as("lần đọc đầu đã ghi vào Redis")
-                .isTrue();
+        // Spring Data Redis 4 ghi cache bất đồng bộ: lệnh ghi có thể chưa tới Redis khi value() đã trả về
+        await().alias("lần đọc đầu đã ghi vào Redis")
+                .atMost(Duration.ofSeconds(5))
+                .until(() -> redisHasKey(CacheKeys.prefix(env, "settings") + CacheKeys.global(key)));
         source.value(key);
         assertThat(source.calls() - before).isEqualTo(1);
     }
