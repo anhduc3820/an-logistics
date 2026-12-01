@@ -1,7 +1,7 @@
 # ADR-21: Casbin lưu chính sách bằng JDBC adapter, đồng bộ giữa các máy chủ qua watcher Redis
 
 - **Ngày:** 2026-11-26
-- **Trạng thái:** Đã chốt
+- **Trạng thái:** Thay thế một phần bởi ADR-25 (mục "Adapter"); phần còn lại đã chốt
 - **Thay thế:** một phần **ADR-18** (nơi lưu chính sách và cách nạp lại)
 - **Liên quan:** ADR-18, ADR-20, ADR-23 (`SYSTEM` không có dòng trong `casbin_rule`) · Đ-11, Đ-23, Đ-25 · tab 3, tab 7
 
@@ -29,6 +29,8 @@ Ràng buộc phải giữ:
 - Ghi chính sách tham gia **cùng giao dịch** với use case và với bản ghi `audit_log`.
 - Adapter không được tự tạo bảng, vì vai trò `tms_app` không có quyền DDL.
 - Nếu bản adapter dùng ở Đợt 0 không cho tắt tự tạo bảng, hoặc không đặt được schema `identity`, thì tự viết adapter tương đương bằng `JdbcClient` trên đúng bảng này (khoảng 100 dòng).
+
+> Thay bởi ADR-25: adapter của thư viện không ghi được cùng giao dịch (tự giữ kết nối và tự `commit()`), nên đọc và ghi `identity.casbin_rule` bằng adapter tự viết trên `JdbcClient`.
 
 **Ghi chính sách:**
 - Chỉ qua use case của `identity` (gán vai trò, sửa tập quyền của vai trò, lưu trữ vai trò), có `@RequiresPermission(Permission.USER_MANAGE)`. Lưu trữ một vai trò thì xoá các dòng `p` và `g` của nó; vai trò hệ thống không lưu trữ được (Đ-23).
@@ -76,3 +78,4 @@ Ràng buộc phải giữ:
 
 - 2026-11-26: tạo theo yêu cầu của chủ dự án (Casbin kiểu JDBC, chia sẻ watcher qua Redis), trạng thái Đã chốt (Đ-23).
 - 2026-11-26: `SYSTEM` không có dòng trong `casbin_rule` (Đ-25, ADR-23).
+- 2026-12-01: mục "Adapter" thay bởi ADR-25 sau thử nghiệm P02-T01 (Đ-32).

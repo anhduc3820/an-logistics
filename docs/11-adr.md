@@ -1,11 +1,12 @@
 # 11. Nhật ký quyết định kiến trúc (ADR)
 
-24 quyết định dưới đây định hình hệ thống. Mỗi ADR là một file trong [`adr/`](adr/), viết theo cùng một mẫu: Bối cảnh, Quyết định, Phương án đã xem xét, Hệ quả, Xem lại khi, Lịch sử. Quy trình viết, các trạng thái và mẫu ở [`adr/README.md`](adr/README.md).
+25 quyết định dưới đây định hình hệ thống. Mỗi ADR là một file trong [`adr/`](adr/), viết theo cùng một mẫu: Bối cảnh, Quyết định, Phương án đã xem xét, Hệ quả, Xem lại khi, Lịch sử. Quy trình viết, các trạng thái và mẫu ở [`adr/README.md`](adr/README.md).
 
 - **ADR-01 đến ADR-17** là bản gốc trong bộ đặc tả (2026-11-25): 13 quyết định chủ dự án đã chốt ngày 2026-11-27 (sớm hơn mốc M1, M2 dự kiến), 4 quyết định còn chờ thử nghiệm.
 - **ADR-18 đến ADR-21** là quyết định của chủ dự án ngày 2026-11-26.
 - **ADR-22, ADR-23** ghi lại hai quyết định kỹ thuật sinh ra từ rà soát đặc tả (Đ-24, Đ-25), trước đó chỉ có trong file đính chính.
 - **ADR-24** sửa vòng phụ thuộc giữa phân hệ do nghe sự kiện (Đ-28), chủ dự án chọn ngày 2026-11-27.
+- **ADR-25** thay thư viện adapter của ADR-21 bằng adapter tự viết, sau thử nghiệm ở P02 (Đ-32), chủ dự án duyệt ngày 2026-12-01.
 
 Đổi một quyết định đã chốt thì thêm ADR mới thay thế, không viết lại ADR cũ, để giữ được lý do tại thời điểm quyết định. ADR cũ chỉ sửa dòng Trạng thái, thêm ghi chú `> Thay bởi …` tại đoạn bị thay và thêm một dòng Lịch sử.
 
@@ -33,10 +34,11 @@
 | [ADR-18](adr/ADR-18-phan-quyen-jcasbin.md) | Phân quyền bằng jCasbin (RBAC có miền `company_id`) thay cho `@PreAuthorize`; Spring Security chỉ lo xác thực | Đổi quyền có hiệu lực ngay; có miền cho nhiều công ty; chính sách kiểm thử độc lập được | `@PreAuthorize` + `hasAuthority`; Casbin theo đường dẫn HTTP; OPA, OpenFGA, Cerbos | Đã chốt; một phần thay bởi ADR-21, ADR-23 | Cần phân quyền theo thuộc tính cho người dùng bên ngoài (giai đoạn 3) |
 | [ADR-19](adr/ADR-19-maven-va-giao-dien-tinh.md) | Máy chủ build bằng Maven (một module); giao diện là SPA React build tĩnh, Caddy phục vụ | Spring Boot thuần, cấu hình build dễ đọc; deploy giao diện không cần khởi động lại ứng dụng | Gradle (Kotlin DSL); Maven nhiều module; nhúng giao diện vào JAR; Next.js | Đã chốt | Tách một phân hệ thành dịch vụ riêng |
 | [ADR-20](adr/ADR-20-redis-cache-va-kenh-tin.md) | Redis làm cache chính và kênh tin giữa các máy chủ; không giữ dữ liệu cần bền | Cache dùng chung cho mọi máy chủ; một kênh tin cho watcher Casbin và SSE | Caffeine + `LISTEN/NOTIFY`; Redis giữ cả phiên; cache hai tầng | Đã chốt | Redis thường xuyên chạm `maxmemory`; cần dùng Redis cho dữ liệu bền |
-| [ADR-21](adr/ADR-21-casbin-jdbc-va-watcher-redis.md) | Casbin lưu chính sách bằng JDBC adapter (`identity.casbin_rule`), đồng bộ qua watcher Redis kèm so phiên bản 60 giây | Một nguồn dữ liệu cho gán quyền, ghi cùng giao dịch với nhật ký; quyền đúng trên mọi máy chủ kể cả khi mất tin Redis | Adapter chỉ đọc từ bảng `identity`; đồng bộ hai bảng; autoSave; watcher dùng client Redis riêng | Đã chốt | Chính sách vượt vài chục nghìn dòng |
+| [ADR-21](adr/ADR-21-casbin-jdbc-va-watcher-redis.md) | Casbin lưu chính sách bằng JDBC adapter (`identity.casbin_rule`), đồng bộ qua watcher Redis kèm so phiên bản 60 giây | Một nguồn dữ liệu cho gán quyền, ghi cùng giao dịch với nhật ký; quyền đúng trên mọi máy chủ kể cả khi mất tin Redis | Adapter chỉ đọc từ bảng `identity`; đồng bộ hai bảng; autoSave; watcher dùng client Redis riêng | Đã chốt; một phần thay bởi ADR-25 | Chính sách vượt vài chục nghìn dòng |
 | [ADR-22](adr/ADR-22-du-lieu-xuyen-phan-he-qua-su-kien.md) | Dữ liệu xuyên phân hệ: chép lúc xảy ra hoặc mang theo sự kiện, theo bảng phụ thuộc ở tab 1 | Giữ ranh giới phân hệ mà vẫn đủ dữ liệu; bảng kê không phụ thuộc dữ liệu sống | Thêm chiều gọi; view chung xuyên schema; sự kiện chỉ mang ID | Đã chốt (Đ-07, Đ-24) | Số chỗ phải chép dữ liệu tăng nhanh |
 | [ADR-23](adr/ADR-23-bon-danh-dau-quyen-use-case.md) | Bốn đánh dấu quyền cho use case; `SYSTEM` không phải vai trò Casbin | Phủ đủ endpoint công khai, chỉ cần đăng nhập, một trong nhiều quyền; ma trận quyền gọn | Hai đánh dấu như ADR-18; `SYSTEM` là vai trò Casbin | Đã chốt (Đ-25) | Có loại truy cập mới cho người dùng bên ngoài |
 | [ADR-24](adr/ADR-24-hop-dong-su-kien-trong-shared.md) | Sự kiện giữa phân hệ là record thuần trong `shared.events.<phân hệ phát>` | Nghe sự kiện cũng là phụ thuộc trong Modulith; tránh 18 vòng phụ thuộc mà vẫn giữ bảng gọi trực tiếp | Phân hệ `contracts` riêng; đổi chiều từng luồng; lọc lỗi khi verify | Đã chốt (Đ-28) | `shared.events` quá lớn hoặc hay bị sửa nhầm |
+| [ADR-25](adr/ADR-25-casbin-adapter-tu-viet-jdbcclient.md) | Đọc, ghi `identity.casbin_rule` bằng adapter tự viết trên `JdbcClient` | Adapter của thư viện tự `commit()`, không ghi được cùng giao dịch với nhật ký | `jdbc-adapter` qua `TransactionAwareDataSourceProxy`; kế thừa và vá thư viện | Đã chốt (Đ-32) | Thư viện không còn tự giữ kết nối và tự `commit()` |
 
 ## Quan hệ giữa các ADR
 
@@ -48,6 +50,7 @@
 | ADR-12 | ADR-20 | Chia sẻ tin SSE qua Redis pub/sub từ mức A, thay `LISTEN/NOTIFY` |
 | ADR-13 | ADR-22 | Sự kiện cho `settlement` mang đủ dữ liệu dựng dòng bảng kê |
 | ADR-18 | ADR-21, ADR-23 | Nơi lưu và nạp lại chính sách; bốn đánh dấu, `SYSTEM` |
+| ADR-21 | ADR-25 | Adapter đọc, ghi `casbin_rule` |
 
 ## Việc còn mở
 
@@ -57,5 +60,4 @@
 | ADR-08 | Thử API của nhà cung cấp thiết bị giám sát hành trình | Tuần 2–4, kết luận M2 |
 | ADR-05 | Thử PWA trên thiết bị thật (quyết định đã chốt; không đạt thì xem lại ADR-05) | Tuần 2–4 |
 | ADR-16 | Chọn thư viện Web Push | Đợt 0 |
-| ADR-21 | Kiểm jdbc-adapter của jCasbin (đặt schema, tắt tự tạo bảng) | Đợt 0 |
 | ADR-17 | Chọn thư viện chuyển HTML sang PDF | Đợt 6, sau M3 |

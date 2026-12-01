@@ -1,6 +1,6 @@
 # Báo cáo lựa chọn công nghệ – giai đoạn 1
 
-Ngày: 2026-11-26 · Căn cứ: bộ tài liệu phát triển (PDF 91 trang), [đính chính đặc tả](dinh-chinh-dac-ta.md) Đ-01…Đ-29, ADR-01…ADR-24 ([mục lục](11-adr.md))
+Ngày: 2026-11-26 · Căn cứ: bộ tài liệu phát triển (PDF 91 trang), [đính chính đặc tả](dinh-chinh-dac-ta.md) Đ-01…Đ-32, ADR-01…ADR-25 ([mục lục](11-adr.md))
 
 Báo cáo trả lời hai câu hỏi:
 1. Mỗi tầng của hệ thống dùng công nghệ gì, vì sao, và khi cần mở rộng thì đổi gì.
@@ -15,7 +15,7 @@ Báo cáo trả lời hai câu hỏi:
   - Máy chủ dùng **Maven** (Spring Boot thuần, Maven Wrapper `./mvnw`) thay cho Gradle, theo quyết định của chủ dự án ([ADR-19](adr/ADR-19-maven-va-giao-dien-tinh.md), Đ-21).
   - Giao diện là **React build thành file tĩnh** bằng Vite (không render phía máy chủ), do Caddy phục vụ.
 - **Ba thay đổi so với đặc tả**, đều theo quyết định của chủ dự án:
-  1. **Phân quyền** bằng **jCasbin** (bản Java của Casbin) thay cho `@PreAuthorize("hasAuthority(...)")`. Spring Security vẫn lo **xác thực** (phiên, cookie, CSRF, khoá đăng nhập); Casbin lo **phân quyền** (ai được làm gì, trong công ty nào). Chính sách lưu bằng JDBC adapter, chia sẻ giữa các máy chủ qua watcher Redis ([ADR-18](adr/ADR-18-phan-quyen-jcasbin.md), [ADR-21](adr/ADR-21-casbin-jdbc-va-watcher-redis.md)).
+  1. **Phân quyền** bằng **jCasbin** (bản Java của Casbin) thay cho `@PreAuthorize("hasAuthority(...)")`. Spring Security vẫn lo **xác thực** (phiên, cookie, CSRF, khoá đăng nhập); Casbin lo **phân quyền** (ai được làm gì, trong công ty nào). Chính sách lưu ở PostgreSQL, đọc và ghi bằng adapter trên `JdbcClient`, chia sẻ giữa các máy chủ qua watcher Redis ([ADR-18](adr/ADR-18-phan-quyen-jcasbin.md), [ADR-21](adr/ADR-21-casbin-jdbc-va-watcher-redis.md), [ADR-25](adr/ADR-25-casbin-adapter-tu-viet-jdbcclient.md)).
   2. **Maven** thay Gradle (ADR-19).
   3. **Redis** làm cache và kênh tin giữa các máy chủ (ADR-20). Đây là thành phần hạ tầng duy nhất được thêm: một container ở mức A.
 - **Bổ sung những lớp đặc tả chưa chọn**, đều là thư viện nhỏ chạy trong cùng tiến trình:
@@ -53,7 +53,7 @@ Ký hiệu cột "Nguồn": **ĐT** = đã có trong đặc tả; **Mới** = b�
 | Việc chạy nền | `@Scheduled` + ShedLock (JDBC) | ĐT | Nhiều máy chủ thì mỗi việc vẫn chỉ chạy một nơi | Giữ nguyên |
 | Hàng đợi xuất file | Bảng `shared.export_jobs` + worker `@Scheduled` lấy việc bằng `SELECT … FOR UPDATE SKIP LOCKED` | Mới | Xuất bảng kê lớn chạy nền mà không cần hàng đợi riêng | Chạy worker trên nhiều máy, nhờ `SKIP LOCKED` |
 | Xác thực | Spring Security, `Argon2PasswordEncoder`, Spring Session JDBC, `CookieCsrfTokenRepository` | ĐT | Cookie HttpOnly, thu hồi phiên tức thì (ADR-07) | Thêm endpoint cấp token cho ứng dụng Android/iOS |
-| **Phân quyền** | **jCasbin**, mô hình RBAC có miền (domain = `company_id`); **JDBC adapter** trên bảng `identity.casbin_rule`; **watcher Redis** | **Mới (ADR-18, ADR-21)** | Xem mục 3 | Đã sẵn cho nhiều máy chủ nhờ watcher Redis; bật Row-Level Security cho nhiều công ty (PTN-01) |
+| **Phân quyền** | **jCasbin**, mô hình RBAC có miền (domain = `company_id`); **adapter tự viết trên `JdbcClient`** cho bảng `identity.casbin_rule`; **watcher Redis** | **Mới (ADR-18, ADR-21, ADR-25)** | Xem mục 3 | Đã sẵn cho nhiều máy chủ nhờ watcher Redis; bật Row-Level Security cho nhiều công ty (PTN-01) |
 | Giới hạn số lần gọi | Bucket4j, bộ đếm lưu trong PostgreSQL | ĐT + Đ-13 | Không giữ trạng thái trong tiến trình | Giữ nguyên |
 | Kiểm tra đầu vào | Jakarta Bean Validation; Jackson 3 với `FAIL_ON_UNKNOWN_PROPERTIES` | ĐT | Từ chối trường lạ, giới hạn độ dài | Giữ nguyên |
 | Lỗi | `ProblemDetail` của Spring (RFC 9457), `@RestControllerAdvice`, `BusinessRuleViolation(code, details)` | ĐT | Mã lỗi ổn định cho giao diện | Giữ nguyên |
@@ -232,13 +232,13 @@ Mình cố ý **không** viết chính sách theo đường dẫn HTTP (kiểu `
 
 Để vẫn thấy rõ **"API nào cần quyền gì"**, springdoc thêm trường `x-permission` vào mỗi API trong `openapi.yaml`, lấy từ annotation của use case.
 
-### 3.3 Nơi lưu chính sách: JDBC adapter + watcher Redis (ADR-21)
+### 3.3 Nơi lưu chính sách: adapter trên `JdbcClient` + watcher Redis (ADR-21, ADR-25)
 
 ```
  Use case identity (1 giao dịch)                   Máy chủ A                Máy chủ B, C…
  ─────────────────────────────────                 ─────────               ─────────────
  kiểm vai trò, mã quyền có tồn tại
- JDBC adapter ghi identity.casbin_rule ─┐
+ CasbinRuleStore ghi casbin_rule        ─┐
  tăng identity.authz_policy_version     ├─ COMMIT ─► loadPolicy()
  ghi audit_log                          ┘           PUBLISH tms:{env}:authz:policy-changed ─► loadPolicy()
                                                       (Redis pub/sub)
@@ -250,10 +250,10 @@ Mình cố ý **không** viết chính sách theo đường dẫn HTTP (kiểu `
   - `g, <user_id>, <role_code>, <company_id>` (người giữ vai trò nào).
   
   `identity.roles` chỉ còn giữ thông tin mô tả vai trò (tên, `is_system`); `identity.permissions` giữ danh mục mã quyền. Bỏ `role_permissions` và `user_roles` (Đ-23).
-- **JDBC adapter của jCasbin** chạy trên `DataSource` bọc bởi `TransactionAwareDataSourceProxy`. Ghi chính sách nằm trong **cùng giao dịch** với use case và nhật ký thao tác. Tắt tự tạo bảng, vì `tms_app` không có quyền DDL.
+- **Adapter tự viết (ADR-25):** `CasbinRuleStore` đọc, ghi bằng `JdbcClient`, nên ghi chính sách nằm trong **cùng giao dịch** với use case và nhật ký thao tác; `CasbinPolicyAdapter` chỉ đưa bản đã đọc vào enforcer. Không dùng `jdbc-adapter` của jCasbin vì nó tự `commit()`. Bảng do Flyway tạo, vì `tms_app` không có quyền DDL.
 - **Chỉ ghi qua use case của `identity`**, quyền `user.manage`:
   - Use case kiểm vai trò và mã quyền có tồn tại (vì `casbin_rule` không có khoá ngoại).
-  - Ghi qua adapter, ghi nhật ký, tăng phiên bản chính sách.
+  - Ghi qua `CasbinRuleStore`, ghi nhật ký, tăng phiên bản chính sách.
   - Không sửa enforcer trong bộ nhớ trước khi commit. Nhờ vậy bộ nhớ chỉ chứa dữ liệu đã commit, và rollback không để lại dấu vết.
 - **Sau commit:** máy hiện tại gọi `loadPolicy()`. `RedisPolicyWatcher` (cài interface `Watcher` của jCasbin, dùng Spring Data Redis) phát tin. Các máy khác nhận tin có phiên bản mới hơn thì `loadPolicy()`.
 - **Bảo đảm đúng khi có nhiều máy chủ:**
@@ -263,9 +263,9 @@ Mình cố ý **không** viết chính sách theo đường dẫn HTTP (kiểu `
   4. Khoá tài khoản và thu hồi phiên **không** đi qua Casbin: xoá phiên trong Spring Session JDBC có hiệu lực ngay trên mọi máy.
 - Dùng `SyncedEnforcer`: an toàn khi nhiều luồng và virtual threads cùng kiểm quyền; `loadPolicy()` giữ khoá ghi nên không ai thấy chính sách đang nạp dở. Toàn bộ chính sách chỉ vài trăm dòng và nằm trong bộ nhớ, nên kiểm quyền không phải truy vấn DB hay Redis.
 - Không dùng `casbin-spring-boot-starter`, vì cần chắc chắn tương thích với Spring Boot 4. Cấu hình bằng một lớp `@Configuration`.
-- **Kiểm ở Đợt 0:**
-  - Bản `jdbc-adapter` có cho tắt tự tạo bảng và đặt schema `identity` không. Nếu không thì tự viết adapter tương đương bằng `JdbcClient` trên đúng bảng `casbin_rule`.
-  - Có watcher Redis dựng sẵn nào dùng được với Lettuce không. Nếu không thì dùng `RedisPolicyWatcher` tự viết, khoảng 50 dòng.
+- **Kết quả kiểm ở Đợt 0 (P02-T01, 2026-12-01):**
+  - `jdbc-adapter` 2.13.0 đặt được schema `identity` và tắt được tự tạo bảng, nhưng giữ riêng một kết nối và tự `commit()`, nên không ghi được cùng giao dịch → adapter tự viết (ADR-25).
+  - Watcher dựng sẵn dùng Lettuce (`jcasbin-lettuce-redis-watcher` 1.1.0) tạo client Redis riêng, tin không mang phiên bản, không nạp lại khi nối lại → viết `RedisPolicyWatcher`.
 
 ### 3.4 Điểm kiểm tra trong mã
 
@@ -333,7 +333,7 @@ Quy ước chung cho mọi chức năng, không nhắc lại trong bảng:
 | Mã | Chức năng | Máy chủ | Giao diện | Kiểm thử trọng tâm |
 |---|---|---|---|---|
 | PLT-01 | Đăng nhập & tài khoản | `identity`: Spring Security, endpoint đăng nhập JSON, `Argon2PasswordEncoder`, libphonenumber; Spring Session JDBC (web 8 giờ, tài xế 30 ngày); khoá tài khoản bằng cột `failed_login_count`, `locked_until`; Bucket4j (PostgreSQL) 20 lần/phút/IP; `user_sessions` + xoá phiên Spring Session để thu hồi từ xa | Trang đăng nhập (web và PWA); PWA sinh `deviceId` bằng UUIDv7 và lưu trong IndexedDB; buộc đổi mật khẩu lần đầu | Khoá sau 5 lần sai; thu hồi phiên → 401 `SESSION_REVOKED`; thiếu CSRF → 403 |
-| PLT-02 | Phân quyền theo vai trò | `identity`: **jCasbin** (RBAC có miền, `SyncedEnforcer`); **JDBC adapter** trên `identity.casbin_rule` trong cùng giao dịch; **watcher Redis** + so `authz_policy_version` mỗi 60 giây; `@RequiresPermission`; `AccessScope` cho giới hạn chi nhánh | Màn hình vai trò: bảng quyền dạng ô đánh dấu; `<Can>` ẩn hiện nút | Ma trận chính sách; mọi endpoint × vai trò; ArchUnit; hai máy chủ cùng Redis (mục 3.5) |
+| PLT-02 | Phân quyền theo vai trò | `identity`: **jCasbin** (RBAC có miền, `SyncedEnforcer`); **adapter trên `JdbcClient`** cho `identity.casbin_rule` trong cùng giao dịch (ADR-25); **watcher Redis** + so `authz_policy_version` mỗi 60 giây; `@RequiresPermission`; `AccessScope` cho giới hạn chi nhánh | Màn hình vai trò: bảng quyền dạng ô đánh dấu; `<Can>` ẩn hiện nút | Ma trận chính sách; mọi endpoint × vai trò; ArchUnit; hai máy chủ cùng Redis (mục 3.5) |
 | PLT-03 | Thông báo | `notification`: `@ApplicationModuleListener` cho `TripDispatched`, `TripRejected`, `SosRaised`…; `PushSender` (thư viện chọn theo ADR-16, khoá VAPID từ SSM); xoá đăng ký khi nhận 404/410; bảng `notifications`; tin `work-item` qua SSE | Service worker xử lý `push` và `notificationclick` (mở đúng chuyến); antd `Badge` + danh sách thông báo; trên iPhone chỉ xin quyền sau khi tài xế bấm nút | `PushSender` giả lập ghi vào bộ nhớ; idempotent khi sự kiện phát lại; BR-29 |
 | PLT-04 | Nhật ký thao tác | `audit`: bản ghi `AuditRecord` (kiểu trong `shared`) được phát **đồng bộ** và ghi trong cùng giao dịch (mục 5); trigger chặn sửa, xoá; quyền DB chỉ `SELECT, INSERT`; ghi `PERSONAL_DATA_VIEWED` / `EXPORTED` | Bảng lọc theo đối tượng, người, thời gian; xem giá trị trước và sau | Ghi nhật ký lỗi thì thay đổi bị huỷ theo; `UPDATE audit_log` bị DB từ chối (BR-30) |
 | PLT-05 | Cài đặt & danh mục lý do | `settings`: danh sách khoá khai báo trong mã (kiểu, giới hạn, mặc định), giá trị JSONB; cache Redis `settings` và `reason-codes`, `@CacheEvict` sau commit; `R__` chỉ thêm khi chưa có (Đ-13) | Biểu mẫu sinh từ thông tin của khoá; bảng lý do theo nhóm, sắp thứ tự | Giá trị ngoài giới hạn bị từ chối; cache được làm mới |
@@ -461,6 +461,7 @@ Quy ước chung cho mọi chức năng, không nhắc lại trong bảng:
    - ADR-22: dữ liệu xuyên phân hệ chép lúc xảy ra hoặc mang theo sự kiện (từ Đ-07, Đ-24).
    - ADR-23: bốn đánh dấu quyền cho use case (từ Đ-25).
    - ADR-24: sự kiện giữa phân hệ đặt trong `shared.events`, để nghe sự kiện không tạo vòng phụ thuộc (từ Đ-28).
+   - ADR-25: adapter Casbin tự viết trên `JdbcClient` thay `jdbc-adapter` (từ Đ-32).
    - ADR-01 đến ADR-17 của bản đặc tả đã có file đầy đủ trong `docs/adr/`.
 2. **Đính chính tương ứng:**
    - Đ-20: thay `@PreAuthorize` bằng Casbin.
@@ -472,10 +473,11 @@ Quy ước chung cho mọi chức năng, không nhắc lại trong bảng:
    - Đ-27: `driver_user_id` chép vào chuyến, cách trả cảnh báo khi gán, DDL `code_counters`.
    - Đ-28: vòng phụ thuộc do nghe sự kiện.
    - Đ-29: sự kiện `StopTaskChanged` cho trạng thái đơn, `CHECK` còn thiếu, toạ độ tại thao tác ở `event_locations` (24 tháng).
+   - Đ-32: adapter Casbin tự viết (ADR-25).
 3. **Đợt 0:**
    - Ghim phiên bản các thư viện mới.
    - Kiểm tra jCasbin, springdoc, Hibernate Spatial, Bucket4j chạy với Java 25 + Spring Boot 4.1.
    - Chọn thư viện Web Push (ADR-16).
-   - Dựng JDBC adapter, `RedisPolicyWatcher`, việc so phiên bản chính sách, `PermissionChecker`, `@RequiresPermission` và quy tắc ArchUnit **trước** khi có use case đầu tiên. Nếu làm sau thì phải gắn lại cho từng use case.
+   - Dựng adapter Casbin (ADR-25), `RedisPolicyWatcher`, việc so phiên bản chính sách, `PermissionChecker`, `@RequiresPermission` và quy tắc ArchUnit **trước** khi có use case đầu tiên. Nếu làm sau thì phải gắn lại cho từng use case.
    - Thêm container Redis vào `infra/compose.local.yaml` và `compose.yaml`; ảnh đã chọn là `redis:8` (ADR-20, Đ-30).
 4. **Đợt 6:** chốt thư viện PDF (ADR-17) với mẫu bảng kê và mẫu giấy vận tải đã duyệt.

@@ -38,7 +38,7 @@ Mỗi đợt ở tab 10 được chia thành 1–4 phase cho vừa sức một a
 | --- | --- | --- | --- | --- | --- | --- |
 | [P00](P00-khung-repo.md) | Khung repo, build, CI kiểm tra PR | 0 | | – | – | XONG (2026-11-29; CI PR #8 xanh cả backend gồm `TmsApplicationIT`, frontend, security. Còn mở: compose cục bộ chưa chạy thử vì máy chưa có Docker; câu hỏi bucket file xuất chuyển sang P08) |
 | [P01](P01-nen-tang-shared-audit.md) | Nền tảng `shared`, ranh giới phân hệ, outbox, cache, nhật ký thao tác | 0 | | PLT-04 (phần ghi) | P00 | XONG (2026-11-29) |
-| [P02](P02-phan-quyen-casbin.md) | Phân quyền jCasbin, bốn đánh dấu, kiểm thử ma trận quyền | 0 | | PLT-04 (tra cứu) | P01 | TODO |
+| [P02](P02-phan-quyen-casbin.md) | Phân quyền jCasbin, bốn đánh dấu, kiểm thử ma trận quyền | 0 | | PLT-04 (tra cứu) | P01 | ĐANG LÀM (P02-T01) |
 | [P03](P03-ha-tang-aws-cicd.md) | Hạ tầng AWS, triển khai, sao lưu, giám sát | 0 | M2 | – | P00 (chạy song song P01–P02) | TODO |
 | [P04](P04-identity-settings.md) | Đăng nhập, tài khoản, vai trò, cài đặt, đồng ý | 1 | | PLT-01, PLT-02, PLT-05, PLT-06 | P02 | TODO |
 | [P05](P05-danh-muc-doi-xe.md) | Danh mục và đội xe (máy chủ), dữ liệu giả lập ban đầu | 1 | | MDM-01…MDM-07 | P04 | TODO |
@@ -112,7 +112,7 @@ Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lậ
 | ~~Ảnh `redis` hay `valkey`~~: đã chốt `redis:8` (2026-11-28) | – | Đ-30 |
 | ~~MinIO hết ảnh Docker~~: đã chốt RustFS cho môi trường cục bộ (2026-11-28) | – | Đ-30 |
 | File xuất (`shared.export_jobs`) lưu ở bucket nào: tài liệu chỉ có `…-proofs`, `…-static`, `…-backups` | P08-T06 | tab 6 § 75, ADR-10, Đ-30 |
-| jCasbin `jdbc-adapter` có đặt được schema `identity` và tắt tự tạo bảng không (agent thử, chủ dự án duyệt kết quả) | P02 | báo cáo công nghệ § 3.3 |
+| ~~jCasbin `jdbc-adapter` có đặt được schema `identity` và tắt tự tạo bảng không~~: đã thử ở P02-T01, không ghi được cùng giao dịch nên dùng adapter tự viết (2026-12-01) | – | ADR-25, Đ-32 |
 | Thư viện Web Push (ADR-16) | P09 (thử ở P09-T00, dời từ P01 ngày 2026-11-29) | ADR-16 |
 | Tài khoản AWS của khách, tên miền, GitHub OIDC; agent không tự `terraform apply` | P03 | tab 8 |
 | Nhà cung cấp tìm địa chỉ (ADR-15) | P05-T04 (adapter thật) | ADR-15 |

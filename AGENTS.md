@@ -5,7 +5,7 @@
 - docs/01-kien-truc.md: danh sách phân hệ và phân hệ nào được gọi phân hệ nào.
 - docs/03-co-so-du-lieu.md, docs/04-api-su-kien.md trước khi sửa bảng hoặc API.
 - docs/bao-cao-cong-nghe.md: thư viện và kỹ thuật cho từng chức năng.
-- docs/dinh-chinh-dac-ta.md: nhật ký các chỗ đã sửa so với bản gốc (Đ-01…Đ-30); DDL các bảng phụ và dữ liệu khởi tạo nằm ở đây. docs/adr/: mỗi ADR một file (ADR-01…ADR-24), quy trình và mẫu ở docs/adr/README.md; mục lục ở docs/11-adr.md. Đổi quyết định kỹ thuật thì viết ADR mới, không sửa ADR cũ.
+- docs/dinh-chinh-dac-ta.md: nhật ký các chỗ đã sửa so với bản gốc (Đ-01…Đ-32); DDL các bảng phụ và dữ liệu khởi tạo nằm ở đây. docs/adr/: mỗi ADR một file (ADR-01…ADR-25), quy trình và mẫu ở docs/adr/README.md; mục lục ở docs/11-adr.md. Đổi quyết định kỹ thuật thì viết ADR mới, không sửa ADR cũ.
 - Task luôn ghi mã chức năng (vd. DSP-02) và BR liên quan. Không rõ thì hỏi, không tự đoán nghiệp vụ.
 
 ## Làm theo plan
