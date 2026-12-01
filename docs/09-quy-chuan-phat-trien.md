@@ -30,7 +30,7 @@ tms/
 - Lớp để `package-private` trừ khi là API công khai của phân hệ. Tiêm phụ thuộc qua constructor.
 - Thời gian lấy từ `Clock` được tiêm vào, không gọi `Instant.now()` trực tiếp, để kiểm thử được quy tắc theo ngày giờ. Ngày nghiệp vụ tính theo `ZoneId.of("Asia/Ho_Chi_Minh")`.
 - `@Transactional` chỉ ở tầng `application/`. Domain không import Spring.
-- Mỗi use case có đúng một đánh dấu quyền: `@RequiresPermission(Permission.X)` (Casbin quyết định), `@AuthenticatedOnly`, `@PublicEndpoint` hoặc `@SystemOnly` (ADR-23, Đ-20, Đ-25). Không dùng `@PreAuthorize`.
+- Mỗi use case có đúng một đánh dấu quyền: `@RequiresPermission(Permission.X)` (Casbin quyết định), `@AuthenticatedOnly`, `@PublicEndpoint` hoặc `@SystemOnly` (ADR-23, Đ-20, Đ-25). Không dùng `@PreAuthorize`. ArchUnit nhận biết use case theo Đ-32.
 - Lỗi nghiệp vụ ném `BusinessRuleViolation(code, details)`; một `@RestControllerAdvice` chuyển thành Problem Details. Không trả lỗi bằng `null` hay boolean.
 - Truy vấn danh sách và báo cáo viết SQL rõ ràng bằng `JdbcClient` và trả về `record`; không tải entity JPA rồi lọc trong bộ nhớ.
 - Cache qua Spring Cache + Redis; không cache dữ liệu cá nhân hay dữ liệu thay đổi liên tục (ADR-20).

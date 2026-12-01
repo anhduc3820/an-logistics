@@ -479,7 +479,7 @@ final class SystemActorInterceptor implements MethodInterceptor {
 @EnableMethodSecurity(prePostEnabled = false)
 class MethodSecurityConfig {
 
-    /** Sau @Async (ngoài cùng), trước kiểm quyền (500) và giao dịch (thấp nhất). */
+    /** Sau @Async (ngoài cùng), trước kiểm quyền (200) và giao dịch (thấp nhất). */
     static final int SYSTEM_ACTOR_ORDER = 100;
 
     @Bean
@@ -560,7 +560,9 @@ Năm luật (`static final ArchRule`, `allowEmptyShould(true)`), tên cố đị
 4. `markedMethodsAreProxyable`: phương thức có đánh dấu không `private`/`static`/`final`, lớp không `final` (nếu không, proxy bỏ qua và quyền không được kiểm).
 5. `webNeverCallsSystemOnly`: lớp trong `..web..` không gọi phương thức `@SystemOnly`.
 
-`ArchitectureRulesTest`: thêm năm `@ArchTest` trỏ tới `UseCaseRules`, sửa Javadoc.
+`ArchitectureRulesTest`: thêm `@ArchTest` trỏ tới `UseCaseRules`, sửa Javadoc.
+
+*Ghi chú khi làm (sau `spec-reviewer`):* thêm năm luật `inheritedUseCaseMethodsAreMarked`, `markedMethodsAreNeverCalledFromTheirOwnClass`, `backgroundMethodsAreNeverCalledDirectly`, `webCallsOnlyMarkedUseCases`, `webStaysOutOfPersistence`; giao dịch nhận bằng `AnnotationTransactionAttributeSource` của Spring; ngoại lệ `shared` liệt kê đích danh ba lớp; `Actor.isSystem()` đòi không có mã người dùng.
 
 - [ ] **Step 5:** Chạy `ArchitectureRulesTest` trước khi sửa `EventRepublisher` → đỏ ở luật 1 và 2 (`EventRepublisher.republish`). Thêm `@SystemOnly`, thêm `"shared :: security"` vào 13 `package-info`. Chạy `verify -DskipITs` → SUCCESS.
 - [ ] **Step 6:** Commit: `feat(shared): PLT-02 bốn đánh dấu quyền, điểm kiểm tra ở use case, luật ArchUnit (ADR-23, Đ-25)`. CI: `EventOutboxIT` vẫn xanh (gọi `republish()` từ luồng không đăng nhập → chạy dưới system).
@@ -1076,5 +1078,6 @@ Luật 6 `endpointCallsItsDeclaredUseCase`: phương thức `@UseCaseEndpoint(X.
 ## Chuyển sang phase sau
 
 - P04-T01: thay đăng nhập giả của `TestWebSecurityConfig`/`EndpointPermissionIT`; trả 401 ở tầng bộ lọc; `BootstrapSecurityConfig` hiện chặn `/api/v1/audit-log` trên môi trường thật cho tới lúc đó.
+- P04: `IdempotencyFilter` lưu cả phản hồi 403 trong 24 giờ và trả lại phản hồi thành công cũ mà không kiểm lại quyền; chốt cách xử lý khi có đăng nhập thật.
 - P04-T01: `@PublicEndpoint` đầu tiên (`/auth/login`) cần Bucket4j và kiểm thử 429 (ADR-23).
 - P04-T03: endpoint `/roles` gọi hai use case của T04a; lưu trữ vai trò (xoá dòng `p`, `g`; vai trò hệ thống không lưu trữ được); tab 4 chưa có endpoint lưu trữ, P04 sửa tab 4 nếu thêm.

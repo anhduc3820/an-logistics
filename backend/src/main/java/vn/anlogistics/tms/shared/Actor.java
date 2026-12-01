@@ -20,7 +20,8 @@ public record Actor(@Nullable UUID userId, @Nullable UUID companyId, Set<String>
         return new Actor(null, null, Set.of(SYSTEM_ROLE));
     }
 
+    /** Việc nền: không có người dùng. Người dùng có vai trò mang mã {@code SYSTEM} vẫn chỉ là người dùng. */
     public boolean isSystem() {
-        return roles.contains(SYSTEM_ROLE);
+        return userId == null && roles.contains(SYSTEM_ROLE);
     }
 }
