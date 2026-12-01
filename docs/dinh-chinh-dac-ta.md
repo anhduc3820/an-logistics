@@ -41,7 +41,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
-| Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25) | 0, 7, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
+| Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới) | 0, 3, 7, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -597,7 +597,7 @@ Chốt thêm:
 - **Giới hạn số lần gọi:** tab 7 chọn Bucket4j. Nếu Bucket4j giữ bộ đếm trong bộ nhớ thì trái nguyên tắc 6 của tab 1 (không giữ trạng thái trong tiến trình), và khi lên mức C có hai máy chủ thì mỗi máy đếm riêng. Chốt: dùng module PostgreSQL của Bucket4j, bộ đếm nằm ở bảng `shared.rate_limit_buckets` (cấu trúc theo thư viện), và thêm bảng này vào danh sách `tms_app` được `DELETE` ở Đ-09. Đây là thêm thư viện chứ không thêm hạ tầng, nên chỉ cần ghi lý do trong PR, không cần ADR.
 - **Migration `R__` cho dữ liệu khởi tạo:** tab 3 ghi "upsert". Chốt rõ hai cách:
   - `upsert` (ghi đè) cho danh mục do hệ thống sở hữu: `identity.permissions`, bảng quy tắc hạng GPLX.
-  - `insert … on conflict do nothing` (chỉ thêm khi chưa có) cho dữ liệu quản trị sửa được: vai trò mặc định và tập quyền của chúng (các dòng `p` trong `identity.casbin_rule`), `settings.settings`, `settings.reason_codes`, `fleet.compliance_document_types`.
+  - `insert … on conflict do nothing` (chỉ thêm khi chưa có) cho dữ liệu quản trị sửa được: vai trò mặc định và tập quyền của chúng (các dòng `p` trong `identity.casbin_rule`; cách ghi dòng `p` xem Đ-32), `settings.settings`, `settings.reason_codes`, `fleet.compliance_document_types`.
   
   Nếu dùng ghi đè cho nhóm thứ hai thì mỗi lần sửa file `R__`, Flyway chạy lại và xoá mất thay đổi của quản trị.
 
@@ -1015,7 +1015,7 @@ create table identity.authz_policy_version (
 **Quy tắc:**
 - Chỉ use case của `identity` (quyền `user.manage`) được ghi `casbin_rule`. Use case kiểm `role_code` có trong `identity.roles` và `permission_code` có trong `identity.permissions` (vì không có khoá ngoại), ghi nhật ký `AUTHZ_POLICY_CHANGED` với giá trị trước và sau, rồi tăng `authz_policy_version`. Tất cả trong **một giao dịch**.
 - Vai trò không bị xoá mà được lưu trữ (`archived_at`), vì `identity.roles` là danh mục. Khi lưu trữ, các dòng `p` và `g` của vai trò bị xoá khỏi `casbin_rule` trong cùng giao dịch, có nhật ký. Vai trò hệ thống (`is_system`) không lưu trữ được.
-- Dữ liệu khởi tạo Đ-11 ghi thành các dòng `p` trong `R__`, theo kiểu chỉ thêm khi chưa có.
+- Dữ liệu khởi tạo Đ-11 ghi thành các dòng `p` trong `R__`, theo kiểu chỉ thêm khi chưa có (xem Đ-32).
 - Kiểm thử bắt buộc: bốn ca nhiều máy chủ ở ADR-21. Thêm `BR30_policyChangeIsAudited`: mỗi thay đổi quyền đều có dòng nhật ký.
 
 ---
@@ -1364,3 +1364,18 @@ create table shared.processed_events (
 | Báo cáo công nghệ § 3.3 | Nơi lưu, "Kiểm ở Đợt 0" | JDBC adapter của jCasbin | adapter tự viết, ghi kết quả thử |
 | 11 | Mục lục, quan hệ ADR, việc còn mở | 24 ADR | thêm ADR-25; ADR-21 thay một phần |
 | ADR-21 | Mục Adapter | JDBC adapter của jCasbin | ghi chú "Thay bởi ADR-25" |
+
+### Dữ liệu khởi tạo phân quyền (P02-T02)
+
+**Vênh:** (1) tab 3 ghi vai trò mặc định và dòng `p` dùng `insert … on conflict do nothing`; chạy lại như vậy sẽ thêm lại quyền quản trị đã bỏ. (2) Flyway chạy `R__` theo thứ tự tên, nên file tên `R__identity_…` chạy trước `R__shared_seed_company`: cơ sở dữ liệu trống sẽ không có vai trò nào. (3) Đ-13 có cột `identity.permissions.module` nhưng không nêu giá trị; tab 7 không đặt tên hiển thị của vai trò.
+
+**Chốt (chủ dự án duyệt ngày 2026-12-01):**
+- Dòng `p` chỉ ghi cho vai trò vừa được tạo trong lần chạy đó; ghi thì tăng `authz_policy_version`. Thêm quyền mới về sau phải làm cả hai: thêm vào danh sách trong file `R__` (cho cơ sở dữ liệu mới) và viết migration `V` gán cho vai trò đã có, kèm tăng `authz_policy_version`, vì Flyway chạy mọi `V` trước `R__`.
+- Dữ liệu khởi tạo phụ thuộc công ty đặt tên bắt đầu bằng `R__zz_`.
+- `module` là phân hệ sở hữu endpoint ở tab 4 (`trip.backfill`, `driver.self` thuộc `execution`; `edit.approve`, `sos.escalation` thuộc `dispatch`).
+- Tên vai trò: Quản trị, Điều phối, Kế toán, Ban giám đốc, Tài xế.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 3 | Migration, dữ liệu khởi tạo | `on conflict do nothing`; không nói thứ tự `R__` | dòng `p` chỉ cho vai trò mới; tiền tố `R__zz_` |
+| 7 | Mã vai trò | không có tên hiển thị | thêm tên: Quản trị, Điều phối, Kế toán, Ban giám đốc, Tài xế |

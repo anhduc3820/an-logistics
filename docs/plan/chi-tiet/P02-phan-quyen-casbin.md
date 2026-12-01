@@ -92,7 +92,7 @@ Lưu ý khi cài: mặc định jCasbin ghi log INFO **mỗi lần kiểm quyề
 | --- | --- | --- | --- |
 | 1 | ADR-21: "JDBC adapter của jCasbin trên `TransactionAwareDataSourceProxy`" | Adapter tự viết trên `JdbcClient` (đã tham gia giao dịch Spring, không cần proxy). ADR-25. ADR-21 chỉ thêm ghi chú `> Thay bởi ADR-25` và dòng Lịch sử theo `docs/adr/README.md`, không sửa nội dung | T01 |
 | 2 | Plan phase đặt tên `R__identity_default_roles.sql` | Flyway chạy `R__` theo thứ tự tên: "identity …" chạy **trước** `R__shared_seed_company`, DB trống sẽ không có vai trò nào. Đặt `R__zz_identity_default_roles.sql`; quy ước: dữ liệu khởi tạo phụ thuộc công ty bắt đầu bằng `R__zz_` (sẽ cần cho `settings`, `reason_codes`, `compliance_document_types`) | T02 |
-| 3 | Tab 3: vai trò mặc định ghi bằng `insert … on conflict do nothing` | Riêng với dòng `p`, câu đó sẽ **thêm lại** quyền quản trị đã bỏ. Chỉ ghi dòng `p` cho vai trò **vừa được tạo** trong lần chạy đó. Hệ quả: quyền mới thêm về sau phải gán bằng migration `V` | T02 |
+| 3 | Tab 3: vai trò mặc định ghi bằng `insert … on conflict do nothing` | Riêng với dòng `p`, câu đó sẽ **thêm lại** quyền quản trị đã bỏ. Chỉ ghi dòng `p` cho vai trò **vừa được tạo** trong lần chạy đó. Hệ quả: quyền mới thêm về sau phải thêm vào file `R__` và viết migration `V` cho vai trò đã có | T02 |
 | 4 | Plan phase: nhận biết use case bằng "`@Transactional` hoặc tên `UseCase`" | Loại trừ phương thức `propagation = MANDATORY` và dịch vụ kỹ thuật trong `shared` (`IdempotencyStore`, `ProcessedEvents`, `CodeGenerator`): chúng không phải điểm vào của người dùng. `@Scheduled` và `@ApplicationModuleListener` **bắt buộc** `@SystemOnly` | T03a |
 | 5 | Tab 1: mọi việc nền dùng ShedLock "chỉ chạy một nơi" | Việc so phiên bản chính sách chạy trên **mọi** máy (mỗi máy có bản trong bộ nhớ riêng), không ShedLock; ghi chú vào tab 1 | T04b |
 | 6 | Plan phase: `EndpointPermissionIT` đọc `api/openapi.yaml` | Đọc `/v3/api-docs` của ứng dụng đang chạy (cùng nội dung `OpenApiExportIT` ghi ra file; không phụ thuộc thứ tự chạy IT). CI vẫn chặn khi file trong repo lệch | T06b |
@@ -177,8 +177,8 @@ Chạy riêng một lớp: thêm `"-Dtest=<TênLớp>"` và thay `verify -DskipI
   - `defaultGrantCountsFollowTab7`: số dòng `p` theo `v0`: `ADMIN` 18, `DISPATCHER` 16, `ACCOUNTANT` 16, `DIRECTOR` 13, `DRIVER` 1.
   - `rerunningSeedDoesNotDuplicate`: đọc hai file `R__` từ classpath, chạy hai lần bằng kết nối `tms_owner` (`DriverManager.getConnection(POSTGIS.getJdbcUrl(), "tms_owner", "owner")`, `statement.execute(sql)`); số dòng không đổi.
   - `rerunningSeedDoesNotRestoreRemovedPermission`: xoá `p, ADMIN, <ANL>, order.write`, chạy lại, dòng vẫn không có; `finally` chèn lại.
-  - `noRoleTables`: `information_schema.tables` không có `identity.role_permissions`, `identity.user_roles`.
-  - `appRoleMayDeleteCasbinRules`: `has_table_privilege('tms_app','identity.casbin_rule','DELETE')` true; `identity.users` false.
+  - `noRolePermissionTables`: `to_regclass` của `identity.role_permissions`, `identity.user_roles` đều null.
+  - `appRoleMayDeleteCasbinRulesButNotUsers`: `has_table_privilege('tms_app','identity.casbin_rule','DELETE')` true; `identity.users` false.
 - [ ] **Step 2:** `verify -DskipITs` để kiểm biên dịch (IT đỏ chỉ thấy trên CI; ghi trong PR).
 - [ ] **Step 3: Migration `V202612020900__identity_create_authz_tables.sql`**
 
@@ -1070,7 +1070,7 @@ Luật 6 `endpointCallsItsDeclaredUseCase`: phương thức `@UseCaseEndpoint(X.
 - [ ] Ma trận 5 × 32 xanh (`PermissionMatrixTest`, `IdentitySeedIT.databaseSeedMatchesMatrix`); bốn ca ADR-21 xanh (`CasbinMultiInstanceIT`) – bằng chứng: lượt CI.
 - [ ] Use case thiếu đánh dấu hoặc có hai làm build lỗi (`UseCaseRulesTest` với lớp mẫu, `ArchitectureRulesTest`).
 - [ ] `EndpointPermissionIT` chạy trên `GET /api/v1/audit-log`.
-- [ ] Không có bảng `role_permissions`, `user_roles` (`IdentitySeedIT.noRoleTables`); `grep -r "@PreAuthorize" backend/src` rỗng và luật `noMethodSecurityAnnotations` xanh.
+- [ ] Không có bảng `role_permissions`, `user_roles` (`IdentitySeedIT.noRolePermissionTables`); `grep -r "@PreAuthorize" backend/src` rỗng và luật `noMethodSecurityAnnotations` xanh.
 - [ ] `docs/plan/README.md` cập nhật; Đ-32, ADR-25, tab 1/3/4/7 khớp mã.
 
 ## Chuyển sang phase sau
