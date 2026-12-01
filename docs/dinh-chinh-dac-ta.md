@@ -41,7 +41,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
-| Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit | 0, 3, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
+| Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách | 0, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1391,3 +1391,17 @@ ArchUnit còn chặn các đường đi vòng qua proxy (nơi quyền được k
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 9 | Quy ước máy chủ, đánh dấu quyền | không nói cách nhận biết use case | trỏ tới Đ-32 |
+
+### Mã lỗi và tên đối tượng khi ghi chính sách (P02-T04a)
+
+**Vênh:** Đ-23 yêu cầu use case ghi chính sách kiểm vai trò và mã quyền tồn tại rồi ghi nhật ký `AUTHZ_POLICY_CHANGED`, nhưng không nói trả lỗi gì và `entity_type` là gì.
+
+**Chốt (chủ dự án duyệt ngày 2026-12-01):**
+- Mã quyền không có trong `identity.permissions`: 422 `VALIDATION_FAILED`, `errors[]` có `{field: permissionCodes, code: UNKNOWN_PERMISSION}`. Mã vai trò không có hoặc đã lưu trữ: `{field: roleCodes, code: UNKNOWN_ROLE}`.
+- Vai trò hoặc người dùng không thuộc công ty của người gọi, hoặc vai trò đã lưu trữ: 404 `NOT_FOUND`. `version` lệch: 409 `VERSION_CONFLICT`.
+- `audit_log.entity_type`: `Role` (đổi tập quyền, giá trị `{permissions: […]}`), `User` (gán vai trò, `{roles: […]}`). Không đổi gì thì không ghi và không tăng phiên bản.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 4 | Mã lỗi, dòng 422 | không có mã cho đường ghi chính sách | `UNKNOWN_PERMISSION`, `UNKNOWN_ROLE` |
+| 7 | Quyền, dòng Nơi lưu | không nói `entity_type`, mã trả về | `Role`/`User`, 404, 409 |
