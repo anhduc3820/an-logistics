@@ -43,6 +43,8 @@ spring:
 # tên môi trường trong khoá Redis tms:{env}:cache:… (ADR-20): local, staging, prod
 tms:
   env: ${TMS_ENV:local}
+  authz:
+    version-check-interval: PT60S   # so phiên bản chính sách quyền, bù khi mất tin Redis (ADR-21)
 
 server:
   error:

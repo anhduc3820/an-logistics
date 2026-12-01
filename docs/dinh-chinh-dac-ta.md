@@ -41,7 +41,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
-| Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách | 0, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
+| Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1386,6 +1386,8 @@ create table shared.processed_events (
 
 **Chốt (chủ dự án duyệt ngày 2026-12-01):** use case là (1) phương thức `@Scheduled` hoặc `@ApplicationModuleListener`, bắt buộc `@SystemOnly`; (2) phương thức không `private` trong `..application..` thuộc lớp `*UseCase` (public) hoặc mở giao dịch. Ngoại lệ: giao dịch `MANDATORY`, và dịch vụ kỹ thuật của `shared` (khoá chống gửi trùng, mã hiển thị, dấu đã xử lý sự kiện). Việc nền chạy dưới `Actor.system()` khi luồng chưa có ai đăng nhập; người dùng gọi tới thì vẫn là người dùng và bị từ chối. `Actor.system()` không có mã người dùng, nên người dùng có vai trò mang mã `SYSTEM` không được coi là việc nền.
 
+*Câu cuối đoạn trên và đoạn dưới đây bổ sung khi làm, sau `spec-reviewer`; chủ dự án duyệt khi đọc PR của T03a.*
+
 ArchUnit còn chặn các đường đi vòng qua proxy (nơi quyền được kiểm): phương thức có đánh dấu phải là phương thức của lớp, không `private`, `static`, `final`, `abstract` và không bị gọi từ chính lớp đó; không mã nào gọi trực tiếp phương thức việc nền; `web/` chỉ gọi dịch vụ `application/` qua phương thức có đánh dấu, không gọi `@SystemOnly`, không dùng thẳng `infrastructure/` hay JDBC; phương thức public mà lớp `*UseCase` kế thừa cũng phải có đánh dấu.
 
 | Tab | Chỗ | Cũ | Mới |
@@ -1405,3 +1407,15 @@ ArchUnit còn chặn các đường đi vòng qua proxy (nơi quyền được k
 |---|---|---|---|
 | 4 | Mã lỗi, dòng 422 | không có mã cho đường ghi chính sách | `UNKNOWN_PERMISSION`, `UNKNOWN_ROLE` |
 | 7 | Quyền, dòng Nơi lưu | không nói `entity_type`, mã trả về | `Role`/`User`, 404, 409 |
+
+### Đồng bộ chính sách giữa các máy chủ (P02-T04b)
+
+**Vênh:** (1) tab 1 yêu cầu việc nền dùng ShedLock để chỉ chạy một nơi, nhưng việc so phiên bản chính sách phải chạy ở từng máy. (2) `RedisMessageListenerContainer.start()` của Spring Data Redis ném lỗi khi Redis không chạy lúc khởi động, trong khi ADR-20 yêu cầu mất Redis thì ứng dụng vẫn chạy đúng.
+
+**Chốt (chủ dự án duyệt cùng plan ngày 2026-12-01):** việc so phiên bản chạy trên mọi máy, chu kỳ `tms.authz.version-check-interval` (mặc định 60 giây).
+
+**Bổ sung khi làm (chủ dự án duyệt khi đọc PR của T04b):** đăng ký kênh Redis chạy ở luồng nền, thử lại mỗi 5 giây cho tới khi được. Việc so phiên bản đặt lịch kiểu `fixedRate` để không xếp hàng sau việc nền khác (với virtual threads, mọi việc `fixedDelay` dùng chung một luồng lịch); truy vấn chính sách có giới hạn 5 giây.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 1 | Việc chạy nền, dòng so phiên bản | mọi việc nền dùng ShedLock | việc này chạy trên mọi máy, không ShedLock |
