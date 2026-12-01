@@ -13,6 +13,7 @@ import org.springframework.modulith.events.FailedEventPublications;
 import org.springframework.modulith.events.ResubmissionOptions;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.shared.security.SystemOnly;
 
 /**
  * Việc nền phát lại sự kiện mà nơi nhận xử lý lỗi hoặc bị treo, mỗi phút, tối đa 10 lần; quá 10 lần thì để số đo cảnh
@@ -45,6 +46,7 @@ public class EventRepublisher {
 
     @Scheduled(fixedDelayString = "PT1M", initialDelayString = "PT1M")
     @SchedulerLock(name = "shared.event-republish", lockAtMostFor = "PT5M")
+    @SystemOnly
     public void republish() {
         failed.resubmit(ResubmissionOptions.defaults().withFilter(p -> p.getCompletionAttempts() < MAX_ATTEMPTS));
         refreshGauges();

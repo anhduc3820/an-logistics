@@ -36,7 +36,7 @@ Phân quyền chạy và được kiểm thử đầy đủ **trước use case 
 - Trong `shared/security`: enum `Permission` (32 mã dạng chuỗi), `@RequiresPermission(value, anyOf)`, `@AuthenticatedOnly`, `@PublicEndpoint`, `@SystemOnly` (đặt trên **phương thức** use case, theo báo cáo công nghệ § 3.4), interface `PermissionChecker`.
 - `identity` cài `PermissionChecker` bằng `SyncedEnforcer` với `authz/model.conf` (copy đúng § 3.2), miền là `company_id`.
 - `AuthorizationManager<MethodInvocation>` đăng ký vào method security: đọc đánh dấu, lấy `Actor`, gọi `PermissionChecker`; từ chối → `AccessDeniedException` → 403 `FORBIDDEN`. `Actor.system()` chỉ qua được `@SystemOnly`; người dùng không gọi được `@SystemOnly`.
-- ArchUnit: mọi phương thức public của lớp trong `..application..` có `@Transactional` hoặc tên lớp kết thúc `UseCase` mang **đúng một** trong bốn đánh dấu (quy ước nhận biết use case ghi vào CLAUDE.md nếu chọn khác).
+- ArchUnit: mọi phương thức public của lớp trong `..application..` có `@Transactional` hoặc tên lớp kết thúc `UseCase` mang **đúng một** trong bốn đánh dấu (quy ước nhận biết use case đã chọn khác và ghi vào CLAUDE.md, Đ-32: loại trừ giao dịch `MANDATORY` và dịch vụ kỹ thuật của `shared`).
 - Việc nền đã có từ P01 (`shared/application/EventRepublisher`, dời từ P01-T05) nhận `@SystemOnly` và chạy dưới `Actor.system()`; luật ArchUnit phủ cả phương thức `@Scheduled` và listener `@ApplicationModuleListener`, không chỉ use case gọi từ controller.
 - Kiểm thử: `PermissionEnumMatchesTableIT` (enum khớp `identity.permissions`); mỗi loại đánh dấu một ca được, một ca bị chặn.
 

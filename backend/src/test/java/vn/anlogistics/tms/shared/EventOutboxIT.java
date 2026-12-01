@@ -24,6 +24,7 @@ import vn.anlogistics.tms.IntegrationTestBase;
 import vn.anlogistics.tms.shared.application.EventRepublisher;
 import vn.anlogistics.tms.shared.application.ProcessedEvents;
 import vn.anlogistics.tms.shared.events.DomainEvent;
+import vn.anlogistics.tms.shared.security.SystemOnly;
 
 /**
  * Sự kiện ghi vào shared.event_publication cùng giao dịch, phát sau commit; nơi nhận lỗi thì phát lại tối đa 10 lần;
@@ -48,6 +49,7 @@ class EventOutboxIT extends IntegrationTestBase {
         }
 
         @ApplicationModuleListener
+        @SystemOnly // đường thật: bất đồng bộ, không ai đăng nhập, chạy dưới Actor.system()
         void on(OutboxProbe event) {
             int attempt = attempts.computeIfAbsent(event.eventId(), id -> new AtomicInteger())
                     .incrementAndGet();

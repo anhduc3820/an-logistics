@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 
 /**
  * Quy tắc kiến trúc mà Modulith không kiểm (tab 9 § Chiến lược kiểm thử, dòng Kiến trúc; ADR-01, ADR-24).
- * Quy tắc "mỗi use case đúng một đánh dấu quyền" làm ở P02-T03.
+ * Các luật "mỗi use case đúng một đánh dấu quyền" ở {@link UseCaseRules} (ADR-23).
  */
 @AnalyzeClasses(packages = "vn.anlogistics.tms", importOptions = ImportOption.DoNotIncludeTests.class)
 class ArchitectureRulesTest {
@@ -120,6 +120,38 @@ class ArchitectureRulesTest {
             .should(notAccessInternalsOfOtherModule())
             .allowEmptyShould(true)
             .because("chỉ <Module>Api là công khai; web/application/domain/infrastructure là nội bộ (tab 1)");
+
+    @ArchTest
+    static final ArchRule useCasesHaveExactlyOneMarker = UseCaseRules.useCasesHaveExactlyOneMarker;
+
+    @ArchTest
+    static final ArchRule inheritedUseCaseMethodsAreMarked = UseCaseRules.inheritedUseCaseMethodsAreMarked;
+
+    @ArchTest
+    static final ArchRule backgroundMethodsAreSystemOnly = UseCaseRules.backgroundMethodsAreSystemOnly;
+
+    @ArchTest
+    static final ArchRule requiresPermissionNamesAPermission = UseCaseRules.requiresPermissionNamesAPermission;
+
+    @ArchTest
+    static final ArchRule markedMethodsAreProxyable = UseCaseRules.markedMethodsAreProxyable;
+
+    @ArchTest
+    static final ArchRule markedMethodsAreNeverCalledFromTheirOwnClass =
+            UseCaseRules.markedMethodsAreNeverCalledFromTheirOwnClass;
+
+    @ArchTest
+    static final ArchRule backgroundMethodsAreNeverCalledDirectly =
+            UseCaseRules.backgroundMethodsAreNeverCalledDirectly;
+
+    @ArchTest
+    static final ArchRule webNeverCallsSystemOnly = UseCaseRules.webNeverCallsSystemOnly;
+
+    @ArchTest
+    static final ArchRule webCallsOnlyMarkedUseCases = UseCaseRules.webCallsOnlyMarkedUseCases;
+
+    @ArchTest
+    static final ArchRule webStaysOutOfPersistence = UseCaseRules.webStaysOutOfPersistence;
 
     // Điều kiện dưới đây báo vi phạm khi gặp lời gọi sai, nên luật phải dùng classes().should(...), không dùng
     // noClasses() (noClasses đảo ngược kết quả của điều kiện tự viết).
