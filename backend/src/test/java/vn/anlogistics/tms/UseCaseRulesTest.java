@@ -34,6 +34,7 @@ import vn.anlogistics.tms.archfixture.application.UnmarkedBase;
 import vn.anlogistics.tms.archfixture.web.CallsMarkedUseCase;
 import vn.anlogistics.tms.archfixture.web.CallsSystemOnly;
 import vn.anlogistics.tms.archfixture.web.CallsUnmarkedService;
+import vn.anlogistics.tms.archfixture.web.DeclaresWrongUseCase;
 import vn.anlogistics.tms.archfixture.web.UsesJdbc;
 
 /** Chứng minh luật đánh dấu quyền làm build lỗi khi vi phạm (tiêu chí ra phase P02). */
@@ -84,6 +85,14 @@ class UseCaseRulesTest {
         assertThatThrownBy(() -> rule.check(classes))
                 .isInstanceOf(AssertionError.class)
                 .hasMessageContaining(name);
+    }
+
+    @Test
+    void endpointDeclaringAnotherUseCaseIsRejected() {
+        var classes = new ClassFileImporter().importClasses(DeclaresWrongUseCase.class, GoodUseCase.class);
+        assertThatThrownBy(() -> UseCaseRules.endpointCallsItsDeclaredUseCase.check(classes))
+                .isInstanceOf(AssertionError.class)
+                .hasMessageContaining("DeclaresWrongUseCase");
     }
 
     @Test

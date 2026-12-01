@@ -41,7 +41,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-29 | Rà soát lần 4: sự kiện `StopTaskChanged` cho trạng thái đơn; `CHECK` còn thiếu; toạ độ tại thao tác giữ 24 tháng ở `event_locations`; `/audit-log`, `/exports/{id}`, điểm `SKIPPED` | 1, 2, 3, 4, 7 | Chốt · đã gộp |
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
-| Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
+| Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1423,3 +1423,14 @@ ArchUnit còn chặn các đường đi vòng qua proxy (nơi quyền được k
 ### Kiểm thử ma trận quyền (P02-T05)
 
 Chủ dự án duyệt cùng plan ngày 2026-12-01: `PermissionMatrixTest` không cần cơ sở dữ liệu, đọc khối `grants` trong `R__zz_identity_default_roles.sql` và so 5 × 32 ô với `authz/permission-matrix.yaml` (chép tay từ bảng tab 7); `IdentitySeedIT` so thêm dữ liệu trong cơ sở dữ liệu với cùng file.
+
+### `x-permission` và tra cứu nhật ký (P02-T06a)
+
+**Vênh:** tab 4 yêu cầu mỗi API công bố quyền qua `x-permission` nhưng không nêu định dạng và cách lấy; `GET /audit-log` chỉ ghi "lọc theo đối tượng, người, thời gian"; tab 3 không có chỉ mục cho `audit.audit_log`.
+
+**Chốt (chủ dự án duyệt cùng plan ngày 2026-12-01):** định dạng, tham số và trường trả về như tab 4; controller khai use case bằng `@UseCaseEndpoint`, springdoc đọc đánh dấu của use case đó, ArchUnit kiểm controller gọi đúng use case đã khai. Không trả `ip`, `userAgent`, tên người (phân hệ `audit` không được gọi `identity`; giao diện ghép sau). Ba chỉ mục cho nhật ký.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 3 | Chỉ mục cần có ngay từ đầu | không có chỉ mục nhật ký | ba chỉ mục của `audit.audit_log` |
+| 4 | Quy ước API, dòng Xác thực; `/audit-log`; Mã lỗi | không nêu định dạng, tham số | định dạng `x-permission`, tham số và trường; `INVALID_RANGE`, `OUT_OF_RANGE`; `entityType` chỉ gồm chữ, tối đa 64 ký tự |

@@ -4,5 +4,124 @@ info:
   version: v1
 servers:
 - url: /
-paths: {}
-components: {}
+paths:
+  /api/v1/audit-log:
+    get:
+      tags:
+      - audit-log-controller
+      operationId: search
+      parameters:
+      - name: entityType
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: "[A-Za-z]{1,64}"
+      - name: entityId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: actorUserId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 200
+          minimum: 1
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: "occurredAt,desc"
+          pattern: "occurredAt,(asc|desc)"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultAuditEntry"
+      x-permission:
+        anyOf:
+        - audit.read
+        - audit.read.settlement
+components:
+  schemas:
+    AuditEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        occurredAt:
+          type: string
+          format: date-time
+        actorUserId:
+          type: string
+          format: uuid
+        actorRoles:
+          type: array
+          items:
+            type: string
+        action:
+          type: string
+        entityType:
+          type: string
+        entityId:
+          type: string
+          format: uuid
+        before: {}
+        after: {}
+        reasonCode:
+          type: string
+        reasonText:
+          type: string
+        requestId:
+          type: string
+    PageResultAuditEntry:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEntry"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
