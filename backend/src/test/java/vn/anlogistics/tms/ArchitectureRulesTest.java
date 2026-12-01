@@ -153,6 +153,9 @@ class ArchitectureRulesTest {
     @ArchTest
     static final ArchRule webStaysOutOfPersistence = UseCaseRules.webStaysOutOfPersistence;
 
+    @ArchTest
+    static final ArchRule endpointCallsItsDeclaredUseCase = UseCaseRules.endpointCallsItsDeclaredUseCase;
+
     // Điều kiện dưới đây báo vi phạm khi gặp lời gọi sai, nên luật phải dùng classes().should(...), không dùng
     // noClasses() (noClasses đảo ngược kết quả của điều kiện tự viết).
     private static ArchCondition<JavaClass> notCallWallClock() {

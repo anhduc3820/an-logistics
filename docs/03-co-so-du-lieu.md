@@ -370,6 +370,7 @@ Ngoài khoá chính, khoá duy nhất và các chỉ mục đã ghi trong DDL:
 - `dispatch.trips (company_id, status, planned_start_at)` cho màn hình điều phối trong ngày; `(driver_id, status)` cho ứng dụng tài xế; `(vehicle_id, planned_start_at)` cho kiểm tra trùng lịch.
 - `dispatch.work_items (company_id, status, opened_at)` một phần `where status <> 'CLOSED'`.
 - `masterdata.locations` GiST trên `geo`.
+- `audit.audit_log (company_id, occurred_at desc, id desc)`, `(company_id, entity_type, entity_id)`, `(company_id, actor_user_id, occurred_at desc)` cho tra cứu nhật ký (Đ-32).
 - `fleet.compliance_documents (expires_on)` cho việc nhắc hạn.
 
 Kiểm tra bằng `EXPLAIN ANALYZE` cho mọi truy vấn màn hình chính trên bộ dữ liệu giả lập 1 năm (tab 9) trước mốc M6.

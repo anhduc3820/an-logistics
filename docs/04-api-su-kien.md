@@ -12,7 +12,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 | Sửa đồng thời | Mọi yêu cầu sửa gửi kèm `version` đã đọc; lệch thì trả `409 VERSION_CONFLICT`, giao diện tải lại và báo người dùng |
 | Chống gửi trùng | `POST` tạo mới nhận header `Idempotency-Key` (UUID); cùng người, cùng khoá trong 24 giờ trả lại kết quả cũ; cùng khoá mà khác thân yêu cầu thì `409 DUPLICATE` (Đ-05). Header không bắt buộc: thiếu thì xử lý như bình thường; khoá không phải UUID thì `400 MALFORMED_REQUEST` (Đ-31). Giao diện luôn gửi khoá qua `packages/api-client`. Sự kiện tài xế dùng `eventId` (BR-15) |
 | Lỗi | Problem Details theo RFC 9457: `{type, title, status, detail, code, errors[], requestId}`. `code` là mã ổn định cho giao diện hiển thị tiếng Việt; `errors[]` là lỗi theo trường `{field, code, message}` |
-| Xác thực | Cookie phiên `HttpOnly; Secure; SameSite=Lax` sau khi đăng nhập; yêu cầu ghi cần header `X-XSRF-TOKEN` (tab 7). Chưa đăng nhập: 401; không đủ quyền: 403; tài xế truy cập chuyến không phải của mình: 404. Quyền do jCasbin quyết định ở tầng use case (Đ-20); mỗi API công bố quyền cần có qua trường `x-permission` trong `openapi.yaml` |
+| Xác thực | Cookie phiên `HttpOnly; Secure; SameSite=Lax` sau khi đăng nhập; yêu cầu ghi cần header `X-XSRF-TOKEN` (tab 7). Chưa đăng nhập: 401; không đủ quyền: 403; tài xế truy cập chuyến không phải của mình: 404. Quyền do jCasbin quyết định ở tầng use case (Đ-20); mỗi API công bố quyền cần có qua trường `x-permission` trong `openapi.yaml`: `public`, `authenticated`, hoặc `{allOf: […], anyOf: […]}` (bỏ khoá rỗng), lấy từ đánh dấu của use case khai ở controller bằng `@UseCaseEndpoint` (Đ-32) |
 | Đường dẫn ngoài `/api` | Chỉ có `/p/{code}`: đường dẫn ảnh công khai trong bảng kê, có giới hạn số lần gọi (Đ-25) |
 | Phiên bản | Thay đổi trong `v1` chỉ được thêm (trường mới, endpoint mới). Thay đổi phá vỡ thì mở `v2` chạy song song ít nhất một đợt |
 | Tài liệu | springdoc sinh OpenAPI từ mã; kiểm thử `OpenApiExportIT` trong `./mvnw verify` xuất ra `api/openapi.yaml`, CI so sánh với bản trong repo, khác mà không commit thì build lỗi (Đ-21). Giao diện sinh kiểu TypeScript từ file này bằng `openapi-typescript` và gọi qua `openapi-fetch` |
@@ -27,7 +27,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 | 403 | `FORBIDDEN` | Thiếu quyền; tự duyệt đề nghị của mình (BR-25) hoặc lần sửa của mình (BR-22, Đ-15) |
 | 404 | `NOT_FOUND` | Không tồn tại hoặc không được xem |
 | 409 | `VERSION_CONFLICT`, `INVALID_STATE_TRANSITION`, `DUPLICATE`, `WARNINGS_NOT_ACKNOWLEDGED` | Sửa đồng thời; chuyển trạng thái sai; trùng mã; gán có cảnh báo BR-09 chưa xác nhận, kèm `warnings[]` (Đ-27) |
-| 422 | `VALIDATION_FAILED`, `VEHICLE_NOT_ELIGIBLE`, `DRIVER_NOT_ELIGIBLE`, `PROOF_REQUIRED`, `PERIOD_CLOSED`, `SPLIT_EXCEEDS_PARENT`, `REASON_REQUIRED` | Vi phạm quy tắc nghiệp vụ (tab 2); lý do cụ thể nằm trong `errors[]`. Khi đổi quyền hoặc gán vai trò: `UNKNOWN_PERMISSION`, `UNKNOWN_ROLE` trong `errors[]` (Đ-32) |
+| 422 | `VALIDATION_FAILED`, `VEHICLE_NOT_ELIGIBLE`, `DRIVER_NOT_ELIGIBLE`, `PROOF_REQUIRED`, `PERIOD_CLOSED`, `SPLIT_EXCEEDS_PARENT`, `REASON_REQUIRED` | Vi phạm quy tắc nghiệp vụ (tab 2); lý do cụ thể nằm trong `errors[]`. Khi đổi quyền hoặc gán vai trò: `UNKNOWN_PERMISSION`, `UNKNOWN_ROLE` trong `errors[]`; tra cứu nhật ký: `INVALID_RANGE`, `OUT_OF_RANGE` (Đ-32) |
 | 426 | `APP_VERSION_UNSUPPORTED` | Ứng dụng tài xế thấp hơn `driver.min_app_version` (header `X-App-Version`). Riêng `events:batch` vẫn xử lý cả lô và trả kèm `results[]`, `serverTime` (Đ-03) |
 | 429 | `RATE_LIMITED` | Đăng nhập sai quá nhiều, gọi quá nhanh |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; chỉ trả `requestId`, không lộ chi tiết |
@@ -73,7 +73,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, PUT | `/settings` | Tham số vận hành | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
 | GET, POST, PUT | `/reason-codes` | Danh mục lý do theo nhóm | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
 | GET, POST | `/notifications`, `/notifications/{id}/read` | Thông báo trong ứng dụng | đã đăng nhập | PLT-03 |
-| GET | `/audit-log` | Tra cứu nhật ký (lọc theo đối tượng, người, thời gian). Chỉ có `audit.read.settlement` thì chỉ thấy dòng thuộc phần đối soát (lọc bằng `AccessScope`, tab 7) | `audit.read` hoặc `audit.read.settlement` (`anyOf`, Đ-29) | PLT-04 |
+| GET | `/audit-log` | Tra cứu nhật ký (lọc theo đối tượng, người, thời gian). Chỉ có `audit.read.settlement` thì chỉ thấy dòng thuộc phần đối soát (lọc bằng `AccessScope`, tab 7). Tham số: `entityType`, `entityId`, `actorUserId`, `from` (gồm), `to` (không gồm), `page`, `size`, `sort=occurredAt,asc\|desc`. Trả `id, occurredAt, actorUserId, actorRoles, action, entityType, entityId, before, after, reasonCode, reasonText, requestId`; không trả `ip`, `userAgent` (Đ-32) | `audit.read` hoặc `audit.read.settlement` (`anyOf`, Đ-29) | PLT-04 |
 
 ### Danh mục và đội xe
 

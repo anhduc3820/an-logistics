@@ -28,6 +28,7 @@ import vn.anlogistics.tms.shared.security.AuthenticatedOnly;
 import vn.anlogistics.tms.shared.security.PublicEndpoint;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 import vn.anlogistics.tms.shared.security.SystemOnly;
+import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
 
 /**
  * Luật cho bốn đánh dấu quyền (tab 9 § Chiến lược kiểm thử, ADR-23, Đ-25). Use case là: phương thức việc nền hoặc nơi
@@ -134,6 +135,16 @@ final class UseCaseRules {
                             || (target.getName().startsWith(ROOT) && inPackage(target, "infrastructure"))))
             .allowEmptyShould(true)
             .because("web/ đọc dữ liệu qua use case, nơi quyền được kiểm (Đ-32)");
+
+    static final ArchRule endpointCallsItsDeclaredUseCase = methods()
+            .that(describe("are @UseCaseEndpoint", m -> m.isAnnotatedWith(UseCaseEndpoint.class)))
+            .should(satisfy("call the use case they declare", method -> {
+                var declared = method.getAnnotationOfType(UseCaseEndpoint.class).value();
+                return method.getMethodCallsFromSelf().stream()
+                        .anyMatch(call -> call.getTargetOwner().isEquivalentTo(declared));
+            }))
+            .allowEmptyShould(true)
+            .because("x-permission lấy từ use case khai ở endpoint, nên phải đúng use case được gọi");
 
     static boolean isUseCase(JavaMethod method) {
         if (isBackground(method)) {
