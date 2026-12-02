@@ -55,4 +55,5 @@ Dựng ba package dùng chung (`api-client`, `domain`, `ui`) và vỏ web điề
 
 ## Điểm chặn / câu hỏi
 
+- CSP của Caddy còn `style-src 'unsafe-inline'` vì antd chèn thẻ `<style>` (Đ-33): chuyển sang nonce hoặc CSS tách rồi bỏ (`infra/Caddyfile`, kiểm ở `infra/tests/caddy.test.sh`). CSP đó cũng chặn `fetch` tới `blob:`/`data:`, xem PDF trong iframe và script inline (kể cả do `vite-plugin-pwa` chèn): cần thì nới có chủ đích và thêm kiểm thử.
 - File PMTiles Việt Nam và bucket `…-static` (cục bộ có thể đặt file nhỏ trong RustFS, bucket `tms-local-static`).

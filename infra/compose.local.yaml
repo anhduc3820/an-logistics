@@ -14,7 +14,7 @@ services:
     ports: ["127.0.0.1:5432:5432"]
     volumes:
       - pgdata:/var/lib/postgresql          # ảnh PostgreSQL 18 giữ dữ liệu dưới /var/lib/postgresql/18
-      - ./local/db-init:/docker-entrypoint-initdb.d:ro
+      - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d tms"]
       interval: 5s

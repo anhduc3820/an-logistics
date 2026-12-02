@@ -4,9 +4,10 @@
 # shellcheck disable=SC2329 # cleanup, has, lacks được gọi gián tiếp qua trap và check
 set -euo pipefail
 
-image=caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
 tests=$(cd "$(dirname "$0")" && pwd)
 infra=$(dirname "$tests")
+# cùng ảnh với compose.yaml, để Dependabot nâng một nơi là đủ
+image=$(sed -n 's/^    image: \(caddy:[^ ]*\).*//p' "$infra/compose.yaml")
 caddy=tms-caddy-test-$$
 upstream_pid=
 failed=0
@@ -91,9 +92,10 @@ for directive in "default-src 'self'" "frame-ancestors 'none'" "object-src 'none
   check "CSP có $directive" has "$csp" "$directive"
 done
 check "CSP không có unsafe-eval" lacks "$csp" "unsafe-eval"
-check "CSP không có nguồn *" lacks "$csp" " * "
+check "CSP không có nguồn *" test -z "$(grep -E '(^| )\*($|[ ;])' <<<"$csp" || true)"
+check "không quảng bá HTTP/3 (cổng UDP không mở)" lacks "$(headers "$base/")" "alt-svc"
 
-# --- SSE không bị đệm: dòng đầu tới trước khi thượng nguồn đóng
+# --- SSE không bị đệm (kể cả khi bật nén): dòng đầu tới trước khi thượng nguồn đóng
 sse=$(curl -sN --compressed --max-time 3 "$base/api/sse" || true)
 check "SSE tới ngay dòng đầu" has "$sse" "data: first"
 check "SSE chưa phải chờ dòng sau" lacks "$sse" "data: second"
@@ -106,6 +108,9 @@ check "X-Forwarded-For giả bị ghi đè" lacks "$(body -H 'X-Forwarded-For: 2
 body -H 'Authorization: Bearer sentinel-auth' -H 'Cookie: SESSION=sentinel-cookie' \
   "$base/api/echo?phone=sentinel-query" >/dev/null
 body "$base/p/sentinel-code?x=sentinel-query" >/dev/null
+# đường dẫn khác hoa thường hoặc thừa dấu / vẫn tới ứng dụng nên cũng phải che
+body "$base/P/sentinel-upper" >/dev/null
+body --path-as-is "$base//p/sentinel-slash" >/dev/null
 kill "$upstream_pid" 2>/dev/null || true
 wait "$upstream_pid" 2>/dev/null || true
 upstream_pid=

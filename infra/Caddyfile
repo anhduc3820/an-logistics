@@ -1,0 +1,87 @@
+# /opt/tms/Caddyfile (tab 8 § Các container trên máy chủ, tab 7 § Bảo mật ứng dụng).
+# Biến lấy từ compose.yaml: TMS_SITE_ADDRESS, TMS_STATIC_ORIGIN, TMS_PROOFS_ORIGIN.
+
+# Nhật ký không mang header (cookie, token), mã ảnh trong /p/{code} hay chuỗi truy vấn (tab 7).
+(redact) {
+	format filter {
+		wrap json
+		request>headers delete
+		request>tls delete
+		resp_headers delete
+		request>uri regexp "(?i)^(/+p/)[^?]+|\?.*$" "$1***"
+	}
+}
+
+# SPA build tĩnh: file có mã băm trong /assets cache 1 năm, còn lại (index.html, sw.js, manifest) no-cache.
+(spa) {
+	@hashed {
+		path /assets/*
+		file
+	}
+	@fresh not {
+		path /assets/*
+		file
+	}
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header @fresh Cache-Control "no-cache"
+	try_files {path} /index.html
+	file_server
+}
+
+{
+	# Security Group và compose chỉ mở TCP: không quảng bá HTTP/3.
+	servers {
+		protocols h1 h2
+	}
+	# Nhật ký lỗi cũng ghi đối tượng request, nên che giống nhật ký truy cập.
+	log default {
+		output stdout
+		import redact
+	}
+}
+
+{$TMS_SITE_ADDRESS} {
+	encode zstd gzip
+	log {
+		output stdout
+		import redact
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(self), geolocation=(self)"
+		# style-src còn 'unsafe-inline' vì antd (CSS-in-JS) chèn thẻ <style>; P06 bỏ khi có nonce.
+		Content-Security-Policy "default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: {$TMS_STATIC_ORIGIN} {$TMS_PROOFS_ORIGIN}; connect-src 'self' {$TMS_STATIC_ORIGIN} {$TMS_PROOFS_ORIGIN}; font-src 'self' data: {$TMS_STATIC_ORIGIN}; worker-src 'self' blob:; manifest-src 'self'"
+		-Server
+	}
+
+	redir /driver /driver/ 308
+
+	# flush_interval -1 để SSE không bị đệm
+	handle /api/* {
+		reverse_proxy app:8080 {
+			flush_interval -1
+		}
+	}
+	# đường dẫn ảnh trong bảng kê (Đ-25)
+	handle /p/* {
+		reverse_proxy app:8080
+	}
+	# cho Route 53 health check; các endpoint Actuator khác không ra ngoài (tab 7)
+	handle /actuator/health {
+		reverse_proxy app:8080
+	}
+	handle /actuator/* {
+		respond 404
+	}
+	handle_path /driver/* {
+		root * /srv/driver
+		import spa
+	}
+	handle {
+		root * /srv/admin
+		import spa
+	}
+}
