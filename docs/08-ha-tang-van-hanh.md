@@ -7,7 +7,7 @@ Hạ tầng mức A gồm một máy EC2 chạy Docker Compose, ba bucket S3 và
 | Môi trường | Chạy ở đâu | Dữ liệu | Thời gian chạy |
 | --- | --- | --- | --- |
 | `local` | Máy lập trình: `docker compose -f infra/compose.local.yaml` (PostGIS, Redis, RustFS thay S3; Đ-30), ứng dụng chạy bằng `./mvnw spring-boot:run` hoặc từ IDE, Vite dev server | Dữ liệu mẫu sinh tự động | Khi cần |
-| `staging` | EC2 t4g.small, cùng cấu trúc với chính thức | Dữ liệu giả + bản sao đã ẩn danh khi cần | 7:00–19:00 ngày làm việc (EventBridge Scheduler tắt/bật) |
+| `staging` | EC2 t4g.small, cùng cấu trúc với chính thức; tham số bộ nhớ thấp hơn, đặt qua biến (Đ-33) | Dữ liệu giả + bản sao đã ẩn danh khi cần | 7:00–19:00 ngày làm việc (EventBridge Scheduler tắt/bật) |
 | `production` | EC2 t4g.medium | Dữ liệu thật | Liên tục |
 
 Hai môi trường trên AWS dùng chung một tài khoản AWS đứng tên khách hàng, tách bằng tag `env`, bucket riêng, IAM role riêng và đường dẫn tham số riêng (`/tms/staging/…`, `/tms/prod/…`).

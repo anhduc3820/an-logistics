@@ -1,0 +1,29 @@
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = {
+      project = "tms"
+      env     = "prod"
+    }
+  }
+}
+
+module "env" {
+  source = "../../modules/tms-env"
+
+  env           = "prod"
+  region        = var.region
+  instance_type = "t4g.medium"
+  vpc_cidr      = "10.10.0.0/16"
+
+  domain_name       = var.domain_name
+  zone_id           = var.zone_id
+  bucket_prefix     = var.bucket_prefix
+  ecr_registry      = var.ecr_registry
+  ecr_app_arn       = var.ecr_app_arn
+  ecr_postgres_arn  = var.ecr_postgres_arn
+  oidc_provider_arn = var.oidc_provider_arn
+
+  staging_static_bucket = var.staging_static_bucket
+}

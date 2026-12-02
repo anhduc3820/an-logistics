@@ -1,0 +1,32 @@
+provider "aws" {
+  region = var.region
+
+  default_tags {
+    tags = {
+      project = "tms"
+      env     = "staging"
+    }
+  }
+}
+
+module "env" {
+  source = "../../modules/tms-env"
+
+  env           = "staging"
+  region        = var.region
+  instance_type = "t4g.small"
+  vpc_cidr      = "10.20.0.0/16"
+
+  domain_name       = var.domain_name
+  zone_id           = var.zone_id
+  bucket_prefix     = var.bucket_prefix
+  ecr_registry      = var.ecr_registry
+  ecr_app_arn       = var.ecr_app_arn
+  ecr_postgres_arn  = var.ecr_postgres_arn
+  oidc_provider_arn = var.oidc_provider_arn
+
+  # t4g.small chỉ có 2 GB: hạ bộ nhớ so với mức A (tab 1), bootstrap.sh thêm swap. Đo ở lần apply đầu.
+  java_xmx          = "512m"
+  pg_shared_buffers = "256MB"
+  redis_maxmemory   = "64mb"
+}
