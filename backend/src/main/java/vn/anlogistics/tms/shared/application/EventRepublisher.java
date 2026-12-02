@@ -25,6 +25,7 @@ public class EventRepublisher {
 
     public static final int MAX_ATTEMPTS = 10;
     static final Duration FAILED_ALERT_AFTER = Duration.ofMinutes(10);
+    private static final int RESUBMIT_BATCH = 100; // bằng cỡ lô mặc định của Modulith
 
     private final FailedEventPublications failed;
     private final JdbcClient jdbc;
@@ -50,7 +51,11 @@ public class EventRepublisher {
     public void republish() {
         // Đếm trước khi phát lại: phát lại đổi FAILED thành RESUBMITTED và nơi nhận chạy bất đồng bộ, đếm sau sẽ sót
         refreshGauges();
-        failed.resubmit(ResubmissionOptions.defaults().withFilter(p -> p.getCompletionAttempts() < MAX_ATTEMPTS));
+        // Modulith đọc một lô bản FAILED cũ nhất rồi mới lọc số lượt. Bản hết lượt vẫn FAILED và không bị dọn, nên lô
+        // phải đủ chỗ cho tất cả chúng cộng một lô bản còn lượt, nếu không bản lỗi mới hơn không bao giờ được đọc tới
+        failed.resubmit(ResubmissionOptions.defaults()
+                .withBatchSize(Math.toIntExact(exhausted.get() + RESUBMIT_BATCH))
+                .withFilter(p -> p.getCompletionAttempts() < MAX_ATTEMPTS));
     }
 
     private void refreshGauges() {
