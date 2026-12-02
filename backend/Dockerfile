@@ -1,5 +1,5 @@
 # Ảnh tms-app (tab 8). Build JAR trước: ./mvnw -B package -DskipTests
-FROM amazoncorretto:25-al2023-headless@sha256:411162c79452155a12b81211dd0abeeef380f6903e4d0468c06c15c4908cfc9f
+FROM amazoncorretto:27-al2023-headless@sha256:50eb062ff2ecbaad147774908765c75bf33480dd80b6955b7b70b13a9457eff2
 
 WORKDIR /app
 COPY target/tms-*.jar app.jar
