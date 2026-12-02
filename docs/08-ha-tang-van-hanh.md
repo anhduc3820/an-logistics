@@ -71,6 +71,8 @@ tms.example.vn {
     Referrer-Policy strict-origin-when-cross-origin
     Permissions-Policy "camera=(self), geolocation=(self)"
   }
+  request_header -Forwarded                    # ứng dụng tin header chuyển tiếp: bỏ header client gửi (Đ-33)
+  request_header -X-Forwarded-Prefix           # tương tự -X-Forwarded-Port, -X-Forwarded-Ssl
   handle /api/*      { reverse_proxy app:8080 { flush_interval -1 } }   # -1 để SSE không bị đệm
   handle /p/*        { reverse_proxy app:8080 }                           # đường dẫn ảnh trong bảng kê (Đ-25)
   handle /actuator/health { reverse_proxy app:8080 }                      # health check Route 53 (Đ-33)

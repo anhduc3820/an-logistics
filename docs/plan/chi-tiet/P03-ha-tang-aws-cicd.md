@@ -318,9 +318,10 @@ Biến chính: `env` (`staging`|`prod`, kiểm bằng `validation`), `instance_t
   - `aws_profile_keeps_health_only`: `management.endpoints.web.exposure.include = health` (không bị ghi đè).
   CI: job `containers`: bước build ảnh ARM64 và `docker run --rm --platform linux/arm64 --entrypoint curl tms-app:ci --version` (chứng minh `curl` có trong `amazoncorretto:25-al2023-headless`; nếu không có thì đổi kiểm sức khoẻ sang `java` hoặc cài `curl-minimal` trong Dockerfile ở bước sau).
 - [ ] **Step 2: Mã.**
-  - `Dockerfile`: `FROM amazoncorretto:25-al2023-headless@sha256:…`, `WORKDIR /app`, `COPY target/tms-*.jar app.jar` (tên JAR đã kiểm trong `pom.xml`; nếu có nhiều file thì đặt `finalName`), người dùng không root (`useradd -r tms`), `EXPOSE 8080`, `ENV SPRING_PROFILES_ACTIVE=aws`, `ENTRYPOINT ["java","-jar","/app/app.jar"]`; `JAVA_TOOL_OPTIONS` **không** đặt trong ảnh (compose đặt, tab 8). `HEALTHCHECK` để compose lo.
-  - `application-aws.yaml`: mô tả ở trên cộng `tms.env` lấy từ `TMS_ENV`. Số đo CloudWatch thêm ở T06b.
-  - Dependabot: thêm hai khối `docker` (`/backend`, `/infra/postgres`) cùng `cooldown 7`.
+  - `Dockerfile`: `FROM amazoncorretto:25-al2023-headless@sha256:…`, `WORKDIR /app`, `COPY target/tms-*.jar app.jar` (tên JAR đã kiểm trong `pom.xml`; nếu có nhiều file thì đặt `finalName`), người dùng không root (`USER 10001:10001`), `EXPOSE 8080`, `ENV SPRING_PROFILES_ACTIVE=aws`, `ENTRYPOINT ["java","-jar","/app/app.jar"]`; `JAVA_TOOL_OPTIONS` **không** đặt trong ảnh (compose đặt, tab 8). `HEALTHCHECK` để compose lo.
+  - `application-aws.yaml`: mô tả ở trên (`tms.env` đã lấy từ `TMS_ENV` trong `application.yaml`). Số đo CloudWatch thêm ở T06b.
+  - Dependabot: thêm khối `docker` cho `/backend` (`/infra/postgres` đã thêm ở T02b) cùng `cooldown 7`.
+  - `infra/tests/app-smoke.test.sh`: ảnh `tms-app` chạy thật với ảnh `tms-postgres` và Redis, chờ `/actuator/health` UP (job `containers`).
 - [ ] **Step 3:** `./mvnw verify -DskipITs` trên máy (đủ để kiểm `AwsProfileConfigTest`). Commit `test(infra): P03-T03 …` rồi `chore(infra): P03-T03 Dockerfile ARM64, profile aws, Dependabot docker (ADR-10)`.
 
 ---

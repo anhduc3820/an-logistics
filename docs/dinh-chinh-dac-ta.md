@@ -1536,3 +1536,11 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | 8 | Dựng lại, bước 2 | kéo ảnh từ ECR | kéo sẵn ảnh không đổi theo bản |
 | 8 | `compose.yaml`, ảnh `db` | `postgis/postgis` + pgBackRest | `postgres:18` + PostGIS, pgBackRest |
 | 11 | ADR-11 | – | thay một phần bởi ADR-26 |
+
+### Ảnh ứng dụng và profile `aws` (P03-T03a)
+
+**Docs im lặng:** ảnh `tms-app` chạy bằng người dùng không phải root (uid 10001), profile `aws` bật sẵn trong ảnh. Ứng dụng tin header chuyển tiếp để thấy đúng địa chỉ và giao thức của người gọi, nên Caddy bỏ `Forwarded`, `X-Forwarded-Prefix`, `X-Forwarded-Port`, `X-Forwarded-Ssl` do client gửi (còn `X-Forwarded-For`, `-Host`, `-Proto` Caddy tự ghi đè).
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | `Caddyfile` | không bỏ header chuyển tiếp | bỏ các header client gửi mà Caddy không ghi đè |

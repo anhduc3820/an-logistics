@@ -27,6 +27,12 @@ updates:
     cooldown:
       default-days: 7
   - package-ecosystem: docker
+    directory: /backend
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: docker
     directory: /infra/postgres
     schedule:
       interval: weekly
