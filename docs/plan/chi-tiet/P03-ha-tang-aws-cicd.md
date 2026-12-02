@@ -166,7 +166,7 @@ terraform -chdir=infra/terraform/modules/tms-env init -backend=false -input=fals
 - Create: `infra/terraform/.gitignore` (`*.tfvars`, `.terraform/`, giữ `.terraform.lock.hcl`)
 - Modify: `.gitattributes` (`*.sh text eol=lf`, `*.tf`, `*.tfvars*`, `*.hcl`, `Dockerfile*`, `Caddyfile` đều `eol=lf`), `.github/workflows/pr.yml` (job `terraform`)
 
-**Interfaces – Produces:** đầu ra `ecr_app_url`, `ecr_postgres_url`, `zone_id`, `oidc_provider_arn`; biến `domain_name`, `github_repository` (`anhduc3820/an-logistics`).
+**Interfaces – Produces:** đầu ra `ecr_registry`, `ecr_app_arn`, `ecr_postgres_arn`, `zone_id`, `name_servers`, `oidc_provider_arn`; biến `domain_name`, `region`. Biến `github_repository` nằm ở module `tms-env` (T01b), nơi có vai trò triển khai. PR này cũng mở Đ-33 và sửa dòng ECR của tab 8.
 
 - [ ] **Step 1: Kiểm thử đỏ** `global.tftest.hcl` (`mock_provider "aws" {}`, `command = plan`, `variables { domain_name = "tms.example.vn" github_repository = "anhduc3820/an-logistics" }`):
   - `ecr_app_keeps_20_images`: `aws_ecr_lifecycle_policy.app.policy` giải mã JSON có `countNumber = 20`, `countType = "imageCountMoreThan"`.
@@ -175,7 +175,7 @@ terraform -chdir=infra/terraform/modules/tms-env init -backend=false -input=fals
   - `oidc_provider_targets_github`: `url = "https://token.actions.githubusercontent.com"`, `client_id_list = ["sts.amazonaws.com"]`.
   - `zone_matches_domain`: `aws_route53_zone.main.name = var.domain_name`.
   - `ecr_repos_encrypted`: `encryption_configuration` có `AES256`.
-- [ ] **Step 2: Khung CI** (cùng commit): thêm vào `pr.yml` job `terraform` (`ubuntu-latest`, `timeout-minutes: 15`): checkout (ghim như hiện có), `hashicorp/setup-terraform` (ghim mã commit, bản Terraform ghim), `actions/cache` cho `TF_PLUGIN_CACHE_DIR`, rồi vòng lặp ba gốc chạy các lệnh trên; thêm bước "`.terraform.lock.hcl` khớp": `terraform providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 -platform=windows_amd64`, sau đó `git status --porcelain -- '*.terraform.lock.hcl'` khác rỗng thì in file và lỗi (cùng kiểu bước `api/openapi.yaml`). Job lỗi ở commit này vì chưa có `main.tf`: đây là "đỏ".
+- [ ] **Step 2: Khung CI** (cùng commit): thêm vào `pr.yml` job `terraform` (`ubuntu-latest`, `timeout-minutes: 20`): checkout (ghim như hiện có), `hashicorp/setup-terraform` (ghim mã commit, bản Terraform ghim), rồi vòng lặp ba gốc chạy các lệnh trên; thêm bước "`.terraform.lock.hcl` khớp": `terraform providers lock -platform=linux_amd64 -platform=linux_arm64 -platform=darwin_arm64 -platform=windows_amd64`, sau đó `git status --porcelain -- '*.terraform.lock.hcl'` khác rỗng thì in file và lỗi (cùng kiểu bước `api/openapi.yaml`). Job lỗi ở commit này vì chưa có `main.tf`: đây là "đỏ".
 - [ ] **Step 3: Viết mã** để xanh. Điểm cần đúng:
   - `versions.tf`: `required_version` ghim khoảng, `aws ~> 6.0`; `backend.tf`: `backend "s3" { use_lockfile = true }` với `bucket`, `key`, `region` truyền bằng `-backend-config` (README ghi lệnh), **không** có tên bucket thật trong repo.
   - ECR: `aws_ecr_repository.app` (`tms-app`) và `postgres` (`tms-postgres`), `aws_ecr_lifecycle_policy` bằng `jsonencode`.

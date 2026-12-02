@@ -21,7 +21,7 @@ Hai môi trường trên AWS dùng chung một tài khoản AWS đứng tên kh�
 | S3 `…-proofs` | Riêng tư, bật versioning, mã hoá SSE-S3, chặn truy cập công khai. Vòng đời: sang Standard-IA sau 90 ngày, xoá phiên bản cũ sau 30 ngày |
 | S3 `…-static` | File bản đồ PMTiles, font, kiểu bản đồ. Chỉ tiền tố `basemap/` đọc công khai; CORS cho tên miền hệ thống |
 | S3 `…-backups` | Kho pgBackRest, versioning, mã hoá; người dùng IAM thường không có quyền xoá |
-| ECR | Một repository `tms-app`, giữ 20 ảnh gần nhất |
+| ECR | Hai repository: `tms-app` (tag là mã commit, giữ 20 ảnh gần nhất) và `tms-postgres` (PostGIS + pgBackRest, tag `18-3.6-<mã băm infra/postgres>`, giữ 10 ảnh); tag không ghi đè, dùng chung cho hai môi trường (Đ-33) |
 | SSM Parameter Store | Mật khẩu cơ sở dữ liệu, mật khẩu Redis (`/tms/{env}/redis/password`, Đ-22), khoá VAPID, khoá API bản đồ và thiết bị; loại SecureString, mức Standard (miễn phí) |
 | Route 53 | Hosted zone cho tên miền, bản ghi A tới Elastic IP, health check `https://…/actuator/health` mỗi 30 giây |
 | CloudWatch | Log group 30 ngày, số đo từ CloudWatch agent và ứng dụng, cảnh báo gửi qua SNS tới email |

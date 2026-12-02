@@ -42,6 +42,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
 | Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
+| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`) | 8 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -50,7 +51,7 @@ Nguồn gốc các mục:
 - Đ-20 đến Đ-23: quyết định công nghệ của chủ dự án (Casbin, Maven, Redis).
 - Đ-24 đến Đ-26: rà soát chéo toàn bộ tài liệu.
 
-Đ-01…Đ-26 chốt ngày 2026-11-26; Đ-27…Đ-29 ngày 2026-11-27; Đ-30 ngày 2026-11-28 (khi dựng khung repo ở P00); Đ-31 ngày 2026-11-29 (P01); Đ-32 ngày 2026-12-01 (P02).
+Đ-01…Đ-26 chốt ngày 2026-11-26; Đ-27…Đ-29 ngày 2026-11-27; Đ-30 ngày 2026-11-28 (khi dựng khung repo ở P00); Đ-31 ngày 2026-11-29 (P01); Đ-32 ngày 2026-12-01 (P02); Đ-33 ngày 2026-12-02 (P03).
 
 Các điểm **không** nằm trong file này vì đang chờ thử nghiệm hoặc chờ khách hàng, và tài liệu đã có cách làm mặc định cho từng điểm:
 - API thiết bị GSHT (M2, ADR-08).
@@ -1438,3 +1439,17 @@ Chủ dự án duyệt cùng plan ngày 2026-12-01: `PermissionMatrixTest` khôn
 ### Kiểm thử quyền mọi endpoint (P02-T06b)
 
 Chủ dự án duyệt cùng plan ngày 2026-12-01: `EndpointPermissionIT` đọc `/v3/api-docs` của ứng dụng đang chạy (cùng nội dung `OpenApiExportIT` ghi ra `api/openapi.yaml`, không phụ thuộc thứ tự chạy IT; CI vẫn chặn khi file trong repo lệch). Endpoint thiếu `x-permission`, hoặc nhận thân yêu cầu mà chưa có mẫu thân trong kiểm thử, làm kiểm thử lỗi. Không đổi tab đặc tả.
+
+## Đ-33. Quyết định khi làm P03 (2026-12-02)
+
+Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` ngày 2026-12-02.
+
+### Hai kho ECR (P03-T01a)
+
+**Vênh:** tab 8 § Tài nguyên AWS ghi một repository `tms-app`, nhưng `compose.yaml` cùng tab dùng ảnh `${ECR}/tms-postgres:18-3.6`.
+
+**Chốt:** hai repository. `tms-app` giữ 20 ảnh, tag là mã commit, không ghi đè. `tms-postgres` (PostGIS + pgBackRest) giữ 10 ảnh, tag `18-3.6-<mã băm thư mục infra/postgres>`, không ghi đè: dựng lại một tag cố định ở mỗi lần merge sẽ làm `docker compose pull` thay container cơ sở dữ liệu dù không đổi gì. Hai kho, nhà cung cấp OIDC và hosted zone dùng chung cho hai môi trường (gốc Terraform `infra/terraform/global/`, tag `env = shared`), vì `production` triển khai đúng ảnh `staging` đã chạy.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Tài nguyên AWS, dòng ECR | một repository `tms-app`, giữ 20 ảnh | hai repository `tms-app`, `tms-postgres` |
