@@ -21,6 +21,7 @@ Vị trí liên tục của xe lấy từ API thiết bị giám sát hành trì
 
 - `VehiclePositionProvider` interface (vị trí theo lô, `distanceKm`), `SimulatedPositionProvider` (xe giả chạy trên tuyến thật cho `staging`), adapter thật bằng `RestClient` + Resilience4j **khi ADR-08 đã chọn nhà cung cấp**.
 - Việc nền mỗi `tracking.poll_interval_s` (ShedLock): ghi theo lô bằng `JdbcClient` `ON CONFLICT DO NOTHING` vào `location_points` (nguồn `DEVICE`, **không** qua outbox), upsert `vehicle_last_positions`, phát tin `position` qua SSE; mẫu phản hồi thô vào `provider_raw_samples` (dọn > 7 ngày ở P17).
+- Số đo `tms.*` cho nguồn vị trí và cảnh báo "không có dữ liệu mới 15 phút trong giờ chạy" trong `infra/terraform/modules/tms-env/alarms.tf` (tab 8).
 - `tracking.device_mappings`, `GET, PUT /tracking/device-mappings` (`fleet.write`).
 - Xe đang có chuyến mà không có vị trí mới quá `tracking.stale_alert_min` → `VehiclePositionStale` → `dispatch` tạo WorkItem `DATA_ANOMALY`.
 - Kiểm thử: WireMock với phản hồi thật ghi ở M2 (lỗi 5xx, hết giờ, dữ liệu trùng); cảnh báo vị trí cũ quá 10 phút.
