@@ -19,6 +19,12 @@ server:
 
 # S3 thật: quyền lấy từ vai trò máy (không có endpoint hay khoá truy cập)
 tms:
+  # số đo tms.* lên CloudWatch cho cảnh báo (tab 8 § Giám sát), quyền từ vai trò máy
+  metrics:
+    cloudwatch:
+      enabled: true
+      namespace: TMS/App
+      region: ${S3_REGION}
   storage:
     s3:
       region: ${S3_REGION}

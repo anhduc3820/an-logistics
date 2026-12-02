@@ -137,7 +137,7 @@ Khôi phục thử trên một máy tạm trước khi vận hành chính thức
 
 ## Giám sát và cảnh báo
 
-Ứng dụng ghi log JSON (kèm `requestId`, `userId`, không chứa dữ liệu cá nhân) ra stdout; log driver `awslogs` của Docker (chế độ `non-blocking`) đẩy lên CloudWatch Logs, CloudWatch agent chỉ gửi số đo máy (Đ-33). Số đo nghiệp vụ qua Micrometer, chỉ đẩy vài chỉ số cần cảnh báo để giữ chi phí CloudWatch thấp.
+Ứng dụng ghi log JSON (kèm `requestId`, `userId`, không chứa dữ liệu cá nhân) ra stdout; log driver `awslogs` của Docker (chế độ `non-blocking`) đẩy lên CloudWatch Logs, CloudWatch agent chỉ gửi số đo máy (Đ-33). Số đo nghiệp vụ qua Micrometer, chỉ đẩy vài chỉ số cần cảnh báo để giữ chi phí CloudWatch thấp: máy chủ AWS đẩy riêng số đo `tms.*` mỗi phút vào namespace `TMS/App`, chiều `env` (Đ-33).
 
 | Cảnh báo | Ngưỡng | Mức |
 | --- | --- | --- |
