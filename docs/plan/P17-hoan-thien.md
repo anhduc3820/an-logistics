@@ -42,7 +42,7 @@
 - 10 luồng Playwright ở tab 9 đều có và xanh (luồng nào thiếu thì bổ sung).
 - `EndpointPermissionIT` phủ mọi endpoint trong `openapi.yaml` × 5 vai trò; ma trận 5 × 32 và bốn ca ADR-21 xanh.
 - Mọi BR-01…BR-30 có ít nhất một ca đúng và một ca vi phạm: chạy lệnh dò tên kiểm thử theo mã BR và đối chiếu với tab 2.
-- Semgrep, Trivy không còn cảnh báo High.
+- Semgrep, Trivy không còn cảnh báo High (riêng ảnh `tms-postgres` chỉ tính lỗ hổng đã có bản vá, Đ-33).
 
 ### P17-T06 · Khôi phục thử, tài liệu, phát hành
 

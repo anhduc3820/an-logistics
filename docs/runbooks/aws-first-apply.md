@@ -7,17 +7,16 @@ Chưa mã nào trong `infra/` được `plan` hay `apply` với tài khoản th�
 ## 0. Chuẩn bị
 
 1. **Merge các PR của P03** vào `master`, theo thứ tự số (từ #25). Trước đó `master` chưa có `infra/terraform`, `bootstrap.sh` và `main.yml`. Merge lúc này chưa triển khai gì, vì chưa đặt `AWS_DEPLOY_ENABLED`.
-2. **Quyết cách xử lý Trivy của ảnh `tms-postgres`.** Bản quét xem trước ngày 2026-12-02 thấy 95 lỗ hổng High/Critical ở gói Debian (phần lớn chưa có bản vá) và 26 ở `gosu`; `tms-app` sạch. Chưa xử lý thì lần triển khai đầu (bước 7) đỏ. Các lựa chọn ở `docs/plan/P03-ha-tang-aws-cicd.md` § Điểm chặn.
-3. Tài khoản AWS đứng tên khách, bật MFA cho tài khoản gốc, **không** tạo access key cho tài khoản gốc. Tạo một danh tính quản trị riêng có MFA (IAM Identity Center, hoặc IAM user) để chạy Terraform.
-4. Tên miền (chốt ở M1) và email người vận hành nhận cảnh báo.
-5. Máy chạy lệnh có `git`, Terraform 1.17, AWS CLI v2 và `bash` (trên Windows dùng Git Bash). Đăng nhập bằng danh tính ở mục 3 (`aws configure sso` hoặc `aws configure`), kiểm bằng `aws sts get-caller-identity`. Clone kho, đứng ở **gốc kho**, rồi:
+2. Tài khoản AWS đứng tên khách, bật MFA cho tài khoản gốc, **không** tạo access key cho tài khoản gốc. Tạo một danh tính quản trị riêng có MFA (IAM Identity Center, hoặc IAM user) để chạy Terraform.
+3. Tên miền (chốt ở M1) và email người vận hành nhận cảnh báo.
+4. Máy chạy lệnh có `git`, Terraform 1.17, AWS CLI v2 và `bash` (trên Windows dùng Git Bash). Đăng nhập bằng danh tính ở mục 2 (`aws configure sso` hoặc `aws configure`), kiểm bằng `aws sts get-caller-identity`. Clone kho, đứng ở **gốc kho**, rồi:
 
 ```bash
 export AWS_REGION=ap-southeast-1
 ```
 
-6. Kho GitHub là **công khai**: không ghi mã tài khoản, ARN hay mật khẩu vào mã, biến (Variables), PR hoặc issue.
-7. S3 → **Block Public Access settings for this account**: nếu đang chặn chính sách công khai ở mức tài khoản thì `apply` môi trường sẽ lỗi ở chính sách bucket `static`. Tab 8 cần riêng đường `basemap/` công khai; chỉ nới nếu bạn chấp nhận, và từng bucket vẫn có chặn riêng.
+5. Kho GitHub là **công khai**: không ghi mã tài khoản, ARN hay mật khẩu vào mã, biến (Variables), PR hoặc issue.
+6. S3 → **Block Public Access settings for this account**: nếu đang chặn chính sách công khai ở mức tài khoản thì `apply` môi trường sẽ lỗi ở chính sách bucket `static`. Tab 8 cần riêng đường `basemap/` công khai; chỉ nới nếu bạn chấp nhận, và từng bucket vẫn có chặn riêng.
 
 ## 1. Bucket state của Terraform
 
@@ -116,12 +115,12 @@ nslookup <miền staging>
 | Variable | `AWS_REGION` | `ap-southeast-1` |
 | Variable | `AWS_STAGING_STATIC_BUCKET` | đầu ra `buckets.static` của `envs/staging` |
 | Variable | `STAGING_DOMAIN` | miền của `staging` |
-| Variable | `AWS_DEPLOY_ENABLED` | `true`, đặt sau cùng, khi đã xử lý xong mục 0.2 |
+| Variable | `AWS_DEPLOY_ENABLED` | `true`, đặt sau cùng |
 
 ## 7. Triển khai `staging` lần đầu
 
 1. Merge một PR nhỏ vào `master` (`main.yml` chỉ chạy khi có push).
-2. **Job đỏ ở bước Trivy:** nâng phiên bản trước; chỉ khi chưa có bản vá mới thêm một dòng vào `.trivyignore` kèm ngày hết hạn và lý do (tab 7).
+2. **Job đỏ ở bước Trivy:** nâng phiên bản có bản vá trước; chỉ khi không nâng được mới thêm một dòng vào `.trivyignore` kèm ngày hết hạn và lý do (tab 7). Ảnh `tms-postgres` chỉ bị chặn bởi lỗ hổng đã có bản vá (Đ-33).
 3. **Job đỏ ở bước nhận vai trò AWS:** CloudTrail → Event history → `AssumeRoleWithWebIdentity`, xem `userName` (chính là claim `sub`). Phải là `repo:<chủ>@<id>/<kho>@<id>:ref:refs/heads/master`. Khác thì sửa `default` của biến `github_oidc_repository` trong `infra/terraform/modules/tms-env/variables.tf`, **`apply` lại** `envs/staging` (và `prod` nếu đã dựng), rồi chạy lại job.
 4. Job xanh: mở `https://<miền staging>/actuator/health`, trang quản trị và `/driver/`.
 5. Trên máy (Session Manager), chạy bản sao lưu đầy đủ đầu tiên (hẹn giờ chỉ chạy Chủ nhật):

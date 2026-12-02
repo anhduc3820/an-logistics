@@ -180,7 +180,6 @@ jobs:
         with:
           scan-type: image
           image-ref: tms-app:ci
-          scanners: vuln
           severity: HIGH,CRITICAL
           exit-code: '0'
           trivyignores: .trivyignore
@@ -189,7 +188,7 @@ jobs:
         with:
           scan-type: image
           image-ref: tms-postgres:ci
-          scanners: vuln
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: '0'
           trivyignores: .trivyignore

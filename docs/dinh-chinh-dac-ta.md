@@ -42,7 +42,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
 | Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
-| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách, đường volume PostgreSQL 18, CSP, thời gian giữ WAL (ADR-26), `bootstrap.sh`, ảnh cơ sở dữ liệu dựng từ `postgres:18` | 7, 8, 11 | Chốt · đã gộp |
+| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách, đường volume PostgreSQL 18, CSP, thời gian giữ WAL (ADR-26), `bootstrap.sh`, ảnh cơ sở dữ liệu dựng từ `postgres:18`, Trivy chỉ chặn lỗ hổng đã có bản vá ở `tms-postgres` | 7, 8, 9, 11 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1613,3 +1613,18 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 8 | Giám sát, đoạn sau bảng cảnh báo | chỉ nói "qua SNS" | kênh `us-east-1`, `staging` bỏ hai cảnh báo |
+
+### Trivy với ảnh `tms-postgres` (P03-T03)
+
+**Chủ dự án chốt (2026-12-02):** riêng ảnh `tms-postgres`, Trivy chỉ chặn lỗ hổng High/Critical **đã có bản vá**. Ảnh `tms-app` và bước quét phụ thuộc giữ nguyên: High trở lên là lỗi.
+
+- Lý do: bản quét ngày 2026-12-02 thấy 95 lỗ hổng High/Critical ở gói Debian của ảnh gốc, phần lớn chưa có bản vá, nên chặn cả chúng thì không lần triển khai nào qua được.
+- Phần đã có bản vá được vá, không thêm ngoại lệ: `libzstd1` và `zstd` nâng lên bản vá; `gosu` kèm ảnh gốc (1.20, cũng là bản phát hành mới nhất) dựng bằng Go 1.24.6, nên Dockerfile dựng lại đúng commit đó bằng Go mới hơn.
+- Dự án `gosu` khuyên xét bằng `govulncheck` thay vì phiên bản Go; dựng lại được chọn vì không phải giữ danh sách ngoại lệ có hạn.
+- Bước dựng này ghi đè `gosu` của ảnh gốc và Dependabot không nâng commit đã ghim: khi có bản `gosu` mới dựng bằng Go không còn lỗ hổng có bản vá thì bỏ bước dựng.
+- Ảnh chỉ được build và quét khi thư mục `infra/postgres` đổi, nên bản vá Debian ra sau đó chỉ vào ảnh ở lần đổi kế tiếp (Dependabot nâng ảnh gốc hằng tuần).
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 7 | Thư viện có lỗ hổng | High trở lên thì build lỗi | thêm: `tms-postgres` chỉ chặn lỗ hổng đã có bản vá |
+| 9 | Definition of Done | không còn cảnh báo High từ Trivy | cùng ngoại lệ cho `tms-postgres` |
