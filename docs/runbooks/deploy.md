@@ -47,6 +47,6 @@ Khung giờ tính lúc job chạy (sau khi duyệt) và kiểm lại ngay trư�
 
 1. Chạy tay `deploy-prod` trên `master` với **tag trước đó** (điền lý do nếu ngoài khung). Migration theo kiểu hai bước nên bản cũ chạy được trên cơ sở dữ liệu mới.
 2. Nếu SSM báo lỗi, xem log group `/tms/prod/app`; trên máy (Session Manager) có `/opt/tms/last-failed-deploy.log`, `/opt/tms/.current_tag` và `/opt/tms/.previous_tag`.
-3. Chỉ khôi phục snapshot hoặc pgBackRest khi migration **làm hỏng dữ liệu** (runbook `restore.md`, thêm ở P03-T05): khôi phục là mất các thao tác sau thời điểm chụp.
+3. Chỉ khôi phục snapshot hoặc pgBackRest khi migration **làm hỏng dữ liệu** (`docs/runbooks/restore.md`): khôi phục là mất các thao tác sau thời điểm chụp.
 
 ECR giữ 20 ảnh `tms-app` mới nhất (tab 8). Tag cũ hơn 20 lần merge vào `master` không còn ảnh, và workflow dừng ở bước kiểm ảnh; khi đó phải revert trên `master`, chờ `staging` xanh rồi gắn tag mới.
