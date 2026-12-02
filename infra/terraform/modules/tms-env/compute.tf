@@ -10,8 +10,8 @@ resource "aws_instance" "app" {
   iam_instance_profile   = aws_iam_instance_profile.instance.name
 
   # Không key_name, không user_data: vào máy bằng Session Manager, cấu hình bằng bootstrap.sh qua SSM.
-  associate_public_ip_address = true
-  disable_api_termination     = local.is_prod
+  # IP công khai duy nhất là Elastic IP bên dưới (subnet không tự cấp IP).
+  disable_api_termination = local.is_prod
 
   metadata_options {
     http_endpoint = "enabled"
