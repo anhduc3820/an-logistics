@@ -1526,7 +1526,7 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 
 **Vênh 3:** tab 8 dựng ảnh cơ sở dữ liệu từ `postgis/postgis`, nhưng ảnh `postgis/postgis:18-3.6` chỉ có bản amd64, còn máy chủ là t4g (ARM64, ADR-10).
 
-**Chốt (chủ dự án chọn 2026-12-02):** `tms-postgres` dựng từ ảnh `postgres:18` chính thức, cài PostGIS 3.6 và pgBackRest từ kho PGDG. Máy lập trình và CI backend (amd64) vẫn dùng `postgis/postgis:18-3.6`, nên bản vá có thể lệch nhau; kiểm thử khói của ảnh ứng dụng (P03-T03a) chạy migration trên đúng ảnh `tms-postgres`.
+**Chốt (chủ dự án chọn 2026-12-02):** `tms-postgres` dựng từ ảnh `postgres:18` chính thức, cài PostGIS 3.6 và pgBackRest từ kho PGDG (kho lưu trữ `apt-archive.postgresql.org`, vì kho chính đã lên PostGIS 3.7). Máy lập trình và CI backend (amd64) vẫn dùng `postgis/postgis:18-3.6`, nên bản vá có thể lệch nhau; kiểm thử khói của ảnh ứng dụng (P03-T03a) chạy migration trên đúng ảnh `tms-postgres`.
 
 **Docs im lặng:** Docker lấy ảnh ECR bằng `amazon-ecr-credential-helper` (không lưu mật khẩu trên máy). Docker Compose tải đúng một bản, kiểm sha256. CloudWatch agent gửi bộ nhớ, đĩa và swap mỗi phút.
 
