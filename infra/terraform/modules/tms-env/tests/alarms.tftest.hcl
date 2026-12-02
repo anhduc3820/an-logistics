@@ -78,6 +78,29 @@ run "server_alarms" {
   }
 }
 
+run "backup_failure_alarm" {
+  command = plan
+
+  # cả staging: số đo chỉ có khi sao lưu thất bại, máy tắt ban đêm không gây báo giả
+  assert {
+    condition = (aws_cloudwatch_metric_alarm.backup_failed.alarm_name == "tms-staging-sev2-backup-failed"
+      && aws_cloudwatch_metric_alarm.backup_failed.namespace == "TMS/Backup"
+      && aws_cloudwatch_metric_alarm.backup_failed.metric_name == "BackupFailed"
+      && aws_cloudwatch_metric_alarm.backup_failed.dimensions == tomap({ Env = "staging" })
+      && aws_cloudwatch_metric_alarm.backup_failed.statistic == "Maximum"
+      && aws_cloudwatch_metric_alarm.backup_failed.comparison_operator == "GreaterThanOrEqualToThreshold"
+      && aws_cloudwatch_metric_alarm.backup_failed.threshold == 1
+      && aws_cloudwatch_metric_alarm.backup_failed.treat_missing_data == "notBreaching"
+    && aws_cloudwatch_metric_alarm.backup_failed.alarm_actions == toset(["arn:aws:sns:ap-southeast-1:123456789012:tms-alerts"]))
+    error_message = "Sao lưu full hoặc diff thất bại thì báo qua SNS"
+  }
+  # không có thư "hết báo": hết số đo không có nghĩa là đã sao lưu được
+  assert {
+    condition     = try(length(aws_cloudwatch_metric_alarm.backup_failed.ok_actions), 0) == 0
+    error_message = "Cảnh báo sao lưu không gửi thư báo hết"
+  }
+}
+
 run "application_alarms" {
   command = plan
 

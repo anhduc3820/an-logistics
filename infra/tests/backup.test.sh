@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# backup.sh, wal-age.sh và các timer (docker, aws giả): sao lưu đúng người dùng, đúng giờ, đẩy đúng số đo.
+# backup.sh, backup-failed.sh, wal-age.sh và các timer (docker, aws giả): sao lưu đúng người dùng, đúng giờ,
+# đẩy đúng số đo.
 # shellcheck disable=SC2329,SC2016 # hàm gọi qua check; nội dung lệnh giả chỉ mở rộng khi nó chạy
 set -euo pipefail
 
@@ -76,6 +77,16 @@ export FAKE_AGE=42 FAKE_BROKEN=1
 check "truy vấn lỗi thì lỗi" fails age
 check "truy vấn lỗi thì không đẩy số đo" not_logged "put-metric-data"
 
+# --- backup-failed.sh: systemd gọi khi sao lưu full hoặc diff thất bại
+alert() {
+  : >"$LOG"
+  bash "$infra/bin/backup-failed.sh" >/dev/null 2>&1
+}
+check "đẩy số đo sao lưu thất bại" alert
+check "sao lưu thất bại: đúng namespace, tên, chiều và giá trị" logged \
+  "cloudwatch put-metric-data --region ap-southeast-1 --namespace TMS/Backup --metric-name BackupFailed --dimensions Env=staging --unit Count --value 1"
+check "báo lỗi không cần cơ sở dữ liệu còn chạy" not_logged "docker "
+
 # --- systemd
 units=$infra/systemd
 has() { grep -qxF -- "$2" "$units/$1"; }
@@ -84,7 +95,9 @@ check "diff: các ngày khác 02:00" has tms-backup-diff.timer "OnCalendar=Mon..
 for name in full diff; do
   check "$name: chạy bù khi máy đang tắt lúc đến giờ" has tms-backup-$name.timer "Persistent=true"
   check "$name: gọi đúng loại" has tms-backup-$name.service "ExecStart=/opt/tms/bin/backup.sh $name"
+  check "$name: thất bại (kể cả quá giờ) thì báo" has tms-backup-$name.service "OnFailure=tms-backup-failed.service"
 done
+check "service báo lỗi gọi đúng script" has tms-backup-failed.service "ExecStart=/opt/tms/bin/backup-failed.sh"
 check "tuổi WAL mỗi 5 phút" has tms-wal-age.timer "OnCalendar=*:0/5"
 check "tuổi WAL gọi đúng script" has tms-wal-age.service "ExecStart=/opt/tms/bin/wal-age.sh"
 for timer in "$units"/*.timer; do
