@@ -1,0 +1,2 @@
+# Chép thành terraform.tfvars (không commit).
+domain_name = "tms.example.vn"
