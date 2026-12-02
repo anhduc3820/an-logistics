@@ -9,6 +9,9 @@ backend/target/
 # Python (script kiểm tra hạ tầng)
 __pycache__/
 
+# Báo cáo của ops/restore-check
+restore-check-*.json
+
 # Node
 node_modules/
 dist/

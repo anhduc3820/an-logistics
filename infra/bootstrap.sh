@@ -3,6 +3,7 @@
 #   TMS_ENV=staging bash bootstrap.sh            # tuỳ chọn: AWS_REGION, DB_IMAGE_TAG
 # Cần cloudwatch-agent.json và compose.yaml nằm cạnh script.
 # Ảnh tms-app do lần triển khai đầu kéo, vì cần biết tag (Đ-33).
+# Máy khôi phục thử (ops/restore-check) không đọc được SSM và không gửi số đo: ECR_REGISTRY, SKIP_CLOUDWATCH_AGENT=1.
 set -euo pipefail
 
 : "${TMS_ENV:?đặt TMS_ENV=staging hoặc prod}"
@@ -67,16 +68,21 @@ step "Docker"
 systemctl enable --now docker
 
 step "ECR bằng vai trò máy"
-registry=$(aws ssm get-parameter --region "$region" --name "/tms/$TMS_ENV/config/ecr-registry" \
-  --query Parameter.Value --output text)
+registry=${ECR_REGISTRY:-}
+if [ -z "$registry" ]; then
+  registry=$(aws ssm get-parameter --region "$region" --name "/tms/$TMS_ENV/config/ecr-registry" \
+    --query Parameter.Value --output text)
+fi
 mkdir -p "$root/root/.docker"
 printf '{"credHelpers":{"%s":"ecr-login"}}\n' "$registry" >"$root/root/.docker/config.json"
 
-step "CloudWatch agent (chỉ số đo máy; log đi bằng log driver awslogs)"
-agent=$root/opt/aws/amazon-cloudwatch-agent
-mkdir -p "$agent/etc"
-cp "$here/cloudwatch-agent.json" "$agent/etc/tms.json"
-"$agent/bin/amazon-cloudwatch-agent-ctl" -a fetch-config -m ec2 -s -c "file:$agent/etc/tms.json"
+if [ "${SKIP_CLOUDWATCH_AGENT:-}" != 1 ]; then
+  step "CloudWatch agent (chỉ số đo máy; log đi bằng log driver awslogs)"
+  agent=$root/opt/aws/amazon-cloudwatch-agent
+  mkdir -p "$agent/etc"
+  cp "$here/cloudwatch-agent.json" "$agent/etc/tms.json"
+  "$agent/bin/amazon-cloudwatch-agent-ctl" -a fetch-config -m ec2 -s -c "file:$agent/etc/tms.json"
+fi
 
 step "Kéo sẵn ảnh không đổi theo bản"
 export DOCKER_CONFIG="$root/root/.docker" # SSM Run Command có thể không đặt HOME

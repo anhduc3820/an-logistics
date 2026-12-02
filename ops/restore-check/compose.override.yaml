@@ -1,0 +1,20 @@
+# Chỉ dùng trên máy khôi phục thử, chồng lên infra/compose.yaml.
+services:
+  db:
+    # vai trò restore-check không được ghi CloudWatch Logs
+    logging: !override
+      driver: json-file
+    # archive_mode=off: bản khôi phục thử không được đẩy WAL vào kho sao lưu thật.
+    # max_connections phải không nhỏ hơn máy gốc thì mới phát lại WAL được.
+    command:
+      - postgres
+      - -c
+      - archive_mode=off
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - max_connections=50
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_error_statement=panic

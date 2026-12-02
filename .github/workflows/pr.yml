@@ -138,6 +138,7 @@ jobs:
           bash infra/tests/deploy-window.test.sh
           bash infra/tests/promote.test.sh
           bash infra/tests/backup.test.sh
+          bash infra/tests/restore-check.test.sh
       - name: sha256 của Docker Compose ARM64 trong bootstrap.sh
         run: |
           version=$(sed -n 's/^compose_version=//p' infra/bootstrap.sh)

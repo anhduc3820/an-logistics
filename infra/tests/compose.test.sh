@@ -13,3 +13,16 @@ cp "$infra/.env.server.example" "$work/.env"
 
 docker compose --project-directory "$work" -f "$work/compose.yaml" config --format json >"$work/config.json"
 python3 "$tests/compose_assert.py" "$work/config.json"
+
+# máy khôi phục thử: không đẩy WAL vào kho thật, không cần quyền ghi CloudWatch Logs
+docker compose --project-directory "$work" -f "$work/compose.yaml" -f "$infra/../ops/restore-check/compose.override.yaml" \
+  config --format json >"$work/restore.json"
+python3 - "$work/restore.json" <<'EOF'
+import json, sys
+db = json.load(open(sys.argv[1]))["services"]["db"]
+assert db["logging"] == {"driver": "json-file"}, db["logging"]
+command = " ".join(db["command"])
+assert "archive_mode=off" in command and "archive_mode=on" not in command, command
+assert "archive_command" not in command, command
+print("ok   chồng cấu hình khôi phục thử")
+EOF
