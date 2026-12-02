@@ -151,6 +151,23 @@ resource "aws_cloudwatch_metric_alarm" "wal_archive" {
   ok_actions          = local.alerts
 }
 
+# systemd chạy backup-failed.sh khi sao lưu full hoặc diff thất bại. Số đo chỉ có lúc lỗi nên thiếu là bình thường,
+# và không có thư "hết báo": hết số đo không có nghĩa là đã sao lưu được.
+resource "aws_cloudwatch_metric_alarm" "backup_failed" {
+  alarm_name          = "${local.name}-sev2-backup-failed"
+  alarm_description   = "Sao lưu full hoặc differential thất bại"
+  namespace           = "TMS/Backup"
+  metric_name         = "BackupFailed"
+  dimensions          = { Env = var.env }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alerts
+}
+
 # Số đo health check của Route 53 chỉ có ở us-east-1, nên cảnh báo và kênh SNS cũng ở đó.
 resource "aws_sns_topic" "alerts_use1" {
   count    = local.is_prod ? 1 : 0

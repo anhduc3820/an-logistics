@@ -1,0 +1,9 @@
+[Unit]
+Description=TMS: báo sao lưu thất bại lên CloudWatch
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/opt/tms/bin/backup-failed.sh
+TimeoutStartSec=2min
