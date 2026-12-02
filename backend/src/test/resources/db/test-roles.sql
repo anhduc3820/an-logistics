@@ -1,4 +1,4 @@
--- Vai trò DB cho kiểm thử tích hợp, giống infra/local/db-init/01-roles.sh (tab 3 § Quyền cơ sở dữ liệu).
+-- Vai trò DB cho kiểm thử tích hợp, giống infra/postgres/initdb/01-roles.sh (tab 3 § Quyền cơ sở dữ liệu).
 -- Chạy bằng siêu người dùng của container trên DB "test" trước khi Flyway chạy.
 create role tms_owner login password 'owner';
 create role tms_app login password 'app';

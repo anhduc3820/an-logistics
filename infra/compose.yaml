@@ -1,0 +1,145 @@
+# /opt/tms/compose.yaml (tab 8 § Các container trên máy chủ, ADR-10, ADR-20).
+# .env nằm cạnh file này, deploy.sh sinh từ SSM Parameter Store; không commit. Mẫu: .env.server.example.
+name: tms
+
+services:
+  caddy:
+    image: caddy:2.11.9@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    ports: ["80:80", "443:443"]
+    environment:
+      TMS_SITE_ADDRESS: ${TMS_DOMAIN:?}
+      TMS_STATIC_ORIGIN: https://${S3_BUCKET_STATIC:?}.s3.${AWS_REGION:?}.amazonaws.com
+      TMS_PROOFS_ORIGIN: https://${S3_BUCKET_PROOFS:?}.s3.${AWS_REGION:?}.amazonaws.com
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./web:/srv:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on: [app]
+    restart: unless-stopped
+    mem_limit: 128m
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?}
+        awslogs-group: /tms/${TMS_ENV:?}/caddy
+        mode: non-blocking
+        max-buffer-size: 4m
+
+  app:
+    image: ${ECR:?}/tms-app:${APP_TAG:?}
+    env_file: .env # gồm DB_URL, REDIS_URL: đổi hai tham số này là chuyển mức B, C (tab 8)
+    environment:
+      JAVA_TOOL_OPTIONS: "-Xmx${JAVA_XMX:-768m} -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError"
+      # Ứng dụng không cần hai mật khẩu này dù chúng nằm chung trong .env.
+      POSTGRES_PASSWORD: ""
+      TMS_READONLY_PASSWORD: ""
+    depends_on:
+      db:
+        condition: service_healthy
+      redis: # chỉ là cache: ứng dụng chạy được khi Redis hỏng (ADR-20)
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 120s # Flyway chạy lúc khởi động
+    restart: unless-stopped
+    mem_limit: ${APP_MEM_LIMIT:-1280m}
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?}
+        awslogs-group: /tms/${TMS_ENV:?}/app
+        mode: non-blocking
+        max-buffer-size: 4m
+
+  db:
+    image: ${ECR:?}/tms-postgres:${DB_IMAGE_TAG:?} # postgis/postgis + pgBackRest (infra/postgres)
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      TMS_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}
+      TMS_APP_PASSWORD: ${DB_APP_PASSWORD:?}
+      TMS_READONLY_PASSWORD: ${TMS_READONLY_PASSWORD:?}
+      PGBACKREST_REPO1_S3_BUCKET: ${S3_BUCKET_BACKUPS:?}
+      PGBACKREST_REPO1_S3_REGION: ${AWS_REGION:?}
+      PGBACKREST_REPO1_S3_ENDPOINT: s3.${AWS_REGION:?}.amazonaws.com
+    volumes:
+      - pgdata:/var/lib/postgresql # ảnh PostgreSQL 18 giữ dữ liệu dưới /var/lib/postgresql/18 (Đ-33)
+    command:
+      - postgres
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-1GB}
+      - -c
+      - work_mem=16MB
+      - -c
+      - max_connections=50
+      - -c
+      - archive_mode=on
+      - -c
+      - archive_timeout=900
+      - -c
+      - archive_command=pgbackrest --stanza=tms archive-push %p
+      # Câu lệnh và giá trị tham số không vào log: có thể chứa dữ liệu cá nhân (tab 7).
+      - -c
+      - log_statement=none
+      - -c
+      - log_min_duration_statement=-1
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_error_verbosity=terse
+    shm_size: 256mb
+    healthcheck:
+      # qua TCP: máy chủ tạm lúc initdb chỉ nghe socket nên không bị tính là khoẻ
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "tms"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    stop_grace_period: 60s
+    restart: unless-stopped
+    mem_limit: ${DB_MEM_LIMIT:-1536m}
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?}
+        awslogs-group: /tms/${TMS_ENV:?}/db
+        mode: non-blocking
+        max-buffer-size: 4m
+
+  redis: # chỉ cache và kênh tin (ADR-20): không mở cổng, không lưu đĩa
+    image: redis:8.12.0@sha256:56a1737794e36c3ebe8a4544a8ab421af3ab1a6488fb2238aec228c404933fed
+    command:
+      - redis-server
+      - --requirepass
+      - ${REDIS_PASSWORD:?}
+      - --maxmemory
+      - ${REDIS_MAXMEMORY:-128mb}
+      - --maxmemory-policy
+      - allkeys-lru
+      - --save
+      - ""
+      - --appendonly
+      - "no"
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?} # cho healthcheck
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    restart: unless-stopped
+    mem_limit: ${REDIS_MEM_LIMIT:-192m}
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?}
+        awslogs-group: /tms/${TMS_ENV:?}/redis
+        mode: non-blocking
+        max-buffer-size: 4m
+
+volumes:
+  pgdata: {}
+  caddy_data: {}
+  caddy_config: {}

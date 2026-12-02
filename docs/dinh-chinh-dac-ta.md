@@ -42,7 +42,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
 | Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
-| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách | 8 | Chốt · đã gộp |
+| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách, đường volume PostgreSQL 18, CSP | 7, 8 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1493,3 +1493,23 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 8 | Tài nguyên AWS, dòng S3 và AWS Budgets | không nói CORS proofs, `releases/`, cách chặn xoá, cách đặt ngân sách | như trên |
+
+### `compose.yaml` và `Caddyfile` (P03-T02a)
+
+**Vênh 1:** tab 8 gắn `pgdata:/var/lib/postgresql/data`. Ảnh PostgreSQL 18 giữ dữ liệu ở `/var/lib/postgresql/18/docker`, nên gắn như vậy dữ liệu sẽ nằm trong volume ẩn danh.
+
+**Chốt:** gắn `pgdata:/var/lib/postgresql`, như `compose.local.yaml`.
+
+**Vênh 2:** tab 7 chỉ cho CSP có nguồn của hệ thống và bucket bản đồ, nhưng ảnh được tải thẳng lên bucket `…-proofs` (tab 5), và antd (CSS-in-JS) chèn thẻ `<style>`.
+
+**Chốt:** `connect-src` và `img-src` có thêm bucket `…-proofs`. `script-src 'self'`, không `unsafe-inline`. Riêng `style-src` giữ `'unsafe-inline'` cho tới khi P06 chuyển sang nonce hoặc CSS tách.
+
+**Docs im lặng:** Caddy cho `/actuator/health` ra ngoài (health check Route 53 cần), mọi đường `/actuator/*` khác trả 404. Nhật ký Caddy (truy cập và lỗi) bỏ header, che mã ảnh `/p/{code}` và chuỗi truy vấn. PostgreSQL không ghi câu lệnh và giá trị tham số vào log. Container `app` nhận `.env` nhưng hai mật khẩu siêu người dùng và chỉ đọc bị đặt rỗng. Đường `/driver` được chuyển sang `/driver/`, tiền tố được bỏ trước khi tìm file. Caddy chỉ nói HTTP/1.1 và HTTP/2 vì chỉ mở cổng TCP. Mỗi container có `mem_limit` làm trần (db 1536 MB, app 1280 MB, redis 192 MB, caddy 128 MB), như nhau ở hai môi trường. `/actuator/health` công khai và chưa giới hạn số lần gọi.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 7 | Bảo mật ứng dụng, dòng header | CSP chỉ nguồn hệ thống và bucket bản đồ | thêm bucket ảnh; `style-src` tạm `unsafe-inline` |
+| 7 | Lộ thông tin, Endpoint công khai | `/actuator/health` chỉ kiểm tra nội bộ | công khai cho Route 53 |
+| 8 | `compose.yaml`, `Caddyfile` | tag `18-3.6`; `/driver/*` giữ tiền tố | tag kèm mã băm; bỏ tiền tố, chuyển `/driver` |
+| 8 | `compose.yaml`, volume db | `/var/lib/postgresql/data` | `/var/lib/postgresql` |
+| 8 | `Caddyfile` | không có `/actuator` | `/actuator/health` đi tới app, còn lại 404 |

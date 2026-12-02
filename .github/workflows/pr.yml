@@ -108,3 +108,23 @@ jobs:
           terraform_version: 1.17.2
           terraform_wrapper: false
       - run: bash infra/tests/terraform-check.sh
+
+  containers: # P03: cấu hình máy chủ và script (cần Docker, chỉ chạy trên CI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: shellcheck
+        run: >
+          git ls-files -z '*.sh' ':!backend/mvnw' | xargs -0 docker run --rm -v "$PWD:/mnt:ro" -w /mnt
+          koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+      - name: actionlint
+        run: >
+          docker run --rm -v "$PWD:/repo:ro" -w /repo
+          rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+      - name: Docker Compose đúng bản của máy chủ
+        run: bash infra/tests/install-compose.sh
+      - name: compose.yaml hợp lệ và đúng ràng buộc (tab 8, ADR-20)
+        run: bash infra/tests/compose.test.sh
+      - name: Caddyfile (định tuyến, header, cache, SSE, nhật ký)
+        run: bash infra/tests/caddy.test.sh

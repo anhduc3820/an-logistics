@@ -45,8 +45,8 @@ services:
     depends_on: [db, redis]
     healthcheck: {test: ["CMD", "curl", "-fs", "localhost:8080/actuator/health"], interval: 15s}
   db:
-    image: ${ECR}/tms-postgres:18-3.6    # postgis/postgis + pgBackRest
-    volumes: [pgdata:/var/lib/postgresql/data]
+    image: ${ECR}/tms-postgres:${DB_IMAGE_TAG}   # postgis/postgis + pgBackRest; tag 18-3.6-<mã băm> (Đ-33)
+    volumes: [pgdata:/var/lib/postgresql]   # ảnh PostgreSQL 18 giữ dữ liệu ở /var/lib/postgresql/18 (Đ-33)
     command: >
       postgres -c shared_buffers=1GB -c work_mem=16MB -c max_connections=50
                -c archive_mode=on -c archive_timeout=900
@@ -73,7 +73,10 @@ tms.example.vn {
   }
   handle /api/*      { reverse_proxy app:8080 { flush_interval -1 } }   # -1 để SSE không bị đệm
   handle /p/*        { reverse_proxy app:8080 }                           # đường dẫn ảnh trong bảng kê (Đ-25)
-  handle /driver/*   { root * /srv/driver; try_files {path} /driver/index.html; file_server }
+  handle /actuator/health { reverse_proxy app:8080 }                      # health check Route 53 (Đ-33)
+  handle /actuator/*      { respond 404 }
+  redir /driver /driver/ 308
+  handle_path /driver/* { root * /srv/driver; try_files {path} /index.html; file_server }   # bỏ tiền tố (Đ-33)
   handle             { root * /srv/admin;  try_files {path} /index.html; file_server }
 }
 ```
