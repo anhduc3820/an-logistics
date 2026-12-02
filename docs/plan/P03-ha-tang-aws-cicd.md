@@ -65,7 +65,7 @@ Mã của T01…T07 đã viết, CI của PR kiểm được phần không cần
 
 ## Điểm chặn / câu hỏi
 
-- **Trivy chặn ảnh `tms-postgres`:** bản quét xem trước trên CI (2026-12-02) thấy 95 lỗ hổng High/Critical ở gói Debian (34 mã CVE, phần lớn chưa có bản vá) và 26 ở `gosu` (thư viện chuẩn Go). `main.yml` sẽ đỏ ở lần triển khai đầu cho tới khi chủ dự án chọn cách xử lý: ngoại lệ có hạn trong `.trivyignore`, chỉ chặn lỗ hổng đã có bản vá (đổi quy định ở tab 7), hoặc đổi ảnh gốc.
+- ~~Trivy chặn ảnh `tms-postgres`~~: đã chốt chỉ chặn lỗ hổng đã có bản vá cho riêng ảnh này (tab 7, Đ-33).
 - Bản sao lưu full hoặc differential thất bại chưa có cảnh báo (chỉ có tuổi WAL).
 - `/actuator/health` công khai, chưa giới hạn tần suất.
 

@@ -115,7 +115,7 @@ Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lậ
 | ~~jCasbin `jdbc-adapter` có đặt được schema `identity` và tắt tự tạo bảng không~~: đã thử ở P02-T01, không ghi được cùng giao dịch nên dùng adapter tự viết (2026-12-01) | – | ADR-25, Đ-32 |
 | Thư viện Web Push (ADR-16) | P09 (thử ở P09-T00, dời từ P01 ngày 2026-11-29) | ADR-16 |
 | Tài khoản AWS của khách, tên miền, GitHub OIDC; agent không tự `terraform apply` | P03 | tab 8 |
-| Lỗ hổng High/Critical trong ảnh `tms-postgres` làm `main.yml` đỏ ở bước Trivy: ngoại lệ có hạn, chỉ chặn lỗ hổng đã có bản vá, hay đổi ảnh gốc | P03 (triển khai đầu) | tab 7, Đ-33 |
+| ~~Trivy chặn ảnh `tms-postgres`~~: đã chốt riêng ảnh này chỉ chặn lỗ hổng đã có bản vá (2026-12-02) | – | tab 7, Đ-33 |
 | Có cần cảnh báo khi bản sao lưu full/differential thất bại | P03 | tab 8 |
 | `/actuator/health` công khai chưa giới hạn tần suất: chấp nhận hay không | P03 | tab 7 |
 | Nhà cung cấp tìm địa chỉ (ADR-15) | P05-T04 (adapter thật) | ADR-15 |

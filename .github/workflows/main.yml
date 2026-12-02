@@ -108,6 +108,7 @@ jobs:
         env:
           IMAGE: ${{ steps.images.outputs.db }}
         run: docker buildx build --platform linux/arm64 --provenance=false --load -t "$IMAGE" infra/postgres
+      # Riêng tms-postgres chỉ chặn lỗ hổng đã có bản vá: gói Debian của ảnh gốc còn nhiều lỗ hổng chưa có bản vá (Đ-33).
       - name: Trivy quét tms-postgres
         if: steps.images.outputs.db_exists != 'true'
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -115,6 +116,7 @@ jobs:
           scan-type: image
           image-ref: ${{ steps.images.outputs.db }}
           severity: HIGH,CRITICAL
+          ignore-unfixed: true
           exit-code: '1'
           trivyignores: .trivyignore
       - name: đẩy tms-postgres
