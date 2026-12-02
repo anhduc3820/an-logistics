@@ -48,16 +48,19 @@ public class EventRepublisher {
     @SchedulerLock(name = "shared.event-republish", lockAtMostFor = "PT5M")
     @SystemOnly
     public void republish() {
-        failed.resubmit(ResubmissionOptions.defaults().withFilter(p -> p.getCompletionAttempts() < MAX_ATTEMPTS));
+        // Đếm trước khi phát lại: phát lại đổi FAILED thành RESUBMITTED và nơi nhận chạy bất đồng bộ, đếm sau sẽ sót
         refreshGauges();
+        failed.resubmit(ResubmissionOptions.defaults().withFilter(p -> p.getCompletionAttempts() < MAX_ATTEMPTS));
     }
 
     private void refreshGauges() {
         var alertBefore = Timestamp.from(Instant.now(clock).minus(FAILED_ALERT_AFTER));
+        // Tuổi tính từ publication_date (nơi nhận chạy ngay sau commit nên đó là lúc lỗi đầu); last_resubmission_date
+        // bị làm mới mỗi lần phát lại
         failedTooLong.set(
                 jdbc.sql("""
                         select count(*) from shared.event_publication
-                        where status = 'FAILED' and coalesce(last_resubmission_date, publication_date) < :before""").param("before", alertBefore).query(Long.class).single());
+                        where status = 'FAILED' and publication_date < :before""").param("before", alertBefore).query(Long.class).single());
         exhausted.set(jdbc.sql("""
                         select count(*) from shared.event_publication
                         where status = 'FAILED' and completion_attempts >= :max""").param("max", MAX_ATTEMPTS).query(Long.class).single());

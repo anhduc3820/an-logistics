@@ -176,6 +176,62 @@ class EventOutboxIT extends IntegrationTestBase {
         assertThat(meters.get("tms.events.exhausted").gauge().value()).isGreaterThanOrEqualTo(1);
     }
 
+    /**
+     * Tab 8 § Giám sát và cảnh báo: "Có bản ghi FAILED quá 10 phút". Tuổi tính từ lúc ghi sự kiện (nơi nhận chạy ngay
+     * sau commit nên đó là lúc lỗi đầu); việc nền phát lại mỗi phút không được làm bản ghi "trẻ lại".
+     */
+    @Test
+    void failedGaugeCountsRecordFirstFailedOverTenMinutesAgoDespiteRetries() {
+        var event = failedProbePublished(Duration.ofMinutes(11));
+
+        republisher.republish();
+
+        assertThat(failedGauge()).isEqualTo(1);
+        awaitRetried(event);
+    }
+
+    @Test
+    void failedGaugeIgnoresRecordFailingForLessThanTenMinutes() {
+        var event = failedProbePublished(Duration.ofMinutes(9));
+
+        republisher.republish();
+
+        awaitRetried(event); // chứng tỏ việc nền đã chạy thật (không bị ShedLock bỏ qua), số 0 không phải mặc định
+        assertThat(failedGauge()).isZero();
+    }
+
+    private void awaitRetried(OutboxProbe event) {
+        await().atMost(Duration.ofSeconds(10))
+                .until(() ->
+                        listener.attempts(event.eventId()) == 2 && status(event).equals("FAILED"));
+    }
+
+    /**
+     * Một bản ghi FAILED duy nhất trong bảng (số đo đếm cả bảng), ghi và lỗi lần đầu cách đây {@code age}, được phát
+     * lại gần nhất một phút trước như nhịp của việc nền.
+     */
+    private OutboxProbe failedProbePublished(Duration age) {
+        jdbc.sql("delete from shared.event_publication").update();
+        var event = probe("broken");
+        tx.executeWithoutResult(status -> events.publishEvent(event));
+        await().atMost(Duration.ofSeconds(10))
+                .until(() ->
+                        listener.attempts(event.eventId()) == 1 && status(event).equals("FAILED"));
+        jdbc.sql("""
+                        update shared.event_publication
+                        set publication_date = now() - make_interval(secs => :age),
+                            last_resubmission_date = now() - interval '1 minute'
+                        where serialized_event like :id""")
+                .param("age", age.toSeconds())
+                .param("id", "%" + event.eventId() + "%")
+                .update();
+        return event;
+    }
+
+    private double failedGauge() {
+        return meters.get("tms.events.failed").gauge().value();
+    }
+
     private String status(OutboxProbe event) {
         return jdbc.sql("select coalesce(status, '') from shared.event_publication where serialized_event like :id")
                 .param("id", "%" + event.eventId() + "%")
