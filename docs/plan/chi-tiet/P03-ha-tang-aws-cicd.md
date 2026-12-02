@@ -372,8 +372,10 @@ Biến chính: `env` (`staging`|`prod`, kiểm bằng `validation`), `instance_t
 **Files:**
 - Create: `infra/systemd/{tms-backup-full.service,tms-backup-full.timer,tms-backup-diff.service,tms-backup-diff.timer,tms-wal-age.service,tms-wal-age.timer}`, `infra/bin/{backup.sh,wal-age.sh}`
 - Create: `ops/restore-check/{restore-check.sh,README.md}`, `docs/runbooks/restore.md`
-- Create: `infra/tests/{backup.test.sh,wal-age.test.sh,restore-check.test.sh}`
-- Modify: `infra/bootstrap.sh` (cài unit systemd)
+- Create: `infra/tests/{backup.test.sh,restore-check.test.sh}` (phần đo WAL nằm trong `backup.test.sh`)
+- Modify: `infra/bin/deploy.sh` và `infra/ci/package-release.sh` (unit đi trong gói, `deploy.sh` cài), `infra/bootstrap.sh` (`ECR_REGISTRY`, `SKIP_CLOUDWATCH_AGENT` cho máy khôi phục thử)
+- Create thêm: `ops/restore-check/compose.override.yaml`
+- Hai PR: T05a (hẹn giờ sao lưu, tuổi WAL), T05b (khôi phục thử, runbook).
 - ADR-26 đã viết ở T02b
 - `backup.sh` chạy `pgbackrest --stanza=tms stanza-create` (chạy lại được) trước mỗi lần sao lưu: chưa có stanza thì `archive_command` lỗi và WAL dồn trên đĩa; runbook dựng lần đầu (T07) chạy một bản full ngay sau lần triển khai đầu.
 

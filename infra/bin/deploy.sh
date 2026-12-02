@@ -57,8 +57,17 @@ for _ in $(seq 1 30); do
 done
 docker info >/dev/null
 
-step "Cấu hình"
 mkdir -p "$tms/bin" "$tms/web"
+# không đụng container khi đang sao lưu (backup.sh giữ cùng khoá): khung triển khai prod trùm lên 02:00
+if command -v flock >/dev/null; then
+  exec 9>"$tms/.backup.lock"
+  if ! flock -w 600 9; then
+    echo "sao lưu chạy quá 10 phút; triển khai lại sau khi nó xong" >&2
+    exit 1
+  fi
+fi
+
+step "Cấu hình"
 TMS_ENV=$env APP_TAG=$app_tag DB_IMAGE_TAG=$db_tag bash "$release/bin/render-env.sh" "$work/env"
 # .current_tag là bản gần nhất đã qua kiểm tra nhanh; .previous_tag dùng để quay lại
 if [ -f "$tms/.current_tag" ] && [ "$(cat "$tms/.current_tag")" != "$sha" ]; then
@@ -84,6 +93,14 @@ fi
 step "Sao lưu: stanza và kiểm đường đẩy WAL"
 compose exec -T -u postgres db pgbackrest --stanza=tms stanza-create
 compose exec -T -u postgres db pgbackrest --stanza=tms check
+
+# đặt sau khi có stanza; unit đi trong gói nên đổi lịch cũng chỉ cần triển khai
+step "Hẹn giờ sao lưu"
+units=$root/etc/systemd/system
+mkdir -p "$units"
+install -m 0644 "$release"/systemd/*.service "$release"/systemd/*.timer "$units/"
+systemctl daemon-reload
+systemctl enable --now tms-backup-full.timer tms-backup-diff.timer tms-wal-age.timer
 
 step "Giao diện"
 for app in admin driver; do

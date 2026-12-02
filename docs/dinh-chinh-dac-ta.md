@@ -1574,3 +1574,15 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 8 | Triển khai chính thức, bước 2 | ngoại lệ không nói cách làm | chạy tay kèm lý do; runbook `deploy.md` |
+
+### Sao lưu và khôi phục thử (P03-T05)
+
+**Docs im lặng:**
+
+- Hẹn giờ bằng systemd; unit đi trong gói phát hành và `deploy.sh` cài, nên đổi lịch chỉ cần triển khai. `Persistent=true`: máy tắt lúc 02:00 (`staging`) thì chạy bù khi bật. `deploy.sh` và `backup.sh` dùng chung một khoá, nên triển khai chờ sao lưu xong (tối đa 10 phút). Gói phát hành mang cả `bootstrap.sh` để dựng lại máy.
+- Tuổi của bản WAL đẩy gần nhất được đo mỗi 5 phút (`TMS/Backup` `WalArchiveAgeSeconds`, chiều `Env`). Không đọc được thì không gửi gì, để cảnh báo coi thiếu dữ liệu là lỗi.
+- Khôi phục thử chạy từ máy của chủ dự án, không phải workflow. Máy tạm không đọc SSM, tắt `archive_mode`, không mang tag `env`, và tự huỷ sau 4 giờ nếu mất kết nối. `bootstrap.sh` nhận `ECR_REGISTRY` và `SKIP_CLOUDWATCH_AGENT=1` cho trường hợp này.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Sao lưu, bản đầy đủ / chênh lệch | không nói cách hẹn giờ | hẹn giờ systemd, chạy bù |

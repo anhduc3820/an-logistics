@@ -119,7 +119,7 @@ Mục tiêu: mất tối đa 15 phút dữ liệu (RPO) và chạy lại trong 4
 | Lớp | Cách làm | Giữ |
 | --- | --- | --- |
 | Nhật ký giao dịch (WAL) | pgBackRest đẩy lên S3 mỗi khi đầy một file hoặc tối đa 15 phút (`archive_timeout=900`) | Theo 2 bản full gần nhất: khôi phục theo thời điểm 7–14 ngày (ADR-26) |
-| Bản đầy đủ / chênh lệch | Full chủ nhật 02:00, differential các ngày khác 02:00 | 2 bản full gần nhất |
+| Bản đầy đủ / chênh lệch | Full chủ nhật 02:00, differential các ngày khác 02:00 (hẹn giờ systemd, chạy bù khi máy vừa bật; Đ-33) | 2 bản full gần nhất |
 | Snapshot ổ đĩa | Data Lifecycle Manager 01:00 hằng ngày; thêm một bản trước mỗi lần triển khai chính thức, do `deploy-prod` tạo và tự dọn (Đ-33) | 14 bản mỗi loại |
 | Ảnh trên S3 | Versioning của bucket | Phiên bản cũ 30 ngày |
 | Hạ tầng | Terraform trong repo; cấu hình máy bằng script `infra/bootstrap.sh` | Theo Git |

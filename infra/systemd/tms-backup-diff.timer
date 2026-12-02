@@ -1,0 +1,9 @@
+[Unit]
+Description=TMS: differential các ngày khác 02:00 (tab 8)
+
+[Timer]
+OnCalendar=Mon..Sat *-*-* 02:00:00 Asia/Ho_Chi_Minh
+Persistent=true
+
+[Install]
+WantedBy=timers.target
