@@ -13,6 +13,8 @@ Hạ tầng mức A (ADR-10, tab 8 `docs/08-ha-tang-van-hanh.md`). Việc dựng
 | `postgres/` | Ảnh `tms-postgres` (PostGIS + pgBackRest, cấu hình sao lưu); `initdb/` tạo ba vai trò cơ sở dữ liệu, dùng chung cho máy chủ và máy lập trình |
 | `bootstrap.sh`, `cloudwatch-agent.json` | Dựng máy EC2 mới: Docker, Compose, CloudWatch agent |
 | `compose.local.yaml` | Môi trường máy lập trình |
+| `bin/` | Chạy trên máy chủ, đi trong gói phát hành: `deploy.sh`, `render-env.sh`, `smoke.sh` |
+| `ci/` | Chạy trên GitHub Actions: đóng gói phát hành, chạy `deploy.sh` qua SSM |
 | `tests/` | Kiểm tra chạy được không cần tài khoản AWS (CI của PR) |
 
 ## State Terraform
@@ -31,6 +33,12 @@ Sau `apply` mỗi môi trường, bấm xác nhận trong thư đăng ký SNS g�
 ## OIDC của GitHub
 
 Kho tạo sau 15/07/2026 nên claim `sub` ở dạng bất biến `repo:<chủ>@<id chủ>/<kho>@<id kho>:…`. Giá trị mặc định của biến `github_oidc_repository` (module `tms-env`) là của kho này; chuyển kho sang chủ khác hoặc tạo lại kho thì đổi biến, nếu không vai trò triển khai không assume được.
+
+## Triển khai (`.github/workflows/main.yml`)
+
+Chỉ chạy khi kho có biến `AWS_DEPLOY_ENABLED=true`. Các biến khác (Settings → Secrets and variables → Actions → Variables): `AWS_REGION`, `AWS_STAGING_DEPLOY_ROLE_ARN` (đầu ra `deploy_role_arn` của `envs/staging`), `AWS_STAGING_STATIC_BUCKET`, `STAGING_DOMAIN`. Không có khoá AWS nào trong GitHub: vai trò nhận qua OIDC.
+
+Mỗi lần triển khai là một gói ở `s3://<bucket static>/releases/<mã commit>/` (`release.tgz`, `release.sha256`, `deploy.sh`) cộng ảnh `tms-app:<mã commit>` và `tms-postgres:18-3.6-<mã băm infra/postgres>`.
 
 ## Kiểm tra không cần AWS
 
