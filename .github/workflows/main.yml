@@ -1,6 +1,7 @@
 # Merge vào master: build ảnh ARM64, quét, đẩy ECR, đóng gói và triển khai staging (tab 8 § Quy trình CI/CD).
 # Chỉ chạy khi chủ dự án đã dựng hạ tầng và đặt biến kho:
-#   AWS_DEPLOY_ENABLED=true, AWS_REGION, AWS_STAGING_DEPLOY_ROLE_ARN, AWS_STAGING_STATIC_BUCKET, STAGING_DOMAIN.
+#   AWS_DEPLOY_ENABLED=true, AWS_REGION, AWS_STAGING_STATIC_BUCKET, STAGING_DOMAIN,
+# và secret AWS_STAGING_DEPLOY_ROLE_ARN: ARN mang mã tài khoản, đặt ở biến thì hiện trong log công khai.
 # Không có khoá AWS nào: vai trò nhận qua OIDC.
 name: main
 
@@ -52,7 +53,7 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
         with:
-          role-to-assume: ${{ vars.AWS_STAGING_DEPLOY_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
           mask-aws-account-id: true # log của kho công khai
       - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0

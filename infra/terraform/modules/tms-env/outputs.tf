@@ -11,7 +11,7 @@ output "elastic_ip" {
 }
 
 output "deploy_role_arn" {
-  description = "Đặt vào biến GitHub AWS_STAGING_DEPLOY_ROLE_ARN hoặc AWS_PROD_DEPLOY_ROLE_ARN"
+  description = "Đặt vào secret GitHub AWS_STAGING_DEPLOY_ROLE_ARN hoặc AWS_PROD_DEPLOY_ROLE_ARN"
   value       = aws_iam_role.deploy.arn
 }
 

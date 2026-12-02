@@ -36,7 +36,7 @@ Kho tạo sau 15/07/2026 nên claim `sub` ở dạng bất biến `repo:<chủ>@
 
 ## Triển khai (`.github/workflows/main.yml`)
 
-Chỉ chạy khi kho có biến `AWS_DEPLOY_ENABLED=true`. Các biến khác (Settings → Secrets and variables → Actions → Variables): `AWS_REGION`, `AWS_STAGING_DEPLOY_ROLE_ARN` (đầu ra `deploy_role_arn` của `envs/staging`), `AWS_STAGING_STATIC_BUCKET`, `STAGING_DOMAIN`. Không có khoá AWS nào trong GitHub: vai trò nhận qua OIDC.
+Chỉ chạy khi kho có biến `AWS_DEPLOY_ENABLED=true`. Các biến khác (Settings → Secrets and variables → Actions → Variables): `AWS_REGION`, `AWS_STAGING_STATIC_BUCKET`, `STAGING_DOMAIN`. Riêng `AWS_STAGING_DEPLOY_ROLE_ARN` (đầu ra `deploy_role_arn` của `envs/staging`) đặt ở tab **Secrets**: ARN mang mã tài khoản, đặt ở biến thì hiện trong log của kho công khai. Không có khoá AWS nào trong GitHub: vai trò nhận qua OIDC.
 
 Mỗi lần triển khai là một gói ở `s3://<bucket static>/releases/<mã commit>/` (`release.tgz`, `release.sha256`, `deploy.sh`) cộng ảnh `tms-app:<mã commit>` và `tms-postgres:18-3.6-<mã băm infra/postgres>`.
 
