@@ -58,6 +58,13 @@ resource "aws_iam_role_policy" "instance" {
         Resource = [for arn in values(local.bucket_arns) : "${arn}/*"]
       },
       {
+        # prod chạy đúng gói lấy từ bucket staging: máy chỉ được đọc, chỉ vai trò triển khai được ghi.
+        Sid      = "ProtectReleases"
+        Effect   = "Deny"
+        Action   = ["s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
+        Resource = "${local.bucket_arns.static}/releases/*"
+      },
+      {
         Sid      = "EcrLogin"
         Effect   = "Allow"
         Action   = ["ecr:GetAuthorizationToken"]

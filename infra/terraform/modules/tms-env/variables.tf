@@ -82,3 +82,8 @@ variable "redis_maxmemory" {
   type    = string
   default = "128mb"
 }
+
+variable "alarm_email" {
+  description = "Email người vận hành nhận cảnh báo"
+  type        = string
+}

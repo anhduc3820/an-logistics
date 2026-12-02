@@ -37,3 +37,8 @@ variable "oidc_provider_arn" {
   description = "Đầu ra oidc_provider_arn của global"
   type        = string
 }
+
+variable "alarm_email" {
+  description = "Email người vận hành nhận cảnh báo"
+  type        = string
+}

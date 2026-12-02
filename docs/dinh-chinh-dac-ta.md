@@ -42,7 +42,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
 | Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
-| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến | 8 | Chốt · đã gộp |
+| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách | 8 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1463,3 +1463,33 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 8 | Môi trường, dòng `staging` | cùng cấu trúc với chính thức | cùng cấu trúc, tham số bộ nhớ thấp hơn đặt qua biến |
+
+### Log container và snapshot (P03-T01c)
+
+**Vênh 1:** tab 8 ghi CloudWatch agent đẩy log lên CloudWatch Logs. Agent chỉ đọc được log container qua `json-file` (mọi container trộn một luồng, khó đặt bộ lọc số đo) hoặc `journald` (hỗ trợ mới, bản trong kho AL2023 có thể cũ hơn).
+
+**Chốt:** log container đi bằng log driver `awslogs` của Docker, chế độ `non-blocking`, mỗi dịch vụ một log group, giữ 30 ngày. CloudWatch agent chỉ gửi số đo bộ nhớ và đĩa.
+
+**Vênh 2:** tab 8 gộp snapshot hằng ngày và snapshot trước triển khai vào Data Lifecycle Manager, nhưng DLM chỉ tạo theo lịch và chỉ xoá bản do chính nó tạo.
+
+**Chốt:** DLM chụp lúc 01:00 giờ Việt Nam (18:00 UTC), giữ 14 bản. `deploy-prod` chụp trước khi triển khai, gắn tag `Snapshot=pre-deploy`, và tự xoá bản cũ, giữ 14. Vai trò triển khai chỉ xoá được snapshot mang tag đó của đúng môi trường.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Tài nguyên AWS, dòng CloudWatch | log group 30 ngày | mỗi dịch vụ một log group |
+| 8 | Sao lưu, dòng Snapshot ổ đĩa | DLM làm cả hai | DLM hằng ngày; `deploy-prod` chụp và dọn bản trước triển khai |
+| 8 | Giám sát, đoạn log | CloudWatch agent đẩy log | log driver `awslogs` đẩy log |
+
+### S3, ngân sách, vai trò khôi phục thử (P03-T01c)
+
+**Docs im lặng**, plan đề xuất và chủ dự án duyệt:
+
+- Bucket `…-proofs` có CORS `PUT`, `GET` từ tên miền hệ thống, vì ảnh được tải thẳng lên bằng URL ký sẵn (tab 5).
+- "Người dùng IAM thường không có quyền xoá" bản sao lưu: chính sách bucket `Deny s3:DeleteObject*` khi `aws:PrincipalType = User`, phiên bản cũ giữ 30 ngày. Mức này không chặn được root, phiên IAM Identity Center hay quản trị viên tự gỡ chính sách.
+- Gói phát hành nằm ở `…-static/releases/`, riêng tư. Vai trò máy bị `Deny` ghi và xoá ở đó, vì `production` chạy đúng gói lấy từ bucket `staging`.
+- Một ngân sách cho cả tài khoản (không lọc theo tag), mặc định 75 USD, tính trước khi trừ credit; Budgets gửi email trực tiếp, không qua SNS.
+- Mỗi môi trường có vai trò `tms-{env}-restore-check` cho máy khôi phục thử: chỉ đọc kho sao lưu, kéo ảnh `tms-postgres`, không đọc được tham số bí mật.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Tài nguyên AWS, dòng S3 và AWS Budgets | không nói CORS proofs, `releases/`, cách chặn xoá, cách đặt ngân sách | như trên |

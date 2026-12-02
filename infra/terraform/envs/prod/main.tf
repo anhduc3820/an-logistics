@@ -24,6 +24,7 @@ module "env" {
   ecr_app_arn       = var.ecr_app_arn
   ecr_postgres_arn  = var.ecr_postgres_arn
   oidc_provider_arn = var.oidc_provider_arn
+  alarm_email       = var.alarm_email
 
   staging_static_bucket = var.staging_static_bucket
 }
