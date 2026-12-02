@@ -130,6 +130,11 @@ jobs:
         run: bash infra/tests/caddy.test.sh
       - name: bootstrap.sh (lệnh giả, không cần AWS)
         run: bash infra/tests/bootstrap.test.sh
+      - name: render-env.sh, deploy.sh, gói phát hành (aws giả)
+        run: |
+          bash infra/tests/render-env.test.sh
+          bash infra/tests/deploy.test.sh
+          bash infra/tests/release.test.sh
       - name: sha256 của Docker Compose ARM64 trong bootstrap.sh
         run: |
           version=$(sed -n 's/^compose_version=//p' infra/bootstrap.sh)
@@ -166,3 +171,21 @@ jobs:
           test "$(docker run --rm --platform linux/arm64 --entrypoint uname tms-app:ci -m)" = aarch64
       - name: ảnh tms-app chạy với tms-postgres và Redis (profile aws, Flyway, health)
         run: bash infra/tests/app-smoke.test.sh
+      - name: Trivy xem trước tms-app:ci (chỉ báo; main.yml mới chặn)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: tms-app:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+          trivyignores: .trivyignore
+      - name: Trivy xem trước tms-postgres:ci (chỉ báo; main.yml mới chặn)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: tms-postgres:ci
+          scanners: vuln
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+          trivyignores: .trivyignore
