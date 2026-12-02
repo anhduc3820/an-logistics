@@ -430,15 +430,13 @@ Bảng cảnh báo (tab 8 § 133-149) và cách đo:
 - Modify: `backend/src/main/resources/application-aws.yaml`, `application.yaml` (mặc định tắt xuất số đo ở `local` và test), `AwsProfileConfigTest`
 
 - [ ] **Step 1: Kiểm thử đỏ** `CloudWatchMetricsConfigTest`:
-  - `allowListAcceptsTmsMeters`: bộ lọc nhận `tms.events.failed`, `tms.events.exhausted`, `tms.cache.errors`.
-  - `redisGaugeIsOneWhenPingFails`, `redisGaugeIsZeroWhenPingSucceeds`: số đo `tms.redis.unavailable` (PING qua `RedisConnectionFactory`, nuốt lỗi).
-  - `publishedMetricNames`: đẩy qua `CloudWatchAsyncClient` giả, ghi lại tên metric thật trong `PutMetricDataRequest`; T06a dùng đúng các tên đó.
-  - `allowListDeniesFrameworkMeters`: từ chối `jvm.memory.used`, `http.server.requests`, `hikaricp.connections`, `system.cpu.usage` (giữ chi phí CloudWatch thấp, tab 8 § Giám sát).
-  - `onlyAppliesToCloudWatchRegistry`: bộ lọc chỉ gắn vào `CloudWatchMeterRegistry`, `SimpleMeterRegistry` vẫn thấy mọi số đo (`TmsApplicationIT` không đổi).
-  - `awsProfileEnablesExportWithEnvNamespace` (trong `AwsProfileConfigTest`): `management.cloudwatch.metrics.export.enabled = true`, `namespace = TMS/App`, `step = PT1M`; còn `application.yaml` đặt `enabled = false`.
-  - Tên số đo và chiều (`env` làm chiều chung) khớp với bộ lọc ở T06a.
-- [ ] **Step 2: Mã.** `MeterRegistryCustomizer<CloudWatchMeterRegistry>` gắn `MeterFilter.denyUnless(id -> id.getName().startsWith("tms."))` và `commonTags("env", tmsEnv)`. Ứng dụng lấy thông tin xác thực AWS từ vai trò máy (chuỗi nhà cung cấp mặc định, qua IMDSv2, `hop limit` đã đặt ở T01b). Không ghi log thông tin xác thực. Dependabot và Trivy theo dõi hai phụ thuộc mới.
-- [ ] **Step 3:** `./mvnw -B verify -DskipITs` trên máy (xanh); các IT chạy ở CI. Ghi vào PR: thư viện mới, lý do (tab 8 yêu cầu Micrometer đẩy số đo cần cảnh báo), số đo sẽ tính tiền (3 số đo × 0,30 USD/tháng) và rằng chiều `env` nhân số lượng số đo.
+  - `onlyTmsMetersReachCloudWatch`: nhận `tms.*`, từ chối `jvm.memory.used`, `http.server.requests`, `hikaricp.connections`, `system.cpu.usage` (giữ chi phí CloudWatch thấp, tab 8 § Giám sát).
+  - `otherRegistriesStillSeeEveryMeter`: bộ lọc chỉ gắn vào registry CloudWatch.
+  - `publishedNamesAndDimensionsAreWhatTheAlarmsUse`: đẩy qua `CloudWatchAsyncClient` giả, ghi lại tên metric thật (`tms.events.failed.value`, `tms.redis.unavailable.value`, `tms.cache.errors.count`) và chiều `env`; T06a dùng đúng các tên đó.
+  - `redisGaugeIsZeroWhenPingSucceeds`, `redisGaugeIsOneWhenRedisCannotBeReached`: số đo `tms.redis.unavailable` (PING qua `RedisConnectionFactory`, nuốt lỗi).
+  - `AwsProfileConfigTest`: profile `aws` đặt `tms.metrics.cloudwatch.enabled = true`, `namespace = TMS/App`; `application.yaml` đặt `enabled = false`.
+- [ ] **Step 2: Mã.** Spring Boot 4.1.3 không có tự cấu hình CloudWatch: `CloudWatchMetricsConfig` (`@ConditionalOnProperty tms.metrics.cloudwatch.enabled`) tự tạo `CloudWatchAsyncClient` và `CloudWatchMeterRegistry` với `MeterFilter.denyUnless(tms.*)` và `commonTags("env", tms.env)`. Thông tin xác thực AWS lấy từ vai trò máy (IMDSv2, `hop limit` đã đặt ở T01b), không ghi log. Dependabot và Trivy theo dõi hai phụ thuộc mới.
+- [ ] **Step 3:** `./mvnw -B verify -DskipITs` trên máy (xanh); các IT chạy ở CI. Ghi vào PR: thư viện mới, lý do (tab 8 yêu cầu Micrometer đẩy số đo cần cảnh báo), số đo sẽ tính tiền (4 số đo × 0,30 USD/tháng mỗi môi trường) và rằng chiều `env` nhân số lượng số đo.
 - [ ] **Step 4:** `spec-reviewer`, `tms-done-check`; commit `test(infra): P03-T06 kiểm thử bộ lọc số đo CloudWatch (ADR-10)` rồi `feat(shared): P03-T06 đẩy số đo tms.* lên CloudWatch (ADR-10)`.
 
 ---

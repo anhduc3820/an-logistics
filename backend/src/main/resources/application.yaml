@@ -45,6 +45,9 @@ tms:
   env: ${TMS_ENV:local}
   authz:
     version-check-interval: PT60S   # so phiên bản chính sách quyền, bù khi mất tin Redis (ADR-21)
+  metrics:
+    cloudwatch:
+      enabled: false                # chỉ máy chủ AWS đẩy số đo (profile aws)
 
 server:
   error:

@@ -1586,3 +1586,15 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 8 | Sao lưu, bản đầy đủ / chênh lệch | không nói cách hẹn giờ | hẹn giờ systemd, chạy bù |
+
+### Số đo của ứng dụng (P03-T06)
+
+**Docs im lặng:**
+
+- Spring Boot 4.1 không tự cấu hình CloudWatch, nên ứng dụng tự khai báo registry; chỉ bật ở profile `aws` (`tms.metrics.cloudwatch.enabled`).
+- Chỉ số đo `tms.*` được gửi (mỗi số đo tính tiền riêng), namespace `TMS/App`, chiều `env`, mỗi phút.
+- Cảnh báo "mất Redis" dựa trên `tms.redis.unavailable` (PING), vì không ai đọc cache thì bộ đếm lỗi cache không tăng.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Giám sát, số đo nghiệp vụ | chỉ nói "qua Micrometer" | namespace, bộ lọc `tms.*`, chiều `env` |
