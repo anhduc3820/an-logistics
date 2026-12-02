@@ -33,6 +33,12 @@ check "có pgBackRest" has "$(run pgbackrest version)" "pgBackRest 2."
 check "có PostGIS" run test -f /usr/share/postgresql/18/extension/postgis.control
 check "có chứng chỉ gốc để nói chuyện với S3" run test -s /etc/ssl/certs/ca-certificates.crt
 
+# gosu dựng lại bằng đúng bản Go ghim trong Dockerfile: bản kèm ảnh gốc còn lỗ hổng đã có bản vá (Đ-33).
+go=$(sed -n 's/^FROM .*golang:\([0-9.]*\)-trixie@.*/\1/p' "$infra/postgres/Dockerfile")
+check "Dockerfile ghim bản Go dựng gosu" test -n "$go"
+check "gosu dựng bằng bản Go đã ghim, cho ARM64" has "$(run gosu --version)" "(go$go on linux/arm64"
+check "gosu hạ quyền được xuống postgres" has "$(run gosu postgres id -un)" postgres
+
 # Cấu hình hợp lệ: info phải đi tới bước nói chuyện với kho (không có kho thật), không lỗi tuỳ chọn.
 # pgBackRest từ chối chạy bằng root, nên chạy bằng postgres như archive_command và deploy.sh.
 info=$(docker run --rm --platform linux/arm64 --user postgres \
