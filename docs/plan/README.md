@@ -116,8 +116,8 @@ Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lậ
 | Thư viện Web Push (ADR-16) | P09 (thử ở P09-T00, dời từ P01 ngày 2026-11-29) | ADR-16 |
 | Tài khoản AWS của khách, tên miền, GitHub OIDC; agent không tự `terraform apply` | P03 | tab 8 |
 | ~~Trivy chặn ảnh `tms-postgres`~~: đã chốt riêng ảnh này chỉ chặn lỗ hổng đã có bản vá (2026-12-02) | – | tab 7, Đ-33 |
-| Có cần cảnh báo khi bản sao lưu full/differential thất bại | P03 | tab 8 |
-| `/actuator/health` công khai chưa giới hạn tần suất: chấp nhận hay không | P03 | tab 7 |
+| ~~Cảnh báo khi bản sao lưu full/differential thất bại~~: đã thêm (2026-12-03, theo đề xuất của phiên điều phối; chủ dự án đổi được) | – | tab 8, Đ-33 |
+| ~~`/actuator/health` công khai chưa giới hạn tần suất~~: rủi ro được chấp nhận, kết quả đệm 10 giây, không thêm plugin Caddy (2026-12-03, theo đề xuất của phiên điều phối; chủ dự án đổi được) | – | tab 7, Đ-33 |
 | Nhà cung cấp tìm địa chỉ (ADR-15) | P05-T04 (adapter thật) | ADR-15 |
 | Dữ liệu `license_class_rules` phải đối chiếu Luật 36/2024/QH15 trước khi phát hành | P05-T07, P10 | Đ-14 |
 | Định dạng file Excel của khách để nhập dữ liệu ban đầu | P05-T08 | tab 10 Đợt 1 |

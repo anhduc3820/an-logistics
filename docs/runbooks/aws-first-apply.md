@@ -151,7 +151,13 @@ Chạy `ops/restore-check` cho `staging` (tốn tiền, xem `ops/restore-check/R
 ## Cần theo dõi sau khi dựng
 
 - Bộ nhớ trên `staging` (`t4g.small`, Đ-33): xem cảnh báo bộ nhớ và `docker stats` trong tuần đầu.
-- Chỉ tuổi WAL được cảnh báo; bản full hoặc differential **thất bại** chưa có cảnh báo. Xem định kỳ trên máy (sau `sudo -i`):
+- Sao lưu full hoặc differential lỗi thì có thư `tms-<env>-sev2-backup-failed`; không có thư "hết báo". Thử đường báo một lần sau khi dựng (sẽ nhận một thư), sau `sudo -i`:
+
+```bash
+systemctl start tms-backup-failed.service
+```
+
+- Cảnh báo không phủ trường hợp hẹn giờ không chạy lần nào. Xem định kỳ trên máy (sau `sudo -i`):
 
 ```bash
 systemctl list-units --failed

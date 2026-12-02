@@ -1628,3 +1628,15 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 |---|---|---|---|
 | 7 | Thư viện có lỗ hổng | High trở lên thì build lỗi | thêm: `tms-postgres` chỉ chặn lỗ hổng đã có bản vá |
 | 9 | Definition of Done | không còn cảnh báo High từ Trivy | cùng ngoại lệ cho `tms-postgres` |
+
+### Việc còn treo của P03 (P03-T06, 2026-12-03)
+
+Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới đây theo **đề xuất của phiên điều phối**, chủ dự án chưa xác nhận từng điểm và đổi được:
+
+- **Sao lưu thất bại có cảnh báo** (mức Cao, cả `staging` và `prod`): `tms-backup-full.service` và `tms-backup-diff.service` có `OnFailure=` chạy `backup-failed.sh`, đẩy `TMS/Backup` `BackupFailed=1`. Không có thư "hết báo". Không phủ trường hợp hẹn giờ không chạy.
+- **`/actuator/health` vẫn công khai** cho Route 53, không thêm plugin giới hạn tần suất cho Caddy (là thành phần mới). Kết quả đệm 10 giây (`management.endpoint.health.cache.time-to-live`); health check thấy lỗi chậm hơn tối đa 10 giây. Rủi ro gọi dồn dập được chấp nhận. Cảnh báo mất Redis không đổi vì đo bằng PING riêng.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 7 | Endpoint công khai | health chưa giới hạn số lần gọi | thêm đệm 10 giây, rủi ro được chấp nhận |
+| 8 | Bảng cảnh báo | không có sao lưu thất bại | thêm một dòng |

@@ -1,4 +1,5 @@
-# Cảnh báo (tab 8 § Giám sát và cảnh báo): sev1 = nghiêm trọng, sev2 = cao; báo và báo hết đều gửi email qua SNS.
+# Cảnh báo (tab 8 § Giám sát và cảnh báo): sev1 = nghiêm trọng, sev2 = cao; báo và báo hết đều gửi email qua SNS
+# (riêng cảnh báo sao lưu thất bại không có thư báo hết).
 # Ba cảnh báo còn lại của tab 8 (nguồn vị trí, REJECTED, dọn dữ liệu) thêm ở phase có số đo (P07, P14, P17).
 locals {
   alerts = [aws_sns_topic.alerts.arn]

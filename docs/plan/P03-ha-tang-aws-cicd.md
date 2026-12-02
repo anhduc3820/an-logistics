@@ -66,8 +66,12 @@ Mã của T01…T07 đã viết, CI của PR kiểm được phần không cần
 ## Điểm chặn / câu hỏi
 
 - ~~Trivy chặn ảnh `tms-postgres`~~: đã chốt chỉ chặn lỗ hổng đã có bản vá cho riêng ảnh này (tab 7, Đ-33).
-- Bản sao lưu full hoặc differential thất bại chưa có cảnh báo (chỉ có tuổi WAL).
-- `/actuator/health` công khai, chưa giới hạn tần suất.
-
+- ~~Bản sao lưu full hoặc differential thất bại chưa có cảnh báo~~: đã thêm (Đ-33).
+- ~~`/actuator/health` công khai, chưa giới hạn tần suất~~: rủi ro được chấp nhận, kết quả đệm 10 giây (Đ-33).
 - Cần chủ dự án: tài khoản AWS đứng tên khách, tên miền (chốt ở M1), GitHub OIDC role, địa chỉ email nhận cảnh báo.
 - ~~Ảnh `redis` hay `valkey`~~: đã chốt `redis:8` (Đ-30); `compose.yaml` trên EC2 ghim cùng bản với `compose.local.yaml`.
+
+## Việc còn mở
+
+- Bản ghi trong `shared.event_publication` mà lớp sự kiện đã bị đổi tên hoặc xoá có thể làm nghẽn việc phát lại. Chưa sửa; đổi tên hay xoá một sự kiện thì phải xử lý các bản ghi còn tồn trước.
+- Cảnh báo sao lưu chỉ báo lần chạy lỗi; hẹn giờ không chạy lần nào (máy tắt, timer bị tắt) thì không có thư.

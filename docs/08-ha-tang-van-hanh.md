@@ -146,6 +146,7 @@ Khôi phục thử trên một máy tạm trước khi vận hành chính thức
 | Đĩa | > 80% | Cao |
 | Bộ nhớ | > 90% trong 10 phút | Cao |
 | Đẩy WAL lỗi hoặc chưa đẩy | > 30 phút không có bản mới | Nghiêm trọng |
+| Sao lưu full hoặc differential thất bại | Một lần chạy lỗi hoặc quá giờ (Đ-33) | Cao |
 | Sự kiện nghiệp vụ xử lý lỗi | Có bản ghi `FAILED` quá 10 phút | Cao |
 | Nguồn vị trí thiết bị | Không có dữ liệu mới 15 phút trong giờ chạy | Cao |
 | Đồng bộ từ tài xế | Tỷ lệ sự kiện `REJECTED` > 1% trong 1 giờ (đếm bằng Micrometer, vì `REJECTED` không lưu trong DB, Đ-02) | Cao |
