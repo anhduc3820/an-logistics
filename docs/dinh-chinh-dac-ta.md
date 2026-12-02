@@ -1598,3 +1598,18 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 8 | Giám sát, số đo nghiệp vụ | chỉ nói "qua Micrometer" | namespace, bộ lọc `tms.*`, chiều `env` |
+
+### Cảnh báo (P03-T06)
+
+**Docs im lặng:**
+
+- `staging` tắt ban đêm: không có cảnh báo health check và đẩy WAL (sẽ báo giả).
+- Số đo health check của Route 53 chỉ ở `us-east-1`, nên `prod` có thêm một kênh SNS ở đó (thêm một thư xác nhận).
+- Tỷ lệ 5xx đếm bằng bộ lọc trên log truy cập của Caddy; `/actuator/health` không tính.
+- Bộ nhớ và đĩa theo số đo của CloudWatch agent; số đo thiếu không báo (máy chết do health check lo).
+- Cảnh báo WAL cần hai chu kỳ 5 phút vượt 30 phút (tránh báo giả khi một lần đo lỡ nhịp), nên thư tới khi WAL đã cũ khoảng 35–40 phút.
+- Ba cảnh báo của tab 8 chưa có số đo (nguồn vị trí, tỷ lệ `REJECTED`, việc dọn dữ liệu) thêm ở P14, P07, P17.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Giám sát, đoạn sau bảng cảnh báo | chỉ nói "qua SNS" | kênh `us-east-1`, `staging` bỏ hai cảnh báo |

@@ -9,8 +9,26 @@ provider "aws" {
   }
 }
 
+# Cảnh báo health check của Route 53 (alarms.tf)
+provider "aws" {
+  alias  = "use1"
+  region = "us-east-1"
+
+  default_tags {
+    tags = {
+      project = "tms"
+      env     = "staging"
+    }
+  }
+}
+
 module "env" {
   source = "../../modules/tms-env"
+
+  providers = {
+    aws      = aws
+    aws.use1 = aws.use1
+  }
 
   env           = "staging"
   region        = var.region

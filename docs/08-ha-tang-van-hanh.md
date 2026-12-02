@@ -153,7 +153,7 @@ Khôi phục thử trên một máy tạm trước khi vận hành chính thức
 | Việc dọn dữ liệu quá hạn | Không chạy thành công trong 48 giờ | Thường |
 | Chi phí AWS | 80% và 100% mức ước tính | Thường |
 
-Cảnh báo gửi email qua SNS tới người vận hành. Thời gian phản hồi theo mức độ lỗi trong cam kết bảo hành (kế hoạch, mục 13.1). Health indicator của Redis không làm `/actuator/health` chuyển sang DOWN, vì ứng dụng vẫn chạy đúng khi mất Redis.
+Cảnh báo gửi email qua SNS tới người vận hành (cảnh báo health check qua một kênh SNS riêng ở `us-east-1`, nơi duy nhất có số đo của Route 53). `staging` tắt ban đêm nên không có cảnh báo health check và đẩy WAL (Đ-33). Thời gian phản hồi theo mức độ lỗi trong cam kết bảo hành (kế hoạch, mục 13.1). Health indicator của Redis không làm `/actuator/health` chuyển sang DOWN, vì ứng dụng vẫn chạy đúng khi mất Redis.
 
 ## Báo cáo vận hành hằng tháng
 

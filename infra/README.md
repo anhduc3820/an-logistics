@@ -7,7 +7,7 @@ Hạ tầng mức A (ADR-10, tab 8 `docs/08-ha-tang-van-hanh.md`). Việc dựng
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `terraform/global/` | Dùng chung hai môi trường: hosted zone, kho ECR `tms-app` và `tms-postgres`, nhà cung cấp OIDC của GitHub, ngân sách cảnh báo chi phí |
-| `terraform/modules/tms-env/` | Mọi tài nguyên của một môi trường |
+| `terraform/modules/tms-env/` | Mọi tài nguyên của một môi trường, kể cả cảnh báo (`alarms.tf`) |
 | `terraform/envs/staging/`, `terraform/envs/prod/` | Mỗi môi trường một state, cùng gọi module `tms-env` |
 | `compose.yaml`, `Caddyfile`, `.env.server.example` | Bốn container trên máy chủ |
 | `postgres/` | Ảnh `tms-postgres` (PostGIS + pgBackRest, cấu hình sao lưu); `initdb/` tạo ba vai trò cơ sở dữ liệu, dùng chung cho máy chủ và máy lập trình |
