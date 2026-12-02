@@ -96,8 +96,13 @@ for name in full diff; do
   check "$name: chạy bù khi máy đang tắt lúc đến giờ" has tms-backup-$name.timer "Persistent=true"
   check "$name: gọi đúng loại" has tms-backup-$name.service "ExecStart=/opt/tms/bin/backup.sh $name"
   check "$name: thất bại (kể cả quá giờ) thì báo" has tms-backup-$name.service "OnFailure=tms-backup-failed.service"
+  # Requires= mà docker không lên thì job bị huỷ, không vào failed nên OnFailure= không chạy
+  check "$name: docker hỏng thì vẫn chạy rồi lỗi" has tms-backup-$name.service "Wants=docker.service network-online.target"
+  check "$name: không Requires=" fails grep -q "^Requires=" "$units/tms-backup-$name.service"
 done
 check "service báo lỗi gọi đúng script" has tms-backup-failed.service "ExecStart=/opt/tms/bin/backup-failed.sh"
+check "gửi hỏng thì thử lại" has tms-backup-failed.service "Restart=on-failure"
+check "thử lại sau 5 phút" has tms-backup-failed.service "RestartSec=5min"
 check "tuổi WAL mỗi 5 phút" has tms-wal-age.timer "OnCalendar=*:0/5"
 check "tuổi WAL gọi đúng script" has tms-wal-age.service "ExecStart=/opt/tms/bin/wal-age.sh"
 for timer in "$units"/*.timer; do

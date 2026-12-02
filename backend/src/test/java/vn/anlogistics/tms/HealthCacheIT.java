@@ -57,7 +57,7 @@ class HealthCacheIT extends IntegrationTestBase {
             given().port(port).get("/actuator/health").then().statusCode(200).body("status", equalTo("UP"));
         }
 
-        // 0 nếu lượt gọi trước của lớp khác còn trong đệm, nhiều nhất 1
-        assertThat(indicator.calls() - before).isLessThanOrEqualTo(1);
+        // đúng 1: lớp này có context riêng; 0 nghĩa là health không hỏi chỉ báo này
+        assertThat(indicator.calls() - before).isEqualTo(1);
     }
 }
