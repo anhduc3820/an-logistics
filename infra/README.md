@@ -13,8 +13,8 @@ Hạ tầng mức A (ADR-10, tab 8 `docs/08-ha-tang-van-hanh.md`). Việc dựng
 | `postgres/` | Ảnh `tms-postgres` (PostGIS + pgBackRest, cấu hình sao lưu); `initdb/` tạo ba vai trò cơ sở dữ liệu, dùng chung cho máy chủ và máy lập trình |
 | `bootstrap.sh`, `cloudwatch-agent.json` | Dựng máy EC2 mới: Docker, Compose, CloudWatch agent |
 | `compose.local.yaml` | Môi trường máy lập trình |
-| `bin/` | Chạy trên máy chủ, đi trong gói phát hành: `deploy.sh`, `render-env.sh`, `smoke.sh` |
-| `ci/` | Chạy trên GitHub Actions: đóng gói phát hành, chạy `deploy.sh` qua SSM |
+| `bin/` | Đi trong gói phát hành: `deploy.sh`, `render-env.sh`, `smoke.sh` (chạy trên máy chủ), `deploy-window.sh` (khung giờ và dạng tag của triển khai chính thức) |
+| `ci/` | Chạy trên GitHub Actions: đóng gói phát hành, chạy `deploy.sh` qua SSM, kiểm điều kiện của tag, đưa gói từ `staging` sang `prod`, snapshot trước triển khai |
 | `tests/` | Kiểm tra chạy được không cần tài khoản AWS (CI của PR) |
 
 ## State Terraform

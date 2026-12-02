@@ -42,6 +42,7 @@ case "$1 $2" in
   "ec2 describe-instances") echo "$VOLUMES" ;;
   "ec2 create-snapshot") echo snap-new ;;
   "ec2 describe-snapshots") echo "$OLD" ;;
+  "ec2 delete-snapshot") [[ "$*" != *"${STUCK:-khong-co}"* ]] ;;
 esac
 EOF
 chmod +x "$bin"/*
@@ -106,6 +107,10 @@ check "gắn tag ngay lúc tạo" logged "{Key=Snapshot,Value=pre-deploy},{Key=e
 check "chỉ liệt kê bản trước triển khai của prod" logged "Name=tag:Snapshot,Values=pre-deploy Name=tag:env,Values=prod"
 check "giữ 14 bản mới nhất" logged "reverse(sort_by(Snapshots, &StartTime))[14:].SnapshotId"
 check "xoá bản cũ" logged "delete-snapshot --snapshot-id snap-old2"
+export STUCK=snap-old1
+check "một bản cũ không xoá được thì vẫn triển khai tiếp" snapshot
+check "vẫn xoá các bản còn lại" logged "delete-snapshot --snapshot-id snap-old2"
+unset STUCK
 OLD=''
 check "không có bản cũ thì không xoá" snapshot
 check "không gọi delete" not_logged "delete-snapshot"
