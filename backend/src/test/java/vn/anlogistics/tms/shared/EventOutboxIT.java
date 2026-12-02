@@ -177,8 +177,8 @@ class EventOutboxIT extends IntegrationTestBase {
     }
 
     /**
-     * Tab 8 § Giám sát và cảnh báo: "Có bản ghi FAILED quá 10 phút", tính từ lần lỗi đầu. Việc nền phát lại mỗi phút
-     * không được làm bản ghi "trẻ lại".
+     * Tab 8 § Giám sát và cảnh báo: "Có bản ghi FAILED quá 10 phút". Tuổi tính từ lúc ghi sự kiện (nơi nhận chạy ngay
+     * sau commit nên đó là lúc lỗi đầu); việc nền phát lại mỗi phút không được làm bản ghi "trẻ lại".
      */
     @Test
     void failedGaugeCountsRecordFirstFailedOverTenMinutesAgoDespiteRetries() {
@@ -187,18 +187,23 @@ class EventOutboxIT extends IntegrationTestBase {
         republisher.republish();
 
         assertThat(failedGauge()).isEqualTo(1);
-        await().atMost(Duration.ofSeconds(10))
-                .until(() ->
-                        listener.attempts(event.eventId()) == 2 && status(event).equals("FAILED"));
+        awaitRetried(event);
     }
 
     @Test
     void failedGaugeIgnoresRecordFailingForLessThanTenMinutes() {
-        failedProbePublished(Duration.ofMinutes(9));
+        var event = failedProbePublished(Duration.ofMinutes(9));
 
         republisher.republish();
 
+        awaitRetried(event); // chứng tỏ việc nền đã chạy thật (không bị ShedLock bỏ qua), số 0 không phải mặc định
         assertThat(failedGauge()).isZero();
+    }
+
+    private void awaitRetried(OutboxProbe event) {
+        await().atMost(Duration.ofSeconds(10))
+                .until(() ->
+                        listener.attempts(event.eventId()) == 2 && status(event).equals("FAILED"));
     }
 
     /**
