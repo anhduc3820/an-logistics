@@ -1,8 +1,7 @@
 [Unit]
 Description=TMS: sao lưu chênh lệch (pgBackRest)
 After=docker.service network-online.target
-Wants=network-online.target
-Requires=docker.service
+Wants=docker.service network-online.target
 OnFailure=tms-backup-failed.service
 
 [Service]

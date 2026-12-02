@@ -7,3 +7,6 @@ Wants=network-online.target
 Type=oneshot
 ExecStart=/opt/tms/bin/backup-failed.sh
 TimeoutStartSec=2min
+# gửi hỏng (mất mạng) thì thử lại, nếu không cảnh báo mất luôn
+Restart=on-failure
+RestartSec=5min
