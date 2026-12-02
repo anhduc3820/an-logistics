@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - **Agent không** `terraform apply`, không tạo tài nguyên tốn tiền, không đặt giá trị vào SSM Parameter Store (trừ tham số cấu hình **không bí mật** do Terraform ghi), không cấu hình tài khoản AWS hay GitHub. Việc đó là của chủ dự án, ghi thành từng bước trong `docs/runbooks/aws-first-apply.md`. Không chạy `terraform plan` cần thông tin AWS thật.
-- Không có khoá, mật khẩu, mã tài khoản AWS trong repo. Mã tài khoản, tên miền, địa chỉ email, tên bucket nhập qua biến Terraform (`*.tfvars` không commit; có `*.tfvars.example`) hoặc biến của GitHub (`vars`, không phải `secrets`). gitleaks vẫn chạy.
+- Không có khoá, mật khẩu, mã tài khoản AWS trong repo. Mã tài khoản, tên miền, địa chỉ email, tên bucket nhập qua biến Terraform (`*.tfvars` không commit; có `*.tfvars.example`) hoặc biến của GitHub (`vars`; riêng ARN vai trò triển khai là `secrets` vì mang mã tài khoản và log của kho công khai). gitleaks vẫn chạy.
 - Mọi tên theo tab 8: tham số `/tms/{env}/…`, `env` ∈ {`staging`, `prod`} (khớp `tms.env` ở `application.yaml` và khoá Redis `tms:{env}:…`); môi trường GitHub để duyệt tay tên `production`.
 - Terraform không tạo giá trị bí mật nên state không chứa bí mật. Chính sách IAM viết bằng `jsonencode` (không dùng `data.aws_iam_policy_document`) để `terraform test` đọc được ở bước `plan` với nhà cung cấp giả.
 - Action GitHub ghim theo mã commit (ghi tag ở comment); công cụ tải trong CI ghim phiên bản và kiểm checksum; ảnh Docker dùng trong CI ghim digest.
@@ -338,10 +338,10 @@ Biến chính: `env` (`staging`|`prod`, kiểm bằng `validation`), `instance_t
 - [ ] `actionlint` cho `main.yml`.
 
 **Mã:**
-- [ ] `main.yml`: `on: push: branches: [master]`; `permissions: id-token: write, contents: read`; mọi job `if: vars.AWS_DEPLOY_ENABLED == 'true'`; `concurrency: deploy-staging` không huỷ giữa chừng. Các bước (đúng tab 8 § "Khi merge vào `master`"): `actions/setup-java` + `./mvnw -B -DskipTests package`; `aws-actions/configure-aws-credentials` (OIDC, `role-to-assume: ${{ vars.AWS_STAGING_DEPLOY_ROLE_ARN }}`); đăng nhập ECR; `docker/setup-qemu-action`, `docker/setup-buildx-action`; build `tms-app:<github.sha>` `linux/arm64` (`load: true`); `tms-postgres:18-3.6-<băm infra/postgres>` chỉ build, quét Trivy và đẩy khi tag đó chưa có ở ECR (Lệch #14); Trivy ảnh (`HIGH,CRITICAL`, `exit-code 1`, `.trivyignore` có ngày hết hạn từng ngoại lệ); `docker push`; `pnpm install --frozen-lockfile && pnpm -r build` trong `frontend/` (`pnpm verify` đã chạy ở PR); tạo `release.tgz` + `release.sha256`; `aws s3 cp` lên `s3://<bucket-static-staging>/releases/<sha>/`; `aws ssm send-command` (`AWS-RunShellScript`, đích là id máy mang tag `env=staging`, `Name=tms-staging`) tải `deploy.sh` của bản đó rồi chạy; `infra/ci/ssm-deploy.sh` tự chờ bằng vòng lặp `get-command-invocation` (`aws ssm wait` chỉ chờ 100 giây), in kết quả, lỗi thì job lỗi; bước cuối `smoke.sh https://<miền staging>`.
+- [ ] `main.yml`: `on: push: branches: [master]`; `permissions: id-token: write, contents: read`; mọi job `if: vars.AWS_DEPLOY_ENABLED == 'true'`; `concurrency: deploy-staging` không huỷ giữa chừng. Các bước (đúng tab 8 § "Khi merge vào `master`"): `actions/setup-java` + `./mvnw -B -DskipTests package`; `aws-actions/configure-aws-credentials` (OIDC, `role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}`); đăng nhập ECR; `docker/setup-qemu-action`, `docker/setup-buildx-action`; build `tms-app:<github.sha>` `linux/arm64` (`load: true`); `tms-postgres:18-3.6-<băm infra/postgres>` chỉ build, quét Trivy và đẩy khi tag đó chưa có ở ECR (Lệch #14); Trivy ảnh (`HIGH,CRITICAL`, `exit-code 1`, `.trivyignore` có ngày hết hạn từng ngoại lệ); `docker push`; `pnpm install --frozen-lockfile && pnpm -r build` trong `frontend/` (`pnpm verify` đã chạy ở PR); tạo `release.tgz` + `release.sha256`; `aws s3 cp` lên `s3://<bucket-static-staging>/releases/<sha>/`; `aws ssm send-command` (`AWS-RunShellScript`, đích là id máy mang tag `env=staging`, `Name=tms-staging`) tải `deploy.sh` của bản đó rồi chạy; `infra/ci/ssm-deploy.sh` tự chờ bằng vòng lặp `get-command-invocation` (`aws ssm wait` chỉ chờ 100 giây), in kết quả, lỗi thì job lỗi; bước cuối `smoke.sh https://<miền staging>`.
 - [ ] Máy `staging` đang tắt (ngoài 7:00–19:00): workflow bật máy, chờ SSM `Online`, triển khai xong thì tắt lại; vai trò triển khai `staging` thêm `ec2:StartInstances`, `ec2:StopInstances` (giới hạn máy theo tag), `ec2:DescribeInstances`, `ssm:DescribeInstanceInformation`.
 - [ ] `infra/bin/smoke.sh`: `curl --fail --retry 10 --retry-delay 6 https://$HOST/actuator/health` và kiểm `"status":"UP"`; in rõ phần chưa kiểm được trước P04 (đăng nhập, màn hình điều phối, sự kiện tài xế, `sos.hotline`).
-- [ ] Vai trò OIDC của `staging` đã có ở T01b (kiểm thử `OIDC_*`); ở đây chỉ dùng biến GitHub `AWS_STAGING_DEPLOY_ROLE_ARN`, `AWS_REGION`, `AWS_DEPLOY_ENABLED`.
+- [ ] Vai trò OIDC của `staging` đã có ở T01b (kiểm thử `OIDC_*`); ở đây chỉ dùng secret `AWS_STAGING_DEPLOY_ROLE_ARN` và biến `AWS_REGION`, `AWS_DEPLOY_ENABLED`.
 - [ ] `spec-reviewer`, `tms-done-check`; commit `test(infra): P03-T03 kiểm thử render-env, deploy (ADR-10)` rồi `chore(ci): P03-T03 main.yml triển khai staging (ADR-10)`.
 
 ---
@@ -453,7 +453,7 @@ Bảng cảnh báo (tab 8 § 133-149) và cách đo:
 4. `terraform plan` rồi `apply` cho `envs/staging`; ghi đầu ra.
 5. Đặt năm tham số `SecureString` `/tms/staging/…` bằng `aws ssm put-parameter`.
 6. Vào máy bằng Session Manager, chạy `bootstrap.sh` (lệnh chép sẵn); kiểm `docker`, CloudWatch agent.
-7. GitHub: biến `AWS_REGION`, `AWS_STAGING_DEPLOY_ROLE_ARN`, `AWS_DEPLOY_ENABLED=true`; môi trường `production` có người duyệt; ba biến cho `prod`.
+7. GitHub: secret `AWS_STAGING_DEPLOY_ROLE_ARN`; biến `AWS_REGION`, `AWS_DEPLOY_ENABLED=true`; môi trường `production` có người duyệt; ba biến cho `prod`.
 8. Merge một PR nhỏ, xem `main.yml` chạy; mở `https://<miền staging>/actuator/health`.
 9. Lặp cho `prod` khi sẵn sàng; chạy `ops/restore-check` ở `staging`; điền thời gian vào bảng.
 
