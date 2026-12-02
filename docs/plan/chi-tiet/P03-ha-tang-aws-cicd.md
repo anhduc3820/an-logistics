@@ -61,7 +61,7 @@
 5. **Caddy cho health check ngoài**: thêm `handle /actuator/health` chuyển vào ứng dụng (Route 53 gọi từ ngoài) và `handle /actuator/*` trả 404; nếu không, đường dẫn này rơi vào nhánh SPA cuối và trả `index.html` 200, tức là health check luôn xanh giả.
 6. **IMDSv2 `http_put_response_hop_limit = 2`**: container (ứng dụng gọi S3/CloudWatch, pgBackRest ghi S3) không với tới IMDS khi giới hạn là 1.
 7. **Backups**: IAM role của máy được `s3:DeleteObject` trên bucket backups vì pgBackRest cần xoá bản hết hạn; "người dùng IAM thường không có quyền xoá" thực hiện bằng bucket policy `Deny` xoá cho `aws:PrincipalType = User`; phiên bản cũ hết hạn sau 30 ngày (lấy theo bucket `proofs`).
-8. **Cảnh báo `staging`**: máy tắt ban đêm nên không có health check và cảnh báo mất dữ liệu cho `staging` (biến `alarms_enabled = false`); `production` đủ 11 cảnh báo nếu số đo đã tồn tại (bảng ở T06a).
+8. **Cảnh báo `staging`**: máy tắt ban đêm nên không có health check và cảnh báo mất dữ liệu cho `staging` (`local.is_prod`); `production` đủ 11 cảnh báo nếu số đo đã tồn tại (bảng ở T06a).
 9. **Mức độ**: Nghiêm trọng / Cao / Thường đặt thành tiền tố tên cảnh báo `tms-{env}-sev1|sev2|sev3-…`.
 10. **Trước khi chủ dự án đặt biến `AWS_DEPLOY_ENABLED=true`** trong GitHub, `main.yml` bỏ qua mọi bước triển khai (job `if:`), để merge vào `master` vẫn xanh khi AWS chưa dựng.
 11. **Bước kiểm sau triển khai** ở P03 chỉ có `/actuator/health` (qua HTTPS bên ngoài và qua máy). Đăng nhập tài khoản kiểm thử, màn hình điều phối, sự kiện tài xế giả, tham số `sos.hotline` (Đ-19) cần P04+ nên `smoke.sh` có chỗ cắm và ghi vào "Điểm chặn" của P04, P07 (không làm ở đây).
@@ -80,7 +80,7 @@ Chờ chủ dự án duyệt; sau khi duyệt, ghi vào **Đ-33** (hoặc ADR) t
 | 6 | Tab 8: `staging` chạy t4g.small (2 GB), "cùng cấu trúc" với production, nhưng tham số PostgreSQL và Java ở tab 8 tính cho t4g.medium (`shared_buffers=1GB` + `-Xmx768m` + OS vượt 2 GB) | Bộ nhớ đi qua biến (`PG_SHARED_BUFFERS`, `JAVA_XMX`, `REDIS_MAXMEMORY`); mặc định đúng tab 8, `staging` đặt `256MB`, `512m`, `64mb` và `bootstrap.sh` thêm 2 GB swap. Vẫn có thể thiếu bộ nhớ khi chạy Flyway + kiểm thử tải; khi đó nâng `staging` lên t4g.medium trong lúc demo (≈ +9 USD/tháng ở 12 giờ/ngày × 22 ngày) | Có (đề xuất: giữ t4g.small, đo ở lần apply đầu) | T01b, T02a |
 | 7 | Tab 8: Route 53 health check; cảnh báo "2 lần liên tiếp" | Chỉ số `HealthCheckStatus` của Route 53 **chỉ có ở us-east-1**: Terraform thêm nhà cung cấp `aws.use1`, một chủ đề SNS thứ hai ở đó (hai email xác nhận). Chỉ tạo cho `prod` | Không | T06a |
 | 8 | Tab 8 § Sao lưu: DLM "01:00 hằng ngày và trước mỗi lần triển khai" | DLM chạy theo giờ UTC: 01:00 giờ Việt Nam = `18:00` UTC. Snapshot trước triển khai do `deploy-prod.yml` tạo, gắn tag `Snapshot=pre-deploy`, và chính workflow xoá bản cũ (giữ 14), vì DLM không quản được snapshot nó không tạo | Không | T01c |
-| 9 | Phase file: "Số đo … việc dọn dữ liệu không chạy (P17)" | P03 dựng đường ống và cảnh báo cho số đo **đã có** (`tms.events.failed`, `tms.cache.errors`); ba cảnh báo còn lại (nguồn vị trí, `REJECTED`, dọn dữ liệu) thêm bằng biến `extra_alarms` ở phase có số đo (P07, P12/P14, P17), vì tạo trước sẽ báo giả khi chưa có số liệu | Không | T06a |
+| 9 | Phase file: "Số đo … việc dọn dữ liệu không chạy (P17)" | P03 dựng đường ống và cảnh báo cho số đo **đã có** (`tms.events.failed`, `tms.redis.unavailable`); ba cảnh báo còn lại (nguồn vị trí, `REJECTED`, dọn dữ liệu) thêm tài nguyên ở phase có số đo (P07, P12/P14, P17), vì tạo trước sẽ báo giả khi chưa có số liệu | Không | T06a |
 | 10 | Trạng thái P03 | Ba tiêu chí ra phase cần tài khoản AWS của khách nên agent không đóng được; đề xuất đặt `CHẶN (chờ chủ dự án: apply staging, SSM, GitHub)` khi mã xong, `XONG` khi chủ dự án xác nhận | Có | T07 |
 | 11 | Tab 8 § Dựng lại, bước 2: `bootstrap.sh` "kéo ảnh từ ECR" | `bootstrap.sh` chỉ cấu hình `amazon-ecr-credential-helper` và kéo ảnh không đổi theo bản (`tms-postgres`, `redis`, `caddy`); ảnh `tms-app` do lần `deploy.sh` đầu kéo, vì cần biết tag | Không (chi tiết) | T02b |
 | 12 | Tab 7: CSP "chặt"; antd 6 (CSS-in-JS) chèn thẻ `<style>` | `script-src 'self'` không `unsafe-inline`; riêng `style-src` giữ `'unsafe-inline'` tới khi P06 chuyển sang nonce hoặc CSS tách; ghi vào "Điểm chặn" của P06. CSP cũng phải có nguồn bucket `…-proofs` (tải ảnh bằng URL ký sẵn, tab 5) trong khi tab 7 mới ghi bucket bản đồ; T07 sửa tab 7 cho cả hai | Có (chấp nhận tạm) | T02a |
@@ -397,13 +397,13 @@ Biến chính: `env` (`staging`|`prod`, kiểm bằng `validation`), `instance_t
 
 **Files:**
 - Create: `infra/terraform/modules/tms-env/{alarms.tf,metric_filters.tf,alarms_use1.tf}`, `infra/terraform/modules/tms-env/tests/alarms.tftest.hcl`
-- Modify: `infra/terraform/modules/tms-env/variables.tf` (`alarms_enabled`, `extra_alarms`), `infra/cloudwatch-agent.json` (đã có ở T02b; thêm chiều `InstanceId`)
+- Modify: `infra/terraform/modules/tms-env/variables.tf` (không thêm biến), `infra/cloudwatch-agent.json` (đã có ở T02b; thêm chiều `InstanceId`)
 
 Bảng cảnh báo (tab 8 § 133-149) và cách đo:
 
 | # | Cảnh báo | Mức | Nguồn số đo | Ở P03? |
 | --- | --- | --- | --- | --- |
-| 1 | Health check Route 53 lỗi 2 lần liên tiếp | sev1 | `AWS/Route53` `HealthCheckStatus` (us-east-1) < 1, 2 chu kỳ | Có (`prod`) |
+| 1 | Health check Route 53 lỗi 2 lần liên tiếp | sev1 | `AWS/Route53` `HealthCheckStatus` (us-east-1) < 1, 1 chu kỳ (health check đã đợi 2 lần lỗi liên tiếp) | Có (`prod`) |
 | 2 | 5xx > 2% trong 5 phút | sev2 | Bộ lọc log Caddy: đếm `status >= 500` và tổng; toán học số đo (tỷ lệ) | Có |
 | 3 | Đĩa > 80% | sev2 | CloudWatch agent `disk_used_percent` | Có |
 | 4 | Bộ nhớ > 90% trong 10 phút | sev2 | CloudWatch agent `mem_used_percent`, 10 điểm 1 phút | Có |
@@ -415,8 +415,8 @@ Bảng cảnh báo (tab 8 § 133-149) và cách đo:
 | 10 | Dọn dữ liệu không chạy 48 giờ | sev3 | – | Không (P17) |
 | 11 | Chi phí 80%/100% | sev3 | Budgets (T01c) | Đã có |
 
-- [ ] **Step 1: Kiểm thử đỏ** `alarms.tftest.hcl`: mỗi cảnh báo ở bảng "Có" có `aws_cloudwatch_metric_alarm` với đúng ngưỡng, `evaluation_periods`, `treat_missing_data`, `alarm_actions` trỏ SNS; cảnh báo Route 53 dùng nhà cung cấp `aws.use1` và SNS ở `us-east-1`; `alarms_enabled = false` (`staging`) thì **không** có cảnh báo 1 và 5; tiền tố tên đúng mức; mọi bộ lọc số đo lấy từ đúng log group `/tms/<env>/caddy`; `extra_alarms` map rỗng thì không tạo gì thêm, có phần tử thì tạo đúng.
-- [ ] **Step 2: Mã.** Bộ lọc số đo mẫu `{ $.status >= 500 }` trên log JSON của Caddy; tổng yêu cầu `{ $.status = * }`; cảnh báo 2 dùng `metric_query` (`e1 = m5xx / mTotal * 100 > 2`, chia an toàn khi tổng 0 bằng `IF(mTotal > 0, …, 0)`). Ngưỡng cảnh báo 4 theo `docs/08-ha-tang-van-hanh.md:142`. **Làm T06b trước T06a**: registry CloudWatch thêm hậu tố vào tên số đo (vd. `.value`, `.count`), tên chính xác lấy từ kiểm thử của T06b.
+- [ ] **Step 1: Kiểm thử đỏ** `alarms.tftest.hcl`: mỗi cảnh báo ở bảng "Có" đúng số đo, ngưỡng, `treat_missing_data`, `alarm_actions` và `ok_actions` trỏ SNS; cảnh báo Route 53 dùng nhà cung cấp `aws.use1` và SNS ở `us-east-1`; `staging` **không** có cảnh báo 1 và 5; bộ lọc số đo lấy từ log group `/tms/<env>/caddy`.
+- [ ] **Step 2: Mã.** `alarms.tf`; module khai `configuration_aliases = [aws.use1]`, hai gốc `envs/*` truyền provider. Bộ lọc log Caddy (`$.logger = "http.log.access*"`, bỏ `/actuator/health`), cảnh báo 2 dùng `IF(total > 0, 100 * FILL(errors, 0) / total, 0) > 2`. Tên số đo của ứng dụng lấy từ kiểm thử của T06b. Không thêm biến: `local.is_prod` đủ phân biệt.
 - [ ] **Step 3:** Commit `test(infra): P03-T06 kiểm thử cảnh báo (ADR-10, ADR-11, ADR-20)` rồi `chore(infra): P03-T06 cảnh báo CloudWatch qua SNS (ADR-10)`.
 
 ---

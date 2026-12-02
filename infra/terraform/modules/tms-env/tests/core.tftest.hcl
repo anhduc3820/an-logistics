@@ -1,6 +1,10 @@
 # Mạng, máy, IAM, DNS, lịch tắt/bật và vai trò triển khai của một môi trường (tab 8, ADR-10).
 mock_provider "aws" {}
 
+mock_provider "aws" {
+  alias = "use1"
+}
+
 override_data {
   target = data.aws_caller_identity.current
   values = { account_id = "123456789012" }

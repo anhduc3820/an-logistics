@@ -1,0 +1,189 @@
+# Cảnh báo (tab 8 § Giám sát và cảnh báo): sev1 = nghiêm trọng, sev2 = cao; báo và báo hết đều gửi email qua SNS.
+# Ba cảnh báo còn lại của tab 8 (nguồn vị trí, REJECTED, dọn dữ liệu) thêm ở phase có số đo (P07, P14, P17).
+locals {
+  alerts = [aws_sns_topic.alerts.arn]
+}
+
+resource "aws_cloudwatch_metric_alarm" "disk" {
+  alarm_name          = "${local.name}-sev2-disk"
+  alarm_description   = "Ổ đĩa dùng trên 80%"
+  namespace           = "CWAgent"
+  metric_name         = "disk_used_percent"
+  dimensions          = { InstanceId = aws_instance.app.id, path = "/" }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 80
+  treat_missing_data  = "missing"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+}
+
+resource "aws_cloudwatch_metric_alarm" "memory" {
+  alarm_name          = "${local.name}-sev2-memory"
+  alarm_description   = "Bộ nhớ dùng trên 90% trong 10 phút"
+  namespace           = "CWAgent"
+  metric_name         = "mem_used_percent"
+  dimensions          = { InstanceId = aws_instance.app.id }
+  statistic           = "Average"
+  period              = 60
+  evaluation_periods  = 10
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 90
+  treat_missing_data  = "missing"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+}
+
+# Số đo của ứng dụng (CloudWatchMetricsConfig). Ứng dụng tắt thì không có số: health check lo phần đó.
+resource "aws_cloudwatch_metric_alarm" "events_failed" {
+  alarm_name          = "${local.name}-sev2-events-failed"
+  alarm_description   = "Có bản ghi sự kiện nghiệp vụ FAILED quá 10 phút"
+  namespace           = "TMS/App"
+  metric_name         = "tms.events.failed.value"
+  dimensions          = { env = var.env }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+}
+
+resource "aws_cloudwatch_metric_alarm" "redis" {
+  alarm_name          = "${local.name}-sev2-redis"
+  alarm_description   = "Ứng dụng không kết nối được Redis quá 5 phút"
+  namespace           = "TMS/App"
+  metric_name         = "tms.redis.unavailable.value"
+  dimensions          = { env = var.env }
+  statistic           = "Minimum"
+  period              = 60
+  evaluation_periods  = 5
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+}
+
+# Tỷ lệ 5xx đếm từ log truy cập của Caddy. Health check của Route 53 gọi liên tục nên không tính vào mẫu số.
+locals {
+  http_namespace = "TMS/Http/${var.env}"
+  access_log     = "($.logger = \"http.log.access*\") && ($.request.uri != \"/actuator/health\")"
+}
+
+resource "aws_cloudwatch_log_metric_filter" "requests" {
+  name           = "${local.name}-requests"
+  log_group_name = aws_cloudwatch_log_group.container["caddy"].name
+  pattern        = "{ ${local.access_log} }"
+
+  metric_transformation {
+    name      = "Requests"
+    namespace = local.http_namespace
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_log_metric_filter" "errors" {
+  name           = "${local.name}-5xx"
+  log_group_name = aws_cloudwatch_log_group.container["caddy"].name
+  pattern        = "{ ${local.access_log} && ($.status >= 500) }"
+
+  metric_transformation {
+    name      = "Errors5xx"
+    namespace = local.http_namespace
+    value     = "1"
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "http_5xx" {
+  alarm_name          = "${local.name}-sev2-http-5xx"
+  alarm_description   = "Trên 2% yêu cầu lỗi 5xx trong 5 phút"
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 2
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+
+  metric_query {
+    id          = "rate"
+    expression  = "IF(total > 0, 100 * FILL(errors, 0) / total, 0)"
+    label       = "Tỷ lệ 5xx (%)"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = { total = "Requests", errors = "Errors5xx" }
+
+    content {
+      id = metric_query.key
+
+      metric {
+        namespace   = local.http_namespace
+        metric_name = metric_query.value
+        period      = 300
+        stat        = "Sum"
+      }
+    }
+  }
+}
+
+# Chỉ prod: staging tắt ban đêm nên không đo được WAL.
+resource "aws_cloudwatch_metric_alarm" "wal_archive" {
+  count = local.is_prod ? 1 : 0
+
+  alarm_name          = "${local.name}-sev1-wal-archive"
+  alarm_description   = "Quá 30 phút chưa đẩy được WAL mới, hoặc không đo được (RPO 15 phút)"
+  namespace           = "TMS/Backup"
+  metric_name         = "WalArchiveAgeSeconds"
+  dimensions          = { Env = var.env }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 2
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 1800
+  treat_missing_data  = "breaching"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+}
+
+# Số đo health check của Route 53 chỉ có ở us-east-1, nên cảnh báo và kênh SNS cũng ở đó.
+resource "aws_sns_topic" "alerts_use1" {
+  count    = local.is_prod ? 1 : 0
+  provider = aws.use1
+
+  name = "${local.name}-alerts"
+}
+
+resource "aws_sns_topic_subscription" "email_use1" {
+  count    = local.is_prod ? 1 : 0
+  provider = aws.use1
+
+  topic_arn = aws_sns_topic.alerts_use1[0].arn
+  protocol  = "email"
+  endpoint  = var.alarm_email
+}
+
+# Health check đã tự đợi 2 lần lỗi liên tiếp (30 giây một lần, dns.tf) nên cảnh báo chỉ cần một điểm.
+resource "aws_cloudwatch_metric_alarm" "health" {
+  count    = local.is_prod ? 1 : 0
+  provider = aws.use1
+
+  alarm_name          = "${local.name}-sev1-health-check"
+  alarm_description   = "Route 53 health check lỗi 2 lần liên tiếp"
+  namespace           = "AWS/Route53"
+  metric_name         = "HealthCheckStatus"
+  dimensions          = { HealthCheckId = aws_route53_health_check.app[0].id }
+  statistic           = "Minimum"
+  period              = 60
+  evaluation_periods  = 1
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.alerts_use1[0].arn]
+  ok_actions          = [aws_sns_topic.alerts_use1[0].arn]
+}
