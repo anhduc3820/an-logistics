@@ -34,7 +34,8 @@ check "có PostGIS" run test -f /usr/share/postgresql/18/extension/postgis.contr
 check "có chứng chỉ gốc để nói chuyện với S3" run test -s /etc/ssl/certs/ca-certificates.crt
 
 # Cấu hình hợp lệ: info phải đi tới bước nói chuyện với kho (không có kho thật), không lỗi tuỳ chọn.
-info=$(docker run --rm --platform linux/arm64 \
+# pgBackRest từ chối chạy bằng root, nên chạy bằng postgres như archive_command và deploy.sh.
+info=$(docker run --rm --platform linux/arm64 --user postgres \
   -e PGBACKREST_REPO1_S3_BUCKET=example -e PGBACKREST_REPO1_S3_REGION=ap-southeast-1 \
   -e PGBACKREST_REPO1_S3_ENDPOINT=s3.invalid -e PGBACKREST_IO_TIMEOUT=5 --entrypoint pgbackrest \
   "$image" --stanza=tms info 2>&1 || true)
