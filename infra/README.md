@@ -6,7 +6,7 @@ Hạ tầng mức A (ADR-10, tab 8 `docs/08-ha-tang-van-hanh.md`). Việc dựng
 
 | Đường dẫn | Nội dung |
 | --- | --- |
-| `terraform/global/` | Dùng chung hai môi trường: hosted zone, kho ECR `tms-app` và `tms-postgres`, nhà cung cấp OIDC của GitHub |
+| `terraform/global/` | Dùng chung hai môi trường: hosted zone, kho ECR `tms-app` và `tms-postgres`, nhà cung cấp OIDC của GitHub, ngân sách cảnh báo chi phí |
 | `terraform/modules/tms-env/` | Mọi tài nguyên của một môi trường |
 | `terraform/envs/staging/`, `terraform/envs/prod/` | Mỗi môi trường một state, cùng gọi module `tms-env` |
 | `compose.local.yaml`, `local/` | Môi trường máy lập trình |
@@ -22,6 +22,8 @@ terraform -chdir=infra/terraform/global init \
 ```
 
 Thứ tự `apply`: `global` trước, rồi `envs/staging`, rồi `envs/prod`. Biến của mỗi gốc chép từ `terraform.tfvars.example` thành `terraform.tfvars` (không commit).
+
+Sau `apply` mỗi môi trường, bấm xác nhận trong thư đăng ký SNS gửi tới `alarm_email`; chưa bấm thì không có cảnh báo nào tới.
 
 ## OIDC của GitHub
 

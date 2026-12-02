@@ -234,9 +234,9 @@ Biến chính: `env` (`staging`|`prod`, kiểm bằng `validation`), `instance_t
 ### Task P03-T01c: Module `tms-env` – dữ liệu: S3, snapshot, ngân sách, log, cảnh báo qua email
 
 **Files:**
-- Create: `infra/terraform/modules/tms-env/{s3.tf,dlm.tf,budgets.tf,logs.tf,sns.tf,restore_check_iam.tf}`
+- Create: `infra/terraform/modules/tms-env/{s3.tf,dlm.tf,logs.tf,sns.tf,restore_check_iam.tf}`, `infra/terraform/global/budgets.tf`
 - Create: `infra/terraform/modules/tms-env/tests/data.tftest.hcl`
-- Modify: `infra/terraform/modules/tms-env/iam.tf` (bổ sung quyền bucket), `outputs.tf`
+- Modify: `infra/terraform/modules/tms-env/iam.tf` (chặn ghi `releases/`)
 
 - [ ] **Step 1: Kiểm thử đỏ** `data.tftest.hcl`:
   - `S3_three_buckets_named`: tên `${bucket_prefix}-${env}-proofs|static|backups`.
@@ -359,7 +359,7 @@ Biến chính: `env` (`staging`|`prod`, kiểm bằng `validation`), `instance_t
 
 **Mã** (`deploy-prod.yml`): `on: push: tags: ['v*.*.*']` và `workflow_dispatch` (đầu vào `tag`, `out_of_window_reason`). Hai job:
 - [ ] `verify` (không môi trường): kiểm định dạng tag; lấy mã commit của tag; `GET /repos/{repo}/actions/workflows/main.yml/runs?head_sha=<sha>&status=success` có ít nhất một lần chạy thành công (đã chạy ổn trên `staging`); job này không dùng quyền AWS. Đầu vào của người dùng truyền qua `env:`, không ghép trực tiếp vào `run:` (chống chèn lệnh).
-- [ ] `deploy` (`environment: production`, dừng chờ người duyệt): bước đầu `deploy-window.sh` (sau khi duyệt, vì giờ được tính lúc chạy); OIDC `AWS_PROD_DEPLOY_ROLE_ARN`; kiểm ảnh `tms-app:<sha>` có ở ECR và gói `releases/<sha>/release.tgz` có ở bucket `staging` (chỉ job này có quyền AWS); `aws ec2 create-snapshot` ổ của máy `prod` gắn tag `Snapshot=pre-deploy`, `Release=<tag>`; sao `release.tgz` từ bucket `staging` sang bucket `prod` (kiểm `sha256`); SSM `deploy.sh <sha>` đích `env=prod`; `smoke.sh` qua miền `prod`; thất bại thì in hướng dẫn quay lại (`deploy.md`: chạy lại `workflow_dispatch` với tag trước; chỉ khôi phục snapshot khi migration hỏng dữ liệu, tab 8 § Quay lại bản cũ).
+- [ ] `deploy` (`environment: production`, dừng chờ người duyệt): bước đầu `deploy-window.sh` (sau khi duyệt, vì giờ được tính lúc chạy); OIDC `AWS_PROD_DEPLOY_ROLE_ARN`; kiểm ảnh `tms-app:<sha>` có ở ECR và gói `releases/<sha>/release.tgz` có ở bucket `staging` (chỉ job này có quyền AWS); `aws ec2 create-snapshot` ổ của máy `prod` gắn ngay lúc tạo (`--tag-specifications`) các tag `Snapshot=pre-deploy`, `env=prod`, `Release=<tag>` (thiếu `env` thì bước dọn bị từ chối); xoá bản `pre-deploy` cũ, giữ 14; sao `release.tgz` từ bucket `staging` sang bucket `prod` (kiểm `sha256`); SSM `deploy.sh <sha>` đích `env=prod`; `smoke.sh` qua miền `prod`; thất bại thì in hướng dẫn quay lại (`deploy.md`: chạy lại `workflow_dispatch` với tag trước; chỉ khôi phục snapshot khi migration hỏng dữ liệu, tab 8 § Quay lại bản cũ).
 - [ ] `concurrency: deploy-prod`; `actionlint`.
 - [ ] Commit `test(infra): P03-T04 kiểm thử khung giờ triển khai (ADR-10)` rồi `chore(ci): P03-T04 deploy-prod.yml (ADR-10)`.
 

@@ -42,3 +42,8 @@ variable "staging_static_bucket" {
   description = "Bucket static của staging (đầu ra buckets.static của staging)"
   type        = string
 }
+
+variable "alarm_email" {
+  description = "Email người vận hành nhận cảnh báo"
+  type        = string
+}

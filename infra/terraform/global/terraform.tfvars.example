@@ -1,2 +1,4 @@
 # Chép thành terraform.tfvars (không commit).
 domain_name = "tms.example.vn"
+alarm_email = "van-hanh@example.com"
+# monthly_budget_usd = 75
