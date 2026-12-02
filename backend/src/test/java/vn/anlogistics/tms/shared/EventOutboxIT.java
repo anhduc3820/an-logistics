@@ -161,19 +161,25 @@ class EventOutboxIT extends IntegrationTestBase {
         assertThat(handled(event.eventId())).isEqualTo(1);
     }
 
+    /** Tab 4 § Sự kiện nghiệp vụ bước 4: sau lần chạy đầu còn được phát lại đủ 10 lần, rồi mới tính là hết lượt. */
     @Test
-    void stopsAfterTenAttempts() {
+    void stopsAfterTenRetries() {
+        jdbc.sql("delete from shared.event_publication").update(); // số đo đếm cả bảng
         var event = probe("broken");
         tx.executeWithoutResult(status -> events.publishEvent(event));
 
         for (int round = 0; round < 12; round++) {
             await().atMost(Duration.ofSeconds(10)).until(() -> status(event).equals("FAILED"));
+            // đọc số lần đã chạy thay vì đếm vòng: việc nền @Scheduled thật có thể chạy xen vào
+            int runs = listener.attempts(event.eventId());
             republisher.republish();
+            // số đo lấy trước khi phát lại; còn lượt cuối (đã chạy 10 lần) thì chưa được tính là hết lượt
+            assertThat(exhaustedGauge()).isEqualTo(runs > EventRepublisher.MAX_RETRIES ? 1 : 0);
         }
         await().atMost(Duration.ofSeconds(10)).until(() -> status(event).equals("FAILED"));
 
-        assertThat(listener.attempts(event.eventId())).isEqualTo(EventRepublisher.MAX_ATTEMPTS);
-        assertThat(meters.get("tms.events.exhausted").gauge().value()).isGreaterThanOrEqualTo(1);
+        assertThat(listener.attempts(event.eventId())).isEqualTo(1 + EventRepublisher.MAX_RETRIES);
+        assertThat(exhaustedGauge()).isEqualTo(1);
     }
 
     /**
@@ -217,7 +223,7 @@ class EventOutboxIT extends IntegrationTestBase {
             republisher.republish();
 
             await().atMost(Duration.ofSeconds(10)).until(() -> handled(event.eventId()) == 1);
-            assertThat(meters.get("tms.events.exhausted").gauge().value()).isEqualTo(100);
+            assertThat(exhaustedGauge()).isEqualTo(100);
         } finally {
             // không để lại 100 bản hết lượt cho kiểm thử khác dùng chung cơ sở dữ liệu
             jdbc.sql("delete from shared.event_publication").update();
@@ -235,7 +241,7 @@ class EventOutboxIT extends IntegrationTestBase {
                         from shared.event_publication, generate_series(1, :count)
                         where serialized_event like :like""")
                 .param("eventId", event.eventId().toString())
-                .param("attempts", EventRepublisher.MAX_ATTEMPTS)
+                .param("attempts", 1 + EventRepublisher.MAX_RETRIES)
                 .param("count", count)
                 .param("like", "%" + event.eventId() + "%")
                 .update();
@@ -267,6 +273,10 @@ class EventOutboxIT extends IntegrationTestBase {
                 .param("id", "%" + event.eventId() + "%")
                 .update();
         return event;
+    }
+
+    private double exhaustedGauge() {
+        return meters.get("tms.events.exhausted").gauge().value();
     }
 
     private double failedGauge() {

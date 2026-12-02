@@ -23,7 +23,9 @@ import vn.anlogistics.tms.shared.security.SystemOnly;
 @Component
 public class EventRepublisher {
 
-    public static final int MAX_ATTEMPTS = 10;
+    public static final int MAX_RETRIES = 10;
+    // completion_attempts của Modulith tính cả lần chạy đầu: bắt đầu từ 1, mỗi lần phát lại cộng 1
+    private static final int MAX_COMPLETION_ATTEMPTS = 1 + MAX_RETRIES;
     static final Duration FAILED_ALERT_AFTER = Duration.ofMinutes(10);
     private static final int RESUBMIT_BATCH = 100; // bằng cỡ lô mặc định của Modulith
 
@@ -41,7 +43,7 @@ public class EventRepublisher {
                 .description("Bản ghi sự kiện FAILED quá 10 phút")
                 .register(meters);
         Gauge.builder("tms.events.exhausted", exhausted, AtomicLong::get)
-                .description("Bản ghi sự kiện đã hết 10 lần phát lại")
+                .description("Bản ghi sự kiện FAILED đã phát lại đủ 10 lần")
                 .register(meters);
     }
 
@@ -55,7 +57,7 @@ public class EventRepublisher {
         // phải đủ chỗ cho tất cả chúng cộng một lô bản còn lượt, nếu không bản lỗi mới hơn không bao giờ được đọc tới
         failed.resubmit(ResubmissionOptions.defaults()
                 .withBatchSize(Math.toIntExact(exhausted.get() + RESUBMIT_BATCH))
-                .withFilter(p -> p.getCompletionAttempts() < MAX_ATTEMPTS));
+                .withFilter(p -> p.getCompletionAttempts() < MAX_COMPLETION_ATTEMPTS));
     }
 
     private void refreshGauges() {
@@ -68,6 +70,9 @@ public class EventRepublisher {
                         where status = 'FAILED' and publication_date < :before""").param("before", alertBefore).query(Long.class).single());
         exhausted.set(jdbc.sql("""
                         select count(*) from shared.event_publication
-                        where status = 'FAILED' and completion_attempts >= :max""").param("max", MAX_ATTEMPTS).query(Long.class).single());
+                        where status = 'FAILED' and completion_attempts >= :max""")
+                .param("max", MAX_COMPLETION_ATTEMPTS)
+                .query(Long.class)
+                .single());
     }
 }
