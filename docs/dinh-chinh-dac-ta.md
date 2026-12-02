@@ -42,7 +42,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
 | Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
-| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`) | 8 | Chốt · đã gộp |
+| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến | 8 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1453,3 +1453,13 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 8 | Tài nguyên AWS, dòng ECR | một repository `tms-app`, giữ 20 ảnh | hai repository `tms-app`, `tms-postgres` |
+
+### Bộ nhớ `staging` (P03-T01b)
+
+**Vênh:** tab 8 cho `staging` chạy t4g.small (2 GB) "cùng cấu trúc" với chính thức, nhưng tham số PostgreSQL và Java ở tab 8 tính cho t4g.medium (`shared_buffers=1GB`, `-Xmx768m`).
+
+**Chốt:** giữ t4g.small. Bộ nhớ đi qua biến Terraform, ghi vào SSM dưới `/tms/{env}/config/`: mặc định đúng tab 8; `staging` đặt `shared_buffers=256MB`, `-Xmx512m`, Redis `maxmemory 64mb`, và `bootstrap.sh` thêm 2 GB swap. Đo ở lần `apply` đầu; nếu thiếu bộ nhớ thì nâng `staging` lên t4g.medium (thêm khoảng 9 USD mỗi tháng).
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Môi trường, dòng `staging` | cùng cấu trúc với chính thức | cùng cấu trúc, tham số bộ nhớ thấp hơn đặt qua biến |

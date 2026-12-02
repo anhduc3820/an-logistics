@@ -1,0 +1,9 @@
+# Chép thành terraform.tfvars (không commit). Giá trị ecr_*, zone_id, oidc_provider_arn lấy từ
+# "terraform output" của global.
+domain_name       = "staging.tms.example.vn"
+zone_id           = "Z0000000000000"
+bucket_prefix     = "doi-thanh-tien-to-rieng"
+ecr_registry      = "<ma-tai-khoan>.dkr.ecr.ap-southeast-1.amazonaws.com"
+ecr_app_arn       = "arn:aws:ecr:ap-southeast-1:<ma-tai-khoan>:repository/tms-app"
+ecr_postgres_arn  = "arn:aws:ecr:ap-southeast-1:<ma-tai-khoan>:repository/tms-postgres"
+oidc_provider_arn = "arn:aws:iam::<ma-tai-khoan>:oidc-provider/token.actions.githubusercontent.com"
