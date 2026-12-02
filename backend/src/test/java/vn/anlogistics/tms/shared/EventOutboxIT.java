@@ -200,6 +200,47 @@ class EventOutboxIT extends IntegrationTestBase {
         assertThat(failedGauge()).isZero();
     }
 
+    /**
+     * Tab 4 § Sự kiện nghiệp vụ bước 4: bản ghi đã hết lượt vẫn FAILED và nằm lại trong bảng, không được chiếm chỗ của
+     * bản còn lượt. Modulith đọc một lô 100 bản FAILED cũ nhất rồi mới lọc số lượt.
+     */
+    @Test
+    void exhaustedRecordsDoNotBlockRetryOfNewerFailedEvent() {
+        jdbc.sql("delete from shared.event_publication").update();
+        var event = probe("flaky");
+        tx.executeWithoutResult(status -> events.publishEvent(event));
+        await().atMost(Duration.ofSeconds(10))
+                .until(() ->
+                        listener.attempts(event.eventId()) == 1 && status(event).equals("FAILED"));
+        insertOlderExhaustedCopies(event, 100);
+        try {
+            republisher.republish();
+
+            await().atMost(Duration.ofSeconds(10)).until(() -> handled(event.eventId()) == 1);
+            assertThat(meters.get("tms.events.exhausted").gauge().value()).isEqualTo(100);
+        } finally {
+            // không để lại 100 bản hết lượt cho kiểm thử khác dùng chung cơ sở dữ liệu
+            jdbc.sql("delete from shared.event_publication").update();
+        }
+    }
+
+    /** Chép bản ghi của {@code event} thành {@code count} sự kiện khác, cũ hơn một ngày và đã hết lượt phát lại. */
+    private void insertOlderExhaustedCopies(OutboxProbe event, int count) {
+        jdbc.sql("""
+                        insert into shared.event_publication (id, listener_id, event_type, serialized_event,
+                            publication_date, status, completion_attempts, last_resubmission_date)
+                        select gen_random_uuid(), listener_id, event_type,
+                            replace(serialized_event, :eventId, gen_random_uuid()::text),
+                            publication_date - interval '1 day', 'FAILED', :attempts, now() - interval '1 hour'
+                        from shared.event_publication, generate_series(1, :count)
+                        where serialized_event like :like""")
+                .param("eventId", event.eventId().toString())
+                .param("attempts", EventRepublisher.MAX_ATTEMPTS)
+                .param("count", count)
+                .param("like", "%" + event.eventId() + "%")
+                .update();
+    }
+
     private void awaitRetried(OutboxProbe event) {
         await().atMost(Duration.ofSeconds(10))
                 .until(() ->
