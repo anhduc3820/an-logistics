@@ -1,0 +1,2 @@
+# Ngoại lệ của Trivy, mỗi dòng một mã lỗ hổng kèm ngày hết hạn và lý do (tab 7: High trở lên là lỗi).
+# Mẫu: CVE-0000-00000 exp:2027-01-31 # chưa có bản vá, thành phần không dùng tới

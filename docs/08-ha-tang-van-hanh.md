@@ -100,8 +100,8 @@ GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong G
 **Khi merge vào `master`:**
 
 1. `./mvnw -B -DskipTests package` tạo JAR, rồi build ảnh Docker ARM64 (`docker buildx`, base `amazoncorretto:25-al2023-headless`) chép JAR vào ảnh, gắn tag là mã commit, Trivy quét ảnh, đẩy lên ECR. Build hai ứng dụng giao diện thành gói file tĩnh.
-2. Triển khai `staging` qua SSM Run Command: chép file tĩnh, sinh `.env` từ SSM, `docker compose pull && docker compose up -d`. Flyway chạy khi ứng dụng khởi động.
-3. Kiểm tra nhanh sau triển khai: `/actuator/health`, đăng nhập bằng tài khoản kiểm thử, mở màn hình điều phối, gửi một sự kiện tài xế giả; cảnh báo nếu tham số `sos.hotline` còn trống (Đ-19).
+2. Đóng gói phát hành (file tĩnh, `compose.yaml`, `Caddyfile`, script) lên `s3://<bucket static>/releases/<mã commit>/`, rồi triển khai `staging` qua SSM Run Command: `deploy.sh` tải gói, sinh `.env` từ SSM, `docker compose pull && docker compose up -d`, kiểm đường sao lưu, đổi file tĩnh. Flyway chạy khi ứng dụng khởi động. Máy `staging` đang tắt thì workflow bật rồi tắt lại (Đ-33).
+3. Kiểm tra nhanh sau triển khai: `/actuator/health`, đăng nhập bằng tài khoản kiểm thử, mở màn hình điều phối, gửi một sự kiện tài xế giả; cảnh báo nếu tham số `sos.hotline` còn trống (Đ-19). Trước P04 chỉ kiểm `/actuator/health` (Đ-33).
 
 **Triển khai chính thức:**
 

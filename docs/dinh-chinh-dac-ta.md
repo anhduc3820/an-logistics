@@ -1544,3 +1544,19 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 8 | `Caddyfile` | không bỏ header chuyển tiếp | bỏ các header client gửi mà Caddy không ghi đè |
+
+### Triển khai `staging` (P03-T03b)
+
+**Vênh 1:** tab 8 ghi SSM Run Command "chép file tĩnh", nhưng Run Command không tải file lên máy được.
+
+**Chốt:** workflow đẩy gói phát hành (`release.tgz`, `release.sha256`, `deploy.sh`) lên `s3://<bucket static>/releases/<mã commit>/`; lệnh SSM tải `deploy.sh` rồi chạy.
+
+**Vênh 2:** tab 8 yêu cầu kiểm nhanh có đăng nhập, mở màn hình điều phối, gửi sự kiện tài xế và cảnh báo `sos.hotline`; những thứ đó chưa có trước P04.
+
+**Chốt:** P03 chỉ kiểm `/actuator/health`; `smoke.sh` ghi rõ phần bỏ qua, các phase sau thêm vào.
+
+**Docs im lặng:** merge ngoài giờ chạy `staging` thì workflow bật máy, triển khai rồi tắt lại. `deploy.sh` chạy `pgbackrest stanza-create` và `check` sau khi ứng dụng khoẻ, nên đường sao lưu hỏng làm lần triển khai đỏ. Ảnh Docker cũ hơn 7 ngày không còn dùng bị dọn trên máy. Giá trị trong `/opt/tms/.env` không được chứa dấu nháy đơn, xuống dòng hay kết thúc bằng `\`. `.previous_tag` ghi bản gần nhất đã qua kiểm tra nhanh. Kho GitHub công khai nên `deploy.sh` không in log ứng dụng ra đầu ra SSM: log lỗi nằm ở log group `/tms/{env}/app` và `/opt/tms/last-failed-deploy.log`; mã tài khoản AWS được che trong log workflow, và ARN vai trò triển khai đặt ở GitHub `secrets` (bước in đầu vào của action chạy trước khi việc che có hiệu lực). CI của PR quét Trivy hai ảnh chỉ để báo, bước chặn nằm ở `main.yml`.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Khi merge vào `master`, bước 2 và 3 | chép file tĩnh; kiểm nhanh đủ bốn việc | gói phát hành qua S3; trước P04 chỉ kiểm health |
