@@ -4,7 +4,8 @@
 # phiên bản thì nâng số ghim dưới đây. Không đặt USER: entrypoint gốc tự hạ quyền.
 FROM postgres:18-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
 
-# ca-certificates: pgBackRest nói chuyện với S3 qua TLS.
+# ca-certificates: pgBackRest nói chuyện với S3 qua TLS; không ghim để nhận bản vá chứng chỉ gốc.
+# hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
         ca-certificates \
