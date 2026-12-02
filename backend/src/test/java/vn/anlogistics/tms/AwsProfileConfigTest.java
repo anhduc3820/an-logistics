@@ -54,6 +54,15 @@ class AwsProfileConfigTest {
     }
 
     @Test
+    void onlyTheAwsProfilePublishesMetricsToCloudWatch() {
+        assertThat(aws)
+                .containsEntry("tms.metrics.cloudwatch.enabled", "true")
+                .containsEntry("tms.metrics.cloudwatch.namespace", "TMS/App")
+                .containsEntry("tms.metrics.cloudwatch.region", "${S3_REGION}");
+        assertThat(load("application.yaml")).containsEntry("tms.metrics.cloudwatch.enabled", "false");
+    }
+
+    @Test
     void awsProfileTrustsTheHeadersSetByCaddy() {
         assertThat(aws).containsEntry("server.forward-headers-strategy", "framework");
     }
