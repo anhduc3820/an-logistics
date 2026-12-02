@@ -58,6 +58,10 @@ cat >"$bin/curl" <<'EOF'
 echo "curl $*" >>"$LOG"
 echo '{"status":"UP"}'
 EOF
+cat >"$bin/systemctl" <<'EOF'
+#!/usr/bin/env bash
+echo "systemctl $*" >>"$LOG"
+EOF
 chmod +x "$bin"/*
 
 export PARAMS=$work/params
@@ -79,6 +83,7 @@ release() { # release <sha> <nội dung Caddyfile>
   cp "$infra/compose.yaml" "$dir/"
   echo "$2" >"$dir/Caddyfile"
   cp "$infra"/bin/*.sh "$dir/bin/"
+  cp -R "$infra/systemd" "$dir/systemd"
   printf 'APP_TAG=%s\nDB_IMAGE_TAG=18-3.6-def456\n' "$1" >"$dir/VERSION"
   tar -C "$dir" -czf "$FAKE_S3/releases/$1/release.tgz" .
   (cd "$FAKE_S3/releases/$1" && sha256sum release.tgz >release.sha256)
@@ -114,6 +119,11 @@ check "kiểm sao lưu sau stanza-create" before "stanza-create" "pgbackrest --s
 check "pgBackRest chạy bằng người dùng postgres" logged "exec -T -u postgres db pgbackrest"
 check "kiểm nhanh sau cùng" before "pgbackrest --stanza=tms check" "curl "
 check "kiểm nhanh qua tên miền, trỏ về máy mình" logged "--resolve staging.tms.example.vn:443:127.0.0.1"
+check "cài unit hẹn giờ sao lưu" test -s "$ROOT/etc/systemd/system/tms-backup-full.timer" -a -s "$ROOT/etc/systemd/system/tms-wal-age.service"
+check "script sao lưu chạy được" test -x "$tms/bin/backup.sh" -a -x "$tms/bin/wal-age.sh"
+check "nạp lại systemd rồi mới bật timer" before "systemctl daemon-reload" "systemctl enable --now"
+check "bật cả ba timer" logged "systemctl enable --now tms-backup-full.timer tms-backup-diff.timer tms-wal-age.timer"
+check "bật hẹn giờ sau khi đường sao lưu đã kiểm" before "pgbackrest --stanza=tms check" "systemctl enable --now"
 check "đưa web vào đúng chỗ" grep -qx "admin $sha1" "$tms/web/admin/index.html"
 check "web tài xế" grep -qx "driver $sha1" "$tms/web/driver/index.html"
 check "không đăng nhập docker bằng mật khẩu" not_logged "docker login"

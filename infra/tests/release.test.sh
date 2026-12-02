@@ -32,7 +32,8 @@ check "sha256 khớp" bash -c 'cd "$1" && sha256sum -c --status release.sha256' 
 check "có deploy.sh ngoài gói" cmp -s "$work/out/deploy.sh" "$infra/bin/deploy.sh"
 files=$(tar -tzf "$work/out/release.tgz")
 for file in web/admin/index.html web/admin/assets/a.js web/driver/index.html compose.yaml Caddyfile \
-  bin/deploy.sh bin/render-env.sh bin/smoke.sh VERSION; do
+  bin/deploy.sh bin/render-env.sh bin/smoke.sh bin/backup.sh bin/wal-age.sh \
+  systemd/tms-backup-full.timer systemd/tms-backup-diff.service systemd/tms-wal-age.timer VERSION; do
   check "gói có $file" grep -qx "./$file" <<<"$files"
 done
 check "gói không mang file môi trường" fails grep -E '(^|/)\.env' <<<"$files"
