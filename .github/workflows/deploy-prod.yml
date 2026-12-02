@@ -1,0 +1,93 @@
+# Triển khai chính thức (tab 8 § Triển khai chính thức; cách làm: docs/runbooks/deploy.md).
+# Gắn tag vX.Y.Z lên commit đã chạy ở staging, hoặc chạy tay để quay lại tag cũ hay vá lỗi ngoài khung.
+# Biến kho: AWS_PROD_DEPLOY_ENABLED=true, AWS_REGION, AWS_PROD_STATIC_BUCKET,
+#   AWS_STAGING_STATIC_BUCKET, PROD_DOMAIN; secret AWS_PROD_DEPLOY_ROLE_ARN (mang mã tài khoản).
+# Không có khoá AWS nào: vai trò nhận qua OIDC.
+name: deploy-prod
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag phiên bản vX.Y.Z đã có trong kho
+        required: true
+        type: string
+      out_of_window_reason:
+        description: Chỉ điền khi vá lỗi nghiêm trọng ngoài khung 22:00–05:00 (kho công khai, không ghi dữ liệu riêng)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-prod
+  cancel-in-progress: false # không cắt ngang một lần triển khai
+
+jobs:
+  verify: # không dùng quyền AWS
+    if: vars.AWS_PROD_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read # đọc môi trường production và kết quả main.yml
+    outputs:
+      sha: ${{ steps.release.outputs.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: tag đã chạy ở staging, production có người duyệt
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }} # đầu vào chỉ đi qua env, không ghép vào lệnh
+        run: |
+          sha=$(bash infra/ci/verify-release.sh "$TAG")
+          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+
+  deploy:
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production # dừng chờ người duyệt
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      PROD_BUCKET: ${{ vars.AWS_PROD_STATIC_BUCKET }}
+      STAGING_BUCKET: ${{ vars.AWS_STAGING_STATIC_BUCKET }}
+      DOMAIN: ${{ vars.PROD_DOMAIN }}
+      TAG: ${{ inputs.tag || github.ref_name }}
+      SHA: ${{ needs.verify.outputs.sha }}
+      # chạy lại (re-run) giữ nguyên đầu vào cũ nên không được mang theo lý do vượt khung
+      OUT_OF_WINDOW_REASON: ${{ github.run_attempt == '1' && inputs.out_of_window_reason || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: khung giờ triển khai # tính lúc chạy, sau khi duyệt
+        run: bash infra/bin/deploy-window.sh time
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ secrets.AWS_PROD_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true # log của kho công khai
+      - name: gói và ảnh đã chạy ở staging
+        run: bash infra/ci/promote-release.sh fetch "$SHA" "$STAGING_BUCKET" "$RUNNER_TEMP/release"
+      - name: snapshot ổ đĩa trước khi triển khai
+        run: bash infra/ci/pre-deploy-snapshot.sh "$TAG"
+      - name: gói sang bucket prod
+        run: bash infra/ci/promote-release.sh publish "$SHA" "$PROD_BUCKET" "$RUNNER_TEMP/release"
+      - name: triển khai qua SSM
+        run: |
+          bash infra/bin/deploy-window.sh time # kiểm lại ngay trước khi khởi động lại ứng dụng
+          instance=$(aws ec2 describe-instances \
+            --filters Name=tag:env,Values=prod Name=tag:Name,Values=tms-prod Name=instance-state-name,Values=running \
+            --query 'Reservations[].Instances[].InstanceId' --output text)
+          bash infra/ci/ssm-deploy.sh prod "$SHA" "$instance" "$PROD_BUCKET"
+      - name: kiểm tra nhanh từ bên ngoài
+        run: bash infra/bin/smoke.sh "https://$DOMAIN"
+      - name: cách quay lại
+        if: failure()
+        run: echo "::error::triển khai $TAG thất bại. Xem docs/runbooks/deploy.md, mục Quay lại bản cũ."

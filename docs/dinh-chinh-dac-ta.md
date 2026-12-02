@@ -1560,3 +1560,17 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 8 | Khi merge vào `master`, bước 2 và 3 | chép file tĩnh; kiểm nhanh đủ bốn việc | gói phát hành qua S3; trước P04 chỉ kiểm health |
+
+### Triển khai `production` (P03-T04)
+
+**Docs im lặng:**
+
+- Trước khi chạy, workflow dừng nếu môi trường `production` chưa đặt người duyệt (GitHub tự tạo môi trường không có luật nào), hoặc commit của tag chưa có job `deploy-staging` xanh.
+- Bật bằng biến riêng `AWS_PROD_DEPLOY_ENABLED`, vì `staging` được dựng trước.
+- Khung 22:00–05:00 tính lúc job chạy, tức sau khi duyệt, và kiểm lại ngay trước khi khởi động lại ứng dụng; re-run không giữ lý do vượt khung. Vá lỗi nghiêm trọng ngoài khung: chạy tay (`workflow_dispatch`) kèm lý do, lý do ghi vào log của lần chạy.
+- Gói phát hành tải từ bucket `staging`, kiểm `sha256` và hai ảnh trên ECR, rồi mới chụp snapshot và đưa sang bucket `prod`.
+- ECR giữ 20 ảnh `tms-app` (tab 8) nên chỉ quay lại được bản còn trong số đó.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Triển khai chính thức, bước 2 | ngoại lệ không nói cách làm | chạy tay kèm lý do; runbook `deploy.md` |
