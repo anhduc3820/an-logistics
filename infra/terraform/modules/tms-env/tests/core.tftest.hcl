@@ -17,6 +17,7 @@ variables {
   zone_id           = "Z0000000000000"
   instance_type     = "t4g.small"
   vpc_cidr          = "10.20.0.0/16"
+  alarm_email       = "alerts@example.com"
   bucket_prefix     = "example-tms"
   ecr_registry      = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com"
   ecr_app_arn       = "arn:aws:ecr:ap-southeast-1:123456789012:repository/tms-app"
@@ -99,6 +100,11 @@ run "prod_is_medium_and_protected" {
     condition = anytrue([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement :
     contains(flatten([s.Action]), "ec2:CreateSnapshot")])
     error_message = "prod chụp snapshot trước khi triển khai"
+  }
+  assert {
+    condition = one([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement :
+    s.Condition.StringEquals["aws:ResourceTag/Snapshot"] if contains(flatten([s.Action]), "ec2:DeleteSnapshot")]) == "pre-deploy"
+    error_message = "Chỉ được xoá snapshot do chính bước triển khai tạo"
   }
   assert {
     condition = alltrue([for a in ["s3:GetObject", "s3:GetObjectTagging"] : contains(flatten([for s in jsondecode(aws_iam_role_policy.deploy.policy).Statement :

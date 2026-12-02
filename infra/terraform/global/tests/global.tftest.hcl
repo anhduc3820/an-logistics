@@ -3,6 +3,7 @@ mock_provider "aws" {}
 
 variables {
   domain_name = "tms.example.vn"
+  alarm_email = "alerts@example.com"
 }
 
 run "ecr_app_keeps_20_images" {
@@ -78,5 +79,20 @@ run "zone_matches_domain" {
   assert {
     condition     = aws_route53_zone.main.name == "tms.example.vn"
     error_message = "Hosted zone phải đúng tên miền"
+  }
+}
+
+run "budget_alerts_at_80_and_100" {
+  command = plan
+
+  assert {
+    condition = (toset([for n in aws_budgets_budget.monthly.notification : n.threshold]) == toset([80, 100])
+      && alltrue([for n in aws_budgets_budget.monthly.notification : n.threshold_type == "PERCENTAGE" && n.notification_type == "ACTUAL"])
+    && aws_budgets_budget.monthly.limit_amount == "75")
+    error_message = "Cảnh báo ở 80% và 100% mức ước tính hằng tháng"
+  }
+  assert {
+    condition     = aws_budgets_budget.monthly.cost_types[0].include_credit == false
+    error_message = "Tính trước khi trừ credit, nếu không tài khoản còn credit sẽ không bao giờ báo"
   }
 }
