@@ -7,7 +7,7 @@ set -euo pipefail
 tests=$(cd "$(dirname "$0")" && pwd)
 infra=$(dirname "$tests")
 # cùng ảnh với compose.yaml, để Dependabot nâng một nơi là đủ
-image=$(sed -n 's/^    image: \(caddy:[^ ]*\).*//p' "$infra/compose.yaml")
+image=$(sed -n 's/^    image: \(caddy:[^ ]*\).*/\1/p' "$infra/compose.yaml")
 caddy=tms-caddy-test-$$
 upstream_pid=
 failed=0
