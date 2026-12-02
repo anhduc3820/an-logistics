@@ -1633,10 +1633,11 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 
 Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới đây theo **đề xuất của phiên điều phối**, chủ dự án chưa xác nhận từng điểm và đổi được:
 
-- **Sao lưu thất bại có cảnh báo** (mức Cao, cả `staging` và `prod`): `tms-backup-full.service` và `tms-backup-diff.service` có `OnFailure=` chạy `backup-failed.sh`, đẩy `TMS/Backup` `BackupFailed=1`. Không có thư "hết báo". Không phủ trường hợp hẹn giờ không chạy.
-- **`/actuator/health` vẫn công khai** cho Route 53, không thêm plugin giới hạn tần suất cho Caddy (là thành phần mới). Kết quả đệm 10 giây (`management.endpoint.health.cache.time-to-live`); health check thấy lỗi chậm hơn tối đa 10 giây. Rủi ro gọi dồn dập được chấp nhận. Cảnh báo mất Redis không đổi vì đo bằng PING riêng.
+- **Sao lưu thất bại có cảnh báo** (mức Cao, cả `staging` và `prod`): `tms-backup-full.service` và `tms-backup-diff.service` có `OnFailure=` chạy `backup-failed.sh`, đẩy `TMS/Backup` `BackupFailed=1`. Hai đơn vị sao lưu dùng `Wants=docker.service` (không `Requires=`) để Docker hỏng vẫn thành lần chạy lỗi; gửi số đo hỏng thì thử lại mỗi 5 phút. Không có thư "hết báo". Không phủ trường hợp hẹn giờ không chạy.
+- **`/actuator/health` vẫn công khai** cho Route 53, không thêm plugin giới hạn tần suất cho Caddy (là thành phần mới). Kết quả đệm 10 giây (`management.endpoint.health.cache.time-to-live`); health check thấy lỗi chậm hơn tối đa 10 giây. Actuator bỏ qua đệm khi có tham số, nên Caddy xoá chuỗi truy vấn của đường này. Đệm không khoá khi làm mới: các lượt gọi đến cùng lúc đệm hết hạn vẫn xuống cơ sở dữ liệu. Rủi ro gọi dồn dập được chấp nhận. Cảnh báo mất Redis không đổi vì đo bằng PING riêng.
 
 | Tab | Chỗ | Cũ | Mới |
 |---|---|---|---|
 | 7 | Endpoint công khai | health chưa giới hạn số lần gọi | thêm đệm 10 giây, rủi ro được chấp nhận |
 | 8 | Bảng cảnh báo | không có sao lưu thất bại | thêm một dòng |
+| 8 | Caddyfile | chuyển nguyên yêu cầu health | bỏ chuỗi truy vấn |

@@ -39,7 +39,7 @@ Mỗi đợt ở tab 10 được chia thành 1–4 phase cho vừa sức một a
 | [P00](P00-khung-repo.md) | Khung repo, build, CI kiểm tra PR | 0 | | – | – | XONG (2026-11-29; CI PR #8 xanh cả backend gồm `TmsApplicationIT`, frontend, security. Còn mở: compose cục bộ chưa chạy thử vì máy chưa có Docker; câu hỏi bucket file xuất chuyển sang P08) |
 | [P01](P01-nen-tang-shared-audit.md) | Nền tảng `shared`, ranh giới phân hệ, outbox, cache, nhật ký thao tác | 0 | | PLT-04 (phần ghi) | P00 | XONG (2026-11-29) |
 | [P02](P02-phan-quyen-casbin.md) | Phân quyền jCasbin, bốn đánh dấu, kiểm thử ma trận quyền | 0 | | PLT-04 (tra cứu) | P01 | XONG (2026-12-02; PR #16…#24 đã merge vào `master`, mã `34f8312`; CI PR #24 xanh: 278 kiểm thử đơn vị, 104 kiểm thử tích hợp) |
-| [P03](P03-ha-tang-aws-cicd.md) | Hạ tầng AWS, triển khai, sao lưu, giám sát | 0 | M2 | – | P00 (chạy song song P01–P02) | CHẶN (mã T01…T07 đã viết, chờ merge các PR từ #25; chủ dự án `apply`, triển khai và khôi phục thử theo `docs/runbooks/aws-first-apply.md`) |
+| [P03](P03-ha-tang-aws-cicd.md) | Hạ tầng AWS, triển khai, sao lưu, giám sát | 0 | M2 | – | P00 (chạy song song P01–P02) | CHẶN (mã T01…T07 đã viết, PR #25…#43 đã merge vào `master`; còn ba tiêu chí ra phase trên AWS: chủ dự án `apply`, triển khai và khôi phục thử theo `docs/runbooks/aws-first-apply.md`) |
 | [P04](P04-identity-settings.md) | Đăng nhập, tài khoản, vai trò, cài đặt, đồng ý | 1 | | PLT-01, PLT-02, PLT-05, PLT-06 | P02 | TODO |
 | [P05](P05-danh-muc-doi-xe.md) | Danh mục và đội xe (máy chủ), dữ liệu giả lập ban đầu | 1 | | MDM-01…MDM-07 | P04 | TODO |
 | [P06](P06-frontend-nen-web-quan-tri.md) | Nền giao diện, web quản trị đợt 1 | 1 | | (giao diện của PLT-01/02/05, MDM) | P04, P05 (API) | TODO |
@@ -117,7 +117,7 @@ Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lậ
 | Tài khoản AWS của khách, tên miền, GitHub OIDC; agent không tự `terraform apply` | P03 | tab 8 |
 | ~~Trivy chặn ảnh `tms-postgres`~~: đã chốt riêng ảnh này chỉ chặn lỗ hổng đã có bản vá (2026-12-02) | – | tab 7, Đ-33 |
 | ~~Cảnh báo khi bản sao lưu full/differential thất bại~~: đã thêm (2026-12-03, theo đề xuất của phiên điều phối; chủ dự án đổi được) | – | tab 8, Đ-33 |
-| ~~`/actuator/health` công khai chưa giới hạn tần suất~~: rủi ro được chấp nhận, kết quả đệm 10 giây, không thêm plugin Caddy (2026-12-03, theo đề xuất của phiên điều phối; chủ dự án đổi được) | – | tab 7, Đ-33 |
+| ~~`/actuator/health` công khai chưa giới hạn tần suất~~: tạm chấp nhận rủi ro, kết quả đệm 10 giây, không thêm plugin Caddy (2026-12-03, theo đề xuất của phiên điều phối; chủ dự án đổi được) | – | tab 7, Đ-33 |
 | Nhà cung cấp tìm địa chỉ (ADR-15) | P05-T04 (adapter thật) | ADR-15 |
 | Dữ liệu `license_class_rules` phải đối chiếu Luật 36/2024/QH15 trước khi phát hành | P05-T07, P10 | Đ-14 |
 | Định dạng file Excel của khách để nhập dữ liệu ban đầu | P05-T08 | tab 10 Đợt 1 |

@@ -75,7 +75,7 @@ tms.example.vn {
   request_header -X-Forwarded-Prefix           # tương tự -X-Forwarded-Port, -X-Forwarded-Ssl
   handle /api/*      { reverse_proxy app:8080 { flush_interval -1 } }   # -1 để SSE không bị đệm
   handle /p/*        { reverse_proxy app:8080 }                           # đường dẫn ảnh trong bảng kê (Đ-25)
-  handle /actuator/health { reverse_proxy app:8080 }                      # health check Route 53 (Đ-33)
+  handle /actuator/health { rewrite * /actuator/health?; reverse_proxy app:8080 }  # health check Route 53, bỏ query (Đ-33)
   handle /actuator/*      { respond 404 }
   redir /driver /driver/ 308
   handle_path /driver/* { root * /srv/driver; try_files {path} /index.html; file_server }   # bỏ tiền tố (Đ-33)
