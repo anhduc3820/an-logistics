@@ -128,3 +128,21 @@ jobs:
         run: bash infra/tests/compose.test.sh
       - name: Caddyfile (định tuyến, header, cache, SSE, nhật ký)
         run: bash infra/tests/caddy.test.sh
+      - name: bootstrap.sh (lệnh giả, không cần AWS)
+        run: bash infra/tests/bootstrap.test.sh
+      - name: sha256 của Docker Compose ARM64 trong bootstrap.sh
+        run: |
+          version=$(sed -n 's/^compose_version=//p' infra/bootstrap.sh)
+          sha=$(sed -n 's/^compose_sha256=\([0-9a-f]*\).*/\1/p' infra/bootstrap.sh)
+          curl -fsSL -o "$RUNNER_TEMP/compose" \
+            "https://github.com/docker/compose/releases/download/$version/docker-compose-linux-aarch64"
+          echo "$sha  $RUNNER_TEMP/compose" | sha256sum -c -
+      - name: hadolint
+        run: >
+          docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+          < infra/postgres/Dockerfile
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - name: ảnh tms-postgres ARM64 (PostGIS, pgBackRest, vai trò)
+        run: bash infra/tests/postgres.test.sh
