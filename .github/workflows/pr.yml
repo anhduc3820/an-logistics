@@ -146,3 +146,23 @@ jobs:
           platforms: arm64
       - name: ảnh tms-postgres ARM64 (PostGIS, pgBackRest, vai trò)
         run: bash infra/tests/postgres.test.sh
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: đóng gói JAR cho ảnh ứng dụng
+        working-directory: backend
+        run: ./mvnw -B -q package -DskipTests
+      - name: hadolint ảnh ứng dụng
+        run: >
+          docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+          < backend/Dockerfile
+      - name: ảnh tms-app ARM64 (có curl cho healthcheck)
+        run: |
+          docker build --platform linux/arm64 -t tms-app:ci backend
+          docker run --rm --platform linux/arm64 --entrypoint curl tms-app:ci --version
+          test "$(docker run --rm --platform linux/arm64 --entrypoint uname tms-app:ci -m)" = aarch64
+      - name: ảnh tms-app chạy với tms-postgres và Redis (profile aws, Flyway, health)
+        run: bash infra/tests/app-smoke.test.sh

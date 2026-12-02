@@ -1,4 +1,4 @@
-"""Thượng nguồn giả cho caddy.test.sh: trả lại đường dẫn và X-Forwarded-For, /api/sse phát chậm hai dòng."""
+"""Thượng nguồn giả cho caddy.test.sh: trả lại đường dẫn và các header chuyển tiếp, /api/sse phát chậm hai dòng."""
 
 import sys
 import time
@@ -24,7 +24,8 @@ class Handler(BaseHTTPRequestHandler):
             self.close_connection = True
             return
         path = self.path.split("?")[0]
-        text = f"upstream-ok path={path} xff={self.headers.get('X-Forwarded-For')}\n".encode()
+        extra = [self.headers.get(name) for name in ("Forwarded", "X-Forwarded-Prefix", "X-Forwarded-Port", "X-Forwarded-Ssl")]
+        text = f"upstream-ok path={path} xff={self.headers.get('X-Forwarded-For')} extra={extra}\n".encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/plain")
         self.send_header("Content-Length", str(len(text)))

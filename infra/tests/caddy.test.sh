@@ -103,6 +103,13 @@ check "SSE chưa phải chờ dòng sau" lacks "$sse" "data: second"
 # --- nén và IP thật
 check "nén zstd" has "$(headers -H 'Accept-Encoding: zstd' "$base/assets/app-3f9a2c1b.js")" "content-encoding: zstd"
 check "X-Forwarded-For giả bị ghi đè" lacks "$(body -H 'X-Forwarded-For: 203.0.113.9' "$base/api/echo")" "203.0.113.9"
+# ứng dụng tin header chuyển tiếp (forward-headers-strategy), nên header Caddy không tự ghi đè phải bị bỏ
+for path in /api/echo /p/ma-anh /actuator/health; do
+  spoofed=$(body -H 'Forwarded: for=203.0.113.9;host=gia.example' -H 'X-Forwarded-Prefix: /gia-prefix' \
+    -H 'X-Forwarded-Port: 4444' -H 'X-Forwarded-Ssl: gia-ssl' "$base$path")
+  check "$path tới ứng dụng" has "$spoofed" "upstream-ok"
+  check "$path không mang header chuyển tiếp giả" has "$spoofed" "extra=[None, None, None, None]"
+done
 
 # --- nhật ký: JSON, không cookie, không Authorization, không mã ảnh, không chuỗi truy vấn
 body -H 'Authorization: Bearer sentinel-auth' -H 'Cookie: SESSION=sentinel-cookie' \
