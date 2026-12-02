@@ -176,6 +176,57 @@ class EventOutboxIT extends IntegrationTestBase {
         assertThat(meters.get("tms.events.exhausted").gauge().value()).isGreaterThanOrEqualTo(1);
     }
 
+    /**
+     * Tab 8 § Giám sát và cảnh báo: "Có bản ghi FAILED quá 10 phút", tính từ lần lỗi đầu. Việc nền phát lại mỗi phút
+     * không được làm bản ghi "trẻ lại".
+     */
+    @Test
+    void failedGaugeCountsRecordFirstFailedOverTenMinutesAgoDespiteRetries() {
+        var event = failedProbePublished(Duration.ofMinutes(11));
+
+        republisher.republish();
+
+        assertThat(failedGauge()).isEqualTo(1);
+        await().atMost(Duration.ofSeconds(10))
+                .until(() ->
+                        listener.attempts(event.eventId()) == 2 && status(event).equals("FAILED"));
+    }
+
+    @Test
+    void failedGaugeIgnoresRecordFailingForLessThanTenMinutes() {
+        failedProbePublished(Duration.ofMinutes(9));
+
+        republisher.republish();
+
+        assertThat(failedGauge()).isZero();
+    }
+
+    /**
+     * Một bản ghi FAILED duy nhất trong bảng (số đo đếm cả bảng), ghi và lỗi lần đầu cách đây {@code age}, được phát
+     * lại gần nhất một phút trước như nhịp của việc nền.
+     */
+    private OutboxProbe failedProbePublished(Duration age) {
+        jdbc.sql("delete from shared.event_publication").update();
+        var event = probe("broken");
+        tx.executeWithoutResult(status -> events.publishEvent(event));
+        await().atMost(Duration.ofSeconds(10))
+                .until(() ->
+                        listener.attempts(event.eventId()) == 1 && status(event).equals("FAILED"));
+        jdbc.sql("""
+                        update shared.event_publication
+                        set publication_date = now() - make_interval(secs => :age),
+                            last_resubmission_date = now() - interval '1 minute'
+                        where serialized_event like :id""")
+                .param("age", age.toSeconds())
+                .param("id", "%" + event.eventId() + "%")
+                .update();
+        return event;
+    }
+
+    private double failedGauge() {
+        return meters.get("tms.events.failed").gauge().value();
+    }
+
     private String status(OutboxProbe event) {
         return jdbc.sql("select coalesce(status, '') from shared.event_publication where serialized_event like :id")
                 .param("id", "%" + event.eventId() + "%")
