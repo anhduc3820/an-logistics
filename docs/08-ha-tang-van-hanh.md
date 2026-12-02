@@ -106,7 +106,7 @@ GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong G
 **Triển khai chính thức:**
 
 1. Gắn tag phiên bản `vX.Y.Z` trên commit đã chạy ổn trên `staging`.
-2. Workflow `deploy-prod` dừng chờ duyệt tay (GitHub Environments) và chỉ chạy trong khung 22:00–05:00, ngoài khung cam kết khả dụng 5:00–22:00. Ngoại lệ: bản vá lỗi nghiêm trọng.
+2. Workflow `deploy-prod` dừng chờ duyệt tay (GitHub Environments) và chỉ chạy trong khung 22:00–05:00, ngoài khung cam kết khả dụng 5:00–22:00. Ngoại lệ: bản vá lỗi nghiêm trọng, chạy tay kèm lý do. Cách làm ở `docs/runbooks/deploy.md` (Đ-33).
 3. Chụp snapshot EBS trước khi triển khai, rồi triển khai như `staging` với đúng tag ảnh đã kiểm thử (không build lại).
 4. Gián đoạn khi khởi động lại khoảng 20–40 giây; ứng dụng tài xế vẫn lưu thao tác trong hàng chờ nên không mất dữ liệu.
 
