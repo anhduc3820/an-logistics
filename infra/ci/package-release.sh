@@ -11,8 +11,10 @@ trap 'rm -rf "$stage"' EXIT
 mkdir -p "$stage/web" "$stage/bin" "$out"
 cp -R frontend/apps/admin/dist "$stage/web/admin"
 cp -R frontend/apps/driver/dist "$stage/web/driver"
-cp infra/compose.yaml infra/Caddyfile "$stage/"
+# bootstrap.sh và cấu hình agent đi cùng để máy mới (hay dựng lại) lấy đủ từ một gói
+cp infra/compose.yaml infra/Caddyfile infra/bootstrap.sh infra/cloudwatch-agent.json "$stage/"
 cp infra/bin/*.sh "$stage/bin/"
+cp -R infra/systemd "$stage/systemd"
 printf 'APP_TAG=%s\nDB_IMAGE_TAG=%s\n' "$sha" "$db_tag" >"$stage/VERSION"
 
 tar -C "$stage" -czf "$out/release.tgz" .
