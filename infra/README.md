@@ -10,7 +10,8 @@ Hạ tầng mức A (ADR-10, tab 8 `docs/08-ha-tang-van-hanh.md`). Việc dựng
 | `terraform/modules/tms-env/` | Mọi tài nguyên của một môi trường |
 | `terraform/envs/staging/`, `terraform/envs/prod/` | Mỗi môi trường một state, cùng gọi module `tms-env` |
 | `compose.yaml`, `Caddyfile`, `.env.server.example` | Bốn container trên máy chủ |
-| `postgres/initdb/` | Tạo ba vai trò cơ sở dữ liệu, dùng chung cho máy chủ và máy lập trình |
+| `postgres/` | Ảnh `tms-postgres` (PostGIS + pgBackRest, cấu hình sao lưu); `initdb/` tạo ba vai trò cơ sở dữ liệu, dùng chung cho máy chủ và máy lập trình |
+| `bootstrap.sh`, `cloudwatch-agent.json` | Dựng máy EC2 mới: Docker, Compose, CloudWatch agent |
 | `compose.local.yaml` | Môi trường máy lập trình |
 | `tests/` | Kiểm tra chạy được không cần tài khoản AWS (CI của PR) |
 

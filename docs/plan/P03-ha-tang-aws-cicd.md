@@ -28,8 +28,8 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 
 - `infra/compose.yaml` theo tab 8 § Các container (Caddy, app, db, redis; Redis `--save "" --appendonly no`, có mật khẩu, không mở cổng).
 - `infra/Caddyfile`: các `handle` như tab 8 (SSE `flush_interval -1`, `/p/*`, `/driver/*`, `/`), header bảo mật ở tab 7 kèm `Content-Security-Policy` chặt (nguồn của hệ thống và bucket bản đồ), `Cache-Control: no-cache` cho `index.html` và `sw.js`, cache 1 năm cho file có mã băm.
-- `infra/postgres/Dockerfile`: `postgis/postgis:18-3.6` + pgBackRest; tham số `shared_buffers=1GB`, `work_mem=16MB`, `max_connections=50`, `archive_timeout=900`.
-- `infra/bootstrap.sh`: cài Docker, CloudWatch agent, kéo ảnh ECR.
+- `infra/postgres/Dockerfile`: ảnh `postgres:18` chính thức + PostGIS 3.6, pgBackRest (Đ-33); tham số `shared_buffers=1GB`, `work_mem=16MB`, `max_connections=50`, `archive_timeout=900`.
+- `infra/bootstrap.sh`: cài Docker, CloudWatch agent, kéo sẵn ảnh không đổi theo bản (Đ-33).
 
 ### P03-T03 · Triển khai `staging` khi merge
 
@@ -44,7 +44,7 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 
 ### P03-T05 · Sao lưu và khôi phục
 
-- Cấu hình pgBackRest: WAL lên S3, full chủ nhật 02:00, differential các ngày khác, giữ 2 bản full, 14 ngày WAL.
+- Cấu hình pgBackRest: WAL lên S3, full chủ nhật 02:00, differential các ngày khác, giữ 2 bản full và WAL của chúng, khôi phục theo thời điểm 7–14 ngày (ADR-26).
 - `docs/runbooks/restore.md` theo 4 bước ở tab 8 § Sao lưu và khôi phục; `ops/restore-check` dựng máy tạm, khôi phục, đo thời gian.
 
 ### P03-T06 · Giám sát và cảnh báo

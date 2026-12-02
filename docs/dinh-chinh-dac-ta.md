@@ -42,7 +42,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
 | Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
-| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách, đường volume PostgreSQL 18, CSP | 7, 8 | Chốt · đã gộp |
+| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách, đường volume PostgreSQL 18, CSP, thời gian giữ WAL (ADR-26), `bootstrap.sh`, ảnh cơ sở dữ liệu dựng từ `postgres:18` | 7, 8, 11 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1513,3 +1513,26 @@ Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` n
 | 8 | `compose.yaml`, `Caddyfile` | tag `18-3.6`; `/driver/*` giữ tiền tố | tag kèm mã băm; bỏ tiền tố, chuyển `/driver` |
 | 8 | `compose.yaml`, volume db | `/var/lib/postgresql/data` | `/var/lib/postgresql` |
 | 8 | `Caddyfile` | không có `/actuator` | `/actuator/health` đi tới app, còn lại 404 |
+
+### Ảnh `tms-postgres` và `bootstrap.sh` (P03-T02b)
+
+**Vênh 1:** ADR-11 và tab 8 ghi giữ WAL 14 ngày cùng 2 bản full, và để Data Lifecycle Manager chụp cả snapshot trước triển khai. pgBackRest hết hạn WAL theo số bản full; DLM không chụp theo yêu cầu.
+
+**Chốt:** ADR-26.
+
+**Vênh 2:** tab 8 § Dựng lại ghi `bootstrap.sh` "kéo ảnh từ ECR", nhưng ảnh `tms-app` gắn tag theo bản phát hành, máy mới chưa biết tag nào.
+
+**Chốt:** `bootstrap.sh` kéo sẵn `caddy`, `redis` và, khi được cho biết tag (`DB_IMAGE_TAG`), `tms-postgres`. Ảnh `tms-app` do lần triển khai đầu kéo.
+
+**Vênh 3:** tab 8 dựng ảnh cơ sở dữ liệu từ `postgis/postgis`, nhưng ảnh `postgis/postgis:18-3.6` chỉ có bản amd64, còn máy chủ là t4g (ARM64, ADR-10).
+
+**Chốt (chủ dự án chọn 2026-12-02):** `tms-postgres` dựng từ ảnh `postgres:18` chính thức, cài PostGIS 3.6 và pgBackRest từ kho PGDG (kho lưu trữ `apt-archive.postgresql.org`, vì kho chính đã lên PostGIS 3.7). Máy lập trình và CI backend (amd64) vẫn dùng `postgis/postgis:18-3.6`, nên bản vá có thể lệch nhau; kiểm thử khói của ảnh ứng dụng (P03-T03a) chạy migration trên đúng ảnh `tms-postgres`.
+
+**Docs im lặng:** Docker lấy ảnh ECR bằng `amazon-ecr-credential-helper` (không lưu mật khẩu trên máy). Docker Compose tải đúng một bản, kiểm sha256. CloudWatch agent gửi bộ nhớ, đĩa và swap mỗi phút.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Sao lưu, dòng WAL | giữ 14 ngày | theo 2 bản full, 7–14 ngày |
+| 8 | Dựng lại, bước 2 | kéo ảnh từ ECR | kéo sẵn ảnh không đổi theo bản |
+| 8 | `compose.yaml`, ảnh `db` | `postgis/postgis` + pgBackRest | `postgres:18` + PostGIS, pgBackRest |
+| 11 | ADR-11 | – | thay một phần bởi ADR-26 |

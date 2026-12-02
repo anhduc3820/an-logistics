@@ -1,6 +1,6 @@
 # Báo cáo lựa chọn công nghệ – giai đoạn 1
 
-Ngày: 2026-11-26 · Căn cứ: bộ tài liệu phát triển (PDF 91 trang), [đính chính đặc tả](dinh-chinh-dac-ta.md) Đ-01…Đ-32, ADR-01…ADR-25 ([mục lục](11-adr.md))
+Ngày: 2026-11-26 · Căn cứ: bộ tài liệu phát triển (PDF 91 trang), [đính chính đặc tả](dinh-chinh-dac-ta.md) Đ-01…Đ-32, ADR-01…ADR-26 ([mục lục](11-adr.md))
 
 Báo cáo trả lời hai câu hỏi:
 1. Mỗi tầng của hệ thống dùng công nghệ gì, vì sao, và khi cần mở rộng thì đổi gì.
