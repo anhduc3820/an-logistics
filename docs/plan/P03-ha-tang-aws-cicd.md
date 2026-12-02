@@ -20,7 +20,8 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 
 ### P03-T01 · Terraform mức A
 
-- `infra/terraform/`: module dùng chung cho `staging` và `production` (tag `env`, đường dẫn tham số `/tms/{env}/…`). Tài nguyên đúng bảng § Tài nguyên AWS: VPC + subnet public, Security Group chỉ 80/443 (không 22, vào bằng SSM Session Manager), EC2 Amazon Linux 2023 ARM64 (t4g.small staging, t4g.medium production), IMDSv2, EBS gp3 60 GB mã hoá, Elastic IP, IAM role tối thiểu, 3 bucket S3 với chính sách và vòng đời như bảng, ECR `tms-app` giữ 20 ảnh, Route 53 + health check, CloudWatch log group 30 ngày, SNS email, AWS Budgets 80%/100%, Data Lifecycle Manager 01:00 giữ 14 bản, EventBridge Scheduler tắt/bật `staging` 7:00–19:00 ngày làm việc.
+- `infra/terraform/`: module dùng chung cho `staging` và `production` (tag `env`, đường dẫn tham số `/tms/{env}/…`). Tài nguyên đúng bảng § Tài nguyên AWS: VPC + subnet public, Security Group chỉ 80/443 (không 22, vào bằng SSM Session Manager), EC2 Amazon Linux 2023 ARM64 (t4g.small staging, t4g.medium production), IMDSv2, EBS gp3 60 GB mã hoá, Elastic IP, IAM role tối thiểu, 3 bucket S3 với chính sách và vòng đời như bảng, ECR `tms-app` giữ 20 ảnh và `tms-postgres` (Đ-33), Route 53 + health check, CloudWatch log group 30 ngày, SNS email, AWS Budgets 80%/100%, Data Lifecycle Manager 01:00 giữ 14 bản, EventBridge Scheduler tắt/bật `staging` 7:00–19:00 ngày làm việc.
+- Tài nguyên dùng chung (hosted zone, ECR, OIDC, ngân sách) ở gốc `infra/terraform/global/`.
 - State Terraform trên S3 + khoá (ghi rõ trong README infra).
 - Xong khi: `terraform validate` và `terraform plan` sạch cho cả hai môi trường.
 
@@ -49,8 +50,8 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 
 ### P03-T06 · Giám sát và cảnh báo
 
-- Log JSON ra stdout (đã có từ P01-T03) → CloudWatch agent; Micrometer chỉ đẩy các số đo cần cảnh báo ở tab 8 § Giám sát và cảnh báo; cảnh báo qua SNS.
-- Số đo: sự kiện outbox `FAILED` sau 10 lần (P01-T05), việc dọn dữ liệu không chạy (P17), bộ nhớ > 85%.
+- Log JSON ra stdout (đã có từ P01-T03) → log driver `awslogs`, CloudWatch agent chỉ gửi số đo máy (Đ-33); Micrometer chỉ đẩy các số đo cần cảnh báo ở tab 8 § Giám sát và cảnh báo; cảnh báo qua SNS.
+- Số đo: sự kiện outbox `FAILED` sau 10 lần (P01-T05), việc dọn dữ liệu không chạy (P17), bộ nhớ > 90% trong 10 phút (tab 8).
 
 ## Tiêu chí ra phase
 
@@ -58,7 +59,15 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 - [ ] Merge vào nhánh chính tự triển khai `staging`, `/actuator/health` `UP` qua HTTPS.
 - [ ] Đã khôi phục thử một lần trên máy tạm, ghi thời gian.
 
+## Trạng thái (2026-12-02)
+
+Mã của T01…T07 đã viết, CI của PR kiểm được phần không cần AWS. Ba ô trên còn trống vì là việc của chủ dự án, theo `docs/runbooks/aws-first-apply.md`.
+
 ## Điểm chặn / câu hỏi
+
+- **Trivy chặn ảnh `tms-postgres`:** bản quét xem trước trên CI (2026-12-02) thấy 95 lỗ hổng High/Critical ở gói Debian (34 mã CVE, phần lớn chưa có bản vá) và 26 ở `gosu` (thư viện chuẩn Go). `main.yml` sẽ đỏ ở lần triển khai đầu cho tới khi chủ dự án chọn cách xử lý: ngoại lệ có hạn trong `.trivyignore`, chỉ chặn lỗ hổng đã có bản vá (đổi quy định ở tab 7), hoặc đổi ảnh gốc.
+- Bản sao lưu full hoặc differential thất bại chưa có cảnh báo (chỉ có tuổi WAL).
+- `/actuator/health` công khai, chưa giới hạn tần suất.
 
 - Cần chủ dự án: tài khoản AWS đứng tên khách, tên miền (chốt ở M1), GitHub OIDC role, địa chỉ email nhận cảnh báo.
 - ~~Ảnh `redis` hay `valkey`~~: đã chốt `redis:8` (Đ-30); `compose.yaml` trên EC2 ghim cùng bản với `compose.local.yaml`.

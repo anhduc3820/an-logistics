@@ -28,6 +28,7 @@ Tài xế cài được ứng dụng vào màn hình chính, đăng nhập, đ�
 
 - Nhận tối đa 50 sự kiện, xử lý theo `deviceTime`, **mỗi sự kiện một giao dịch** (`TransactionTemplate`); `INSERT … ON CONFLICT (id) DO NOTHING` (BR-15).
 - Kết quả từng sự kiện: `APPLIED`, `APPLIED_WITH_FLAGS`, `DUPLICATE`, `CONFLICT`, `REJECTED`; chỉ `APPLIED`, `APPLIED_WITH_FLAGS`, `CONFLICT` được lưu vào `driver_events`; `DUPLICATE` và `REJECTED` chỉ có trong phản hồi (Đ-02). Kiểu OpenAPI `DriverEventBatchResult` (5 giá trị) khác `DriverEventStoredResult` (3 giá trị).
+- Bộ đếm `tms.driver_events.received{result=…}` (Đ-02) và cảnh báo `REJECTED` > 1% trong 1 giờ trong `infra/terraform/modules/tms-env/alarms.tf` (tab 8); ứng dụng đã đẩy mọi số đo `tms.*` (Đ-33). Thêm bước gửi sự kiện tài xế giả vào `infra/bin/smoke.sh`.
 - Đăng ký bộ xử lý theo `type` (mỗi loại một lớp); loại chưa có bộ xử lý → `REJECTED` kèm mã rõ ràng (để các phase sau thêm dần).
 - BR-17: lệch giờ quá `sync.clock_skew_min` → cờ `clock_skew` + phát `DataAnomalyDetected`.
 - BR-28: bỏ toạ độ khi tài xế ngoài ca hoặc không còn đồng ý; toạ độ hợp lệ ghi vào `event_locations`, không ghi trong `driver_events`.
@@ -45,6 +46,7 @@ Tài xế cài được ứng dụng vào màn hình chính, đăng nhập, đ�
 ### P07-T04 · Vỏ `apps/driver` (PWA)
 
 - `vite-plugin-pwa` chiến lược `injectManifest`, base `/driver/`, precache giao diện, không cache phản hồi API; `manifest.webmanifest` theo tab 5 § Cài đặt; `registerType: 'prompt'`, chỉ áp dụng bản mới khi hàng chờ trống và không đứng giữa một điểm.
+- CSP của Caddy là `script-src 'self'`: đăng ký service worker không được dùng script chèn thẳng trong trang (`injectRegister` không phải `inline`).
 - Màn hình hướng dẫn cài (Android, iPhone; nhận biết `standalone`; iPhone chưa cài thì không cho đăng nhập); đăng nhập; `deviceId` UUIDv7 lưu IndexedDB; `navigator.storage.persist()` (bị từ chối thì gửi client-log).
 - Màn hình chính sách hiện **trước** khi xin quyền vị trí; nút rút đồng ý.
 - Nguyên tắc giao diện tab 5: chữ ≥ 17 px, vùng bấm ≥ 48 × 48, một nút chính lớn cuối màn hình, thanh trạng thái mạng + số thao tác chờ.
