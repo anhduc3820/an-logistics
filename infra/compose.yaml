@@ -56,7 +56,7 @@ services:
         max-buffer-size: 4m
 
   db:
-    image: ${ECR:?}/tms-postgres:${DB_IMAGE_TAG:?} # postgis/postgis + pgBackRest (infra/postgres)
+    image: ${ECR:?}/tms-postgres:${DB_IMAGE_TAG:?} # PostGIS + pgBackRest (infra/postgres)
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
       TMS_OWNER_PASSWORD: ${DB_OWNER_PASSWORD:?}

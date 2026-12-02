@@ -45,7 +45,7 @@ services:
     depends_on: [db, redis]
     healthcheck: {test: ["CMD", "curl", "-fs", "localhost:8080/actuator/health"], interval: 15s}
   db:
-    image: ${ECR}/tms-postgres:${DB_IMAGE_TAG}   # postgis/postgis + pgBackRest; tag 18-3.6-<mã băm> (Đ-33)
+    image: ${ECR}/tms-postgres:${DB_IMAGE_TAG}   # PostGIS 3.6 + pgBackRest trên ảnh postgres:18; tag 18-3.6-<mã băm> (Đ-33)
     volumes: [pgdata:/var/lib/postgresql]   # ảnh PostgreSQL 18 giữ dữ liệu ở /var/lib/postgresql/18 (Đ-33)
     command: >
       postgres -c shared_buffers=1GB -c work_mem=16MB -c max_connections=50
@@ -116,7 +116,7 @@ Mục tiêu: mất tối đa 15 phút dữ liệu (RPO) và chạy lại trong 4
 
 | Lớp | Cách làm | Giữ |
 | --- | --- | --- |
-| Nhật ký giao dịch (WAL) | pgBackRest đẩy lên S3 mỗi khi đầy một file hoặc tối đa 15 phút (`archive_timeout=900`) | 14 ngày |
+| Nhật ký giao dịch (WAL) | pgBackRest đẩy lên S3 mỗi khi đầy một file hoặc tối đa 15 phút (`archive_timeout=900`) | Theo 2 bản full gần nhất: khôi phục theo thời điểm 7–14 ngày (ADR-26) |
 | Bản đầy đủ / chênh lệch | Full chủ nhật 02:00, differential các ngày khác 02:00 | 2 bản full gần nhất |
 | Snapshot ổ đĩa | Data Lifecycle Manager 01:00 hằng ngày; thêm một bản trước mỗi lần triển khai chính thức, do `deploy-prod` tạo và tự dọn (Đ-33) | 14 bản mỗi loại |
 | Ảnh trên S3 | Versioning của bucket | Phiên bản cũ 30 ngày |
@@ -127,7 +127,7 @@ Redis không cần sao lưu: nó không lưu xuống đĩa và chỉ giữ cache
 Quy trình dựng lại khi máy chủ hỏng (ghi chi tiết trong `docs/runbooks/restore.md`):
 
 1. `terraform apply` tạo EC2 mới cùng Elastic IP (khoảng 10 phút).
-2. `bootstrap.sh` cài Docker, CloudWatch agent, kéo ảnh từ ECR (khoảng 10 phút).
+2. `bootstrap.sh` cài Docker, Compose, CloudWatch agent, cho Docker lấy ảnh ECR bằng vai trò máy và kéo sẵn `caddy`, `redis` và `tms-postgres` (khi được cho biết tag); ảnh `tms-app` do lần triển khai đầu kéo (khoảng 10 phút, Đ-33).
 3. `pgbackrest restore` từ S3 tới thời điểm mới nhất (dưới 30 phút với dữ liệu năm đầu).
 4. Chạy ứng dụng, kiểm tra nhanh, báo điều phối. Tài xế mở lại ứng dụng để gửi các thao tác còn trong hàng chờ.
 

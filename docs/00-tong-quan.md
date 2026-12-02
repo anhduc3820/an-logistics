@@ -22,7 +22,7 @@ Bộ tài liệu này, cùng [file đính chính](dinh-chinh-dac-ta.md), là că
 | [10. Kế hoạch đợt & truy vết](10-ke-hoach-dot.md) | Nội dung 8 đợt, ánh xạ chức năng – phân hệ – API – kiểm thử | Lập kế hoạch đợt, nghiệm thu |
 | [11. Nhật ký quyết định (ADR)](11-adr.md) | Các quyết định kiến trúc, lý do và phương án đã loại | Trước khi đổi một quyết định |
 
-Tài liệu đi kèm: [báo cáo công nghệ](bao-cao-cong-nghe.md) (công nghệ cho từng chức năng), [đính chính đặc tả](dinh-chinh-dac-ta.md) (nhật ký các chỗ đã sửa), [`adr/`](adr/) (mỗi ADR một file, ADR-01…ADR-25; mục lục ở [tab 11](11-adr.md)), [kế hoạch triển khai mã](plan/README.md) (18 phase cho AI agent, chỉ sắp thứ tự việc; vênh với các tab thì các tab đúng).
+Tài liệu đi kèm: [báo cáo công nghệ](bao-cao-cong-nghe.md) (công nghệ cho từng chức năng), [đính chính đặc tả](dinh-chinh-dac-ta.md) (nhật ký các chỗ đã sửa), [`adr/`](adr/) (mỗi ADR một file, ADR-01…ADR-26; mục lục ở [tab 11](11-adr.md)), [kế hoạch triển khai mã](plan/README.md) (18 phase cho AI agent, chỉ sắp thứ tự việc; vênh với các tab thì các tab đúng).
 
 ### Quy ước chung
 
