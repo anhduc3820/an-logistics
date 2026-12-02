@@ -90,6 +90,13 @@ new_root badsum
 check "sai sha256 thì dừng" fails env FAKE_SHA_OK=0 PATH="$bin:$PATH" bash "$infra/bootstrap.sh"
 check "sai sha256 thì không cài plugin" test ! -e "$ROOT/usr/local/lib/docker/cli-plugins/docker-compose"
 
+# máy khôi phục thử: vai trò không đọc được SSM và không gửi được số đo
+new_root restore
+check "chạy được trên máy khôi phục thử" env ECR_REGISTRY=registry.example SKIP_CLOUDWATCH_AGENT=1 PATH="$bin:$PATH" bash "$infra/bootstrap.sh"
+check "không đọc SSM" not_logged "aws ssm"
+check "không bật CloudWatch agent" not_logged "agent-ctl"
+check "đăng nhập đúng kho ảnh được đưa vào" grep -qF '"registry.example":"ecr-login"' "$ROOT/root/.docker/config.json"
+
 # ảnh kéo sẵn phải đúng ảnh compose.yaml dùng
 new_root images
 bootstrap >/dev/null 2>&1 || true
