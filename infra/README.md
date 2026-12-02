@@ -23,6 +23,10 @@ terraform -chdir=infra/terraform/global init \
 
 Thứ tự `apply`: `global` trước, rồi `envs/staging`, rồi `envs/prod`. Biến của mỗi gốc chép từ `terraform.tfvars.example` thành `terraform.tfvars` (không commit).
 
+## OIDC của GitHub
+
+Kho tạo sau 15/07/2026 nên claim `sub` ở dạng bất biến `repo:<chủ>@<id chủ>/<kho>@<id kho>:…`. Giá trị mặc định của biến `github_oidc_repository` (module `tms-env`) là của kho này; chuyển kho sang chủ khác hoặc tạo lại kho thì đổi biến, nếu không vai trò triển khai không assume được.
+
 ## Kiểm tra không cần AWS
 
 ```bash

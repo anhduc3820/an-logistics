@@ -79,7 +79,7 @@ Chờ chủ dự án duyệt; sau khi duyệt, ghi vào **Đ-33** (hoặc ADR) t
 | 5 | Tab 8: pgBackRest giữ 2 bản full **và** 14 ngày WAL | pgBackRest giữ WAL theo số bản full (`repo1-retention-archive-type=full`, `repo1-retention-archive=2`) chứ không theo ngày: với full hằng tuần, cửa sổ khôi phục theo thời điểm là 7–14 ngày, không phải chính xác 14. Giữ 2 full theo ADR-11. Muốn ≥ 14 ngày đảm bảo thì giữ 3 full (đổi một số) | Đã duyệt: giữ 2 full, chấp nhận 7–14 ngày. Trái chữ "giữ 14 ngày" của ADR-11 nên T05 viết **ADR-26** và đánh dấu ADR-11 | T05 |
 | 6 | Tab 8: `staging` chạy t4g.small (2 GB), "cùng cấu trúc" với production, nhưng tham số PostgreSQL và Java ở tab 8 tính cho t4g.medium (`shared_buffers=1GB` + `-Xmx768m` + OS vượt 2 GB) | Bộ nhớ đi qua biến (`PG_SHARED_BUFFERS`, `JAVA_XMX`, `REDIS_MAXMEMORY`); mặc định đúng tab 8, `staging` đặt `256MB`, `512m`, `64mb` và `bootstrap.sh` thêm 2 GB swap. Vẫn có thể thiếu bộ nhớ khi chạy Flyway + kiểm thử tải; khi đó nâng `staging` lên t4g.medium trong lúc demo (≈ +9 USD/tháng ở 12 giờ/ngày × 22 ngày) | Có (đề xuất: giữ t4g.small, đo ở lần apply đầu) | T01b, T02a |
 | 7 | Tab 8: Route 53 health check; cảnh báo "2 lần liên tiếp" | Chỉ số `HealthCheckStatus` của Route 53 **chỉ có ở us-east-1**: Terraform thêm nhà cung cấp `aws.use1`, một chủ đề SNS thứ hai ở đó (hai email xác nhận). Chỉ tạo cho `prod` | Không | T06a |
-| 8 | Tab 8 § Sao lưu: DLM "01:00 hằng ngày và trước mỗi lần triển khai" | DLM chạy theo giờ UTC: 01:00 giờ Việt Nam = `18:00` UTC. Snapshot trước triển khai do `deploy-prod.yml` tạo, gắn tag `Snapshot=pre-deploy`; một chính sách DLM thứ hai (giữ 14) dọn chúng | Không | T01c |
+| 8 | Tab 8 § Sao lưu: DLM "01:00 hằng ngày và trước mỗi lần triển khai" | DLM chạy theo giờ UTC: 01:00 giờ Việt Nam = `18:00` UTC. Snapshot trước triển khai do `deploy-prod.yml` tạo, gắn tag `Snapshot=pre-deploy`, và chính workflow xoá bản cũ (giữ 14), vì DLM không quản được snapshot nó không tạo | Không | T01c |
 | 9 | Phase file: "Số đo … việc dọn dữ liệu không chạy (P17)" | P03 dựng đường ống và cảnh báo cho số đo **đã có** (`tms.events.failed`, `tms.cache.errors`); ba cảnh báo còn lại (nguồn vị trí, `REJECTED`, dọn dữ liệu) thêm bằng biến `extra_alarms` ở phase có số đo (P07, P12/P14, P17), vì tạo trước sẽ báo giả khi chưa có số liệu | Không | T06a |
 | 10 | Trạng thái P03 | Ba tiêu chí ra phase cần tài khoản AWS của khách nên agent không đóng được; đề xuất đặt `CHẶN (chờ chủ dự án: apply staging, SSM, GitHub)` khi mã xong, `XONG` khi chủ dự án xác nhận | Có | T07 |
 | 11 | Tab 8 § Dựng lại, bước 2: `bootstrap.sh` "kéo ảnh từ ECR" | `bootstrap.sh` chỉ đăng nhập ECR và kéo ảnh không đổi theo bản (`tms-postgres`, `redis`, `caddy`); ảnh `tms-app` do lần `deploy.sh` đầu kéo, vì cần biết tag | Không (chi tiết) | T02b |
@@ -166,7 +166,7 @@ terraform -chdir=infra/terraform/modules/tms-env init -backend=false -input=fals
 - Create: `infra/terraform/.gitignore` (`*.tfvars`, `.terraform/`, giữ `.terraform.lock.hcl`)
 - Modify: `.gitattributes` (`*.sh text eol=lf`, `*.tf`, `*.tfvars*`, `*.hcl`, `Dockerfile*`, `Caddyfile` đều `eol=lf`), `.github/workflows/pr.yml` (job `terraform`)
 
-**Interfaces – Produces:** đầu ra `ecr_registry`, `ecr_app_arn`, `ecr_postgres_arn`, `zone_id`, `name_servers`, `oidc_provider_arn`; biến `domain_name`, `region`. Biến `github_repository` nằm ở module `tms-env` (T01b), nơi có vai trò triển khai. PR này cũng mở Đ-33 và sửa dòng ECR của tab 8.
+**Interfaces – Produces:** đầu ra `ecr_registry`, `ecr_app_arn`, `ecr_postgres_arn`, `zone_id`, `name_servers`, `oidc_provider_arn`; biến `domain_name`, `region`. Biến `github_oidc_repository` nằm ở module `tms-env` (T01b), nơi có vai trò triển khai. PR này cũng mở Đ-33 và sửa dòng ECR của tab 8.
 
 - [ ] **Step 1: Kiểm thử đỏ** `global.tftest.hcl` (`mock_provider "aws" {}`, `command = plan`, `variables { domain_name = "tms.example.vn" github_repository = "anhduc3820/an-logistics" }`):
   - `ecr_app_keeps_20_images`: `aws_ecr_lifecycle_policy.app.policy` giải mã JSON có `countNumber = 20`, `countType = "imageCountMoreThan"`.
@@ -198,7 +198,7 @@ terraform -chdir=infra/terraform/modules/tms-env init -backend=false -input=fals
 
 **Interfaces – Consumes:** đầu ra `global` (`zone_id`, `ecr_*_url`, `oidc_provider_arn`) qua `terraform_remote_state` hoặc biến (chọn biến, dễ kiểm bằng nhà cung cấp giả). **Produces:** đầu ra `instance_id`, `volume_id`, `elastic_ip`, `instance_role_arn`, `deploy_role_arn`.
 
-Biến chính: `env` (`staging`|`prod`, kiểm bằng `validation`), `instance_type`, `domain_name`, `record_name`, `bucket_prefix`, `alarm_email`, `github_repository`, `monthly_budget_usd`, `alarms_enabled`, `schedule_enabled`.
+Biến chính: `env` (`staging`|`prod`, kiểm bằng `validation`), `instance_type`, `domain_name`, `record_name`, `bucket_prefix`, `alarm_email`, `github_oidc_repository` (kho tạo sau 15/07/2026 nên claim `sub` là dạng bất biến `<chủ>@<id>/<kho>@<id>`), `monthly_budget_usd`, `alarms_enabled`, `schedule_enabled`.
 
 - [ ] **Step 1: Kiểm thử đỏ** `core.tftest.hcl` (mỗi `run` dùng `override_data` cho `aws_ssm_parameter` AMI và `aws_caller_identity`):
   - `SG_only80and443`: `aws_security_group.app` có đúng hai `ingress` (80, 443, TCP, `0.0.0.0/0`); không có cổng 22; không `ingress` `-1`.
@@ -245,12 +245,12 @@ Biến chính: `env` (`staging`|`prod`, kiểm bằng `validation`), `instance_t
   - `S3_proofs_cors_allows_direct_put`: `PUT`, `GET` cho `https://<tên miền>` (URL ký sẵn, tab 5 § 44).
   - `S3_static_public_read_only_basemap`: chính sách bucket cho `s3:GetObject` Principal `*` chỉ trên `…/basemap/*`; CORS cho tên miền `GET`, `HEAD` kèm `Range` (PMTiles).
   - `S3_backups_private_versioned_encrypted`; `S3_backups_deny_user_delete`: `Deny` `s3:DeleteObject*` khi `aws:PrincipalType = User`; `S3_backups_noncurrent_30d`.
-  - `DLM_daily_0100_vn`: `times = ["18:00"]` (UTC), `count = 14`, đích tag `env`; `DLM_pre_deploy_keeps_14`: chính sách thứ hai theo tag `Snapshot=pre-deploy`, `count = 14`.
+  - `DLM_daily_0100_vn`: `times = ["18:00"]` (UTC), `count = 14`, đích tag `env`. Snapshot trước triển khai: DLM chỉ dọn bản do chính nó tạo, nên `deploy-prod` tự xoá bản `pre-deploy` cũ, giữ 14 (vai trò `prod` được `ec2:DeleteSnapshot` chỉ với tag `Snapshot=pre-deploy`).
   - `Logs_30_days`: bốn log group `/tms/<env>/app|caddy|db|redis`, `retention_in_days = 30`.
   - `SNS_email_subscription`: có `aws_sns_topic_subscription` giao thức `email` tới `var.alarm_email`.
-  - `Budget_80_and_100`: hai thông báo `ACTUAL` 80 và 100 phần trăm, `cost_filter` theo tag `env`.
+  - `Budget_80_and_100` (ở `global/`): một ngân sách cả tài khoản (mặc định 75 USD), hai thông báo `ACTUAL` 80 và 100 phần trăm; không cần bật tag chi phí.
   - `RestoreCheck_role_read_only`: vai trò `restore-check` chỉ đọc bucket backups, kéo ECR, `AmazonSSMManagedInstanceCore`; không có quyền ghi hay xoá S3.
-- [ ] **Step 2:** Chạy trong CI (đỏ) → viết mã → xanh. Điểm cần đúng: Budgets cần tag `env` được bật làm cost allocation tag (việc của chủ dự án, ghi ở runbook); DLM cần vai trò dịch vụ riêng; bucket `static` phải để `block_public_policy = false` (chỉ riêng bucket này, kèm chú thích lý do).
+- [ ] **Step 2:** Chạy trong CI (đỏ) → viết mã → xanh. Điểm cần đúng: DLM cần vai trò dịch vụ riêng; bucket `static` phải để `block_public_policy = false` (chỉ riêng bucket này, kèm chú thích lý do).
 - [ ] **Step 3:** `spec-reviewer`, `tms-done-check`; commit `test(infra): P03-T01 …` rồi `chore(infra): P03-T01 S3, DLM, ngân sách, log, SNS (ADR-10, ADR-11)`.
 
 ---
@@ -445,7 +445,7 @@ Bảng cảnh báo (tab 8 § 133-149) và cách đo:
 - Modify: `docs/dinh-chinh-dac-ta.md` (mở **Đ-33**: các chỗ ở "Lệch so với đặc tả" sau khi chủ dự án duyệt; lý do, bảng chỗ sửa), `docs/08-ha-tang-van-hanh.md` (bảng ECR hai repository; log container; Caddy `/actuator/health` và `handle_path`; bước 2 bootstrap; cảnh báo theo mức; gói phát hành), `docs/11-adr.md` nếu cần, `docs/plan/P03-ha-tang-aws-cicd.md` (85% → 90%, gốc `global/`, hai repository ECR, trạng thái), `docs/plan/P04-identity-settings.md` và `P07-…` (điểm cắm của `smoke.sh`: đăng nhập kiểm thử, `sos.hotline`, sự kiện tài xế giả), `AGENTS.md` và `CLAUDE.md` (dòng "Current state": P03 đã viết xong mã, chờ `apply`; lệnh mới; Đ-01…Đ-33), `docs/plan/README.md` (trạng thái P03)
 
 `aws-first-apply.md` là danh sách việc **của chủ dự án**, theo thứ tự, mỗi mục có lệnh chép được:
-1. Tài khoản AWS đứng tên khách; bật MFA; kích hoạt tag chi phí `env` ở Billing.
+1. Tài khoản AWS đứng tên khách; bật MFA.
 2. Tạo bucket state (versioning, mã hoá, chặn truy cập công khai) và đặt biến `-backend-config`.
 3. `terraform apply` cho `global/`; trỏ tên miền về `name_servers`; xác nhận email SNS (hai thư: `ap-southeast-1` và `us-east-1`).
 4. `terraform plan` rồi `apply` cho `envs/staging`; ghi đầu ra.
