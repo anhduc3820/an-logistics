@@ -57,6 +57,13 @@
 		-Server
 	}
 
+	# Ứng dụng tin header chuyển tiếp (profile aws). Caddy tự ghi đè X-Forwarded-For, -Host, -Proto;
+	# những header còn lại do client gửi phải bỏ, nếu không giả được địa chỉ và máy chủ.
+	request_header -Forwarded
+	request_header -X-Forwarded-Prefix
+	request_header -X-Forwarded-Port
+	request_header -X-Forwarded-Ssl
+
 	redir /driver /driver/ 308
 
 	# flush_interval -1 để SSE không bị đệm
