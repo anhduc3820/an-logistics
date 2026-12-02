@@ -25,6 +25,8 @@ Người dùng thật đăng nhập được bằng số điện thoại, phiên
 - CSRF bằng `CookieCsrfTokenRepository` (`XSRF-TOKEN` → header `X-XSRF-TOKEN`).
 - `POST /auth/logout`, `GET /me` (`@AuthenticatedOnly`, trả quyền bằng `getImplicitPermissionsForUser`), `POST /me/password` (buộc đổi ở lần đầu khi `must_change_password`).
 - Thay cơ chế đăng nhập giả trong `EndpointPermissionIT` (P02-T06) bằng đăng nhập thật.
+- Bổ sung `infra/bin/smoke.sh` (P03 mới kiểm health, Đ-33): đăng nhập bằng tài khoản kiểm thử trên `staging`; cảnh báo khi `sos.hotline` trống (sau P04-T04, Đ-19).
+- Kiểm log khởi động không còn dòng `Using generated security password` của người dùng mặc định Spring Boot.
 - Kiểm thử: khoá sau 5 lần sai; 21 lần/phút cùng IP → 429; thu hồi phiên → 401 `SESSION_REVOKED`; thiếu CSRF → 403; sai mật khẩu và sai số điện thoại trả cùng thông báo.
 
 ### P04-T02 · PLT-01 quản lý tài khoản

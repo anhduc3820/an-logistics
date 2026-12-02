@@ -97,7 +97,7 @@ Một chức năng chỉ được coi là xong khi:
 - [ ] Thay đổi dữ liệu nghiệp vụ có ghi nhật ký thao tác
 - [ ] `openapi.yaml`, migration và tab tài liệu liên quan đã cập nhật trong cùng PR
 - [ ] Chạy đúng trên `staging` với dữ liệu giả; giao diện tài xế đã thử trên một máy Android và một iPhone thật
-- [ ] Không còn cảnh báo mức High từ Semgrep, Trivy
+- [ ] Không còn cảnh báo mức High từ Semgrep, Trivy (riêng ảnh `tms-postgres` chỉ tính lỗ hổng đã có bản vá; tab 7, Đ-33)
 - [ ] Chữ hiển thị bằng tiếng Việt đã được đọc lại, không còn thuật ngữ kỹ thuật
 
 ## Nội dung file `AGENTS.md`

@@ -6,6 +6,12 @@ backend/target/
 *.class
 *.log
 
+# Python (script kiểm tra hạ tầng)
+__pycache__/
+
+# Báo cáo của ops/restore-check
+restore-check-*.json
+
 # Node
 node_modules/
 dist/
@@ -22,3 +28,4 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+!.env.server.example

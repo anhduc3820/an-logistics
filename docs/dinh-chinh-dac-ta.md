@@ -42,6 +42,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-30 | Đợt 0 (2026-11-28): nhánh chính `master`; ảnh `redis:8`; RustFS thay MinIO để giả lập S3 cục bộ; lệnh kiểm giao diện `pnpm verify`; ESLint 10 với `@eslint-react`; chính sách chuỗi cung ứng cho pnpm và Dependabot | 6, 7, 8, 9, 11, ADR-19, ADR-20 | Chốt · đã gộp |
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
 | Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
+| Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách, đường volume PostgreSQL 18, CSP, thời gian giữ WAL (ADR-26), `bootstrap.sh`, ảnh cơ sở dữ liệu dựng từ `postgres:18`, Trivy chỉ chặn lỗ hổng đã có bản vá ở `tms-postgres` | 7, 8, 9, 11 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -50,7 +51,7 @@ Nguồn gốc các mục:
 - Đ-20 đến Đ-23: quyết định công nghệ của chủ dự án (Casbin, Maven, Redis).
 - Đ-24 đến Đ-26: rà soát chéo toàn bộ tài liệu.
 
-Đ-01…Đ-26 chốt ngày 2026-11-26; Đ-27…Đ-29 ngày 2026-11-27; Đ-30 ngày 2026-11-28 (khi dựng khung repo ở P00); Đ-31 ngày 2026-11-29 (P01); Đ-32 ngày 2026-12-01 (P02).
+Đ-01…Đ-26 chốt ngày 2026-11-26; Đ-27…Đ-29 ngày 2026-11-27; Đ-30 ngày 2026-11-28 (khi dựng khung repo ở P00); Đ-31 ngày 2026-11-29 (P01); Đ-32 ngày 2026-12-01 (P02); Đ-33 ngày 2026-12-02 (P03).
 
 Các điểm **không** nằm trong file này vì đang chờ thử nghiệm hoặc chờ khách hàng, và tài liệu đã có cách làm mặc định cho từng điểm:
 - API thiết bị GSHT (M2, ADR-08).
@@ -1438,3 +1439,192 @@ Chủ dự án duyệt cùng plan ngày 2026-12-01: `PermissionMatrixTest` khôn
 ### Kiểm thử quyền mọi endpoint (P02-T06b)
 
 Chủ dự án duyệt cùng plan ngày 2026-12-01: `EndpointPermissionIT` đọc `/v3/api-docs` của ứng dụng đang chạy (cùng nội dung `OpenApiExportIT` ghi ra `api/openapi.yaml`, không phụ thuộc thứ tự chạy IT; CI vẫn chặn khi file trong repo lệch). Endpoint thiếu `x-permission`, hoặc nhận thân yêu cầu mà chưa có mẫu thân trong kiểm thử, làm kiểm thử lỗi. Không đổi tab đặc tả.
+
+## Đ-33. Quyết định khi làm P03 (2026-12-02)
+
+Chủ dự án duyệt cùng plan `docs/plan/chi-tiet/P03-ha-tang-aws-cicd.md` ngày 2026-12-02.
+
+### Hai kho ECR (P03-T01a)
+
+**Vênh:** tab 8 § Tài nguyên AWS ghi một repository `tms-app`, nhưng `compose.yaml` cùng tab dùng ảnh `${ECR}/tms-postgres:18-3.6`.
+
+**Chốt:** hai repository. `tms-app` giữ 20 ảnh, tag là mã commit, không ghi đè. `tms-postgres` (PostGIS + pgBackRest) giữ 10 ảnh, tag `18-3.6-<mã băm thư mục infra/postgres>`, không ghi đè: dựng lại một tag cố định ở mỗi lần merge sẽ làm `docker compose pull` thay container cơ sở dữ liệu dù không đổi gì. Hai kho, nhà cung cấp OIDC và hosted zone dùng chung cho hai môi trường (gốc Terraform `infra/terraform/global/`, tag `env = shared`), vì `production` triển khai đúng ảnh `staging` đã chạy.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Tài nguyên AWS, dòng ECR | một repository `tms-app`, giữ 20 ảnh | hai repository `tms-app`, `tms-postgres` |
+
+### Bộ nhớ `staging` (P03-T01b)
+
+**Vênh:** tab 8 cho `staging` chạy t4g.small (2 GB) "cùng cấu trúc" với chính thức, nhưng tham số PostgreSQL và Java ở tab 8 tính cho t4g.medium (`shared_buffers=1GB`, `-Xmx768m`).
+
+**Chốt:** giữ t4g.small. Bộ nhớ đi qua biến Terraform, ghi vào SSM dưới `/tms/{env}/config/`: mặc định đúng tab 8; `staging` đặt `shared_buffers=256MB`, `-Xmx512m`, Redis `maxmemory 64mb`, và `bootstrap.sh` thêm 2 GB swap. Đo ở lần `apply` đầu; nếu thiếu bộ nhớ thì nâng `staging` lên t4g.medium (thêm khoảng 9 USD mỗi tháng).
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Môi trường, dòng `staging` | cùng cấu trúc với chính thức | cùng cấu trúc, tham số bộ nhớ thấp hơn đặt qua biến |
+
+### Log container và snapshot (P03-T01c)
+
+**Vênh 1:** tab 8 ghi CloudWatch agent đẩy log lên CloudWatch Logs. Agent chỉ đọc được log container qua `json-file` (mọi container trộn một luồng, khó đặt bộ lọc số đo) hoặc `journald` (hỗ trợ mới, bản trong kho AL2023 có thể cũ hơn).
+
+**Chốt:** log container đi bằng log driver `awslogs` của Docker, chế độ `non-blocking`, mỗi dịch vụ một log group, giữ 30 ngày. CloudWatch agent chỉ gửi số đo bộ nhớ và đĩa.
+
+**Vênh 2:** tab 8 gộp snapshot hằng ngày và snapshot trước triển khai vào Data Lifecycle Manager, nhưng DLM chỉ tạo theo lịch và chỉ xoá bản do chính nó tạo.
+
+**Chốt:** DLM chụp lúc 01:00 giờ Việt Nam (18:00 UTC), giữ 14 bản. `deploy-prod` chụp trước khi triển khai, gắn tag `Snapshot=pre-deploy`, và tự xoá bản cũ, giữ 14. Vai trò triển khai chỉ xoá được snapshot mang tag đó của đúng môi trường.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Tài nguyên AWS, dòng CloudWatch | log group 30 ngày | mỗi dịch vụ một log group |
+| 8 | Sao lưu, dòng Snapshot ổ đĩa | DLM làm cả hai | DLM hằng ngày; `deploy-prod` chụp và dọn bản trước triển khai |
+| 8 | Giám sát, đoạn log | CloudWatch agent đẩy log | log driver `awslogs` đẩy log |
+
+### S3, ngân sách, vai trò khôi phục thử (P03-T01c)
+
+**Docs im lặng**, plan đề xuất và chủ dự án duyệt:
+
+- Bucket `…-proofs` có CORS `PUT`, `GET` từ tên miền hệ thống, vì ảnh được tải thẳng lên bằng URL ký sẵn (tab 5).
+- "Người dùng IAM thường không có quyền xoá" bản sao lưu: chính sách bucket `Deny s3:DeleteObject*` khi `aws:PrincipalType = User`, phiên bản cũ giữ 30 ngày. Mức này không chặn được root, phiên IAM Identity Center hay quản trị viên tự gỡ chính sách.
+- Gói phát hành nằm ở `…-static/releases/`, riêng tư. Vai trò máy bị `Deny` ghi và xoá ở đó, vì `production` chạy đúng gói lấy từ bucket `staging`.
+- Một ngân sách cho cả tài khoản (không lọc theo tag), mặc định 75 USD, tính trước khi trừ credit; Budgets gửi email trực tiếp, không qua SNS.
+- Mỗi môi trường có vai trò `tms-{env}-restore-check` cho máy khôi phục thử: chỉ đọc kho sao lưu, kéo ảnh `tms-postgres`, không đọc được tham số bí mật.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Tài nguyên AWS, dòng S3 và AWS Budgets | không nói CORS proofs, `releases/`, cách chặn xoá, cách đặt ngân sách | như trên |
+
+### `compose.yaml` và `Caddyfile` (P03-T02a)
+
+**Vênh 1:** tab 8 gắn `pgdata:/var/lib/postgresql/data`. Ảnh PostgreSQL 18 giữ dữ liệu ở `/var/lib/postgresql/18/docker`, nên gắn như vậy dữ liệu sẽ nằm trong volume ẩn danh.
+
+**Chốt:** gắn `pgdata:/var/lib/postgresql`, như `compose.local.yaml`.
+
+**Vênh 2:** tab 7 chỉ cho CSP có nguồn của hệ thống và bucket bản đồ, nhưng ảnh được tải thẳng lên bucket `…-proofs` (tab 5), và antd (CSS-in-JS) chèn thẻ `<style>`.
+
+**Chốt:** `connect-src` và `img-src` có thêm bucket `…-proofs`. `script-src 'self'`, không `unsafe-inline`. Riêng `style-src` giữ `'unsafe-inline'` cho tới khi P06 chuyển sang nonce hoặc CSS tách.
+
+**Docs im lặng:** Caddy cho `/actuator/health` ra ngoài (health check Route 53 cần), mọi đường `/actuator/*` khác trả 404. Nhật ký Caddy (truy cập và lỗi) bỏ header, che mã ảnh `/p/{code}` và chuỗi truy vấn. PostgreSQL không ghi câu lệnh và giá trị tham số vào log. Container `app` nhận `.env` nhưng hai mật khẩu siêu người dùng và chỉ đọc bị đặt rỗng. Đường `/driver` được chuyển sang `/driver/`, tiền tố được bỏ trước khi tìm file. Caddy chỉ nói HTTP/1.1 và HTTP/2 vì chỉ mở cổng TCP. Mỗi container có `mem_limit` làm trần (db 1536 MB, app 1280 MB, redis 192 MB, caddy 128 MB), như nhau ở hai môi trường. `/actuator/health` công khai và chưa giới hạn số lần gọi.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 7 | Bảo mật ứng dụng, dòng header | CSP chỉ nguồn hệ thống và bucket bản đồ | thêm bucket ảnh; `style-src` tạm `unsafe-inline` |
+| 7 | Lộ thông tin, Endpoint công khai | `/actuator/health` chỉ kiểm tra nội bộ | công khai cho Route 53 |
+| 8 | `compose.yaml`, `Caddyfile` | tag `18-3.6`; `/driver/*` giữ tiền tố | tag kèm mã băm; bỏ tiền tố, chuyển `/driver` |
+| 8 | `compose.yaml`, volume db | `/var/lib/postgresql/data` | `/var/lib/postgresql` |
+| 8 | `Caddyfile` | không có `/actuator` | `/actuator/health` đi tới app, còn lại 404 |
+
+### Ảnh `tms-postgres` và `bootstrap.sh` (P03-T02b)
+
+**Vênh 1:** ADR-11 và tab 8 ghi giữ WAL 14 ngày cùng 2 bản full, và để Data Lifecycle Manager chụp cả snapshot trước triển khai. pgBackRest hết hạn WAL theo số bản full; DLM không chụp theo yêu cầu.
+
+**Chốt:** ADR-26.
+
+**Vênh 2:** tab 8 § Dựng lại ghi `bootstrap.sh` "kéo ảnh từ ECR", nhưng ảnh `tms-app` gắn tag theo bản phát hành, máy mới chưa biết tag nào.
+
+**Chốt:** `bootstrap.sh` kéo sẵn `caddy`, `redis` và, khi được cho biết tag (`DB_IMAGE_TAG`), `tms-postgres`. Ảnh `tms-app` do lần triển khai đầu kéo.
+
+**Vênh 3:** tab 8 dựng ảnh cơ sở dữ liệu từ `postgis/postgis`, nhưng ảnh `postgis/postgis:18-3.6` chỉ có bản amd64, còn máy chủ là t4g (ARM64, ADR-10).
+
+**Chốt (chủ dự án chọn 2026-12-02):** `tms-postgres` dựng từ ảnh `postgres:18` chính thức, cài PostGIS 3.6 và pgBackRest từ kho PGDG (kho lưu trữ `apt-archive.postgresql.org`, vì kho chính đã lên PostGIS 3.7). Máy lập trình và CI backend (amd64) vẫn dùng `postgis/postgis:18-3.6`, nên bản vá có thể lệch nhau; kiểm thử khói của ảnh ứng dụng (P03-T03a) chạy migration trên đúng ảnh `tms-postgres`.
+
+**Docs im lặng:** Docker lấy ảnh ECR bằng `amazon-ecr-credential-helper` (không lưu mật khẩu trên máy). Docker Compose tải đúng một bản, kiểm sha256. CloudWatch agent gửi bộ nhớ, đĩa và swap mỗi phút.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Sao lưu, dòng WAL | giữ 14 ngày | theo 2 bản full, 7–14 ngày |
+| 8 | Dựng lại, bước 2 | kéo ảnh từ ECR | kéo sẵn ảnh không đổi theo bản |
+| 8 | `compose.yaml`, ảnh `db` | `postgis/postgis` + pgBackRest | `postgres:18` + PostGIS, pgBackRest |
+| 11 | ADR-11 | – | thay một phần bởi ADR-26 |
+
+### Ảnh ứng dụng và profile `aws` (P03-T03a)
+
+**Docs im lặng:** ảnh `tms-app` chạy bằng người dùng không phải root (uid 10001), profile `aws` bật sẵn trong ảnh. Ứng dụng tin header chuyển tiếp để thấy đúng địa chỉ và giao thức của người gọi, nên Caddy bỏ `Forwarded`, `X-Forwarded-Prefix`, `X-Forwarded-Port`, `X-Forwarded-Ssl` do client gửi (còn `X-Forwarded-For`, `-Host`, `-Proto` Caddy tự ghi đè).
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | `Caddyfile` | không bỏ header chuyển tiếp | bỏ các header client gửi mà Caddy không ghi đè |
+
+### Triển khai `staging` (P03-T03b)
+
+**Vênh 1:** tab 8 ghi SSM Run Command "chép file tĩnh", nhưng Run Command không tải file lên máy được.
+
+**Chốt:** workflow đẩy gói phát hành (`release.tgz`, `release.sha256`, `deploy.sh`) lên `s3://<bucket static>/releases/<mã commit>/`; lệnh SSM tải `deploy.sh` rồi chạy.
+
+**Vênh 2:** tab 8 yêu cầu kiểm nhanh có đăng nhập, mở màn hình điều phối, gửi sự kiện tài xế và cảnh báo `sos.hotline`; những thứ đó chưa có trước P04.
+
+**Chốt:** P03 chỉ kiểm `/actuator/health`; `smoke.sh` ghi rõ phần bỏ qua, các phase sau thêm vào.
+
+**Docs im lặng:** merge ngoài giờ chạy `staging` thì workflow bật máy, triển khai rồi tắt lại. `deploy.sh` chạy `pgbackrest stanza-create` và `check` sau khi ứng dụng khoẻ, nên đường sao lưu hỏng làm lần triển khai đỏ. Ảnh Docker cũ hơn 7 ngày không còn dùng bị dọn trên máy. Giá trị trong `/opt/tms/.env` không được chứa dấu nháy đơn, xuống dòng hay kết thúc bằng `\`. `.previous_tag` ghi bản gần nhất đã qua kiểm tra nhanh. Kho GitHub công khai nên `deploy.sh` không in log ứng dụng ra đầu ra SSM: log lỗi nằm ở log group `/tms/{env}/app` và `/opt/tms/last-failed-deploy.log`; mã tài khoản AWS được che trong log workflow, và ARN vai trò triển khai đặt ở GitHub `secrets` (bước in đầu vào của action chạy trước khi việc che có hiệu lực). CI của PR quét Trivy hai ảnh chỉ để báo, bước chặn nằm ở `main.yml`.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Khi merge vào `master`, bước 2 và 3 | chép file tĩnh; kiểm nhanh đủ bốn việc | gói phát hành qua S3; trước P04 chỉ kiểm health |
+
+### Triển khai `production` (P03-T04)
+
+**Docs im lặng:**
+
+- Trước khi chạy, workflow dừng nếu môi trường `production` chưa đặt người duyệt (GitHub tự tạo môi trường không có luật nào), hoặc commit của tag chưa có job `deploy-staging` xanh.
+- Bật bằng biến riêng `AWS_PROD_DEPLOY_ENABLED`, vì `staging` được dựng trước.
+- Khung 22:00–05:00 tính lúc job chạy, tức sau khi duyệt, và kiểm lại ngay trước khi khởi động lại ứng dụng; re-run không giữ lý do vượt khung. Vá lỗi nghiêm trọng ngoài khung: chạy tay (`workflow_dispatch`) kèm lý do, lý do ghi vào log của lần chạy.
+- Gói phát hành tải từ bucket `staging`, kiểm `sha256` và hai ảnh trên ECR, rồi mới chụp snapshot và đưa sang bucket `prod`.
+- ECR giữ 20 ảnh `tms-app` (tab 8) nên chỉ quay lại được bản còn trong số đó.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Triển khai chính thức, bước 2 | ngoại lệ không nói cách làm | chạy tay kèm lý do; runbook `deploy.md` |
+
+### Sao lưu và khôi phục thử (P03-T05)
+
+**Docs im lặng:**
+
+- Hẹn giờ bằng systemd; unit đi trong gói phát hành và `deploy.sh` cài, nên đổi lịch chỉ cần triển khai. `Persistent=true`: máy tắt lúc 02:00 (`staging`) thì chạy bù khi bật. `deploy.sh` và `backup.sh` dùng chung một khoá, nên triển khai chờ sao lưu xong (tối đa 10 phút). Gói phát hành mang cả `bootstrap.sh` để dựng lại máy.
+- Tuổi của bản WAL đẩy gần nhất được đo mỗi 5 phút (`TMS/Backup` `WalArchiveAgeSeconds`, chiều `Env`). Không đọc được thì không gửi gì, để cảnh báo coi thiếu dữ liệu là lỗi.
+- Khôi phục thử chạy từ máy của chủ dự án, không phải workflow. Máy tạm không đọc SSM, tắt `archive_mode`, không mang tag `env`, và tự huỷ sau 4 giờ nếu mất kết nối. `bootstrap.sh` nhận `ECR_REGISTRY` và `SKIP_CLOUDWATCH_AGENT=1` cho trường hợp này.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Sao lưu, bản đầy đủ / chênh lệch | không nói cách hẹn giờ | hẹn giờ systemd, chạy bù |
+
+### Số đo của ứng dụng (P03-T06)
+
+**Docs im lặng:**
+
+- Spring Boot 4.1 không tự cấu hình CloudWatch, nên ứng dụng tự khai báo registry; chỉ bật ở profile `aws` (`tms.metrics.cloudwatch.enabled`).
+- Chỉ số đo `tms.*` được gửi (mỗi số đo tính tiền riêng), namespace `TMS/App`, chiều `env`, mỗi phút.
+- Cảnh báo "mất Redis" dựa trên `tms.redis.unavailable` (PING), vì không ai đọc cache thì bộ đếm lỗi cache không tăng.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Giám sát, số đo nghiệp vụ | chỉ nói "qua Micrometer" | namespace, bộ lọc `tms.*`, chiều `env` |
+
+### Cảnh báo (P03-T06)
+
+**Docs im lặng:**
+
+- `staging` tắt ban đêm: không có cảnh báo health check và đẩy WAL (sẽ báo giả).
+- Số đo health check của Route 53 chỉ ở `us-east-1`, nên `prod` có thêm một kênh SNS ở đó (thêm một thư xác nhận).
+- Tỷ lệ 5xx đếm bằng bộ lọc trên log truy cập của Caddy; `/actuator/health` không tính.
+- Bộ nhớ và đĩa theo số đo của CloudWatch agent; số đo thiếu không báo (máy chết do health check lo).
+- Cảnh báo WAL cần hai chu kỳ 5 phút vượt 30 phút (tránh báo giả khi một lần đo lỡ nhịp), nên thư tới khi WAL đã cũ khoảng 35–40 phút.
+- Ba cảnh báo của tab 8 chưa có số đo (nguồn vị trí, tỷ lệ `REJECTED`, việc dọn dữ liệu) thêm ở P14, P07, P17.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 8 | Giám sát, đoạn sau bảng cảnh báo | chỉ nói "qua SNS" | kênh `us-east-1`, `staging` bỏ hai cảnh báo |
+
+### Trivy với ảnh `tms-postgres` (P03-T03)
+
+**Chủ dự án chốt (2026-12-02):** riêng ảnh `tms-postgres`, Trivy chỉ chặn lỗ hổng High/Critical **đã có bản vá**. Ảnh `tms-app` và bước quét phụ thuộc giữ nguyên: High trở lên là lỗi.
+
+- Lý do: bản quét ngày 2026-12-02 thấy 95 lỗ hổng High/Critical ở gói Debian của ảnh gốc, phần lớn chưa có bản vá, nên chặn cả chúng thì không lần triển khai nào qua được.
+- Phần đã có bản vá được vá, không thêm ngoại lệ: `libzstd1` và `zstd` nâng lên bản vá; `gosu` kèm ảnh gốc (1.20, cũng là bản phát hành mới nhất) dựng bằng Go 1.24.6, nên Dockerfile dựng lại đúng commit đó bằng Go mới hơn.
+- Dự án `gosu` khuyên xét bằng `govulncheck` thay vì phiên bản Go; dựng lại được chọn vì không phải giữ danh sách ngoại lệ có hạn.
+- Bước dựng này ghi đè `gosu` của ảnh gốc và Dependabot không nâng commit đã ghim: khi có bản `gosu` mới dựng bằng Go không còn lỗ hổng có bản vá thì bỏ bước dựng.
+- Ảnh chỉ được build và quét khi thư mục `infra/postgres` đổi, nên bản vá Debian ra sau đó chỉ vào ảnh ở lần đổi kế tiếp (Dependabot nâng ảnh gốc hằng tuần).
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 7 | Thư viện có lỗ hổng | High trở lên thì build lỗi | thêm: `tms-postgres` chỉ chặn lỗ hổng đã có bản vá |
+| 9 | Definition of Done | không còn cảnh báo High từ Trivy | cùng ngoại lệ cho `tms-postgres` |

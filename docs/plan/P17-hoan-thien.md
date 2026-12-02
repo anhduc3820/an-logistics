@@ -21,7 +21,7 @@
 
 - `location_points` > `retention.location_months`: trước khi xoá phân vùng, lưu đường đi rút gọn từng chuyến vào `tracking.trip_tracks` (`ST_Simplify`, ~20 m), rồi `DROP` phân vùng qua hàm `SECURITY DEFINER`.
 - `event_locations` và ảnh S3 > `retention.photo_months` (bỏ qua khách có hạn riêng); bảng kỹ thuật: `idempotency_keys` > 24 giờ, `provider_raw_samples` > 7 ngày, `export_jobs` > 7 ngày, `user_sessions` > 90 ngày, `photo_links` hết hạn, `rate_limit_buckets`, `event_publication` hoàn tất > 30 ngày, `processed_events` > 30 ngày (Đ-31).
-- Số đo + cảnh báo nếu việc dọn không chạy (bắt buộc, tab 7).
+- Số đo + cảnh báo nếu việc dọn không chạy (bắt buộc, tab 7): số đo tên `tms.*` thì ứng dụng tự đẩy; cảnh báo 48 giờ thêm vào `infra/terraform/modules/tms-env/alarms.tf`.
 - Kiểm thử: mỗi loại dọn một kiểm thử tích hợp; `driver_events`, `audit_log`, `statement_versions` không bị đụng.
 
 ### P17-T02 · Xuất dữ liệu của một tài xế
@@ -42,7 +42,7 @@
 - 10 luồng Playwright ở tab 9 đều có và xanh (luồng nào thiếu thì bổ sung).
 - `EndpointPermissionIT` phủ mọi endpoint trong `openapi.yaml` × 5 vai trò; ma trận 5 × 32 và bốn ca ADR-21 xanh.
 - Mọi BR-01…BR-30 có ít nhất một ca đúng và một ca vi phạm: chạy lệnh dò tên kiểm thử theo mã BR và đối chiếu với tab 2.
-- Semgrep, Trivy không còn cảnh báo High.
+- Semgrep, Trivy không còn cảnh báo High (riêng ảnh `tms-postgres` chỉ tính lỗ hổng đã có bản vá, Đ-33).
 
 ### P17-T06 · Khôi phục thử, tài liệu, phát hành
 

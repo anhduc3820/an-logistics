@@ -20,7 +20,8 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 
 ### P03-T01 · Terraform mức A
 
-- `infra/terraform/`: module dùng chung cho `staging` và `production` (tag `env`, đường dẫn tham số `/tms/{env}/…`). Tài nguyên đúng bảng § Tài nguyên AWS: VPC + subnet public, Security Group chỉ 80/443 (không 22, vào bằng SSM Session Manager), EC2 Amazon Linux 2023 ARM64 (t4g.small staging, t4g.medium production), IMDSv2, EBS gp3 60 GB mã hoá, Elastic IP, IAM role tối thiểu, 3 bucket S3 với chính sách và vòng đời như bảng, ECR `tms-app` giữ 20 ảnh, Route 53 + health check, CloudWatch log group 30 ngày, SNS email, AWS Budgets 80%/100%, Data Lifecycle Manager 01:00 giữ 14 bản, EventBridge Scheduler tắt/bật `staging` 7:00–19:00 ngày làm việc.
+- `infra/terraform/`: module dùng chung cho `staging` và `production` (tag `env`, đường dẫn tham số `/tms/{env}/…`). Tài nguyên đúng bảng § Tài nguyên AWS: VPC + subnet public, Security Group chỉ 80/443 (không 22, vào bằng SSM Session Manager), EC2 Amazon Linux 2023 ARM64 (t4g.small staging, t4g.medium production), IMDSv2, EBS gp3 60 GB mã hoá, Elastic IP, IAM role tối thiểu, 3 bucket S3 với chính sách và vòng đời như bảng, ECR `tms-app` giữ 20 ảnh và `tms-postgres` (Đ-33), Route 53 + health check, CloudWatch log group 30 ngày, SNS email, AWS Budgets 80%/100%, Data Lifecycle Manager 01:00 giữ 14 bản, EventBridge Scheduler tắt/bật `staging` 7:00–19:00 ngày làm việc.
+- Tài nguyên dùng chung (hosted zone, ECR, OIDC, ngân sách) ở gốc `infra/terraform/global/`.
 - State Terraform trên S3 + khoá (ghi rõ trong README infra).
 - Xong khi: `terraform validate` và `terraform plan` sạch cho cả hai môi trường.
 
@@ -28,8 +29,8 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 
 - `infra/compose.yaml` theo tab 8 § Các container (Caddy, app, db, redis; Redis `--save "" --appendonly no`, có mật khẩu, không mở cổng).
 - `infra/Caddyfile`: các `handle` như tab 8 (SSE `flush_interval -1`, `/p/*`, `/driver/*`, `/`), header bảo mật ở tab 7 kèm `Content-Security-Policy` chặt (nguồn của hệ thống và bucket bản đồ), `Cache-Control: no-cache` cho `index.html` và `sw.js`, cache 1 năm cho file có mã băm.
-- `infra/postgres/Dockerfile`: `postgis/postgis:18-3.6` + pgBackRest; tham số `shared_buffers=1GB`, `work_mem=16MB`, `max_connections=50`, `archive_timeout=900`.
-- `infra/bootstrap.sh`: cài Docker, CloudWatch agent, kéo ảnh ECR.
+- `infra/postgres/Dockerfile`: ảnh `postgres:18` chính thức + PostGIS 3.6, pgBackRest (Đ-33); tham số `shared_buffers=1GB`, `work_mem=16MB`, `max_connections=50`, `archive_timeout=900`.
+- `infra/bootstrap.sh`: cài Docker, CloudWatch agent, kéo sẵn ảnh không đổi theo bản (Đ-33).
 
 ### P03-T03 · Triển khai `staging` khi merge
 
@@ -44,13 +45,13 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 
 ### P03-T05 · Sao lưu và khôi phục
 
-- Cấu hình pgBackRest: WAL lên S3, full chủ nhật 02:00, differential các ngày khác, giữ 2 bản full, 14 ngày WAL.
+- Cấu hình pgBackRest: WAL lên S3, full chủ nhật 02:00, differential các ngày khác, giữ 2 bản full và WAL của chúng, khôi phục theo thời điểm 7–14 ngày (ADR-26).
 - `docs/runbooks/restore.md` theo 4 bước ở tab 8 § Sao lưu và khôi phục; `ops/restore-check` dựng máy tạm, khôi phục, đo thời gian.
 
 ### P03-T06 · Giám sát và cảnh báo
 
-- Log JSON ra stdout (đã có từ P01-T03) → CloudWatch agent; Micrometer chỉ đẩy các số đo cần cảnh báo ở tab 8 § Giám sát và cảnh báo; cảnh báo qua SNS.
-- Số đo: sự kiện outbox `FAILED` sau 10 lần (P01-T05), việc dọn dữ liệu không chạy (P17), bộ nhớ > 85%.
+- Log JSON ra stdout (đã có từ P01-T03) → log driver `awslogs`, CloudWatch agent chỉ gửi số đo máy (Đ-33); Micrometer chỉ đẩy các số đo cần cảnh báo ở tab 8 § Giám sát và cảnh báo; cảnh báo qua SNS.
+- Số đo: sự kiện outbox `FAILED` sau 10 lần (P01-T05), việc dọn dữ liệu không chạy (P17), bộ nhớ > 90% trong 10 phút (tab 8).
 
 ## Tiêu chí ra phase
 
@@ -58,7 +59,15 @@ Có `staging` chạy đúng cấu trúc mức A để mỗi đợt demo được
 - [ ] Merge vào nhánh chính tự triển khai `staging`, `/actuator/health` `UP` qua HTTPS.
 - [ ] Đã khôi phục thử một lần trên máy tạm, ghi thời gian.
 
+## Trạng thái (2026-12-02)
+
+Mã của T01…T07 đã viết, CI của PR kiểm được phần không cần AWS. Ba ô trên còn trống vì là việc của chủ dự án, theo `docs/runbooks/aws-first-apply.md`.
+
 ## Điểm chặn / câu hỏi
+
+- ~~Trivy chặn ảnh `tms-postgres`~~: đã chốt chỉ chặn lỗ hổng đã có bản vá cho riêng ảnh này (tab 7, Đ-33).
+- Bản sao lưu full hoặc differential thất bại chưa có cảnh báo (chỉ có tuổi WAL).
+- `/actuator/health` công khai, chưa giới hạn tần suất.
 
 - Cần chủ dự án: tài khoản AWS đứng tên khách, tên miền (chốt ở M1), GitHub OIDC role, địa chỉ email nhận cảnh báo.
 - ~~Ảnh `redis` hay `valkey`~~: đã chốt `redis:8` (Đ-30); `compose.yaml` trên EC2 ghim cùng bản với `compose.local.yaml`.

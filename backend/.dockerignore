@@ -1,0 +1,3 @@
+# Ngữ cảnh build chỉ cần JAR đã đóng gói.
+*
+!target/tms-*.jar

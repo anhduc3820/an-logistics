@@ -1,0 +1,178 @@
+# Merge vào master: build ảnh ARM64, quét, đẩy ECR, đóng gói và triển khai staging (tab 8 § Quy trình CI/CD).
+# Chỉ chạy khi chủ dự án đã dựng hạ tầng và đặt biến kho:
+#   AWS_DEPLOY_ENABLED=true, AWS_REGION, AWS_STAGING_STATIC_BUCKET, STAGING_DOMAIN,
+# và secret AWS_STAGING_DEPLOY_ROLE_ARN: ARN mang mã tài khoản, đặt ở biến thì hiện trong log công khai.
+# Không có khoá AWS nào: vai trò nhận qua OIDC.
+name: main
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false # không cắt ngang một lần triển khai
+
+jobs:
+  deploy-staging:
+    if: vars.AWS_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      BUCKET: ${{ vars.AWS_STAGING_STATIC_BUCKET }}
+      DOMAIN: ${{ vars.STAGING_DOMAIN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: đóng gói JAR
+        working-directory: backend
+        run: ./mvnw -B -q package -DskipTests
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+          cache: true
+          cache_dependency_path: frontend/pnpm-lock.yaml
+      - name: build hai SPA
+        working-directory: frontend
+        run: pnpm install --frozen-lockfile && pnpm -r build
+
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 # v6.3.1
+        with:
+          role-to-assume: ${{ secrets.AWS_STAGING_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          mask-aws-account-id: true # log của kho công khai
+      - uses: aws-actions/amazon-ecr-login@7290e214a610b32bc0eef81748948b6d466a8783 # v2.2.0
+        id: ecr
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: tag ảnh
+        id: images
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+        run: |
+          # tag tms-postgres theo nội dung infra/postgres: không đổi thì không thay container cơ sở dữ liệu
+          db_tag=18-3.6-$(git ls-files -s infra/postgres | sha256sum | cut -c1-12)
+          {
+            echo "db_tag=$db_tag"
+            echo "app=$REGISTRY/tms-app:$GITHUB_SHA"
+            echo "db=$REGISTRY/tms-postgres:$db_tag"
+          } >>"$GITHUB_OUTPUT"
+          # tag không ghi đè được: chạy lại cùng commit thì bỏ qua ảnh đã có
+          if aws ecr describe-images --repository-name tms-app --image-ids "imageTag=$GITHUB_SHA" >/dev/null 2>&1; then
+            echo "app_exists=true" >>"$GITHUB_OUTPUT"
+          fi
+          if aws ecr describe-images --repository-name tms-postgres --image-ids "imageTag=$db_tag" >/dev/null 2>&1; then
+            echo "db_exists=true" >>"$GITHUB_OUTPUT"
+          fi
+
+      - name: build tms-app ARM64
+        if: steps.images.outputs.app_exists != 'true'
+        env:
+          IMAGE: ${{ steps.images.outputs.app }}
+        run: docker buildx build --platform linux/arm64 --provenance=false --load -t "$IMAGE" backend
+      - name: Trivy quét tms-app (High trở lên là lỗi)
+        if: steps.images.outputs.app_exists != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.images.outputs.app }}
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          trivyignores: .trivyignore
+      - name: đẩy tms-app
+        if: steps.images.outputs.app_exists != 'true'
+        env:
+          IMAGE: ${{ steps.images.outputs.app }}
+        run: docker push "$IMAGE"
+
+      - name: build tms-postgres ARM64
+        if: steps.images.outputs.db_exists != 'true'
+        env:
+          IMAGE: ${{ steps.images.outputs.db }}
+        run: docker buildx build --platform linux/arm64 --provenance=false --load -t "$IMAGE" infra/postgres
+      # Riêng tms-postgres chỉ chặn lỗ hổng đã có bản vá: gói Debian của ảnh gốc còn nhiều lỗ hổng chưa có bản vá (Đ-33).
+      - name: Trivy quét tms-postgres
+        if: steps.images.outputs.db_exists != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.images.outputs.db }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          trivyignores: .trivyignore
+      - name: đẩy tms-postgres
+        if: steps.images.outputs.db_exists != 'true'
+        env:
+          IMAGE: ${{ steps.images.outputs.db }}
+        run: docker push "$IMAGE"
+
+      - name: gói phát hành lên S3
+        env:
+          DB_TAG: ${{ steps.images.outputs.db_tag }}
+        run: |
+          bash infra/ci/package-release.sh "$GITHUB_SHA" "$DB_TAG" "$RUNNER_TEMP/release"
+          for file in release.tgz release.sha256 deploy.sh; do
+            aws s3 cp "$RUNNER_TEMP/release/$file" "s3://$BUCKET/releases/$GITHUB_SHA/$file"
+          done
+
+      # staging tắt ngoài 7:00–19:00 ngày làm việc: bật, triển khai, tắt lại
+      - name: máy staging
+        id: instance
+        run: |
+          found=$(aws ec2 describe-instances \
+            --filters Name=tag:env,Values=staging Name=tag:Name,Values=tms-staging \
+              Name=instance-state-name,Values=pending,running,stopping,stopped \
+            --query 'Reservations[].Instances[].[InstanceId,State.Name]' --output text)
+          if [ -z "$found" ]; then
+            echo "::error::không tìm thấy máy tms-staging"
+            exit 1
+          fi
+          read -r id state <<<"$found"
+          echo "id=$id" >>"$GITHUB_OUTPUT"
+          if [ "$state" != running ] && [ "$state" != pending ]; then
+            if [ "$state" = stopping ]; then aws ec2 wait instance-stopped --instance-ids "$id"; fi
+            aws ec2 start-instances --instance-ids "$id" >/dev/null
+            echo "started=true" >>"$GITHUB_OUTPUT"
+          fi
+          for _ in $(seq 1 60); do
+            online=$(aws ssm describe-instance-information --filters "Key=InstanceIds,Values=$id" \
+              --query 'InstanceInformationList[0].PingStatus' --output text)
+            if [ "$online" = Online ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::máy staging không Online trên SSM"
+          exit 1
+      - name: triển khai qua SSM
+        env:
+          INSTANCE: ${{ steps.instance.outputs.id }}
+        run: bash infra/ci/ssm-deploy.sh staging "$GITHUB_SHA" "$INSTANCE" "$BUCKET"
+      - name: kiểm tra nhanh từ bên ngoài
+        run: bash infra/bin/smoke.sh "https://$DOMAIN"
+      - name: tắt lại máy staging
+        if: always() && steps.instance.outputs.started == 'true'
+        env:
+          INSTANCE: ${{ steps.instance.outputs.id }}
+        run: |
+          # đã sang giờ làm việc thì để máy chạy, lịch bật/tắt lo phần còn lại
+          read -r day hour < <(TZ=Asia/Ho_Chi_Minh date '+%u %-H')
+          if [ "$day" -le 5 ] && [ "$hour" -ge 7 ] && [ "$hour" -lt 19 ]; then exit 0; fi
+          aws ec2 stop-instances --instance-ids "$INSTANCE" >/dev/null

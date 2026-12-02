@@ -1,0 +1,52 @@
+# Triển khai chính thức và quay lại bản cũ
+
+Quy tắc ở `docs/08-ha-tang-van-hanh.md` § Quy trình CI/CD. `staging` tự triển khai khi merge vào `master` (`.github/workflows/main.yml`); `production` triển khai bằng tag phiên bản (`.github/workflows/deploy-prod.yml`).
+
+## Chuẩn bị một lần (chủ dự án, trên GitHub)
+
+1. **Settings → Environments → New environment** tên `production`:
+   - **Required reviewers**: chọn người duyệt. Để **Prevent self-review** tắt nếu chỉ có một người. Không có người duyệt thì workflow tự dừng ở bước `verify`.
+   - **Deployment branches and tags**: *Selected*, thêm tag `v*.*.*` và nhánh `master`, để một nhánh khác không chạy tay được workflow đã sửa.
+   - Bỏ chọn **Allow administrators to bypass configured protection rules**.
+2. **Settings → Rules → Rulesets**: chặn **tạo**, xoá và ghi đè tag `v*` (chỉ chủ dự án được bỏ qua). Tag nằm trên commit nào thì chạy workflow của commit đó, nên người gắn được tag và người duyệt là hai chốt còn lại.
+3. **Settings → Secrets and variables → Actions → Secrets**: `AWS_PROD_DEPLOY_ROLE_ARN` = đầu ra `deploy_role_arn` của `infra/terraform/envs/prod` (mang mã tài khoản, đặt ở biến thì hiện trong log công khai).
+4. Tab **Variables**:
+
+| Biến | Lấy từ |
+| --- | --- |
+| `AWS_REGION` | vùng đã dựng |
+| `AWS_PROD_STATIC_BUCKET` | đầu ra `buckets.static` của `prod` |
+| `AWS_STAGING_STATIC_BUCKET` | đầu ra `buckets.static` của `staging` |
+| `PROD_DOMAIN` | miền của `production` |
+| `AWS_PROD_DEPLOY_ENABLED` | `true`, đặt sau cùng |
+
+## Triển khai
+
+1. Chọn commit trên `master` mà job `deploy-staging` đã xanh, và đã kiểm trên `staging`.
+2. Gắn tag rồi đẩy lên (thay số phiên bản và mã commit):
+
+```powershell
+git tag v1.0.0 <mã commit>
+```
+
+```powershell
+git push origin v1.0.0
+```
+
+3. Trong khung **22:00–05:00** giờ Việt Nam, mở lần chạy `deploy-prod` và bấm **Review deployments → Approve**.
+4. Workflow chụp snapshot ổ đĩa (`Snapshot=pre-deploy`, giữ 14 bản), chép đúng gói đã chạy ở `staging` sang bucket `prod`, triển khai qua SSM rồi kiểm `/actuator/health`. Gián đoạn khoảng 20–40 giây.
+5. Sau đó mở trang quản trị và trang tài xế để kiểm bằng mắt (chưa có đăng nhập tự động trước P04).
+
+Khung giờ tính lúc job chạy (sau khi duyệt) và kiểm lại ngay trước khi khởi động lại ứng dụng. Duyệt ngoài khung thì job đỏ; vào khung bấm **Re-run failed jobs** rồi duyệt lại. Lần chạy cũ còn chờ duyệt thì huỷ, vì mỗi lúc chỉ một lần triển khai `prod` được chạy. Không re-run hay duyệt lần chạy của một tag cũ hơn bản đang chạy: nó hạ phiên bản `prod`.
+
+## Vá lỗi nghiêm trọng ngoài khung
+
+**Actions → deploy-prod → Run workflow** trên nhánh `master`, điền `tag` và `out_of_window_reason`. Lý do chỉ có hiệu lực ở lần chạy đầu: re-run không vượt được khung, phải chạy tay lần mới. Lý do hiện trong log và phần tóm tắt của lần chạy. Kho công khai: không ghi tên khách, số điện thoại hay chi tiết lỗ hổng chưa vá.
+
+## Quay lại bản cũ
+
+1. Chạy tay `deploy-prod` trên `master` với **tag trước đó** (điền lý do nếu ngoài khung). Migration theo kiểu hai bước nên bản cũ chạy được trên cơ sở dữ liệu mới.
+2. Nếu SSM báo lỗi, xem log group `/tms/prod/app`; trên máy (Session Manager) có `/opt/tms/last-failed-deploy.log`, `/opt/tms/.current_tag` và `/opt/tms/.previous_tag`.
+3. Chỉ khôi phục snapshot hoặc pgBackRest khi migration **làm hỏng dữ liệu** (`docs/runbooks/restore.md`): khôi phục là mất các thao tác sau thời điểm chụp.
+
+ECR giữ 20 ảnh `tms-app` mới nhất (tab 8). Tag cũ hơn 20 lần merge vào `master` không còn ảnh, và workflow dừng ở bước kiểm ảnh; khi đó phải revert trên `master`, chờ `staging` xanh rồi gắn tag mới.

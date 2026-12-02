@@ -7,7 +7,7 @@ Hạ tầng mức A gồm một máy EC2 chạy Docker Compose, ba bucket S3 và
 | Môi trường | Chạy ở đâu | Dữ liệu | Thời gian chạy |
 | --- | --- | --- | --- |
 | `local` | Máy lập trình: `docker compose -f infra/compose.local.yaml` (PostGIS, Redis, RustFS thay S3; Đ-30), ứng dụng chạy bằng `./mvnw spring-boot:run` hoặc từ IDE, Vite dev server | Dữ liệu mẫu sinh tự động | Khi cần |
-| `staging` | EC2 t4g.small, cùng cấu trúc với chính thức | Dữ liệu giả + bản sao đã ẩn danh khi cần | 7:00–19:00 ngày làm việc (EventBridge Scheduler tắt/bật) |
+| `staging` | EC2 t4g.small, cùng cấu trúc với chính thức; tham số bộ nhớ thấp hơn, đặt qua biến (Đ-33) | Dữ liệu giả + bản sao đã ẩn danh khi cần | 7:00–19:00 ngày làm việc (EventBridge Scheduler tắt/bật) |
 | `production` | EC2 t4g.medium | Dữ liệu thật | Liên tục |
 
 Hai môi trường trên AWS dùng chung một tài khoản AWS đứng tên khách hàng, tách bằng tag `env`, bucket riêng, IAM role riêng và đường dẫn tham số riêng (`/tms/staging/…`, `/tms/prod/…`).
@@ -18,15 +18,15 @@ Hai môi trường trên AWS dùng chung một tài khoản AWS đứng tên kh�
 | --- | --- |
 | Mạng | VPC riêng, một subnet public; Security Group chỉ mở 80 và 443. Không mở cổng 22: vào máy bằng SSM Session Manager |
 | EC2 | Amazon Linux 2023 ARM64, IMDSv2 bắt buộc, EBS gp3 60 GB mã hoá, Elastic IP. IAM role chỉ được: đọc tham số `/tms/prod/*`, đọc/ghi đúng 3 bucket, đẩy log và số đo CloudWatch, kéo ảnh từ ECR |
-| S3 `…-proofs` | Riêng tư, bật versioning, mã hoá SSE-S3, chặn truy cập công khai. Vòng đời: sang Standard-IA sau 90 ngày, xoá phiên bản cũ sau 30 ngày |
-| S3 `…-static` | File bản đồ PMTiles, font, kiểu bản đồ. Chỉ tiền tố `basemap/` đọc công khai; CORS cho tên miền hệ thống |
-| S3 `…-backups` | Kho pgBackRest, versioning, mã hoá; người dùng IAM thường không có quyền xoá |
-| ECR | Một repository `tms-app`, giữ 20 ảnh gần nhất |
+| S3 `…-proofs` | Riêng tư, bật versioning, mã hoá SSE-S3, chặn truy cập công khai. Vòng đời: sang Standard-IA sau 90 ngày, xoá phiên bản cũ sau 30 ngày. CORS cho `PUT`, `GET` từ tên miền hệ thống (Đ-33) |
+| S3 `…-static` | File bản đồ PMTiles, font, kiểu bản đồ. Chỉ tiền tố `basemap/` đọc công khai; CORS cho tên miền hệ thống. Gói phát hành nằm ở `releases/`, riêng tư, máy chủ chỉ đọc (Đ-33) |
+| S3 `…-backups` | Kho pgBackRest, versioning, mã hoá; người dùng IAM thường không có quyền xoá (chính sách bucket `Deny`), phiên bản cũ giữ 30 ngày (Đ-33) |
+| ECR | Hai repository: `tms-app` (tag là mã commit, giữ 20 ảnh gần nhất) và `tms-postgres` (PostGIS + pgBackRest, tag `18-3.6-<mã băm infra/postgres>`, giữ 10 ảnh); tag không ghi đè, dùng chung cho hai môi trường (Đ-33) |
 | SSM Parameter Store | Mật khẩu cơ sở dữ liệu, mật khẩu Redis (`/tms/{env}/redis/password`, Đ-22), khoá VAPID, khoá API bản đồ và thiết bị; loại SecureString, mức Standard (miễn phí) |
 | Route 53 | Hosted zone cho tên miền, bản ghi A tới Elastic IP, health check `https://…/actuator/health` mỗi 30 giây |
-| CloudWatch | Log group 30 ngày, số đo từ CloudWatch agent và ứng dụng, cảnh báo gửi qua SNS tới email |
-| AWS Budgets | Cảnh báo 80% và 100% mức ước tính hằng tháng |
-| Data Lifecycle Manager | Snapshot EBS hằng ngày 01:00, giữ 14 bản |
+| CloudWatch | Log group 30 ngày, mỗi dịch vụ một nhóm `/tms/{env}/app`, `caddy`, `db`, `redis` (Đ-33), số đo từ CloudWatch agent và ứng dụng, cảnh báo gửi qua SNS tới email |
+| AWS Budgets | Cảnh báo 80% và 100% mức ước tính hằng tháng: một ngân sách cả tài khoản (mặc định 75 USD, tính trước credit), Budgets gửi email trực tiếp (Đ-33) |
+| Data Lifecycle Manager | Snapshot EBS hằng ngày 01:00 giờ Việt Nam, giữ 14 bản |
 
 ## Các container trên máy chủ
 
@@ -45,8 +45,8 @@ services:
     depends_on: [db, redis]
     healthcheck: {test: ["CMD", "curl", "-fs", "localhost:8080/actuator/health"], interval: 15s}
   db:
-    image: ${ECR}/tms-postgres:18-3.6    # postgis/postgis + pgBackRest
-    volumes: [pgdata:/var/lib/postgresql/data]
+    image: ${ECR}/tms-postgres:${DB_IMAGE_TAG}   # PostGIS 3.6 + pgBackRest trên ảnh postgres:18; tag 18-3.6-<mã băm> (Đ-33)
+    volumes: [pgdata:/var/lib/postgresql]   # ảnh PostgreSQL 18 giữ dữ liệu ở /var/lib/postgresql/18 (Đ-33)
     command: >
       postgres -c shared_buffers=1GB -c work_mem=16MB -c max_connections=50
                -c archive_mode=on -c archive_timeout=900
@@ -71,9 +71,14 @@ tms.example.vn {
     Referrer-Policy strict-origin-when-cross-origin
     Permissions-Policy "camera=(self), geolocation=(self)"
   }
+  request_header -Forwarded                    # ứng dụng tin header chuyển tiếp: bỏ header client gửi (Đ-33)
+  request_header -X-Forwarded-Prefix           # tương tự -X-Forwarded-Port, -X-Forwarded-Ssl
   handle /api/*      { reverse_proxy app:8080 { flush_interval -1 } }   # -1 để SSE không bị đệm
   handle /p/*        { reverse_proxy app:8080 }                           # đường dẫn ảnh trong bảng kê (Đ-25)
-  handle /driver/*   { root * /srv/driver; try_files {path} /driver/index.html; file_server }
+  handle /actuator/health { reverse_proxy app:8080 }                      # health check Route 53 (Đ-33)
+  handle /actuator/*      { respond 404 }
+  redir /driver /driver/ 308
+  handle_path /driver/* { root * /srv/driver; try_files {path} /index.html; file_server }   # bỏ tiền tố (Đ-33)
   handle             { root * /srv/admin;  try_files {path} /index.html; file_server }
 }
 ```
@@ -95,13 +100,13 @@ GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong G
 **Khi merge vào `master`:**
 
 1. `./mvnw -B -DskipTests package` tạo JAR, rồi build ảnh Docker ARM64 (`docker buildx`, base `amazoncorretto:25-al2023-headless`) chép JAR vào ảnh, gắn tag là mã commit, Trivy quét ảnh, đẩy lên ECR. Build hai ứng dụng giao diện thành gói file tĩnh.
-2. Triển khai `staging` qua SSM Run Command: chép file tĩnh, sinh `.env` từ SSM, `docker compose pull && docker compose up -d`. Flyway chạy khi ứng dụng khởi động.
-3. Kiểm tra nhanh sau triển khai: `/actuator/health`, đăng nhập bằng tài khoản kiểm thử, mở màn hình điều phối, gửi một sự kiện tài xế giả; cảnh báo nếu tham số `sos.hotline` còn trống (Đ-19).
+2. Đóng gói phát hành (file tĩnh, `compose.yaml`, `Caddyfile`, script) lên `s3://<bucket static>/releases/<mã commit>/`, rồi triển khai `staging` qua SSM Run Command: `deploy.sh` tải gói, sinh `.env` từ SSM, `docker compose pull && docker compose up -d`, kiểm đường sao lưu, đổi file tĩnh. Flyway chạy khi ứng dụng khởi động. Máy `staging` đang tắt thì workflow bật rồi tắt lại (Đ-33).
+3. Kiểm tra nhanh sau triển khai: `/actuator/health`, đăng nhập bằng tài khoản kiểm thử, mở màn hình điều phối, gửi một sự kiện tài xế giả; cảnh báo nếu tham số `sos.hotline` còn trống (Đ-19). Trước P04 chỉ kiểm `/actuator/health` (Đ-33).
 
 **Triển khai chính thức:**
 
 1. Gắn tag phiên bản `vX.Y.Z` trên commit đã chạy ổn trên `staging`.
-2. Workflow `deploy-prod` dừng chờ duyệt tay (GitHub Environments) và chỉ chạy trong khung 22:00–05:00, ngoài khung cam kết khả dụng 5:00–22:00. Ngoại lệ: bản vá lỗi nghiêm trọng.
+2. Workflow `deploy-prod` dừng chờ duyệt tay (GitHub Environments) và chỉ chạy trong khung 22:00–05:00, ngoài khung cam kết khả dụng 5:00–22:00. Ngoại lệ: bản vá lỗi nghiêm trọng, chạy tay kèm lý do. Cách làm ở `docs/runbooks/deploy.md` (Đ-33).
 3. Chụp snapshot EBS trước khi triển khai, rồi triển khai như `staging` với đúng tag ảnh đã kiểm thử (không build lại).
 4. Gián đoạn khi khởi động lại khoảng 20–40 giây; ứng dụng tài xế vẫn lưu thao tác trong hàng chờ nên không mất dữ liệu.
 
@@ -113,9 +118,9 @@ Mục tiêu: mất tối đa 15 phút dữ liệu (RPO) và chạy lại trong 4
 
 | Lớp | Cách làm | Giữ |
 | --- | --- | --- |
-| Nhật ký giao dịch (WAL) | pgBackRest đẩy lên S3 mỗi khi đầy một file hoặc tối đa 15 phút (`archive_timeout=900`) | 14 ngày |
-| Bản đầy đủ / chênh lệch | Full chủ nhật 02:00, differential các ngày khác 02:00 | 2 bản full gần nhất |
-| Snapshot ổ đĩa | Data Lifecycle Manager 01:00 hằng ngày và trước mỗi lần triển khai | 14 bản |
+| Nhật ký giao dịch (WAL) | pgBackRest đẩy lên S3 mỗi khi đầy một file hoặc tối đa 15 phút (`archive_timeout=900`) | Theo 2 bản full gần nhất: khôi phục theo thời điểm 7–14 ngày (ADR-26) |
+| Bản đầy đủ / chênh lệch | Full chủ nhật 02:00, differential các ngày khác 02:00 (hẹn giờ systemd, chạy bù khi máy vừa bật; Đ-33) | 2 bản full gần nhất |
+| Snapshot ổ đĩa | Data Lifecycle Manager 01:00 hằng ngày; thêm một bản trước mỗi lần triển khai chính thức, do `deploy-prod` tạo và tự dọn (Đ-33) | 14 bản mỗi loại |
 | Ảnh trên S3 | Versioning của bucket | Phiên bản cũ 30 ngày |
 | Hạ tầng | Terraform trong repo; cấu hình máy bằng script `infra/bootstrap.sh` | Theo Git |
 
@@ -124,7 +129,7 @@ Redis không cần sao lưu: nó không lưu xuống đĩa và chỉ giữ cache
 Quy trình dựng lại khi máy chủ hỏng (ghi chi tiết trong `docs/runbooks/restore.md`):
 
 1. `terraform apply` tạo EC2 mới cùng Elastic IP (khoảng 10 phút).
-2. `bootstrap.sh` cài Docker, CloudWatch agent, kéo ảnh từ ECR (khoảng 10 phút).
+2. `bootstrap.sh` cài Docker, Compose, CloudWatch agent, cho Docker lấy ảnh ECR bằng vai trò máy và kéo sẵn `caddy`, `redis` và `tms-postgres` (khi được cho biết tag); ảnh `tms-app` do lần triển khai đầu kéo (khoảng 10 phút, Đ-33).
 3. `pgbackrest restore` từ S3 tới thời điểm mới nhất (dưới 30 phút với dữ liệu năm đầu).
 4. Chạy ứng dụng, kiểm tra nhanh, báo điều phối. Tài xế mở lại ứng dụng để gửi các thao tác còn trong hàng chờ.
 
@@ -132,7 +137,7 @@ Khôi phục thử trên một máy tạm trước khi vận hành chính thức
 
 ## Giám sát và cảnh báo
 
-Ứng dụng ghi log JSON (kèm `requestId`, `userId`, không chứa dữ liệu cá nhân) ra stdout, CloudWatch agent đẩy lên CloudWatch Logs. Số đo nghiệp vụ qua Micrometer, chỉ đẩy vài chỉ số cần cảnh báo để giữ chi phí CloudWatch thấp.
+Ứng dụng ghi log JSON (kèm `requestId`, `userId`, không chứa dữ liệu cá nhân) ra stdout; log driver `awslogs` của Docker (chế độ `non-blocking`) đẩy lên CloudWatch Logs, CloudWatch agent chỉ gửi số đo máy (Đ-33). Số đo nghiệp vụ qua Micrometer, chỉ đẩy vài chỉ số cần cảnh báo để giữ chi phí CloudWatch thấp: máy chủ AWS đẩy riêng số đo `tms.*` mỗi phút vào namespace `TMS/App`, chiều `env` (Đ-33).
 
 | Cảnh báo | Ngưỡng | Mức |
 | --- | --- | --- |
@@ -148,7 +153,7 @@ Khôi phục thử trên một máy tạm trước khi vận hành chính thức
 | Việc dọn dữ liệu quá hạn | Không chạy thành công trong 48 giờ | Thường |
 | Chi phí AWS | 80% và 100% mức ước tính | Thường |
 
-Cảnh báo gửi email qua SNS tới người vận hành. Thời gian phản hồi theo mức độ lỗi trong cam kết bảo hành (kế hoạch, mục 13.1). Health indicator của Redis không làm `/actuator/health` chuyển sang DOWN, vì ứng dụng vẫn chạy đúng khi mất Redis.
+Cảnh báo gửi email qua SNS tới người vận hành (cảnh báo health check qua một kênh SNS riêng ở `us-east-1`, nơi duy nhất có số đo của Route 53). `staging` tắt ban đêm nên không có cảnh báo health check và đẩy WAL (Đ-33). Thời gian phản hồi theo mức độ lỗi trong cam kết bảo hành (kế hoạch, mục 13.1). Health indicator của Redis không làm `/actuator/health` chuyển sang DOWN, vì ứng dụng vẫn chạy đúng khi mất Redis.
 
 ## Báo cáo vận hành hằng tháng
 

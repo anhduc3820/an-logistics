@@ -1,12 +1,13 @@
 # 11. Nhật ký quyết định kiến trúc (ADR)
 
-25 quyết định dưới đây định hình hệ thống. Mỗi ADR là một file trong [`adr/`](adr/), viết theo cùng một mẫu: Bối cảnh, Quyết định, Phương án đã xem xét, Hệ quả, Xem lại khi, Lịch sử. Quy trình viết, các trạng thái và mẫu ở [`adr/README.md`](adr/README.md).
+26 quyết định dưới đây định hình hệ thống. Mỗi ADR là một file trong [`adr/`](adr/), viết theo cùng một mẫu: Bối cảnh, Quyết định, Phương án đã xem xét, Hệ quả, Xem lại khi, Lịch sử. Quy trình viết, các trạng thái và mẫu ở [`adr/README.md`](adr/README.md).
 
 - **ADR-01 đến ADR-17** là bản gốc trong bộ đặc tả (2026-11-25): 13 quyết định chủ dự án đã chốt ngày 2026-11-27 (sớm hơn mốc M1, M2 dự kiến), 4 quyết định còn chờ thử nghiệm.
 - **ADR-18 đến ADR-21** là quyết định của chủ dự án ngày 2026-11-26.
 - **ADR-22, ADR-23** ghi lại hai quyết định kỹ thuật sinh ra từ rà soát đặc tả (Đ-24, Đ-25), trước đó chỉ có trong file đính chính.
 - **ADR-24** sửa vòng phụ thuộc giữa phân hệ do nghe sự kiện (Đ-28), chủ dự án chọn ngày 2026-11-27.
 - **ADR-25** thay thư viện adapter của ADR-21 bằng adapter tự viết, sau thử nghiệm ở P02 (Đ-32), chủ dự án duyệt ngày 2026-12-01.
+- **ADR-26** sửa hai điểm của ADR-11 khi dựng hạ tầng ở P03 (Đ-33), chủ dự án duyệt ngày 2026-12-02.
 
 Đổi một quyết định đã chốt thì thêm ADR mới thay thế, không viết lại ADR cũ, để giữ được lý do tại thời điểm quyết định. ADR cũ chỉ sửa dòng Trạng thái, thêm ghi chú `> Thay bởi …` tại đoạn bị thay và thêm một dòng Lịch sử.
 
@@ -24,7 +25,7 @@
 | [ADR-08](adr/ADR-08-vi-tri-tu-thiet-bi-gsht.md) | Vị trí liên tục lấy từ API thiết bị giám sát hành trình; điện thoại chỉ ghi tại thao tác và khi ứng dụng đang mở | Thiết bị đã bắt buộc lắp; PWA không chạy nền | Theo dõi nền bằng điện thoại; mua thiết bị riêng | Chờ thử nghiệm, M2 | Kết quả thử API ở M2 |
 | [ADR-09](adr/ADR-09-nen-ban-do-pmtiles-maplibre.md) | Nền bản đồ tự lưu dạng PMTiles trên S3, hiển thị bằng MapLibre | Miễn phí, không vi phạm chính sách máy chủ OSM, không phụ thuộc bên thứ ba | tile.openstreetmap.org; Google Maps làm nền; tự chạy máy chủ tile | Đã chốt | Bản đồ thiếu dữ liệu tới mức ảnh hưởng điều phối |
 | [ADR-10](adr/ADR-10-mot-ec2-docker-compose-terraform.md) | Một máy EC2 t4g.medium chạy Docker Compose (mức A), hạ tầng khai báo bằng Terraform | Chi phí thấp nhất; dựng lại được trong 4 giờ | ECS Fargate, Kubernetes, RDS ngay từ đầu | Đã chốt | Sau 6–12 tháng hoặc khi bàn giao vận hành: lên mức B |
-| [ADR-11](adr/ADR-11-sao-luu-pgbackrest.md) | Sao lưu bằng pgBackRest (WAL lên S3 ≤ 15 phút) + snapshot EBS | Đạt RPO 15 phút, RTO 4 giờ; dự án đã được tài trợ duy trì trở lại từ 05/2026 | Chỉ snapshot EBS (RPO 24 giờ); WAL-G (giữ làm dự phòng); `pg_dump` hằng đêm | Đã chốt | pgBackRest ngừng duy trì lần nữa: chuyển WAL-G |
+| [ADR-11](adr/ADR-11-sao-luu-pgbackrest.md) | Sao lưu bằng pgBackRest (WAL lên S3 ≤ 15 phút) + snapshot EBS | Đạt RPO 15 phút, RTO 4 giờ; dự án đã được tài trợ duy trì trở lại từ 05/2026 | Chỉ snapshot EBS (RPO 24 giờ); WAL-G (giữ làm dự phòng); `pg_dump` hằng đêm | Đã chốt; một phần thay bởi ADR-26 | pgBackRest ngừng duy trì lần nữa: chuyển WAL-G |
 | [ADR-12](adr/ADR-12-cap-nhat-truc-tiep-bang-sse.md) | Cập nhật trực tiếp cho web điều phối bằng Server-Sent Events | Một chiều, qua HTTP thường, tự kết nối lại | WebSocket; hỏi lại định kỳ | Đã chốt; một phần thay bởi ADR-20 | Cần đẩy dữ liệu nhiều chiều |
 | [ADR-13](adr/ADR-13-bang-ke-rieng-va-phien-ban-bat-bien.md) | Phân hệ đối soát giữ dòng bảng kê riêng và ảnh chụp bất biến mỗi lần chốt | Bảng kê đã gửi khách không đổi khi dữ liệu vận hành đổi; so sánh được phiên bản | Tính bảng kê trực tiếp từ đơn mỗi lần xem; view đọc bảng vận hành | Đã chốt | Có cổng khách hàng xem bảng kê (giai đoạn 3) |
 | [ADR-14](adr/ADR-14-khoa-chinh-uuidv7.md) | Khoá chính UUIDv7 sinh ở ứng dụng, mã hiển thị riêng | Có thứ tự thời gian, tạo được khi mất sóng, không lộ số lượng | Số tự tăng; UUIDv4; ULID | Đã chốt | – |
@@ -39,6 +40,7 @@
 | [ADR-23](adr/ADR-23-bon-danh-dau-quyen-use-case.md) | Bốn đánh dấu quyền cho use case; `SYSTEM` không phải vai trò Casbin | Phủ đủ endpoint công khai, chỉ cần đăng nhập, một trong nhiều quyền; ma trận quyền gọn | Hai đánh dấu như ADR-18; `SYSTEM` là vai trò Casbin | Đã chốt (Đ-25) | Có loại truy cập mới cho người dùng bên ngoài |
 | [ADR-24](adr/ADR-24-hop-dong-su-kien-trong-shared.md) | Sự kiện giữa phân hệ là record thuần trong `shared.events.<phân hệ phát>` | Nghe sự kiện cũng là phụ thuộc trong Modulith; tránh 18 vòng phụ thuộc mà vẫn giữ bảng gọi trực tiếp | Phân hệ `contracts` riêng; đổi chiều từng luồng; lọc lỗi khi verify | Đã chốt (Đ-28) | `shared.events` quá lớn hoặc hay bị sửa nhầm |
 | [ADR-25](adr/ADR-25-casbin-adapter-tu-viet-jdbcclient.md) | Đọc, ghi `identity.casbin_rule` bằng adapter tự viết trên `JdbcClient` | Adapter của thư viện tự `commit()`, không ghi được cùng giao dịch với nhật ký | `jdbc-adapter` qua `TransactionAwareDataSourceProxy`; kế thừa và vá thư viện | Đã chốt (Đ-32) | Thư viện không còn tự giữ kết nối và tự `commit()` |
+| [ADR-26](adr/ADR-26-giu-wal-theo-ban-full-va-snapshot-truoc-trien-khai.md) | Giữ WAL theo 2 bản full (7–14 ngày); snapshot trước triển khai do quy trình triển khai chụp và dọn | pgBackRest hết hạn WAL theo bản full; DLM không chụp theo yêu cầu | Giữ 3 bản full; xoá WAL bằng vòng đời S3 | Đã chốt (Đ-33) | Cần khôi phục theo thời điểm dài hơn 7 ngày |
 
 ## Quan hệ giữa các ADR
 
@@ -47,6 +49,7 @@
 | ADR-01 | ADR-19, ADR-22, ADR-24 | Giữ Modulith với Maven một module; quy tắc lấy dữ liệu xuyên phân hệ; sự kiện chuyển vào `shared.events` |
 | ADR-04 | ADR-20, ADR-22, ADR-24 | Redis pub/sub chỉ chở tin gợi ý, không thay outbox; sự kiện mang đủ dữ liệu; record sự kiện nằm trong `shared.events` |
 | ADR-10 | ADR-19, ADR-20 | Caddy phục vụ SPA tĩnh; thêm container Redis |
+| ADR-11 | ADR-26 | Thời gian giữ WAL; công cụ chụp snapshot trước triển khai |
 | ADR-12 | ADR-20 | Chia sẻ tin SSE qua Redis pub/sub từ mức A, thay `LISTEN/NOTIFY` |
 | ADR-13 | ADR-22 | Sự kiện cho `settlement` mang đủ dữ liệu dựng dòng bảng kê |
 | ADR-18 | ADR-21, ADR-23 | Nơi lưu và nạp lại chính sách; bốn đánh dấu, `SYSTEM` |

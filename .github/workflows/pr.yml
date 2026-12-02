@@ -97,3 +97,98 @@ jobs:
           scanners: vuln
           severity: HIGH,CRITICAL # tab 7, tab 8: High trở lên là lỗi, kể cả lỗ hổng chưa có bản vá
           exit-code: '1'
+
+  terraform: # P03: hạ tầng, không cần tài khoản AWS (fmt, validate, terraform test với nhà cung cấp giả)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.17.2
+          terraform_wrapper: false
+      - run: bash infra/tests/terraform-check.sh
+
+  containers: # P03: cấu hình máy chủ và script (cần Docker, chỉ chạy trên CI)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: shellcheck
+        run: >
+          git ls-files -z '*.sh' ':!backend/mvnw' | xargs -0 docker run --rm -v "$PWD:/mnt:ro" -w /mnt
+          koalaman/shellcheck:v0.11.0@sha256:61862eba1fcf09a484ebcc6feea46f1782532571a34ed51fedf90dd25f925a8d
+      - name: actionlint
+        run: >
+          docker run --rm -v "$PWD:/repo:ro" -w /repo
+          rhysd/actionlint:1.7.12@sha256:b1934ee5f1c509618f2508e6eb47ee0d3520686341fec936f3b79331f9315667 -color
+      - name: Docker Compose đúng bản của máy chủ
+        run: bash infra/tests/install-compose.sh
+      - name: compose.yaml hợp lệ và đúng ràng buộc (tab 8, ADR-20)
+        run: bash infra/tests/compose.test.sh
+      - name: Caddyfile (định tuyến, header, cache, SSE, nhật ký)
+        run: bash infra/tests/caddy.test.sh
+      - name: bootstrap.sh (lệnh giả, không cần AWS)
+        run: bash infra/tests/bootstrap.test.sh
+      - name: render-env.sh, deploy.sh, gói phát hành, khung giờ triển khai (aws giả)
+        run: |
+          bash infra/tests/render-env.test.sh
+          bash infra/tests/deploy.test.sh
+          bash infra/tests/release.test.sh
+          bash infra/tests/deploy-window.test.sh
+          bash infra/tests/promote.test.sh
+          bash infra/tests/backup.test.sh
+          bash infra/tests/restore-check.test.sh
+      - name: sha256 của Docker Compose ARM64 trong bootstrap.sh
+        run: |
+          version=$(sed -n 's/^compose_version=//p' infra/bootstrap.sh)
+          sha=$(sed -n 's/^compose_sha256=\([0-9a-f]*\).*/\1/p' infra/bootstrap.sh)
+          curl -fsSL -o "$RUNNER_TEMP/compose" \
+            "https://github.com/docker/compose/releases/download/$version/docker-compose-linux-aarch64"
+          echo "$sha  $RUNNER_TEMP/compose" | sha256sum -c -
+      - name: hadolint
+        run: >
+          docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+          < infra/postgres/Dockerfile
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+        with:
+          platforms: arm64
+      - name: ảnh tms-postgres ARM64 (PostGIS, pgBackRest, vai trò)
+        run: bash infra/tests/postgres.test.sh
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: đóng gói JAR cho ảnh ứng dụng
+        working-directory: backend
+        run: ./mvnw -B -q package -DskipTests
+      - name: hadolint ảnh ứng dụng
+        run: >
+          docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
+          < backend/Dockerfile
+      - name: ảnh tms-app ARM64 (có curl cho healthcheck)
+        run: |
+          docker build --platform linux/arm64 -t tms-app:ci backend
+          docker run --rm --platform linux/arm64 --entrypoint curl tms-app:ci --version
+          test "$(docker run --rm --platform linux/arm64 --entrypoint uname tms-app:ci -m)" = aarch64
+      - name: ảnh tms-app chạy với tms-postgres và Redis (profile aws, Flyway, health)
+        run: bash infra/tests/app-smoke.test.sh
+      - name: Trivy xem trước tms-app:ci (chỉ báo; main.yml mới chặn)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: tms-app:ci
+          severity: HIGH,CRITICAL
+          exit-code: '0'
+          trivyignores: .trivyignore
+      - name: Trivy xem trước tms-postgres:ci (chỉ báo; main.yml mới chặn)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: tms-postgres:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: '0'
+          trivyignores: .trivyignore

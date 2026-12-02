@@ -1,0 +1,33 @@
+# Máy chủ AWS (staging, prod; tab 8). Mọi giá trị riêng của môi trường đến từ /opt/tms/.env, do deploy.sh
+# sinh từ SSM Parameter Store; không có khoá nào ở đây. Lên mức B, C chỉ đổi DB_URL, REDIS_URL.
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_APP_USER}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    user: ${DB_OWNER_USER}      # Flyway chạy bằng tms_owner (tab 3 § Quyền cơ sở dữ liệu)
+    password: ${DB_OWNER_PASSWORD}
+  data:
+    redis:
+      url: ${REDIS_URL}
+
+# Caddy đứng trước ứng dụng, ghi đè X-Forwarded-For/Host/Proto và bỏ các header chuyển tiếp khác (Caddyfile),
+# nên tin được địa chỉ và giao thức gốc.
+server:
+  forward-headers-strategy: framework
+
+# S3 thật: quyền lấy từ vai trò máy (không có endpoint hay khoá truy cập)
+tms:
+  # số đo tms.* lên CloudWatch cho cảnh báo (tab 8 § Giám sát), quyền từ vai trò máy
+  metrics:
+    cloudwatch:
+      enabled: true
+      namespace: TMS/App
+      region: ${S3_REGION}
+  storage:
+    s3:
+      region: ${S3_REGION}
+      path-style-access: false
+      bucket-proofs: ${S3_BUCKET_PROOFS}
+      bucket-static: ${S3_BUCKET_STATIC}

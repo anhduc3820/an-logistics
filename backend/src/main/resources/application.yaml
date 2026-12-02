@@ -45,6 +45,9 @@ tms:
   env: ${TMS_ENV:local}
   authz:
     version-check-interval: PT60S   # so phiên bản chính sách quyền, bù khi mất tin Redis (ADR-21)
+  metrics:
+    cloudwatch:
+      enabled: false                # chỉ máy chủ AWS đẩy số đo (profile aws)
 
 server:
   error:
@@ -61,7 +64,7 @@ logging:
     org.casbin: WARN         # mức INFO ghi cả mô hình và mỗi lần kiểm quyền kèm mã người dùng
   structured:
     format:
-      console: logstash      # log JSON ra stdout, CloudWatch agent đẩy đi (tab 8 § Giám sát)
+      console: logstash      # log JSON ra stdout, log driver awslogs đẩy đi (tab 8 § Giám sát)
     json:
       customizer: vn.anlogistics.tms.shared.logging.MaskingJsonMembersCustomizer
 
