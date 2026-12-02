@@ -62,6 +62,11 @@ cat >"$bin/systemctl" <<'EOF'
 #!/usr/bin/env bash
 echo "systemctl $*" >>"$LOG"
 EOF
+cat >"$bin/flock" <<'EOF'
+#!/usr/bin/env bash
+echo "flock $*" >>"$LOG"
+[ "${FAKE_BACKUP_RUNNING:-0}" = 0 ]
+EOF
 chmod +x "$bin"/*
 
 export PARAMS=$work/params
@@ -124,6 +129,7 @@ check "script sao lưu chạy được" test -x "$tms/bin/backup.sh" -a -x "$tms
 check "nạp lại systemd rồi mới bật timer" before "systemctl daemon-reload" "systemctl enable --now"
 check "bật cả ba timer" logged "systemctl enable --now tms-backup-full.timer tms-backup-diff.timer tms-wal-age.timer"
 check "bật hẹn giờ sau khi đường sao lưu đã kiểm" before "pgbackrest --stanza=tms check" "systemctl enable --now"
+check "chờ sao lưu đang chạy xong rồi mới đụng container" before "flock -w 600 9" "up -d --remove-orphans"
 check "đưa web vào đúng chỗ" grep -qx "admin $sha1" "$tms/web/admin/index.html"
 check "web tài xế" grep -qx "driver $sha1" "$tms/web/driver/index.html"
 check "không đăng nhập docker bằng mật khẩu" not_logged "docker login"
@@ -151,6 +157,10 @@ check "sai sha256 thì dừng" fails deploy staging $sha1
 check "sai sha256 thì không đụng container" not_logged "docker "
 check "sai sha256 thì giữ .env cũ" grep -qxF "APP_TAG='$sha3'" "$tms/.env"
 
+export FAKE_BACKUP_RUNNING=1
+check "sao lưu chạy quá lâu thì không triển khai" fails deploy staging $sha2
+check "khi đó không đụng container" not_logged "up -d"
+export FAKE_BACKUP_RUNNING=0
 export FAKE_UNHEALTHY=1
 out=$(deploy staging $sha2 2>&1) && status=0 || status=$?
 check "không khoẻ thì dừng" test "$status" != 0
