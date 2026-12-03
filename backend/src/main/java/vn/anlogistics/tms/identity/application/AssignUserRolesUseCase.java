@@ -8,8 +8,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.identity.infrastructure.CasbinRuleStore;
 import vn.anlogistics.tms.identity.infrastructure.RoleDirectory;
+import vn.anlogistics.tms.identity.infrastructure.UserAdminStore;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
+import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
@@ -26,6 +28,7 @@ public class AssignUserRolesUseCase {
     private final PolicyWrite write;
     private final RoleDirectory directory;
     private final CasbinRuleStore rules;
+    private final UserAdminStore userAdminStore;
     private final PolicyChangePublisher publisher;
     private final Clock clock;
 
@@ -33,11 +36,13 @@ public class AssignUserRolesUseCase {
             PolicyWrite write,
             RoleDirectory directory,
             CasbinRuleStore rules,
+            UserAdminStore userAdminStore,
             PolicyChangePublisher publisher,
             Clock clock) {
         this.write = write;
         this.directory = directory;
         this.rules = rules;
+        this.userAdminStore = userAdminStore;
         this.publisher = publisher;
         this.clock = clock;
     }
@@ -60,6 +65,25 @@ public class AssignUserRolesUseCase {
         var before = rules.rolesOfUser(caller.companyId(), command.userId());
         if (before.equals(command.roleCodes())) {
             return;
+        }
+        // Đ-34: chặn gỡ quyền user.manage khỏi quản trị viên ACTIVE cuối cùng
+        long otherManagers = userAdminStore.countActiveUsersWithPermission(
+                caller.companyId(), Permission.USER_MANAGE.code(), command.userId(), null);
+        if (otherManagers == 0) {
+            boolean hadManage = before.stream()
+                    .anyMatch(r ->
+                            rules.permissionsOfRole(caller.companyId(), r).contains(Permission.USER_MANAGE.code()));
+            boolean keepsManage = command.roleCodes().stream()
+                    .anyMatch(r ->
+                            rules.permissionsOfRole(caller.companyId(), r).contains(Permission.USER_MANAGE.code()));
+            if (hadManage && !keepsManage) {
+                throw new BusinessRuleViolation(
+                        ErrorCode.LAST_USER_MANAGER,
+                        List.of(new FieldViolation(
+                                "roleCodes",
+                                "LAST_USER_MANAGER",
+                                "Không thể gỡ quyền user.manage của quản trị viên cuối cùng")));
+            }
         }
         before.stream()
                 .filter(code -> !command.roleCodes().contains(code))
