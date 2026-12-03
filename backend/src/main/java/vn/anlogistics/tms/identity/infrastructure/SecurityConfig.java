@@ -6,7 +6,10 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
+import java.util.Base64;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -170,8 +173,40 @@ class SecurityConfig {
                     }
                     sessionStore.touchIfStale(primaryId, clock.instant().minus(properties.lastSeenUpdateInterval()));
                 }
+            } else {
+                // Phiên đã bị thu hồi và xoá khỏi shared.spring_session: kiểm tra cookie SESSION trong user_sessions
+                var cookieSessionId = extractSessionIdFromCookie(request);
+                if (cookieSessionId != null && sessionStore.isRevoked(cookieSessionId)) {
+                    writeProblem(response, ErrorCode.SESSION_REVOKED, json);
+                    return;
+                }
             }
             filterChain.doFilter(request, response);
+        }
+
+        private static @Nullable String extractSessionIdFromCookie(HttpServletRequest request) {
+            var cookies = request.getCookies();
+            if (cookies == null) {
+                return null;
+            }
+            for (var cookie : cookies) {
+                if ("SESSION".equals(cookie.getName())) {
+                    var value = cookie.getValue();
+                    if (value == null || value.isBlank()) {
+                        return null;
+                    }
+                    try {
+                        var decoded = new String(Base64.getDecoder().decode(value), StandardCharsets.UTF_8);
+                        if (!decoded.isBlank()) {
+                            return decoded;
+                        }
+                    } catch (IllegalArgumentException ignored) {
+                        return value;
+                    }
+                    return value;
+                }
+            }
+            return null;
         }
     }
 }

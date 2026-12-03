@@ -48,7 +48,8 @@ public class UserAdminStore {
         var itemsSpec = jdbc.sql("""
                         select id, company_id, phone, full_name, status, must_change_password,
                                last_login_at, created_at, version
-                        from identity.users """ + where + " order by created_at desc limit :limit offset :offset")
+                        from identity.users
+                        """ + " " + where + " order by created_at desc limit :limit offset :offset")
                 .param("companyId", companyId)
                 .param("limit", clampedSize)
                 .param("offset", (long) clampedPage * clampedSize);
