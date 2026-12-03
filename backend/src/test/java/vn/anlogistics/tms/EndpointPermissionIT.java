@@ -41,11 +41,30 @@ class EndpointPermissionIT extends IntegrationTestBase {
     private static final String TEST_PASSWORD = "AnLog!2026#Test";
 
     /** Thân yêu cầu hợp lệ cho endpoint ghi, khoá {@code "POST /api/v1/…"}; thiếu thì kiểm thử lỗi. */
-    private static final Map<String, String> BODIES = Map.of(
-            "POST /api/v1/auth/login",
-            "{\"phone\":\"+84901112233\",\"password\":\"wrong-password\",\"client\":\"WEB\"}",
-            "POST /api/v1/me/password",
-            "{\"currentPassword\":\"wrong-pass\",\"newPassword\":\"AnLog!2026#New\"}");
+    private static final Map<String, String> BODIES = Map.ofEntries(
+            Map.entry(
+                    "POST /api/v1/auth/login",
+                    "{\"phone\":\"+84901112233\",\"password\":\"wrong-password\",\"client\":\"WEB\"}"),
+            Map.entry(
+                    "POST /api/v1/me/password",
+                    "{\"currentPassword\":\"wrong-pass\",\"newPassword\":\"AnLog!2026#New\"}"),
+            Map.entry(
+                    "POST /api/v1/users",
+                    "{\"phone\":\"+84908887766\",\"fullName\":\"Người dùng mới\",\"password\":\"AnLog!2026#Safe\",\"roleCodes\":[\"DRIVER\"]}"),
+            Map.entry(
+                    "PUT /api/v1/users/{id}",
+                    "{\"phone\":\"+84908887755\",\"fullName\":\"Đã sửa\",\"status\":\"ACTIVE\",\"version\":0}"),
+            Map.entry("POST /api/v1/users/{id}/reset-password", "{\"newPassword\":\"AnLog!2026#Reset\"}"),
+            Map.entry("PUT /api/v1/roles/{id}/permissions", "{\"permissions\":[\"order.read\"],\"version\":0}"),
+            Map.entry("POST /api/v1/roles/{id}/archive", "{\"version\":0}"),
+            Map.entry("PUT /api/v1/settings", "{\"values\":{\"geofence.default_radius_m\":200}}"),
+            Map.entry(
+                    "POST /api/v1/reason-codes",
+                    "{\"groupCode\":\"CANCEL\",\"code\":\"PERM_TEST_CODE\",\"label\":\"Kiểm thử quyền\",\"requiresPhoto\":false,\"requiresNote\":false,\"sortOrder\":50}"),
+            Map.entry(
+                    "PUT /api/v1/reason-codes/{id}",
+                    "{\"label\":\"Sửa lý do\",\"requiresPhoto\":false,\"requiresNote\":false,\"sortOrder\":50,\"archived\":false,\"version\":0}"),
+            Map.entry("POST /api/v1/driver/consents", "{\"action\":\"GRANT\",\"policyVersion\":\"1.0\"}"));
 
     @LocalServerPort
     int port;

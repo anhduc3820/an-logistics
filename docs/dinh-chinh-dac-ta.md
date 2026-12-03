@@ -43,6 +43,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-31 | P01 (2026-11-29): `Idempotency-Key` không bắt buộc, khoá sai → 400, khác thân → 409 `DUPLICATE`; bảng `shared.processed_events` cho nơi nhận sự kiện idempotent | 1, 3, 4 | Chốt · đã gộp |
 | Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
 | Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách, đường volume PostgreSQL 18, CSP, thời gian giữ WAL (ADR-26), `bootstrap.sh`, ảnh cơ sở dữ liệu dựng từ `postgres:18`, Trivy chỉ chặn lỗ hổng đã có bản vá ở `tms-postgres` | 7, 8, 9, 11 | Chốt · đã gộp |
+| Đ-34 | P04 (2026-12-03): cấp `DELETE` cho `tms_app` trên `identity.user_branches`; chặn mất tài khoản `ACTIVE` cuối cùng giữ `user.manage` (`422 LAST_USER_MANAGER`); bổ sung endpoint xem/thu hồi từng phiên thiết bị và lưu trữ vai trò tuỳ chỉnh | 3, 4, 7 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1641,3 +1642,20 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 | 7 | Endpoint công khai | health chưa giới hạn số lần gọi | thêm đệm 10 giây, rủi ro được chấp nhận |
 | 8 | Bảng cảnh báo | không có sao lưu thất bại | thêm một dòng |
 | 8 | Caddyfile | chuyển nguyên yêu cầu health | bỏ chuỗi truy vấn |
+
+---
+
+## Đ-34. P04 · Đăng nhập, tài khoản, vai trò, cài đặt, đồng ý (2026-12-03)
+
+**Chủ dự án chốt (2026-12-03):**
+
+1. **Quyền `DELETE` cho `tms_app` trên `identity.user_branches`:** khi quản trị cập nhật danh sách chi nhánh gán cho người dùng (`PUT /api/v1/users/{id}`), bảng nối `identity.user_branches` không có `archived_at` nên cần xoá dòng cũ rồi chèn tập mới. Migration `V202612041000__identity_grant_delete_user_branches.sql` cấp `grant delete on identity.user_branches to tms_app`, bổ sung vào danh sách bảng `tms_app` được `DELETE` tại tab 3 § Quyền cơ sở dữ liệu.
+2. **Chặn mất quyền `user.manage` cuối cùng (`422 LAST_USER_MANAGER`):** dưới khoá `authz_policy_version`, mọi thao tác khoá tài khoản (`DISABLED`), gỡ vai trò khỏi người dùng, bỏ `user.manage` khỏi vai trò, hoặc lưu trữ vai trò tuỳ chỉnh đều kiểm tra còn ít nhất 1 tài khoản `ACTIVE` giữ quyền `user.manage` trong công ty hay không; nếu không thì từ chối với `422 LAST_USER_MANAGER`.
+3. **Thư viện BouncyCastle (`org.bouncycastle:bcprov-jdk18on:1.80`):** thêm vào `backend/pom.xml` vì `Argon2PasswordEncoder` của Spring Security yêu cầu BouncyCastle lúc chạy (PLT-01, tab 7).
+4. **Endpoint bổ sung cho PLT-01 / PLT-02 / PLT-06:** `GET /users/{id}/sessions`, `POST /users/{id}/sessions/{sessionId}/revoke`, `POST /roles/{id}/archive`, `GET /driver/consents`.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 3 | Quyền cơ sở dữ liệu (`tms_app`) | chưa có `identity.user_branches` trong danh sách `DELETE` | thêm `identity.user_branches` |
+| 4 | Mã lỗi 422, Danh mục endpoint Nền tảng & Tài xế | chưa có `LAST_USER_MANAGER` và các endpoint chi tiết phiên / lưu trữ vai trò | bổ sung `LAST_USER_MANAGER` và các endpoint tương ứng |
+| 7 | Quyền (`casbin_rule`) | chưa quy định chặn gỡ `user.manage` cuối cùng | thêm quy tắc `422 LAST_USER_MANAGER` |
