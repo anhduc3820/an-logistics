@@ -14,7 +14,9 @@ spring:
     create-schemas: true
   session:
     jdbc:
-      cleanup-cron: "-"      # bảng shared.spring_session* tạo cùng đăng nhập ở P04; bật lại khi có bảng
+      cleanup-cron: "0 0 * * * *"   # việc nền hằng giờ xoá phiên hết hạn (ADR-07)
+      table-name: shared.SPRING_SESSION
+      initialize-schema: never      # bảng tạo bằng Flyway (V202612040900)
   modulith:
     events:
       jdbc:
@@ -45,11 +47,27 @@ tms:
   env: ${TMS_ENV:local}
   authz:
     version-check-interval: PT60S   # so phiên bản chính sách quyền, bù khi mất tin Redis (ADR-21)
+  # Ngưỡng bảo mật là cấu hình môi trường, không nằm trong bảng settings (Đ-12, tab 7)
+  security:
+    max-failed-logins: ${TMS_SECURITY_MAX_FAILED_LOGINS:5}
+    lock-duration: ${TMS_SECURITY_LOCK_DURATION:PT15M}
+    login-rate-limit-per-minute: ${TMS_SECURITY_LOGIN_RATE_LIMIT:20}
+    web-session-timeout: ${TMS_SECURITY_WEB_SESSION_TIMEOUT:PT8H}
+    driver-session-timeout: ${TMS_SECURITY_DRIVER_SESSION_TIMEOUT:P30D}
+    last-seen-update-interval: ${TMS_SECURITY_LAST_SEEN_INTERVAL:PT5M}
   metrics:
     cloudwatch:
       enabled: false                # chỉ máy chủ AWS đẩy số đo (profile aws)
 
 server:
+  servlet:
+    session:
+      cookie:
+        name: SESSION
+        http-only: true
+        secure: ${TMS_COOKIE_SECURE:true}
+        same-site: lax
+        path: /
   error:
     include-stacktrace: never
     include-message: never

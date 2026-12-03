@@ -40,6 +40,8 @@
         <poi.version>6.0.0</poi.version>
         <libphonenumber.version>9.0.44</libphonenumber.version>
         <uuid-creator.version>6.1.1</uuid-creator.version>
+        <!-- Argon2PasswordEncoder của Spring Security yêu cầu BouncyCastle lúc chạy (PLT-01, tab 7) -->
+        <bouncycastle.version>1.80</bouncycastle.version>
 
         <!-- Plugin -->
         <spotless.version>3.12.0</spotless.version>
@@ -102,6 +104,11 @@
                 <groupId>com.github.f4b6a3</groupId>
                 <artifactId>uuid-creator</artifactId>
                 <version>${uuid-creator.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>org.bouncycastle</groupId>
+                <artifactId>bcprov-jdk18on</artifactId>
+                <version>${bouncycastle.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>
@@ -195,6 +202,21 @@
         <dependency>
             <groupId>net.javacrumbs.shedlock</groupId>
             <artifactId>shedlock-provider-jdbc-template</artifactId>
+        </dependency>
+        <!-- Giới hạn gọi đăng nhập 20 lần/phút/IP lưu trong PostgreSQL (Đ-13, tab 7) -->
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j_jdk17-postgresql</artifactId>
+        </dependency>
+        <!-- Chuẩn hoá số điện thoại về E.164 +84... (PLT-01, tab 7) -->
+        <dependency>
+            <groupId>com.googlecode.libphonenumber</groupId>
+            <artifactId>libphonenumber</artifactId>
+        </dependency>
+        <!-- Băm mật khẩu Argon2id bằng Argon2PasswordEncoder (PLT-01, tab 7) -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcprov-jdk18on</artifactId>
         </dependency>
         <dependency>
             <groupId>org.postgresql</groupId>

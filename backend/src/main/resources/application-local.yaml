@@ -11,6 +11,12 @@ spring:
     redis:
       url: ${REDIS_URL}
 
+server:
+  servlet:
+    session:
+      cookie:
+        secure: ${TMS_COOKIE_SECURE:false}
+
 # S3 giả lập bằng RustFS (Đ-30); P05 (FileStorage) đọc các khoá này
 tms:
   storage:
