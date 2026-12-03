@@ -26,8 +26,15 @@ if [[ -n "${SMOKE_PHONE:-}" && -n "${SMOKE_PASSWORD:-}" ]]; then
     exit 1
   fi
   echo "ok   /api/v1/auth/login 200"
+  settings_body=$(curl --fail --silent --show-error --max-time 15 ${SMOKE_RESOLVE:+--resolve "$SMOKE_RESOLVE"} \
+    -b "$cookie_jar" "$url/api/v1/settings")
+  if grep -q '"key":"sos.hotline","type":"STRING","value":""' <<<"$settings_body"; then
+    echo "CẢNH BÁO: tham số sos.hotline đang trống (Đ-19)" >&2
+  else
+    echo "ok   sos.hotline đã cấu hình"
+  fi
 else
-  echo "bỏ qua: đăng nhập kiểm thử (chưa đặt SMOKE_PHONE/SMOKE_PASSWORD)"
+  echo "bỏ qua: đăng nhập kiểm thử và kiểm tra sos.hotline (chưa đặt SMOKE_PHONE/SMOKE_PASSWORD)"
 fi
 
-echo "bỏ qua: màn hình điều phối, sự kiện tài xế, sos.hotline (từ P04-T04+)"
+echo "bỏ qua: màn hình điều phối, sự kiện tài xế (từ P06+)"
