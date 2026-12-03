@@ -522,7 +522,7 @@ Kiểm thử:
 - `publishedInSameTransaction`: use case kiểm thử ghi một dòng và phát sự kiện. Sau commit có dòng trong `shared.event_publication`, listener nhận đúng một lần.
 - `rollbackDoesNotPublish`: use case ném lỗi sau `publishEvent`, không có bản ghi, listener không chạy.
 - `failedListenerRetriedThenProcessedOnce`: listener ném lỗi lần đầu, bản ghi `FAILED`; gọi `EventRepublisher.republish()`, listener chạy lại thành công. Phát lại thêm lần nữa thì `ProcessedEvents` chặn xử lý trùng.
-- `stopsAfterTenAttempts`: listener luôn lỗi; sau 10 lần không còn được phát lại, `tms.events.exhausted` = 1.
+- `stopsAfterTenRetries`: listener luôn lỗi; sau lần chạy đầu và 10 lần phát lại thì không phát lại nữa, `tms.events.exhausted` = 1.
 
 Commit: `feat(shared): P01-T05 outbox Modulith trong schema shared, phát lại tối đa 10 lần`
 

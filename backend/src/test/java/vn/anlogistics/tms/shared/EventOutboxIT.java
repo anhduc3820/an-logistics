@@ -161,19 +161,25 @@ class EventOutboxIT extends IntegrationTestBase {
         assertThat(handled(event.eventId())).isEqualTo(1);
     }
 
+    /** Tab 4 § Sự kiện nghiệp vụ bước 4: sau lần chạy đầu còn được phát lại đủ 10 lần, rồi mới tính là hết lượt. */
     @Test
-    void stopsAfterTenAttempts() {
+    void stopsAfterTenRetries() {
+        jdbc.sql("delete from shared.event_publication").update(); // số đo đếm cả bảng
         var event = probe("broken");
         tx.executeWithoutResult(status -> events.publishEvent(event));
 
         for (int round = 0; round < 12; round++) {
             await().atMost(Duration.ofSeconds(10)).until(() -> status(event).equals("FAILED"));
+            // đọc số lần đã chạy thay vì đếm vòng: việc nền @Scheduled thật có thể chạy xen vào
+            int runs = listener.attempts(event.eventId());
             republisher.republish();
+            // số đo lấy trước khi phát lại; còn lượt cuối (đã chạy 10 lần) thì chưa được tính là hết lượt
+            assertThat(exhaustedGauge()).isEqualTo(runs > EventRepublisher.MAX_RETRIES ? 1 : 0);
         }
         await().atMost(Duration.ofSeconds(10)).until(() -> status(event).equals("FAILED"));
 
-        assertThat(listener.attempts(event.eventId())).isEqualTo(EventRepublisher.MAX_ATTEMPTS);
-        assertThat(meters.get("tms.events.exhausted").gauge().value()).isGreaterThanOrEqualTo(1);
+        assertThat(listener.attempts(event.eventId())).isEqualTo(1 + EventRepublisher.MAX_RETRIES);
+        assertThat(exhaustedGauge()).isEqualTo(1);
     }
 
     /**
@@ -198,6 +204,47 @@ class EventOutboxIT extends IntegrationTestBase {
 
         awaitRetried(event); // chứng tỏ việc nền đã chạy thật (không bị ShedLock bỏ qua), số 0 không phải mặc định
         assertThat(failedGauge()).isZero();
+    }
+
+    /**
+     * Tab 4 § Sự kiện nghiệp vụ bước 4: bản ghi đã hết lượt vẫn FAILED và nằm lại trong bảng, không được chiếm chỗ của
+     * bản còn lượt. Modulith đọc một lô 100 bản FAILED cũ nhất rồi mới lọc số lượt.
+     */
+    @Test
+    void exhaustedRecordsDoNotBlockRetryOfNewerFailedEvent() {
+        jdbc.sql("delete from shared.event_publication").update();
+        var event = probe("flaky");
+        tx.executeWithoutResult(status -> events.publishEvent(event));
+        await().atMost(Duration.ofSeconds(10))
+                .until(() ->
+                        listener.attempts(event.eventId()) == 1 && status(event).equals("FAILED"));
+        insertOlderExhaustedCopies(event, 100);
+        try {
+            republisher.republish();
+
+            await().atMost(Duration.ofSeconds(10)).until(() -> handled(event.eventId()) == 1);
+            assertThat(exhaustedGauge()).isEqualTo(100);
+        } finally {
+            // không để lại 100 bản hết lượt cho kiểm thử khác dùng chung cơ sở dữ liệu
+            jdbc.sql("delete from shared.event_publication").update();
+        }
+    }
+
+    /** Chép bản ghi của {@code event} thành {@code count} sự kiện khác, cũ hơn một ngày và đã hết lượt phát lại. */
+    private void insertOlderExhaustedCopies(OutboxProbe event, int count) {
+        jdbc.sql("""
+                        insert into shared.event_publication (id, listener_id, event_type, serialized_event,
+                            publication_date, status, completion_attempts, last_resubmission_date)
+                        select gen_random_uuid(), listener_id, event_type,
+                            replace(serialized_event, :eventId, gen_random_uuid()::text),
+                            publication_date - interval '1 day', 'FAILED', :attempts, now() - interval '1 hour'
+                        from shared.event_publication, generate_series(1, :count)
+                        where serialized_event like :like""")
+                .param("eventId", event.eventId().toString())
+                .param("attempts", 1 + EventRepublisher.MAX_RETRIES)
+                .param("count", count)
+                .param("like", "%" + event.eventId() + "%")
+                .update();
     }
 
     private void awaitRetried(OutboxProbe event) {
@@ -226,6 +273,10 @@ class EventOutboxIT extends IntegrationTestBase {
                 .param("id", "%" + event.eventId() + "%")
                 .update();
         return event;
+    }
+
+    private double exhaustedGauge() {
+        return meters.get("tms.events.exhausted").gauge().value();
     }
 
     private double failedGauge() {
