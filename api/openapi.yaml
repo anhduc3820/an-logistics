@@ -5,6 +5,494 @@ info:
 servers:
 - url: /
 paths:
+  /api/v1/users/{id}:
+    get:
+      tags:
+      - user-controller
+      operationId: get
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserView"
+      x-permission:
+        allOf:
+        - user.manage
+    put:
+      tags:
+      - user-controller
+      operationId: update
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateUserRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserView"
+      x-permission:
+        allOf:
+        - user.manage
+  /api/v1/settings:
+    get:
+      tags:
+      - settings-controller
+      operationId: list
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SettingItem"
+      x-permission: authenticated
+    put:
+      tags:
+      - settings-controller
+      operationId: update_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateSettingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SettingItem"
+      x-permission:
+        allOf:
+        - settings.manage
+  /api/v1/roles/{id}/permissions:
+    get:
+      tags:
+      - role-controller
+      operationId: permissions
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RolePermissionsView"
+      x-permission:
+        allOf:
+        - user.manage
+    put:
+      tags:
+      - role-controller
+      operationId: updatePermissions
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePermissionsRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      x-permission:
+        allOf:
+        - user.manage
+  /api/v1/reason-codes/{id}:
+    put:
+      tags:
+      - reason-code-controller
+      operationId: update_2
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReasonCodeRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReasonCodeView"
+      x-permission:
+        allOf:
+        - settings.manage
+  /api/v1/users:
+    get:
+      tags:
+      - user-controller
+      operationId: list_1
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultUserView"
+      x-permission:
+        allOf:
+        - user.manage
+    post:
+      tags:
+      - user-controller
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateUserRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/UserView"
+      x-permission:
+        allOf:
+        - user.manage
+  /api/v1/users/{id}/sessions/{sessionId}/revoke:
+    post:
+      tags:
+      - user-controller
+      operationId: revokeSingleSession
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "204":
+          description: No Content
+      x-permission:
+        allOf:
+        - user.manage
+  /api/v1/users/{id}/revoke-sessions:
+    post:
+      tags:
+      - user-controller
+      operationId: revokeSessions
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: object
+                additionalProperties:
+                  type: integer
+                  format: int32
+      x-permission:
+        allOf:
+        - user.manage
+  /api/v1/users/{id}/reset-password:
+    post:
+      tags:
+      - user-controller
+      operationId: resetPassword
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResetPasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      x-permission:
+        allOf:
+        - user.manage
+  /api/v1/roles/{id}/archive:
+    post:
+      tags:
+      - role-controller
+      operationId: archive
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArchiveRoleRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      x-permission:
+        allOf:
+        - user.manage
+  /api/v1/reason-codes:
+    get:
+      tags:
+      - reason-code-controller
+      operationId: list_2
+      parameters:
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ReasonCodeView"
+      x-permission: authenticated
+    post:
+      tags:
+      - reason-code-controller
+      operationId: create_1
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReasonCodeRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReasonCodeView"
+      x-permission:
+        allOf:
+        - settings.manage
+  /api/v1/me/password:
+    post:
+      tags:
+      - me-controller
+      operationId: changePassword
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      x-permission: authenticated
+  /api/v1/driver/consents:
+    get:
+      tags:
+      - driver-consent-controller
+      operationId: current
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ConsentStatus"
+      x-permission:
+        allOf:
+        - driver.self
+    post:
+      tags:
+      - driver-consent-controller
+      operationId: record
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ConsentRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ConsentStatus"
+      x-permission:
+        allOf:
+        - driver.self
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - auth-controller
+      operationId: logout
+      responses:
+        "204":
+          description: No Content
+      x-permission: authenticated
+  /api/v1/auth/login:
+    post:
+      tags:
+      - auth-controller
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/LoginResponse"
+      x-permission: public
+  /api/v1/users/{id}/sessions:
+    get:
+      tags:
+      - user-controller
+      operationId: listSessions
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SessionView"
+      x-permission:
+        allOf:
+        - user.manage
+  /api/v1/roles:
+    get:
+      tags:
+      - role-controller
+      operationId: list_3
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RoleView"
+      x-permission:
+        allOf:
+        - user.manage
+  /api/v1/me:
+    get:
+      tags:
+      - me-controller
+      operationId: me
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CurrentUser"
+      x-permission: authenticated
   /api/v1/audit-log:
     get:
       tags:
@@ -78,6 +566,451 @@ paths:
         - audit.read.settlement
 components:
   schemas:
+    UpdateUserRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        fullName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        status:
+          type: string
+          maxLength: 20
+          minLength: 0
+        roleCodes:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+          uniqueItems: true
+        branchIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+          minItems: 0
+          uniqueItems: true
+        version:
+          type: integer
+          format: int64
+      required:
+      - fullName
+      - phone
+      - status
+      - version
+    UserView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        phone:
+          type: string
+        fullName:
+          type: string
+        status:
+          type: string
+        mustChangePassword:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        branchIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
+        version:
+          type: integer
+          format: int64
+    UpdateSettingsRequest:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties: {}
+          minProperties: 1
+      required:
+      - values
+    SettingItem:
+      type: object
+      properties:
+        key:
+          type: string
+        type:
+          type: string
+          enum:
+          - INTEGER
+          - BOOLEAN
+          - STRING
+          - ENUM
+          - INTEGER_LIST
+          - UUID_LIST
+        value: {}
+        defaultValue: {}
+        min:
+          type: integer
+          format: int32
+        max:
+          type: integer
+          format: int32
+        allowedValues:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+          format: int64
+    UpdatePermissionsRequest:
+      type: object
+      properties:
+        permissions:
+          type: array
+          items:
+            type: string
+          maxItems: 64
+          minItems: 0
+          uniqueItems: true
+        version:
+          type: integer
+          format: int64
+      required:
+      - permissions
+      - version
+    UpdateReasonCodeRequest:
+      type: object
+      properties:
+        label:
+          type: string
+          maxLength: 200
+          minLength: 0
+        requiresPhoto:
+          type: boolean
+        requiresNote:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - label
+      - version
+    ReasonCodeView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupCode:
+          type: string
+        code:
+          type: string
+        label:
+          type: string
+        requiresPhoto:
+          type: boolean
+        requiresNote:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+        archivedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+    CreateUserRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        fullName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        password:
+          type: string
+          maxLength: 200
+          minLength: 0
+        roleCodes:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+          uniqueItems: true
+        branchIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+          minItems: 0
+          uniqueItems: true
+      required:
+      - fullName
+      - password
+      - phone
+    ResetPasswordRequest:
+      type: object
+      properties:
+        newPassword:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - newPassword
+    ArchiveRoleRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
+    CreateReasonCodeRequest:
+      type: object
+      properties:
+        groupCode:
+          type: string
+          maxLength: 40
+          minLength: 0
+        code:
+          type: string
+          maxLength: 60
+          minLength: 0
+        label:
+          type: string
+          maxLength: 200
+          minLength: 0
+        requiresPhoto:
+          type: boolean
+        requiresNote:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+      required:
+      - code
+      - groupCode
+      - label
+    ChangePasswordRequest:
+      type: object
+      properties:
+        currentPassword:
+          type: string
+          maxLength: 200
+          minLength: 0
+        newPassword:
+          type: string
+          maxLength: 200
+          minLength: 0
+      required:
+      - currentPassword
+      - newPassword
+    ConsentRequest:
+      type: object
+      properties:
+        action:
+          type: string
+          enum:
+          - GRANT
+          - WITHDRAW
+        policyVersion:
+          type: string
+          maxLength: 30
+          minLength: 0
+        deviceId:
+          type: string
+          format: uuid
+      required:
+      - action
+    ConsentStatus:
+      type: object
+      properties:
+        consented:
+          type: boolean
+        currentPolicyVersion:
+          type: string
+        grantedPolicyVersion:
+          type: string
+        grantedAt:
+          type: string
+          format: date-time
+        policySummary:
+          type: string
+    LoginRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        password:
+          type: string
+          maxLength: 200
+          minLength: 0
+        client:
+          type: string
+          enum:
+          - WEB
+          - DRIVER_PWA
+        deviceId:
+          type: string
+          format: uuid
+        deviceName:
+          type: string
+          maxLength: 120
+          minLength: 0
+      required:
+      - password
+      - phone
+    LoginResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        companyId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        phone:
+          type: string
+        mustChangePassword:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        permissions:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+    PageResultUserView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserView"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    SessionView:
+      type: object
+      properties:
+        id:
+          type: string
+        client:
+          type: string
+          enum:
+          - WEB
+          - DRIVER_PWA
+        deviceId:
+          type: string
+          format: uuid
+        deviceName:
+          type: string
+        ip:
+          type: string
+        userAgent:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        lastSeenAt:
+          type: string
+          format: date-time
+        revokedAt:
+          type: string
+          format: date-time
+    RoleView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        isSystem:
+          type: boolean
+        archivedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+    RolePermissionsView:
+      type: object
+      properties:
+        roleId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        version:
+          type: integer
+          format: int64
+    CurrentUser:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        companyId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        phone:
+          type: string
+        mustChangePassword:
+          type: boolean
+        roles:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
+        permissions:
+          type: array
+          items:
+            type: string
+          uniqueItems: true
     AuditEntry:
       type: object
       properties:
