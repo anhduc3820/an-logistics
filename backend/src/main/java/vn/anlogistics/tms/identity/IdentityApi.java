@@ -11,4 +11,7 @@ public interface IdentityApi {
      * {@link vn.anlogistics.tms.shared.AccessScope}).
      */
     Set<UUID> branchIdsOf(UUID companyId, UUID userId);
+
+    /** Tài xế có đồng ý xử lý dữ liệu vị trí còn hiệu lực với phiên bản chính sách hiện hành không (PLT-06, BR-28). */
+    boolean hasActiveLocationConsent(UUID companyId, UUID userId);
 }
