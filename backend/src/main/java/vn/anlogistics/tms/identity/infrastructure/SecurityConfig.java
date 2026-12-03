@@ -72,7 +72,12 @@ class SecurityConfig {
                         .csrfTokenRequestHandler(requestHandler)
                         .ignoringRequestMatchers("/api/v1/auth/login"))
                 .authorizeHttpRequests(auth -> auth.requestMatchers(
-                                "/actuator/health", "/v3/api-docs", "/v3/api-docs/**", "/api/v1/auth/login", "/p/**")
+                                "/actuator/health",
+                                "/actuator/health/**",
+                                "/v3/api-docs",
+                                "/v3/api-docs/**",
+                                "/api/v1/auth/login",
+                                "/p/**")
                         .permitAll()
                         .requestMatchers("/api/v1/**")
                         .authenticated()

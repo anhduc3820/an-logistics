@@ -1651,7 +1651,7 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 
 1. **Quyền `DELETE` cho `tms_app` trên `identity.user_branches`:** khi quản trị cập nhật danh sách chi nhánh gán cho người dùng (`PUT /api/v1/users/{id}`), bảng nối `identity.user_branches` không có `archived_at` nên cần xoá dòng cũ rồi chèn tập mới. Migration `V202612041000__identity_grant_delete_user_branches.sql` cấp `grant delete on identity.user_branches to tms_app`, bổ sung vào danh sách bảng `tms_app` được `DELETE` tại tab 3 § Quyền cơ sở dữ liệu.
 2. **Chặn mất quyền `user.manage` cuối cùng (`422 LAST_USER_MANAGER`):** dưới khoá `authz_policy_version`, mọi thao tác khoá tài khoản (`DISABLED`), gỡ vai trò khỏi người dùng, bỏ `user.manage` khỏi vai trò, hoặc lưu trữ vai trò tuỳ chỉnh đều kiểm tra còn ít nhất 1 tài khoản `ACTIVE` giữ quyền `user.manage` trong công ty hay không; nếu không thì từ chối với `422 LAST_USER_MANAGER`.
-3. **Thư viện BouncyCastle (`org.bouncycastle:bcprov-jdk18on:1.80`):** thêm vào `backend/pom.xml` vì `Argon2PasswordEncoder` của Spring Security yêu cầu BouncyCastle lúc chạy (PLT-01, tab 7).
+3. **Thư viện BouncyCastle (`org.bouncycastle:bcprov-jdk18on:1.85`):** thêm vào `backend/pom.xml` vì `Argon2PasswordEncoder` của Spring Security yêu cầu BouncyCastle lúc chạy (PLT-01, tab 7).
 4. **Endpoint bổ sung cho PLT-01 / PLT-02 / PLT-06:** `GET /users/{id}/sessions`, `POST /users/{id}/sessions/{sessionId}/revoke`, `POST /roles/{id}/archive`, `GET /driver/consents`.
 
 | Tab | Chỗ | Cũ | Mới |
