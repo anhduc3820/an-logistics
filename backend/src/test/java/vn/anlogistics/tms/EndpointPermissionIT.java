@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 import io.restassured.http.ContentType;
-import io.restassured.http.Cookies;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -83,7 +82,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
 
     record Endpoint(String method, String path, Object permission, boolean hasBody) {}
 
-    record SessionCredentials(Cookies cookies, String xsrfToken) {}
+    record SessionCredentials(String sessionCookie, String xsrfToken) {}
 
     @SuppressWarnings("unchecked")
     private List<Endpoint> endpoints() {
@@ -122,8 +121,12 @@ class EndpointPermissionIT extends IntegrationTestBase {
                 .single();
         var passwordHash = passwordEncoder.encode(TEST_PASSWORD);
         var accounts = new LinkedHashMap<String, TestAccounts.CreatedAccount>();
-        ROLES.forEach(role ->
-                accounts.put(role, TestAccounts.createWithPassword(jdbc, reloader, company, passwordHash, role)));
+        var sessions = new LinkedHashMap<String, SessionCredentials>();
+        ROLES.forEach(role -> {
+            var account = TestAccounts.createWithPassword(jdbc, reloader, company, passwordHash, role);
+            accounts.put(role, account);
+            sessions.put(role, login(account));
+        });
         var matrix = matrix();
         var endpoints = endpoints();
         assertThat(endpoints).extracting(e -> e.method() + " " + e.path()).contains("GET /api/v1/audit-log");
@@ -138,7 +141,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
             }
             for (var role : callers) {
                 var name = endpoint.method() + " " + endpoint.path() + " " + (role == null ? "ANONYMOUS" : role);
-                tests.add(dynamicTest(name, () -> call(endpoint, role, accounts.get(role), matrix)));
+                tests.add(dynamicTest(name, () -> call(endpoint, role, accounts, sessions, matrix)));
             }
         }
         return tests;
@@ -153,19 +156,26 @@ class EndpointPermissionIT extends IntegrationTestBase {
                 .then()
                 .statusCode(200)
                 .extract();
-        var cookies = response.detailedCookies();
-        var xsrf = cookies.getValue("XSRF-TOKEN");
+        var sessionCookie = response.cookie("SESSION");
+        var xsrf = response.cookie("XSRF-TOKEN");
         if (xsrf == null) {
-            var me =
-                    given().port(port).cookies(cookies).get("/api/v1/me").then().extract();
-            xsrf = me.cookie("XSRF-TOKEN");
-            cookies = me.detailedCookies().exist() ? me.detailedCookies() : cookies;
+            xsrf = given().port(port)
+                    .cookie("SESSION", sessionCookie)
+                    .get("/api/v1/me")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .cookie("XSRF-TOKEN");
         }
-        return new SessionCredentials(cookies, xsrf == null ? "" : xsrf);
+        return new SessionCredentials(sessionCookie, xsrf == null ? "" : xsrf);
     }
 
     private void call(
-            Endpoint endpoint, String role, TestAccounts.CreatedAccount account, Map<String, List<String>> matrix) {
+            Endpoint endpoint,
+            String role,
+            Map<String, TestAccounts.CreatedAccount> accounts,
+            Map<String, SessionCredentials> sessions,
+            Map<String, List<String>> matrix) {
         var hasPathParameter = PATH_PARAMETER.matcher(endpoint.path()).find();
         var expected = new ArrayList<>(EndpointExpectation.of(endpoint.permission(), role, matrix, hasPathParameter));
         if ("POST".equals(endpoint.method()) && "/api/v1/me/password".equals(endpoint.path()) && role != null) {
@@ -175,11 +185,11 @@ class EndpointPermissionIT extends IntegrationTestBase {
                 .matcher(endpoint.path())
                 .replaceAll(match -> UUID.randomUUID().toString());
         var request = given().port(port);
-        if (account != null) {
-            var creds = login(account);
-            request.cookies(creds.cookies());
+        if (role != null) {
+            var creds = sessions.get(role);
+            request.cookie("SESSION", creds.sessionCookie());
             if (!"GET".equals(endpoint.method())) {
-                request.header("X-XSRF-TOKEN", creds.xsrfToken());
+                request.cookie("XSRF-TOKEN", creds.xsrfToken()).header("X-XSRF-TOKEN", creds.xsrfToken());
             }
         }
         if (endpoint.hasBody()) {
@@ -190,6 +200,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
             request.contentType(ContentType.JSON).body(body);
         }
         var status = request.request(endpoint.method(), path).statusCode();
+        if ("POST".equals(endpoint.method()) && "/api/v1/auth/logout".equals(endpoint.path()) && role != null) {
+            sessions.put(role, login(accounts.get(role)));
+        }
         assertThat(status).isIn(expected);
     }
 }

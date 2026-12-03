@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.identity.infrastructure;
 
+import jakarta.servlet.DispatcherType;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +24,7 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
 import vn.anlogistics.tms.identity.domain.PasswordPolicy;
@@ -67,11 +69,17 @@ class SecurityConfig {
         csrfRepository.setCookiePath("/");
         var requestHandler = new CsrfTokenRequestAttributeHandler();
         requestHandler.setCsrfRequestAttributeName(null);
+        // Chỉ đòi CSRF khi đã có phiên đăng nhập; yêu cầu ẩn danh chưa có phiên đi qua để trả 401 UNAUTHENTICATED
+        RequestMatcher csrfRequired = request -> CsrfFilter.DEFAULT_CSRF_MATCHER.matches(request)
+                && !"/api/v1/auth/login".equals(request.getRequestURI())
+                && request.getSession(false) != null;
 
         http.csrf(csrf -> csrf.csrfTokenRepository(csrfRepository)
                         .csrfTokenRequestHandler(requestHandler)
-                        .ignoringRequestMatchers("/api/v1/auth/login"))
-                .authorizeHttpRequests(auth -> auth.requestMatchers(
+                        .requireCsrfProtectionMatcher(csrfRequired))
+                .authorizeHttpRequests(auth -> auth.dispatcherTypeMatchers(DispatcherType.ERROR)
+                        .permitAll()
+                        .requestMatchers(
                                 "/actuator/health",
                                 "/actuator/health/**",
                                 "/v3/api-docs",

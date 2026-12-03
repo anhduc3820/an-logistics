@@ -55,11 +55,11 @@ class AuthFlowIT extends IntegrationTestBase {
                 .body("id", equalTo(account.userId().toString()))
                 .extract();
 
-        var cookies = loginResp.detailedCookies();
-        assertThat(cookies.get("SESSION")).isNotNull();
+        var sessionCookie = loginResp.cookie("SESSION");
+        assertThat(sessionCookie).isNotBlank();
 
         var meResp = given().port(port)
-                .cookies(cookies)
+                .cookie("SESSION", sessionCookie)
                 .get("/api/v1/me")
                 .then()
                 .statusCode(200)
@@ -67,12 +67,16 @@ class AuthFlowIT extends IntegrationTestBase {
                 .extract();
 
         // Thiếu X-XSRF-TOKEN trên POST ghi → 403
-        given().port(port).cookies(cookies).post("/api/v1/auth/logout").then().statusCode(403);
+        given().port(port)
+                .cookie("SESSION", sessionCookie)
+                .post("/api/v1/auth/logout")
+                .then()
+                .statusCode(403);
 
         // Thu hồi phiên từ xa → 401 SESSION_REVOKED
         sessionStore.revokeAllForUser(company, account.userId(), account.userId());
         given().port(port)
-                .cookies(cookies)
+                .cookie("SESSION", sessionCookie)
                 .get("/api/v1/me")
                 .then()
                 .statusCode(401)
