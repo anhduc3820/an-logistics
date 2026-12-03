@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.DynamicTest.dynamicTest;
 
 import io.restassured.http.ContentType;
+import io.restassured.http.Cookies;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -19,9 +20,9 @@ import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
-import org.springframework.context.annotation.Import;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.json.JsonMapper;
 import vn.anlogistics.tms.identity.TestAccounts;
@@ -29,19 +30,22 @@ import vn.anlogistics.tms.identity.infrastructure.PolicyReloader;
 
 /**
  * Mọi endpoint × mọi vai trò (và người chưa đăng nhập): 2xx / 401 / 403 / 404 đúng theo {@code x-permission} và ma
- * trận quyền (tab 7, tab 9 § Chiến lược kiểm thử). Danh sách lấy từ tài liệu OpenAPI mà {@code OpenApiExportIT} ghi ra
- * {@code api/openapi.yaml}, nên endpoint mới tự vào bảng; endpoint thiếu {@code x-permission} làm kiểm thử lỗi. Đăng
- * nhập giả bằng header tới khi có đăng nhập thật ở P04.
+ * trận quyền (tab 7, tab 9 § Chiến lược kiểm thử). Dùng đăng nhập thật qua {@code POST /api/v1/auth/login} kèm cookie
+ * {@code SESSION} và {@code X-XSRF-TOKEN} (P04-T01).
  */
-@Import(TestWebSecurityConfig.class)
 class EndpointPermissionIT extends IntegrationTestBase {
 
     private static final List<String> ROLES = List.of("ADMIN", "DISPATCHER", "ACCOUNTANT", "DIRECTOR", "DRIVER");
     private static final Set<String> METHODS = Set.of("get", "post", "put", "patch", "delete");
     private static final Pattern PATH_PARAMETER = Pattern.compile("\\{[^/}]+}");
+    private static final String TEST_PASSWORD = "AnLog!2026#Test";
 
     /** Thân yêu cầu hợp lệ cho endpoint ghi, khoá {@code "POST /api/v1/…"}; thiếu thì kiểm thử lỗi. */
-    private static final Map<String, String> BODIES = Map.of();
+    private static final Map<String, String> BODIES = Map.of(
+            "POST /api/v1/auth/login",
+            "{\"phone\":\"+84901112233\",\"password\":\"wrong-password\",\"client\":\"WEB\"}",
+            "POST /api/v1/me/password",
+            "{\"currentPassword\":\"wrong-pass\",\"newPassword\":\"AnLog!2026#New\"}");
 
     @LocalServerPort
     int port;
@@ -53,9 +57,14 @@ class EndpointPermissionIT extends IntegrationTestBase {
     PolicyReloader reloader;
 
     @Autowired
+    PasswordEncoder passwordEncoder;
+
+    @Autowired
     JsonMapper json;
 
     record Endpoint(String method, String path, Object permission, boolean hasBody) {}
+
+    record SessionCredentials(Cookies cookies, String xsrfToken) {}
 
     @SuppressWarnings("unchecked")
     private List<Endpoint> endpoints() {
@@ -92,36 +101,67 @@ class EndpointPermissionIT extends IntegrationTestBase {
         var company = jdbc.sql("select id from shared.companies where code = 'ANL'")
                 .query(UUID.class)
                 .single();
-        var users = new LinkedHashMap<String, UUID>();
-        ROLES.forEach(role -> users.put(role, TestAccounts.create(jdbc, reloader, company, role)));
+        var passwordHash = passwordEncoder.encode(TEST_PASSWORD);
+        var accounts = new LinkedHashMap<String, TestAccounts.CreatedAccount>();
+        ROLES.forEach(role ->
+                accounts.put(role, TestAccounts.createWithPassword(jdbc, reloader, company, passwordHash, role)));
         var matrix = matrix();
         var endpoints = endpoints();
-        // bảng không bao giờ rỗng mà vẫn xanh
         assertThat(endpoints).extracting(e -> e.method() + " " + e.path()).contains("GET /api/v1/audit-log");
 
         var tests = new ArrayList<DynamicTest>();
         var callers = new ArrayList<String>(ROLES);
         callers.add(null);
         for (var endpoint : endpoints) {
+            if ("POST".equals(endpoint.method()) && "/api/v1/auth/login".equals(endpoint.path())) {
+                // /auth/login được kiểm riêng trong AuthFlowIT để không chạm giới hạn 20 lần/phút/IP
+                continue;
+            }
             for (var role : callers) {
                 var name = endpoint.method() + " " + endpoint.path() + " " + (role == null ? "ANONYMOUS" : role);
-                tests.add(dynamicTest(name, () -> call(endpoint, role, users.get(role), company, matrix)));
+                tests.add(dynamicTest(name, () -> call(endpoint, role, accounts.get(role), matrix)));
             }
         }
         return tests;
     }
 
-    private void call(Endpoint endpoint, String role, UUID user, UUID company, Map<String, List<String>> matrix) {
+    private SessionCredentials login(TestAccounts.CreatedAccount account) {
+        var response = given().port(port)
+                .contentType(ContentType.JSON)
+                .body("{\"phone\":\"" + account.phone() + "\",\"password\":\"" + TEST_PASSWORD
+                        + "\",\"client\":\"WEB\"}")
+                .post("/api/v1/auth/login")
+                .then()
+                .statusCode(200)
+                .extract();
+        var cookies = response.detailedCookies();
+        var xsrf = cookies.getValue("XSRF-TOKEN");
+        if (xsrf == null) {
+            var me =
+                    given().port(port).cookies(cookies).get("/api/v1/me").then().extract();
+            xsrf = me.cookie("XSRF-TOKEN");
+            cookies = me.detailedCookies().exist() ? me.detailedCookies() : cookies;
+        }
+        return new SessionCredentials(cookies, xsrf == null ? "" : xsrf);
+    }
+
+    private void call(
+            Endpoint endpoint, String role, TestAccounts.CreatedAccount account, Map<String, List<String>> matrix) {
         var hasPathParameter = PATH_PARAMETER.matcher(endpoint.path()).find();
-        var expected = EndpointExpectation.of(endpoint.permission(), role, matrix, hasPathParameter);
+        var expected = new ArrayList<>(EndpointExpectation.of(endpoint.permission(), role, matrix, hasPathParameter));
+        if ("POST".equals(endpoint.method()) && "/api/v1/me/password".equals(endpoint.path()) && role != null) {
+            expected.add(422);
+        }
         var path = PATH_PARAMETER
                 .matcher(endpoint.path())
                 .replaceAll(match -> UUID.randomUUID().toString());
         var request = given().port(port);
-        if (user != null) {
-            request.header(TestWebSecurityConfig.TEST_USER_HEADER, user.toString())
-                    .header(TestWebSecurityConfig.TEST_COMPANY_HEADER, company.toString())
-                    .header(TestWebSecurityConfig.TEST_ROLES_HEADER, role);
+        if (account != null) {
+            var creds = login(account);
+            request.cookies(creds.cookies());
+            if (!"GET".equals(endpoint.method())) {
+                request.header("X-XSRF-TOKEN", creds.xsrfToken());
+            }
         }
         if (endpoint.hasBody()) {
             var body = BODIES.get(endpoint.method() + " " + endpoint.path());

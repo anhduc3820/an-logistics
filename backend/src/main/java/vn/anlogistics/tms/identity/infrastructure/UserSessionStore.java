@@ -130,7 +130,7 @@ public class UserSessionStore {
                 .query(String.class)
                 .list();
         if (!ids.isEmpty()) {
-            jdbc.sql("delete from shared.spring_session where primary_id in (:ids)")
+            jdbc.sql("delete from shared.spring_session where primary_id in (:ids) or session_id in (:ids)")
                     .param("ids", ids)
                     .update();
         }
@@ -151,7 +151,7 @@ public class UserSessionStore {
                 .param("userId", userId)
                 .param("id", sessionPrimaryId)
                 .update();
-        jdbc.sql("delete from shared.spring_session where primary_id = :id")
+        jdbc.sql("delete from shared.spring_session where primary_id = :id or session_id = :id")
                 .param("id", sessionPrimaryId)
                 .update();
         return updated > 0;
