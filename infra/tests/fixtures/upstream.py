@@ -23,9 +23,9 @@ class Handler(BaseHTTPRequestHandler):
                 pass
             self.close_connection = True
             return
-        path = self.path.split("?")[0]
+        path, _, query = self.path.partition("?")
         extra = [self.headers.get(name) for name in ("Forwarded", "X-Forwarded-Prefix", "X-Forwarded-Port", "X-Forwarded-Ssl")]
-        text = f"upstream-ok path={path} xff={self.headers.get('X-Forwarded-For')} extra={extra}\n".encode()
+        text = f"upstream-ok path={path} query=[{query}] xff={self.headers.get('X-Forwarded-For')} extra={extra}\n".encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/plain")
         self.send_header("Content-Length", str(len(text)))

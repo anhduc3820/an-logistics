@@ -76,6 +76,8 @@ management:
   endpoint:
     health:
       show-details: never
+      cache:
+        time-to-live: 10s    # công khai, không giới hạn tần suất: gọi dồn dập không đập vào DB (tab 7, Đ-33)
   health:
     redis:
       enabled: false         # mất Redis không làm /actuator/health DOWN (tab 8 § Giám sát); cảnh báo Redis riêng

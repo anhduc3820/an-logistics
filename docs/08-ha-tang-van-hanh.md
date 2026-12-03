@@ -75,7 +75,7 @@ tms.example.vn {
   request_header -X-Forwarded-Prefix           # tương tự -X-Forwarded-Port, -X-Forwarded-Ssl
   handle /api/*      { reverse_proxy app:8080 { flush_interval -1 } }   # -1 để SSE không bị đệm
   handle /p/*        { reverse_proxy app:8080 }                           # đường dẫn ảnh trong bảng kê (Đ-25)
-  handle /actuator/health { reverse_proxy app:8080 }                      # health check Route 53 (Đ-33)
+  handle /actuator/health { rewrite * /actuator/health?; reverse_proxy app:8080 }  # health check Route 53, bỏ query (Đ-33)
   handle /actuator/*      { respond 404 }
   redir /driver /driver/ 308
   handle_path /driver/* { root * /srv/driver; try_files {path} /index.html; file_server }   # bỏ tiền tố (Đ-33)
@@ -146,6 +146,7 @@ Khôi phục thử trên một máy tạm trước khi vận hành chính thức
 | Đĩa | > 80% | Cao |
 | Bộ nhớ | > 90% trong 10 phút | Cao |
 | Đẩy WAL lỗi hoặc chưa đẩy | > 30 phút không có bản mới | Nghiêm trọng |
+| Sao lưu full hoặc differential thất bại | Một lần chạy lỗi hoặc quá giờ (Đ-33) | Cao |
 | Sự kiện nghiệp vụ xử lý lỗi | Có bản ghi `FAILED` quá 10 phút | Cao |
 | Nguồn vị trí thiết bị | Không có dữ liệu mới 15 phút trong giờ chạy | Cao |
 | Đồng bộ từ tài xế | Tỷ lệ sự kiện `REJECTED` > 1% trong 1 giờ (đếm bằng Micrometer, vì `REJECTED` không lưu trong DB, Đ-02) | Cao |

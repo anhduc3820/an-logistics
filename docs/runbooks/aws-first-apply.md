@@ -6,7 +6,7 @@ Chưa mã nào trong `infra/` được `plan` hay `apply` với tài khoản th�
 
 ## 0. Chuẩn bị
 
-1. **Merge các PR của P03** vào `master`, theo thứ tự số (từ #25). Trước đó `master` chưa có `infra/terraform`, `bootstrap.sh` và `main.yml`. Merge lúc này chưa triển khai gì, vì chưa đặt `AWS_DEPLOY_ENABLED`.
+1. **Mã P03 phải ở `master`:** #25…#43 đã merge; gộp nốt các PR sửa sau đó nếu còn mở. Merge lúc này chưa triển khai gì, vì chưa đặt `AWS_DEPLOY_ENABLED`.
 2. Tài khoản AWS đứng tên khách, bật MFA cho tài khoản gốc, **không** tạo access key cho tài khoản gốc. Tạo một danh tính quản trị riêng có MFA (IAM Identity Center, hoặc IAM user) để chạy Terraform.
 3. Tên miền (chốt ở M1) và email người vận hành nhận cảnh báo.
 4. Máy chạy lệnh có `git`, Terraform 1.17, AWS CLI v2 và `bash` (trên Windows dùng Git Bash). Đăng nhập bằng danh tính ở mục 2 (`aws configure sso` hoặc `aws configure`), kiểm bằng `aws sts get-caller-identity`. Clone kho, đứng ở **gốc kho**, rồi:
@@ -151,7 +151,13 @@ Chạy `ops/restore-check` cho `staging` (tốn tiền, xem `ops/restore-check/R
 ## Cần theo dõi sau khi dựng
 
 - Bộ nhớ trên `staging` (`t4g.small`, Đ-33): xem cảnh báo bộ nhớ và `docker stats` trong tuần đầu.
-- Chỉ tuổi WAL được cảnh báo; bản full hoặc differential **thất bại** chưa có cảnh báo. Xem định kỳ trên máy (sau `sudo -i`):
+- Sao lưu full hoặc differential lỗi thì có thư `tms-<env>-sev2-backup-failed`; không có thư "hết báo". Thử đường báo một lần sau khi dựng (sẽ nhận một thư), sau `sudo -i`:
+
+```bash
+systemctl start tms-backup-failed.service
+```
+
+- Cảnh báo không phủ trường hợp hẹn giờ không chạy lần nào. Xem định kỳ trên máy (sau `sudo -i`):
 
 ```bash
 systemctl list-units --failed

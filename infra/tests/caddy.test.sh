@@ -57,6 +57,10 @@ status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 check "/api/* tới ứng dụng" has "$(body "$base/api/anything")" "upstream-ok path=/api/anything"
 check "/p/* tới ứng dụng" has "$(body "$base/p/abc123")" "upstream-ok path=/p/abc123"
 check "/actuator/health tới ứng dụng" has "$(body "$base/actuator/health")" "upstream-ok path=/actuator/health"
+# Actuator chỉ đệm kết quả health khi không có tham số: để lọt query thì lách được bộ đệm (tab 7, Đ-33)
+check "/actuator/health bị bỏ chuỗi truy vấn" has "$(body "$base/actuator/health?x=1")" \
+  "upstream-ok path=/actuator/health query=[]"
+check "/api/* giữ chuỗi truy vấn" has "$(body "$base/api/anything?x=1")" "query=[x=1]"
 for path in /actuator/env /actuator/prometheus /actuator/health/liveness; do
   check "$path trả 404" test "$(status "$base$path")" = 404
 done

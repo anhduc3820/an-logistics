@@ -78,6 +78,8 @@
 	}
 	# cho Route 53 health check; các endpoint Actuator khác không ra ngoài (tab 7)
 	handle /actuator/health {
+		# bỏ chuỗi truy vấn: Actuator không dùng bộ đệm khi có tham số, nên để lọt là lách được đệm (Đ-33)
+		rewrite * /actuator/health?
 		reverse_proxy app:8080
 	}
 	handle /actuator/* {

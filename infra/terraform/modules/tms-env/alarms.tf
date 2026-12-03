@@ -1,4 +1,5 @@
-# Cảnh báo (tab 8 § Giám sát và cảnh báo): sev1 = nghiêm trọng, sev2 = cao; báo và báo hết đều gửi email qua SNS.
+# Cảnh báo (tab 8 § Giám sát và cảnh báo): sev1 = nghiêm trọng, sev2 = cao; báo và báo hết đều gửi email qua SNS
+# (riêng cảnh báo sao lưu thất bại không có thư báo hết).
 # Ba cảnh báo còn lại của tab 8 (nguồn vị trí, REJECTED, dọn dữ liệu) thêm ở phase có số đo (P07, P14, P17).
 locals {
   alerts = [aws_sns_topic.alerts.arn]
@@ -149,6 +150,23 @@ resource "aws_cloudwatch_metric_alarm" "wal_archive" {
   treat_missing_data  = "breaching"
   alarm_actions       = local.alerts
   ok_actions          = local.alerts
+}
+
+# systemd chạy backup-failed.sh khi sao lưu full hoặc diff thất bại. Số đo chỉ có lúc lỗi nên thiếu là bình thường,
+# và không có thư "hết báo": hết số đo không có nghĩa là đã sao lưu được.
+resource "aws_cloudwatch_metric_alarm" "backup_failed" {
+  alarm_name          = "${local.name}-sev2-backup-failed"
+  alarm_description   = "Sao lưu full hoặc differential thất bại"
+  namespace           = "TMS/Backup"
+  metric_name         = "BackupFailed"
+  dimensions          = { Env = var.env }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alerts
 }
 
 # Số đo health check của Route 53 chỉ có ở us-east-1, nên cảnh báo và kênh SNS cũng ở đó.
