@@ -295,9 +295,29 @@ importers:
         specifier: ^2.9.1
         version: 2.9.1
 
-  packages/domain: {}
+  packages/domain:
+    dependencies:
+      dayjs:
+        specifier: ^1.11.23
+        version: 1.11.23
 
-  packages/ui: {}
+  packages/ui:
+    dependencies:
+      '@tms/api-client':
+        specifier: workspace:*
+        version: link:../api-client
+      '@tms/domain':
+        specifier: workspace:*
+        version: link:../domain
+      antd:
+        specifier: 6.7.1
+        version: 6.7.1(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
 
 packages:
 

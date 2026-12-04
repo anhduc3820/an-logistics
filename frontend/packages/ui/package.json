@@ -9,5 +9,12 @@
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@tms/api-client": "workspace:*",
+    "@tms/domain": "workspace:*",
+    "antd": "6.7.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
