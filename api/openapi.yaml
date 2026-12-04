@@ -2068,9 +2068,6 @@ components:
           type: integer
           format: int64
       required:
-      - code
-      - kind
-      - name
       - version
     VehicleTypeView:
       type: object
@@ -2327,8 +2324,6 @@ components:
           type: integer
           format: int64
       required:
-      - addressText
-      - name
       - version
     LocationView:
       type: object
@@ -2719,10 +2714,6 @@ components:
           type: integer
           format: int64
       required:
-      - assignmentRule
-      - code
-      - periodType
-      - validFrom
       - version
     ContractView:
       type: object
@@ -2795,7 +2786,6 @@ components:
           type: integer
           format: int64
       required:
-      - name
       - version
     ComplianceDocumentTypeDto:
       type: object
@@ -2858,8 +2848,6 @@ components:
           type: integer
           format: int64
       required:
-      - code
-      - name
       - version
     CarrierDriverView:
       type: object
@@ -3018,10 +3006,6 @@ components:
             type: string
           maxItems: 20
           minItems: 0
-      required:
-      - code
-      - kind
-      - name
     CreateUserRequest:
       type: object
       properties:
@@ -3156,9 +3140,6 @@ components:
           type: string
           maxLength: 40
           minLength: 0
-      required:
-      - addressText
-      - name
     CreateDriverRequest:
       type: object
       properties:
@@ -3173,8 +3154,6 @@ components:
         defaultVehicleId:
           type: string
           format: uuid
-      required:
-      - userId
     CreateDriverLeaveRequest:
       type: object
       properties:
@@ -3371,12 +3350,6 @@ components:
           type: string
           maxLength: 1000
           minLength: 0
-      required:
-      - assignmentRule
-      - code
-      - customerId
-      - periodType
-      - validFrom
     CreateComplianceDocumentTypeRequest:
       type: object
       properties:
@@ -3399,10 +3372,6 @@ components:
           type: array
           items:
             type: string
-      required:
-      - code
-      - name
-      - ownerType
     CreateCarrierRequest:
       type: object
       properties:
@@ -3426,9 +3395,6 @@ components:
           type: string
           maxLength: 30
           minLength: 0
-      required:
-      - code
-      - name
     AddVehicleRequest:
       type: object
       properties:

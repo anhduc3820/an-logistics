@@ -822,9 +822,9 @@ export interface components {
             version?: number;
         };
         UpdateVehicleTypeRequest: {
-            code: string;
-            name: string;
-            kind: string;
+            code?: string;
+            name?: string;
+            kind?: string;
             payloadKg?: number;
             grossWeightKg?: number;
             volumeM3?: number;
@@ -933,8 +933,8 @@ export interface components {
         UpdateLocationRequest: {
             /** Format: uuid */
             partyId?: string;
-            name: string;
-            addressText: string;
+            name?: string;
+            addressText?: string;
             /** Format: double */
             lat?: number;
             /** Format: double */
@@ -1129,15 +1129,15 @@ export interface components {
             version?: number;
         };
         UpdateContractRequest: {
-            code: string;
+            code?: string;
             /** Format: date */
-            validFrom: string;
+            validFrom?: string;
             /** Format: date */
             validTo?: string;
-            periodType: string;
+            periodType?: string;
             /** Format: int32 */
             periodAnchorDay?: number;
-            assignmentRule: string;
+            assignmentRule?: string;
             statementTemplate?: string;
             fileKeys?: string[];
             notes?: string;
@@ -1175,7 +1175,7 @@ export interface components {
             end?: string;
         };
         UpdateComplianceDocumentTypeRequest: {
-            name: string;
+            name?: string;
             hasExpiry?: boolean;
             blocksAssignment?: boolean;
             appliesToKinds?: string[];
@@ -1202,8 +1202,8 @@ export interface components {
             version?: number;
         };
         UpdateCarrierRequest: {
-            code: string;
-            name: string;
+            code?: string;
+            name?: string;
             taxCode?: string;
             contactName?: string;
             contactPhone?: string;
@@ -1270,9 +1270,9 @@ export interface components {
             version: number;
         };
         CreateVehicleTypeRequest: {
-            code: string;
-            name: string;
-            kind: string;
+            code?: string;
+            name?: string;
+            kind?: string;
             payloadKg?: number;
             grossWeightKg?: number;
             volumeM3?: number;
@@ -1314,8 +1314,8 @@ export interface components {
         CreateLocationRequest: {
             /** Format: uuid */
             partyId?: string;
-            name: string;
-            addressText: string;
+            name?: string;
+            addressText?: string;
             /** Format: double */
             lat?: number;
             /** Format: double */
@@ -1332,7 +1332,7 @@ export interface components {
             /** Format: uuid */
             branchId?: string;
             /** Format: uuid */
-            userId: string;
+            userId?: string;
             employeeCode?: string;
             /** Format: uuid */
             defaultVehicleId?: string;
@@ -1401,32 +1401,32 @@ export interface components {
         };
         CreateContractRequest: {
             /** Format: uuid */
-            customerId: string;
-            code: string;
+            customerId?: string;
+            code?: string;
             /** Format: date */
-            validFrom: string;
+            validFrom?: string;
             /** Format: date */
             validTo?: string;
-            periodType: string;
+            periodType?: string;
             /** Format: int32 */
             periodAnchorDay?: number;
-            assignmentRule: string;
+            assignmentRule?: string;
             statementTemplate?: string;
             fileKeys?: string[];
             notes?: string;
         };
         CreateComplianceDocumentTypeRequest: {
-            code: string;
+            code?: string;
             /** @enum {string} */
-            ownerType: "VEHICLE" | "DRIVER";
-            name: string;
+            ownerType?: "VEHICLE" | "DRIVER";
+            name?: string;
             hasExpiry?: boolean;
             blocksAssignment?: boolean;
             appliesToKinds?: string[];
         };
         CreateCarrierRequest: {
-            code: string;
-            name: string;
+            code?: string;
+            name?: string;
             taxCode?: string;
             contactName?: string;
             contactPhone?: string;
