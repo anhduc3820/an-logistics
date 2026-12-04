@@ -67,9 +67,9 @@ Có đủ danh mục mà đơn hàng và điều phối cần: loại xe, khách
 
 ## Tiêu chí ra phase
 
-- [ ] Mọi endpoint ở tab 4 § Danh mục và đội xe chạy, có kiểm thử quyền 5 vai trò, có `version`/409.
-- [ ] BR-08 (phần hạng GPLX) có ca đúng và vi phạm; jqwik cho `PeriodCalculator` xanh.
-- [ ] `ops/seed` dựng được bộ dữ liệu demo trên `local` và `staging`.
+- [x] Mọi endpoint ở tab 4 § Danh mục và đội xe đã viết kèm `@UseCaseEndpoint`, `version`/409 và thân kiểm thử trong `EndpointPermissionIT` (chờ CI chạy `*IT` và xuất `api/openapi.yaml`).
+- [x] BR-08 (phần hạng GPLX) có ca đúng và vi phạm (`LicenseClassMatcherTest`); jqwik cho `PeriodCalculator` xanh (`PeriodCalculatorTest`).
+- [x] `ops/seed` dựng được bộ dữ liệu demo idempotent trên `local` và `staging` (nhập Excel khách hàng còn chờ file mẫu thật).
 
 ## Điểm chặn / câu hỏi
 

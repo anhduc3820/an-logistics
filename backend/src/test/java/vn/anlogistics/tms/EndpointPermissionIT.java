@@ -39,7 +39,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
     private static final Pattern PATH_PARAMETER = Pattern.compile("\\{[^/}]+}");
     private static final String TEST_PASSWORD = "AnLog!2026#Test";
 
-    /** Thân yêu cầu hợp lệ cho endpoint ghi, khoá {@code "POST /api/v1/…"}; thiếu thì kiểm thử lỗi. */
+    /** Thân yêu cầu hợp lệ cho endpoint ghi, khoá {@code "POST /api/v1/…"}; {@code {{uniq}}} sinh hậu tố duy nhất. */
     private static final Map<String, String> BODIES = Map.ofEntries(
             Map.entry(
                     "POST /api/v1/auth/login",
@@ -59,11 +59,94 @@ class EndpointPermissionIT extends IntegrationTestBase {
             Map.entry("PUT /api/v1/settings", "{\"values\":{\"geofence.default_radius_m\":200}}"),
             Map.entry(
                     "POST /api/v1/reason-codes",
-                    "{\"groupCode\":\"CANCEL\",\"code\":\"PERM_TEST_CODE\",\"label\":\"Kiểm thử quyền\",\"requiresPhoto\":false,\"requiresNote\":false,\"sortOrder\":50}"),
+                    "{\"groupCode\":\"CANCEL\",\"code\":\"PERM_{{uniq}}\",\"label\":\"Kiểm thử quyền\",\"requiresPhoto\":false,\"requiresNote\":false,\"sortOrder\":50}"),
             Map.entry(
                     "PUT /api/v1/reason-codes/{id}",
                     "{\"label\":\"Sửa lý do\",\"requiresPhoto\":false,\"requiresNote\":false,\"sortOrder\":50,\"archived\":false,\"version\":0}"),
-            Map.entry("POST /api/v1/driver/consents", "{\"action\":\"GRANT\",\"policyVersion\":\"1.0\"}"));
+            Map.entry("POST /api/v1/driver/consents", "{\"action\":\"GRANT\",\"policyVersion\":\"1.0\"}"),
+            // P05: masterdata
+            Map.entry(
+                    "POST /api/v1/vehicle-types",
+                    "{\"code\":\"VT_{{uniq}}\",\"name\":\"Xe tải 5T\",\"kind\":\"TRUCK\",\"payloadKg\":5000,\"grossWeightKg\":9500,\"bodyType\":\"CLOSED\"}"),
+            Map.entry(
+                    "PUT /api/v1/vehicle-types/{id}",
+                    "{\"code\":\"VT_{{uniq}}\",\"name\":\"Xe tải 5T\",\"kind\":\"TRUCK\",\"payloadKg\":5000,\"grossWeightKg\":9500,\"bodyType\":\"CLOSED\",\"archived\":false,\"version\":0}"),
+            Map.entry("POST /api/v1/customers", "{\"code\":\"KH_{{uniq}}\",\"name\":\"Khách kiểm thử\"}"),
+            Map.entry(
+                    "PUT /api/v1/customers/{id}",
+                    "{\"code\":\"KH_{{uniq}}\",\"name\":\"Khách kiểm thử\",\"pickupMinPhotos\":0,\"deliveryMinPhotos\":1,\"signatureRequired\":false,\"documentPhotoRequired\":false,\"recipientNameRequired\":true,\"paperworkRequired\":false,\"paperworkReturnRequired\":false,\"noShare\":false,\"archived\":false,\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/customers/{id}/parties",
+                    "{\"code\":\"PT_{{uniq}}\",\"name\":\"Kho kiểm thử\",\"kind\":\"WAREHOUSE\"}"),
+            Map.entry(
+                    "PUT /api/v1/customers/{id}/parties/{partyId}",
+                    "{\"code\":\"PT_{{uniq}}\",\"name\":\"Kho kiểm thử\",\"kind\":\"WAREHOUSE\",\"archived\":false,\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/contracts",
+                    "{\"customerId\":\"00000000-0000-0000-0000-000000000001\",\"code\":\"HD_{{uniq}}\",\"validFrom\":\"2026-01-01\",\"periodType\":\"MONTH\",\"periodAnchorDay\":1,\"assignmentRule\":\"LAST_DELIVERY_DONE\"}"),
+            Map.entry(
+                    "PUT /api/v1/contracts/{id}",
+                    "{\"code\":\"HD_{{uniq}}\",\"validFrom\":\"2026-01-01\",\"periodType\":\"MONTH\",\"periodAnchorDay\":1,\"assignmentRule\":\"LAST_DELIVERY_DONE\",\"archived\":false,\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/locations",
+                    "{\"name\":\"Kho Thủ Đức\",\"addressText\":\"TP. Thủ Đức, TP.HCM\",\"lat\":10.849,\"lng\":106.771,\"geofenceRadiusM\":200}"),
+            Map.entry(
+                    "PUT /api/v1/locations/{id}",
+                    "{\"name\":\"Kho Thủ Đức\",\"addressText\":\"TP. Thủ Đức, TP.HCM\",\"lat\":10.849,\"lng\":106.771,\"geofenceRadiusM\":200,\"archived\":false,\"version\":0}"),
+            Map.entry("POST /api/v1/carriers", "{\"code\":\"NX_{{uniq}}\",\"name\":\"Nhà xe kiểm thử\"}"),
+            Map.entry(
+                    "PUT /api/v1/carriers/{id}",
+                    "{\"code\":\"NX_{{uniq}}\",\"name\":\"Nhà xe kiểm thử\",\"archived\":false,\"version\":0}"),
+            Map.entry("POST /api/v1/carriers/{id}/vehicles", "{\"plate\":\"51C-888.99\"}"),
+            Map.entry("POST /api/v1/carriers/{id}/drivers", "{\"fullName\":\"Tài xế thuê ngoài\"}"),
+            // P05: fleet
+            Map.entry(
+                    "POST /api/v1/compliance-document-types",
+                    "{\"code\":\"DOC_{{uniq}}\",\"ownerType\":\"VEHICLE\",\"name\":\"Giấy tờ kiểm thử\",\"hasExpiry\":true,\"blocksAssignment\":false}"),
+            Map.entry(
+                    "PUT /api/v1/compliance-document-types/{id}",
+                    "{\"name\":\"Giấy tờ kiểm thử\",\"hasExpiry\":true,\"blocksAssignment\":false,\"archived\":false,\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/vehicles",
+                    "{\"plate\":\"51C-{{uniq}}\",\"vehicleTypeId\":\"00000000-0000-0000-0000-000000000001\",\"ownership\":\"OWNED\"}"),
+            Map.entry(
+                    "PUT /api/v1/vehicles/{id}",
+                    "{\"plate\":\"51C-{{uniq}}\",\"vehicleTypeId\":\"00000000-0000-0000-0000-000000000001\",\"ownership\":\"OWNED\",\"archived\":false,\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/vehicles/{id}/availability",
+                    "{\"availability\":\"MAINTENANCE\",\"note\":\"Bảo dưỡng định kỳ\",\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/vehicles/{id}/documents",
+                    "{\"docType\":\"INSPECTION\",\"expiresOn\":\"2027-06-30\"}"),
+            Map.entry(
+                    "PUT /api/v1/vehicles/{id}/documents/{docId}",
+                    "{\"expiresOn\":\"2027-06-30\",\"archived\":false,\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/drivers",
+                    "{\"userId\":\"00000000-0000-0000-0000-000000000001\",\"employeeCode\":\"TX-{{uniq}}\"}"),
+            Map.entry(
+                    "PUT /api/v1/drivers/{id}",
+                    "{\"employeeCode\":\"TX-{{uniq}}\",\"status\":\"ACTIVE\",\"archived\":false,\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/drivers/{id}/documents",
+                    "{\"docType\":\"DRIVER_LICENSE\",\"expiresOn\":\"2030-01-01\",\"licenseClasses\":[\"C1\"],\"licenseScheme\":\"LAW_2024\"}"),
+            Map.entry(
+                    "PUT /api/v1/drivers/{id}/documents/{docId}",
+                    "{\"expiresOn\":\"2030-01-01\",\"licenseClasses\":[\"C1\"],\"licenseScheme\":\"LAW_2024\",\"archived\":false,\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/drivers/{id}/leaves",
+                    "{\"fromDate\":\"2026-07-01\",\"toDate\":\"2026-07-03\",\"note\":\"Nghỉ phép\"}"),
+            Map.entry(
+                    "PUT /api/v1/drivers/{id}/leaves/{leaveId}",
+                    "{\"fromDate\":\"2026-07-01\",\"toDate\":\"2026-07-04\",\"note\":\"Nghỉ phép\",\"version\":0}"));
+
+    /** Endpoint có tham chiếu ID trong thân hoặc tham số bắt buộc: người đủ quyền có thể nhận 422 (người thiếu quyền vẫn 403). */
+    private static final Set<String> ALLOW_422_WHEN_PERMITTED = Set.of(
+            "POST /api/v1/me/password",
+            "POST /api/v1/contracts",
+            "POST /api/v1/vehicles",
+            "POST /api/v1/drivers",
+            "GET /api/v1/geocode");
 
     @LocalServerPort
     int port;
@@ -178,7 +261,8 @@ class EndpointPermissionIT extends IntegrationTestBase {
             Map<String, List<String>> matrix) {
         var hasPathParameter = PATH_PARAMETER.matcher(endpoint.path()).find();
         var expected = new ArrayList<>(EndpointExpectation.of(endpoint.permission(), role, matrix, hasPathParameter));
-        if ("POST".equals(endpoint.method()) && "/api/v1/me/password".equals(endpoint.path()) && role != null) {
+        var endpointKey = endpoint.method() + " " + endpoint.path();
+        if (expected.contains(200) && ALLOW_422_WHEN_PERMITTED.contains(endpointKey)) {
             expected.add(422);
         }
         var path = PATH_PARAMETER
@@ -193,11 +277,12 @@ class EndpointPermissionIT extends IntegrationTestBase {
             }
         }
         if (endpoint.hasBody()) {
-            var body = BODIES.get(endpoint.method() + " " + endpoint.path());
+            var body = BODIES.get(endpointKey);
             assertThat(body)
                     .as("thêm thân yêu cầu hợp lệ vào BODIES cho %s %s", endpoint.method(), endpoint.path())
                     .isNotNull();
-            request.contentType(ContentType.JSON).body(body);
+            var uniqueSuffix = UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
+            request.contentType(ContentType.JSON).body(body.replace("{{uniq}}", uniqueSuffix));
         }
         var status = request.request(endpoint.method(), path).statusCode();
         if ("POST".equals(endpoint.method()) && "/api/v1/auth/logout".equals(endpoint.path()) && role != null) {
