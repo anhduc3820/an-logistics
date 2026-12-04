@@ -1,6 +1,7 @@
 export { ERROR_MESSAGES, errorMessageOf } from './errors.js';
 export {
   BUSINESS_TIMEZONE,
+  daysUntilDate,
   formatDate,
   formatDateTime,
   formatNumber,

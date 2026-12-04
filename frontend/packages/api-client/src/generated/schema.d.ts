@@ -1393,6 +1393,282 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
+        CreateVehicleTypeRequest: {
+            code: string;
+            name: string;
+            kind: string;
+            payloadKg?: number;
+            grossWeightKg?: number;
+            volumeM3?: number;
+            /** Format: int32 */
+            palletCapacity?: number;
+            innerLengthM?: number;
+            innerWidthM?: number;
+            innerHeightM?: number;
+            bodyType?: string;
+            equipment?: string[];
+        };
+        UpdateVehicleTypeRequest: {
+            code: string;
+            name: string;
+            kind: string;
+            payloadKg?: number;
+            grossWeightKg?: number;
+            volumeM3?: number;
+            /** Format: int32 */
+            palletCapacity?: number;
+            innerLengthM?: number;
+            innerWidthM?: number;
+            innerHeightM?: number;
+            bodyType?: string;
+            equipment?: string[];
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateContractRequest: {
+            /** Format: uuid */
+            customerId: string;
+            code: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string;
+            periodType: string;
+            /** Format: int32 */
+            periodAnchorDay?: number;
+            assignmentRule: string;
+            statementTemplate?: string;
+            fileKeys?: string[];
+            notes?: string;
+        };
+        UpdateContractRequest: {
+            code: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string;
+            periodType: string;
+            /** Format: int32 */
+            periodAnchorDay?: number;
+            assignmentRule: string;
+            statementTemplate?: string;
+            fileKeys?: string[];
+            notes?: string;
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateLocationRequest: {
+            /** Format: uuid */
+            partyId?: string;
+            name: string;
+            addressText: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            /** Format: int32 */
+            geofenceRadiusM?: number;
+            receivingHoursJson?: string;
+            contactName?: string;
+            contactPhone?: string;
+            accessNote?: string;
+            geocodeProvider?: string;
+        };
+        UpdateLocationRequest: {
+            /** Format: uuid */
+            partyId?: string;
+            name: string;
+            addressText: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            /** Format: int32 */
+            geofenceRadiusM?: number;
+            receivingHoursJson?: string;
+            contactName?: string;
+            contactPhone?: string;
+            accessNote?: string;
+            geocodeProvider?: string;
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateCarrierRequest: {
+            code: string;
+            name: string;
+            taxCode?: string;
+            contactName?: string;
+            contactPhone?: string;
+        };
+        UpdateCarrierRequest: {
+            code: string;
+            name: string;
+            taxCode?: string;
+            contactName?: string;
+            contactPhone?: string;
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateComplianceDocumentTypeRequest: {
+            code: string;
+            /** @enum {string} */
+            ownerType: "VEHICLE" | "DRIVER";
+            name: string;
+            hasExpiry?: boolean;
+            blocksAssignment?: boolean;
+            appliesToKinds?: string[];
+        };
+        UpdateComplianceDocumentTypeRequest: {
+            name: string;
+            hasExpiry?: boolean;
+            blocksAssignment?: boolean;
+            appliesToKinds?: string[];
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateVehicleRequest: {
+            /** Format: uuid */
+            branchId?: string;
+            plate: string;
+            /** Format: uuid */
+            vehicleTypeId: string;
+            /** @enum {string} */
+            ownership?: "OWNED" | "LEASED";
+            payloadKg?: number;
+            grossWeightKg?: number;
+            /** Format: uuid */
+            defaultDriverId?: string;
+        };
+        UpdateVehicleRequest: {
+            /** Format: uuid */
+            branchId?: string;
+            plate: string;
+            /** Format: uuid */
+            vehicleTypeId: string;
+            /** @enum {string} */
+            ownership?: "OWNED" | "LEASED";
+            payloadKg?: number;
+            grossWeightKg?: number;
+            /** Format: uuid */
+            defaultDriverId?: string;
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateVehicleDocumentRequest: {
+            docType: string;
+            docNo?: string;
+            /** Format: date */
+            issuedOn?: string;
+            /** Format: date */
+            expiresOn?: string;
+            photoKeys?: string[];
+        };
+        UpdateVehicleDocumentRequest: {
+            docNo?: string;
+            /** Format: date */
+            issuedOn?: string;
+            /** Format: date */
+            expiresOn?: string;
+            photoKeys?: string[];
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        UpdateVehicleAvailabilityRequest: {
+            /** @enum {string} */
+            availability: "AVAILABLE" | "MAINTENANCE" | "SUSPENDED";
+            note?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateDriverRequest: {
+            /** Format: uuid */
+            branchId?: string;
+            /** Format: uuid */
+            userId: string;
+            employeeCode?: string;
+            /** Format: uuid */
+            defaultVehicleId?: string;
+        };
+        UpdateDriverRequest: {
+            /** Format: uuid */
+            branchId?: string;
+            employeeCode?: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "SUSPENDED";
+            statusNote?: string;
+            /** Format: uuid */
+            defaultVehicleId?: string;
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateDriverDocumentRequest: {
+            docType: string;
+            docNo?: string;
+            /** Format: date */
+            issuedOn?: string;
+            /** Format: date */
+            expiresOn?: string;
+            licenseClasses?: string[];
+            /** @enum {string} */
+            licenseScheme?: "LEGACY_2017" | "LAW_2024";
+            photoKeys?: string[];
+        };
+        UpdateDriverDocumentRequest: {
+            docNo?: string;
+            /** Format: date */
+            issuedOn?: string;
+            /** Format: date */
+            expiresOn?: string;
+            licenseClasses?: string[];
+            /** @enum {string} */
+            licenseScheme?: "LEGACY_2017" | "LAW_2024";
+            photoKeys?: string[];
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
+        CreateDriverLeaveRequest: {
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            note?: string;
+        };
+        UpdateDriverLeaveRequest: {
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            note?: string;
+            /** Format: int64 */
+            version: number;
+        };
+        VehiclePageView: {
+            items?: components["schemas"]["VehicleDto"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
+        DriverPageView: {
+            items?: components["schemas"]["DriverDto"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -1435,7 +1711,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRequest"];
+                "application/json": components["schemas"]["UpdateVehicleRequest"];
             };
         };
         responses: {
@@ -1462,7 +1738,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateDocumentRequest"];
+                "application/json": components["schemas"]["UpdateVehicleDocumentRequest"];
             };
         };
         responses: {
@@ -1510,7 +1786,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRequest"];
+                "application/json": components["schemas"]["UpdateVehicleTypeRequest"];
             };
         };
         responses: {
@@ -1722,7 +1998,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRequest"];
+                "application/json": components["schemas"]["UpdateLocationRequest"];
             };
         };
         responses: {
@@ -1770,7 +2046,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRequest"];
+                "application/json": components["schemas"]["UpdateDriverRequest"];
             };
         };
         responses: {
@@ -1797,7 +2073,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateLeaveRequest"];
+                "application/json": components["schemas"]["UpdateDriverLeaveRequest"];
             };
         };
         responses: {
@@ -1824,7 +2100,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateDocumentRequest"];
+                "application/json": components["schemas"]["UpdateDriverDocumentRequest"];
             };
         };
         responses: {
@@ -1947,7 +2223,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRequest"];
+                "application/json": components["schemas"]["UpdateContractRequest"];
             };
         };
         responses: {
@@ -1973,7 +2249,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRequest"];
+                "application/json": components["schemas"]["UpdateComplianceDocumentTypeRequest"];
             };
         };
         responses: {
@@ -2021,7 +2297,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateRequest"];
+                "application/json": components["schemas"]["UpdateCarrierRequest"];
             };
         };
         responses: {
@@ -2059,7 +2335,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageView"];
+                    "*/*": components["schemas"]["VehiclePageView"];
                 };
             };
         };
@@ -2073,7 +2349,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRequest"];
+                "application/json": components["schemas"]["CreateVehicleRequest"];
             };
         };
         responses: {
@@ -2123,7 +2399,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateDocumentRequest"];
+                "application/json": components["schemas"]["CreateVehicleDocumentRequest"];
             };
         };
         responses: {
@@ -2149,7 +2425,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AvailabilityRequest"];
+                "application/json": components["schemas"]["UpdateVehicleAvailabilityRequest"];
             };
         };
         responses: {
@@ -2195,7 +2471,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRequest"];
+                "application/json": components["schemas"]["CreateVehicleTypeRequest"];
             };
         };
         responses: {
@@ -2455,7 +2731,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRequest"];
+                "application/json": components["schemas"]["CreateLocationRequest"];
             };
         };
         responses: {
@@ -2491,7 +2767,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["PageView"];
+                    "*/*": components["schemas"]["DriverPageView"];
                 };
             };
         };
@@ -2505,7 +2781,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRequest"];
+                "application/json": components["schemas"]["CreateDriverRequest"];
             };
         };
         responses: {
@@ -2553,7 +2829,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateLeaveRequest"];
+                "application/json": components["schemas"]["CreateDriverLeaveRequest"];
             };
         };
         responses: {
@@ -2603,7 +2879,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateDocumentRequest"];
+                "application/json": components["schemas"]["CreateDriverDocumentRequest"];
             };
         };
         responses: {
@@ -2793,7 +3069,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRequest"];
+                "application/json": components["schemas"]["CreateContractRequest"];
             };
         };
         responses: {
@@ -2840,7 +3116,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRequest"];
+                "application/json": components["schemas"]["CreateComplianceDocumentTypeRequest"];
             };
         };
         responses: {
@@ -2886,7 +3162,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateRequest"];
+                "application/json": components["schemas"]["CreateCarrierRequest"];
             };
         };
         responses: {

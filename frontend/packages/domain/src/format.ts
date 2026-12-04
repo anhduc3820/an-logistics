@@ -36,6 +36,13 @@ export function formatDate(value: string | Date | null | undefined): string {
   return d.tz(BUSINESS_TIMEZONE).format('DD/MM/YYYY');
 }
 
+/** Số ngày còn lại tính từ hôm nay (giờ Việt Nam) tới ngày {@code dateYmd} (âm nếu đã quá hạn). */
+export function daysUntilDate(dateYmd: string): number {
+  const today = dayjs().tz(BUSINESS_TIMEZONE).startOf('day');
+  const target = dayjs.tz(dateYmd, BUSINESS_TIMEZONE).startOf('day');
+  return target.diff(today, 'day');
+}
+
 /** Định dạng số theo chuẩn Việt Nam (vd. 8.450,5). */
 export function formatNumber(value: number | null | undefined, maximumFractionDigits = 2): string {
   if (value === null || value === undefined || Number.isNaN(value)) {
