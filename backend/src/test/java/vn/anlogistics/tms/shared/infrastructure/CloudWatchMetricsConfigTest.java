@@ -59,11 +59,15 @@ class CloudWatchMetricsConfigTest {
 
     @Test
     void publishedNamesAndDimensionsAreWhatTheAlarmsUse() {
-        cloudWatch.gauge("tms.events.failed", new AtomicLong(2));
-        cloudWatch.gauge("tms.redis.unavailable", new AtomicLong(1));
+        var failed = new AtomicLong(2);
+        var unavailable = new AtomicLong(1);
+        cloudWatch.gauge("tms.events.failed", failed);
+        cloudWatch.gauge("tms.redis.unavailable", unavailable);
         cloudWatch.counter("tms.cache.errors").increment();
 
         cloudWatch.close(); // đẩy phần còn lại
+        java.lang.ref.Reference.reachabilityFence(failed);
+        java.lang.ref.Reference.reachabilityFence(unavailable);
 
         var data = client.requests.stream()
                 .peek(request -> assertThat(request.namespace()).isEqualTo("TMS/App"))

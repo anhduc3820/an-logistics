@@ -1,4 +1,53 @@
 package vn.anlogistics.tms.fleet;
 
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+
 /** Giao diện công khai duy nhất của phân hệ fleet cho phân hệ khác (tab 1 § Cấu trúc bên trong một phân hệ). */
-public interface FleetApi {}
+public interface FleetApi {
+
+    record VehicleInfo(
+            UUID id,
+            @Nullable UUID branchId,
+            String plate,
+            String plateNormalized,
+            String kind,
+            UUID vehicleTypeId,
+            @Nullable BigDecimal effectivePayloadKg,
+            @Nullable BigDecimal effectiveGrossWeightKg,
+            String availability,
+            boolean archived) {}
+
+    record DriverInfo(
+            UUID id,
+            @Nullable UUID branchId,
+            UUID userId,
+            String status,
+            @Nullable UUID defaultVehicleId,
+            boolean archived) {}
+
+    record LicenseEligibility(
+            boolean eligible,
+            @Nullable String reasonCode,
+            @Nullable String matchedClass) {}
+
+    Optional<VehicleInfo> findVehicle(UUID companyId, UUID vehicleId);
+
+    Optional<DriverInfo> findDriver(UUID companyId, UUID driverId);
+
+    boolean isDriverOnLeave(UUID companyId, UUID driverId, LocalDate fromDate, LocalDate toDate);
+
+    LicenseEligibility checkLicenseEligibility(
+            UUID companyId,
+            UUID driverId,
+            UUID vehicleId,
+            @Nullable UUID trailerId,
+            LocalDate tripStartDate,
+            LocalDate tripEndDate);
+
+    List<String> requiredLicenseClasses(UUID companyId, UUID vehicleId, @Nullable UUID trailerId, LocalDate onDate);
+}
