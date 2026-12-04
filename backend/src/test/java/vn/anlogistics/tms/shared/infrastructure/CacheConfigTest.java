@@ -46,6 +46,7 @@ class CacheConfigTest {
                         "license-class-rules", Duration.ofDays(1),
                         "vehicle-types", Duration.ofHours(1),
                         "compliance-doc-types", Duration.ofHours(1),
-                        "customer-proof-rules", Duration.ofHours(1)));
+                        "customer-proof-rules", Duration.ofHours(1),
+                        "geocode", Duration.ofHours(1)));
     }
 }
