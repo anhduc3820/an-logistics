@@ -44,7 +44,7 @@ class LocationController {
         this.updateUseCase = updateUseCase;
     }
 
-    record CreateRequest(
+    record CreateLocationRequest(
             @Nullable UUID partyId,
             @NotBlank @Size(max = 200) String name,
             @NotBlank @Size(max = 400) String addressText,
@@ -57,7 +57,7 @@ class LocationController {
             @Nullable @Size(max = 500) String accessNote,
             @Nullable @Size(max = 40) String geocodeProvider) {}
 
-    record UpdateRequest(
+    record UpdateLocationRequest(
             @Nullable UUID partyId,
             @NotBlank @Size(max = 200) String name,
             @NotBlank @Size(max = 400) String addressText,
@@ -92,7 +92,7 @@ class LocationController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateLocationUseCase.class)
-    ListLocationsUseCase.LocationView create(@Valid @RequestBody CreateRequest body) {
+    ListLocationsUseCase.LocationView create(@Valid @RequestBody CreateLocationRequest body) {
         return createUseCase.handle(new CreateLocationUseCase.Command(
                 body.partyId(),
                 body.name(),
@@ -109,7 +109,7 @@ class LocationController {
 
     @PutMapping("/{id}")
     @UseCaseEndpoint(UpdateLocationUseCase.class)
-    ListLocationsUseCase.LocationView update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest body) {
+    ListLocationsUseCase.LocationView update(@PathVariable UUID id, @Valid @RequestBody UpdateLocationRequest body) {
         return updateUseCase.handle(new UpdateLocationUseCase.Command(
                 id,
                 body.partyId(),

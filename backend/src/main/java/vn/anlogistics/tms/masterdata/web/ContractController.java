@@ -45,7 +45,7 @@ class ContractController {
         this.updateUseCase = updateUseCase;
     }
 
-    record CreateRequest(
+    record CreateContractRequest(
             @NotNull UUID customerId,
             @NotBlank @Size(max = 60) String code,
             @NotNull LocalDate validFrom,
@@ -57,7 +57,7 @@ class ContractController {
             @Nullable @Size(max = 20) List<String> fileKeys,
             @Nullable @Size(max = 1000) String notes) {}
 
-    record UpdateRequest(
+    record UpdateContractRequest(
             @NotBlank @Size(max = 60) String code,
             @NotNull LocalDate validFrom,
             @Nullable LocalDate validTo,
@@ -87,7 +87,7 @@ class ContractController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateContractUseCase.class)
-    ListContractsUseCase.ContractView create(@Valid @RequestBody CreateRequest body) {
+    ListContractsUseCase.ContractView create(@Valid @RequestBody CreateContractRequest body) {
         return createUseCase.handle(new CreateContractUseCase.Command(
                 body.customerId(),
                 body.code(),
@@ -103,7 +103,7 @@ class ContractController {
 
     @PutMapping("/{id}")
     @UseCaseEndpoint(UpdateContractUseCase.class)
-    ListContractsUseCase.ContractView update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest body) {
+    ListContractsUseCase.ContractView update(@PathVariable UUID id, @Valid @RequestBody UpdateContractRequest body) {
         return updateUseCase.handle(new UpdateContractUseCase.Command(
                 id,
                 body.code(),

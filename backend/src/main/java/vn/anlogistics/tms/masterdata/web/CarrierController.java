@@ -52,14 +52,14 @@ class CarrierController {
         this.addDriver = addDriver;
     }
 
-    record CreateRequest(
+    record CreateCarrierRequest(
             @NotBlank @Size(max = 40) String code,
             @NotBlank @Size(max = 200) String name,
             @Nullable @Size(max = 40) String taxCode,
             @Nullable @Size(max = 120) String contactName,
             @Nullable @Size(max = 30) String contactPhone) {}
 
-    record UpdateRequest(
+    record UpdateCarrierRequest(
             @NotBlank @Size(max = 40) String code,
             @NotBlank @Size(max = 200) String name,
             @Nullable @Size(max = 40) String taxCode,
@@ -91,14 +91,14 @@ class CarrierController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateCarrierUseCase.class)
-    ListCarriersUseCase.CarrierView create(@Valid @RequestBody CreateRequest body) {
+    ListCarriersUseCase.CarrierView create(@Valid @RequestBody CreateCarrierRequest body) {
         return createCarrier.handle(new CreateCarrierUseCase.Command(
                 body.code(), body.name(), body.taxCode(), body.contactName(), body.contactPhone()));
     }
 
     @PutMapping("/{id}")
     @UseCaseEndpoint(UpdateCarrierUseCase.class)
-    ListCarriersUseCase.CarrierView update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest body) {
+    ListCarriersUseCase.CarrierView update(@PathVariable UUID id, @Valid @RequestBody UpdateCarrierRequest body) {
         return updateCarrier.handle(new UpdateCarrierUseCase.Command(
                 id,
                 body.code(),

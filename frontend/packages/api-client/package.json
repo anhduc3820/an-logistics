@@ -6,8 +6,16 @@
     ".": "./src/index.ts"
   },
   "scripts": {
+    "gen:api": "node scripts/gen-api.mjs",
     "lint": "eslint .",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.17.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "yaml": "^2.9.1"
   }
 }

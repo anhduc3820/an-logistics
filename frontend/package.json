@@ -9,7 +9,7 @@
   "scripts": {
     "dev:admin": "pnpm --filter @tms/admin dev",
     "dev:driver": "pnpm --filter @tms/driver dev",
-    "gen:api": "node -e \"console.log('gen:api chưa bật: sinh packages/api-client từ api/openapi.yaml ở P06-T01')\"",
+    "gen:api": "pnpm --filter @tms/api-client gen:api",
     "verify": "pnpm -r lint && pnpm -r typecheck && pnpm -r test && pnpm -r build",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

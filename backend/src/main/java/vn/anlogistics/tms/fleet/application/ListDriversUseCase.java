@@ -16,7 +16,7 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 @Component
 public class ListDriversUseCase {
 
-    public record PageView(List<DriverDto> items, long total, int page, int size) {}
+    public record DriverPageView(List<DriverDto> items, long total, int page, int size) {}
 
     private final CompanyContext context;
     private final IdentityApi identity;
@@ -30,7 +30,7 @@ public class ListDriversUseCase {
 
     @Transactional(readOnly = true)
     @RequiresPermission(Permission.FLEET_READ)
-    public PageView handle(
+    public DriverPageView handle(
             @Nullable String status, @Nullable UUID branchId, boolean includeArchived, int page, int size) {
         var companyId = context.requireCompanyId();
         var actorId = context.currentActor().map(Actor::userId).orElseThrow();
@@ -42,6 +42,6 @@ public class ListDriversUseCase {
                 .map(row -> DriverDto.from(
                         row, identity.findUserProfile(companyId, row.userId()).orElse(null)))
                 .toList();
-        return new PageView(items, result.total(), safePage, safeSize);
+        return new DriverPageView(items, result.total(), safePage, safeSize);
     }
 }

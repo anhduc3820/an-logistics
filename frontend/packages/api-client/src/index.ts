@@ -1,2 +1,15 @@
-// Client sinh từ api/openapi.yaml bằng openapi-typescript + openapi-fetch (tab 9). Điền ở P06-T01.
-export {};
+export {
+  createApiClient,
+  readBrowserCookie,
+  unwrapResponse,
+  type ApiClient,
+  type ApiClientOptions,
+} from './client.js';
+export {
+  ApiError,
+  isProblemDetails,
+  parseProblemDetails,
+  type FieldViolation,
+  type ProblemDetails,
+} from './problem.js';
+export type { components, operations, paths } from './generated/schema.js';
