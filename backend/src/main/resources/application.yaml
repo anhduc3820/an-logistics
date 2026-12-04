@@ -58,6 +58,15 @@ tms:
   metrics:
     cloudwatch:
       enabled: false                # chỉ máy chủ AWS đẩy số đo (profile aws)
+  storage:
+    mode: ${TMS_STORAGE_MODE:local}
+    local-dir: ${TMS_STORAGE_LOCAL_DIR:${java.io.tmpdir}/tms-storage}
+    s3:
+      region: ${AWS_REGION:ap-southeast-1}
+      endpoint: ${TMS_S3_ENDPOINT:}
+      bucket-proofs: ${TMS_S3_BUCKET_PROOFS:anl-tms-proofs}
+      bucket-documents: ${TMS_S3_BUCKET_DOCUMENTS:anl-tms-documents}
+      bucket-exports: ${TMS_S3_BUCKET_EXPORTS:anl-tms-exports}
 
 server:
   servlet:
