@@ -1,0 +1,148 @@
+package vn.anlogistics.tms.identity.application;
+
+import java.time.Clock;
+import java.time.Duration;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import vn.anlogistics.tms.identity.domain.ClientType;
+import vn.anlogistics.tms.identity.domain.PhoneNormalizer;
+import vn.anlogistics.tms.identity.infrastructure.CasbinRuleStore;
+import vn.anlogistics.tms.identity.infrastructure.LoginRateLimiter;
+import vn.anlogistics.tms.identity.infrastructure.SecurityProperties;
+import vn.anlogistics.tms.identity.infrastructure.TmsUserPrincipal;
+import vn.anlogistics.tms.identity.infrastructure.UserAuthStore;
+import vn.anlogistics.tms.identity.infrastructure.UserSessionStore;
+import vn.anlogistics.tms.shared.ActorPrincipal;
+import vn.anlogistics.tms.shared.BusinessRuleViolation;
+import vn.anlogistics.tms.shared.ErrorCode;
+import vn.anlogistics.tms.shared.security.PublicEndpoint;
+
+/**
+ * PLT-01: đăng nhập bằng số điện thoại ({@code +84...}) và mật khẩu Argon2id; chống dò mật khẩu 5 lần/15 phút và
+ * Bucket4j 20 lần/phút/IP; cùng một thông báo cho mọi trường hợp sai (tab 7, ADR-07, Đ-12).
+ */
+@Component
+public class LoginUseCase {
+
+    private static final Logger log = LoggerFactory.getLogger(LoginUseCase.class);
+
+    public record Command(
+            String phone,
+            String password,
+            ClientType client,
+            @Nullable UUID deviceId,
+            @Nullable String deviceName,
+            String clientIp,
+            @Nullable String userAgent,
+            String sessionPrimaryId) {}
+
+    public record Result(
+            UUID userId,
+            UUID companyId,
+            String fullName,
+            String phone,
+            boolean mustChangePassword,
+            Set<String> roles,
+            Set<String> permissions,
+            Duration sessionTimeout,
+            ActorPrincipal principal) {}
+
+    private final LoginRateLimiter rateLimiter;
+    private final UserAuthStore authStore;
+    private final CasbinRuleStore rules;
+    private final UserSessionStore sessionStore;
+    private final PasswordEncoder passwordEncoder;
+    private final SecurityProperties properties;
+    private final Clock clock;
+
+    LoginUseCase(
+            LoginRateLimiter rateLimiter,
+            UserAuthStore authStore,
+            CasbinRuleStore rules,
+            UserSessionStore sessionStore,
+            PasswordEncoder passwordEncoder,
+            SecurityProperties properties,
+            Clock clock) {
+        this.rateLimiter = rateLimiter;
+        this.authStore = authStore;
+        this.rules = rules;
+        this.sessionStore = sessionStore;
+        this.passwordEncoder = passwordEncoder;
+        this.properties = properties;
+        this.clock = clock;
+    }
+
+    @PublicEndpoint
+    @Transactional(noRollbackFor = BusinessRuleViolation.class)
+    public Result handle(Command command) {
+        rateLimiter.checkOrThrow(command.clientIp());
+
+        String normalizedPhone;
+        try {
+            normalizedPhone = PhoneNormalizer.normalize(command.phone());
+        } catch (BusinessRuleViolation ignored) {
+            throw invalidCredentials();
+        }
+
+        var userOpt = authStore.findByPhoneForUpdate(normalizedPhone);
+        if (userOpt.isEmpty()) {
+            throw invalidCredentials();
+        }
+
+        var user = userOpt.get();
+        var now = clock.instant();
+        if (!user.isActive()) {
+            throw invalidCredentials();
+        }
+        if (user.lockedUntil() != null && user.lockedUntil().isAfter(now)) {
+            log.warn("Blocked login for locked user {}", user.id());
+            throw invalidCredentials();
+        }
+
+        if (command.password() == null || !passwordEncoder.matches(command.password(), user.passwordHash())) {
+            int nextFailed = user.failedLoginCount() + 1;
+            var lockedUntil = nextFailed >= properties.maxFailedLogins() ? now.plus(properties.lockDuration()) : null;
+            authStore.recordFailedLogin(user.id(), nextFailed, lockedUntil, now);
+            throw invalidCredentials();
+        }
+
+        authStore.recordSuccessfulLogin(user.id(), now);
+        var roles = rules.rolesOfUser(user.companyId(), user.id());
+        var permissions = authStore.implicitPermissions(user.companyId(), user.id());
+        var client = command.client() == null ? ClientType.WEB : command.client();
+        var timeout =
+                client == ClientType.DRIVER_PWA ? properties.driverSessionTimeout() : properties.webSessionTimeout();
+
+        sessionStore.record(
+                command.sessionPrimaryId(),
+                user.companyId(),
+                user.id(),
+                client,
+                command.deviceId(),
+                command.deviceName(),
+                command.clientIp(),
+                command.userAgent());
+
+        return new Result(
+                user.id(),
+                user.companyId(),
+                user.fullName(),
+                user.phone(),
+                user.mustChangePassword(),
+                roles,
+                permissions,
+                timeout,
+                new TmsUserPrincipal(user.id(), user.companyId(), roles, command.sessionPrimaryId()));
+    }
+
+    private static BusinessRuleViolation invalidCredentials() {
+        return new BusinessRuleViolation(ErrorCode.UNAUTHENTICATED, List.of());
+    }
+}

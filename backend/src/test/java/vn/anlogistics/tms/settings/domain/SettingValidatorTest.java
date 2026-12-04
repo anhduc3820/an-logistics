@@ -1,0 +1,75 @@
+package vn.anlogistics.tms.settings.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import vn.anlogistics.tms.settings.SettingKey;
+import vn.anlogistics.tms.shared.BusinessRuleViolation;
+import vn.anlogistics.tms.shared.ErrorCode;
+
+class SettingValidatorTest {
+
+    @Test
+    void registryContainsExactly22KeysOfD12And11ReasonGroups() {
+        assertThat(SettingKey.all()).hasSize(22);
+        assertThat(ReasonGroup.values()).hasSize(11);
+        assertThat(ReasonGroup.parse("CANCEL")).isEqualTo(ReasonGroup.CANCEL);
+        assertThatThrownBy(() -> ReasonGroup.parse("UNKNOWN"))
+                .isInstanceOf(BusinessRuleViolation.class)
+                .extracting(ex -> ((BusinessRuleViolation) ex).code())
+                .isEqualTo(ErrorCode.VALIDATION_FAILED);
+    }
+
+    @Test
+    void validatesEverySettingType() {
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.GEOFENCE_DEFAULT_RADIUS_M, 250))
+                .isEqualTo(250);
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.DISPATCH_RETURN_AUTO_ATTACH, true))
+                .isEqualTo(true);
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.DRIVER_MIN_APP_VERSION, " 1.2.3 "))
+                .isEqualTo("1.2.3");
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.SOS_HOTLINE, " 0901234567 "))
+                .isEqualTo("0901234567");
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.SETTLEMENT_DEFAULT_PERIOD_TYPE, "WEEK"))
+                .isEqualTo("WEEK");
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.FLEET_REMINDER_DAYS, List.of(30, 15, 7)))
+                .isEqualTo(List.of(30, 15, 7));
+        var id = UUID.randomUUID().toString();
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.SOS_ONCALL_USER_IDS, List.of(id)))
+                .isEqualTo(List.of(id));
+    }
+
+    @Test
+    void rejectsOutOfRangeAndInvalidValues() {
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.GEOFENCE_DEFAULT_RADIUS_M, null))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.GEOFENCE_DEFAULT_RADIUS_M, 5))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.GEOFENCE_DEFAULT_RADIUS_M, 12.5))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.DISPATCH_RETURN_AUTO_ATTACH, "yes"))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.DRIVER_MIN_APP_VERSION, "v1"))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.SOS_HOTLINE, 123))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(
+                        SettingKey.SOS_HOTLINE, "1234567890123456789012345678901"))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(
+                        () -> SettingValidator.validateAndNormalize(SettingKey.SETTLEMENT_DEFAULT_PERIOD_TYPE, "YEAR"))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.FLEET_REMINDER_DAYS, "not-list"))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.SOS_ONCALL_USER_IDS, "not-list"))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.SOS_ONCALL_USER_IDS, List.of(123)))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() ->
+                        SettingValidator.validateAndNormalize(SettingKey.SOS_ONCALL_USER_IDS, List.of("not-a-uuid")))
+                .isInstanceOf(BusinessRuleViolation.class);
+    }
+}

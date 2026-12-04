@@ -3,6 +3,12 @@ spring:
     hibernate:
       ddl-auto: validate
 
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false   # kiểm thử tích hợp chạy HTTP thường trên localhost
+
 # controller thử nghiệm (/api/v1/test-*) không được lọt vào api/openapi.yaml
 # (springdoc so bằng AntPathMatcher: "test-**" chỉ khớp một đoạn, nên cần thêm "/**" cho đường dẫn con)
 springdoc:

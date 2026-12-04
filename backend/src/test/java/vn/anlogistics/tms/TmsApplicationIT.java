@@ -17,7 +17,7 @@ class TmsApplicationIT extends IntegrationTestBase {
     }
 
     @Test
-    void otherPathsAreClosedUntilIdentityExists() {
-        given().port(port).when().get("/api/v1/anything").then().statusCode(403);
+    void unauthenticatedApiPathsReturn401() {
+        given().port(port).when().get("/api/v1/anything").then().statusCode(401);
     }
 }

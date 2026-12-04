@@ -8,8 +8,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.identity.infrastructure.CasbinRuleStore;
 import vn.anlogistics.tms.identity.infrastructure.RoleDirectory;
+import vn.anlogistics.tms.identity.infrastructure.UserAdminStore;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
+import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
@@ -26,6 +28,7 @@ public class ChangeRolePermissionsUseCase {
     private final PolicyWrite write;
     private final RoleDirectory directory;
     private final CasbinRuleStore rules;
+    private final UserAdminStore userAdminStore;
     private final PolicyChangePublisher publisher;
     private final Clock clock;
 
@@ -33,11 +36,13 @@ public class ChangeRolePermissionsUseCase {
             PolicyWrite write,
             RoleDirectory directory,
             CasbinRuleStore rules,
+            UserAdminStore userAdminStore,
             PolicyChangePublisher publisher,
             Clock clock) {
         this.write = write;
         this.directory = directory;
         this.rules = rules;
+        this.userAdminStore = userAdminStore;
         this.publisher = publisher;
         this.clock = clock;
     }
@@ -60,6 +65,23 @@ public class ChangeRolePermissionsUseCase {
         var before = rules.permissionsOfRole(caller.companyId(), role.code());
         if (before.equals(command.permissionCodes())) {
             return;
+        }
+        // Đ-34: chặn bỏ user.manage khỏi vai trò cuối cùng đang có người dùng ACTIVE giữ
+        boolean removingManage = before.contains(Permission.USER_MANAGE.code())
+                && !command.permissionCodes().contains(Permission.USER_MANAGE.code());
+        if (removingManage) {
+            long totalManagers = userAdminStore.countActiveUsersWithPermission(
+                    caller.companyId(), Permission.USER_MANAGE.code(), null, null);
+            long remainingManagers = userAdminStore.countActiveUsersWithPermission(
+                    caller.companyId(), Permission.USER_MANAGE.code(), null, role.code());
+            if (totalManagers > 0 && remainingManagers == 0) {
+                throw new BusinessRuleViolation(
+                        ErrorCode.LAST_USER_MANAGER,
+                        List.of(new FieldViolation(
+                                "permissionCodes",
+                                "LAST_USER_MANAGER",
+                                "Không thể bỏ quyền user.manage khỏi vai trò cuối cùng đang có quản trị viên")));
+            }
         }
         before.stream()
                 .filter(code -> !command.permissionCodes().contains(code))

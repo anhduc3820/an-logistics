@@ -13,6 +13,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.RequestIds;
+import vn.anlogistics.tms.shared.RequestMetadata;
 
 /**
  * Mỗi phản hồi có {@code X-Request-Id}; cùng mã có trong log (MDC) và nhật ký thao tác (tab 4 § Quy ước API). Nhận mã
@@ -38,10 +39,12 @@ class RequestIdFilter extends OncePerRequestFilter {
                 ? incoming
                 : ids.newId().toString();
         MDC.put(RequestIds.MDC_KEY, requestId);
+        RequestMetadata.set(request.getRemoteAddr(), request.getHeader("User-Agent"));
         response.setHeader(RequestIds.HEADER, requestId);
         try {
             chain.doFilter(request, response);
         } finally {
+            RequestMetadata.clear();
             MDC.remove(RequestIds.MDC_KEY);
         }
     }

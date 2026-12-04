@@ -2,9 +2,11 @@ package vn.anlogistics.tms.identity.infrastructure;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -20,6 +22,60 @@ public class RoleDirectory {
 
     /** Dòng đang được sửa: mã vai trò (rỗng với người dùng) và {@code version} để khoá lạc quan. */
     public record Locked(String code, long version) {}
+
+    public record RoleRow(
+            UUID id,
+            String code,
+            String name,
+            boolean isSystem,
+            @Nullable Instant archivedAt,
+            long version) {}
+
+    public List<RoleRow> listRoles(UUID companyId) {
+        return jdbc.sql("""
+                        select id, code, name, is_system, archived_at, version
+                        from identity.roles
+                        where company_id = :company
+                        order by is_system desc, code asc""")
+                .param("company", companyId)
+                .query(RoleDirectory::mapRole)
+                .list();
+    }
+
+    public Optional<RoleRow> findRole(UUID companyId, UUID roleId) {
+        return jdbc.sql("""
+                        select id, code, name, is_system, archived_at, version
+                        from identity.roles
+                        where company_id = :company and id = :id""")
+                .param("company", companyId)
+                .param("id", roleId)
+                .query(RoleDirectory::mapRole)
+                .optional();
+    }
+
+    public void archiveRole(UUID companyId, UUID roleId, Instant at, UUID by) {
+        jdbc.sql("""
+                        update identity.roles
+                        set archived_at = :at, updated_at = :at, updated_by = :by, version = version + 1
+                        where company_id = :company and id = :id""")
+                .param("at", Timestamp.from(at))
+                .param("by", by)
+                .param("company", companyId)
+                .param("id", roleId)
+                .update();
+    }
+
+    private static RoleRow mapRole(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
+        return new RoleRow(
+                rs.getObject("id", UUID.class),
+                rs.getString("code"),
+                rs.getString("name"),
+                rs.getBoolean("is_system"),
+                Optional.ofNullable(rs.getTimestamp("archived_at"))
+                        .map(Timestamp::toInstant)
+                        .orElse(null),
+                rs.getLong("version"));
+    }
 
     /** Khoá vai trò chưa lưu trữ của công ty. */
     public Optional<Locked> lockRole(UUID companyId, UUID roleId) {

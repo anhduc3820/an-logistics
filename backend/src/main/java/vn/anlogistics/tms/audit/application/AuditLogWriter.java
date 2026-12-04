@@ -13,6 +13,7 @@ import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.CompanyContext;
 import vn.anlogistics.tms.shared.RequestIds;
+import vn.anlogistics.tms.shared.RequestMetadata;
 
 /**
  * Ghi {@code audit.audit_log} (PLT-04, BR-30). Nhận {@link AuditRecord} <b>đồng bộ</b> trong giao dịch của use case
@@ -43,9 +44,10 @@ class AuditLogWriter {
         jdbc.sql("""
                         insert into audit.audit_log (company_id, occurred_at, actor_user_id, actor_roles, action,
                                                      entity_type, entity_id, before, after, reason_code, reason_text,
-                                                     request_id)
+                                                     ip, user_agent, request_id)
                         values (:companyId, :occurredAt, :actorUserId, :actorRoles, :action, :entityType, :entityId,
-                                cast(:before as jsonb), cast(:after as jsonb), :reasonCode, :reasonText, :requestId)""")
+                                cast(:before as jsonb), cast(:after as jsonb), :reasonCode, :reasonText,
+                                cast(:ip as inet), :userAgent, :requestId)""")
                 .param("companyId", record.companyId())
                 .param("occurredAt", Timestamp.from(clock.instant()))
                 .param("actorUserId", actor.userId())
@@ -57,6 +59,8 @@ class AuditLogWriter {
                 .param("after", toJson(record.after()))
                 .param("reasonCode", record.reasonCode())
                 .param("reasonText", record.reasonText())
+                .param("ip", RequestMetadata.clientIp())
+                .param("userAgent", RequestMetadata.userAgent())
                 .param("requestId", RequestIds.current())
                 .update();
     }

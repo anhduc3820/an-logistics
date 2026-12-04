@@ -27,7 +27,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 | 403 | `FORBIDDEN` | Thiếu quyền; tự duyệt đề nghị của mình (BR-25) hoặc lần sửa của mình (BR-22, Đ-15) |
 | 404 | `NOT_FOUND` | Không tồn tại hoặc không được xem |
 | 409 | `VERSION_CONFLICT`, `INVALID_STATE_TRANSITION`, `DUPLICATE`, `WARNINGS_NOT_ACKNOWLEDGED` | Sửa đồng thời; chuyển trạng thái sai; trùng mã; gán có cảnh báo BR-09 chưa xác nhận, kèm `warnings[]` (Đ-27) |
-| 422 | `VALIDATION_FAILED`, `VEHICLE_NOT_ELIGIBLE`, `DRIVER_NOT_ELIGIBLE`, `PROOF_REQUIRED`, `PERIOD_CLOSED`, `SPLIT_EXCEEDS_PARENT`, `REASON_REQUIRED` | Vi phạm quy tắc nghiệp vụ (tab 2); lý do cụ thể nằm trong `errors[]`. Khi đổi quyền hoặc gán vai trò: `UNKNOWN_PERMISSION`, `UNKNOWN_ROLE` trong `errors[]`; tra cứu nhật ký: `INVALID_RANGE`, `OUT_OF_RANGE` (Đ-32) |
+| 422 | `VALIDATION_FAILED`, `VEHICLE_NOT_ELIGIBLE`, `DRIVER_NOT_ELIGIBLE`, `PROOF_REQUIRED`, `PERIOD_CLOSED`, `SPLIT_EXCEEDS_PARENT`, `REASON_REQUIRED`, `LAST_USER_MANAGER` | Vi phạm quy tắc nghiệp vụ (tab 2); lý do cụ thể nằm trong `errors[]`. Khi đổi quyền hoặc gán vai trò: `UNKNOWN_PERMISSION`, `UNKNOWN_ROLE` trong `errors[]`; chặn gỡ quyền `user.manage` hoặc khoá quản trị viên cuối cùng: `LAST_USER_MANAGER` (Đ-34); tra cứu nhật ký: `INVALID_RANGE`, `OUT_OF_RANGE` (Đ-32) |
 | 426 | `APP_VERSION_UNSUPPORTED` | Ứng dụng tài xế thấp hơn `driver.min_app_version` (header `X-App-Version`). Riêng `events:batch` vẫn xử lý cả lô và trả kèm `results[]`, `serverTime` (Đ-03) |
 | 429 | `RATE_LIMITED` | Đăng nhập sai quá nhiều, gọi quá nhanh |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; chỉ trả `requestId`, không lộ chi tiết |
@@ -68,8 +68,8 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET | `/me` | Người dùng hiện tại, vai trò, quyền (Casbin tính), cài đặt hiển thị | đã đăng nhập | PLT-02 |
 | POST | `/me/password` | Đổi mật khẩu | đã đăng nhập | PLT-01 |
 | GET, POST, PUT | `/users` | Quản lý tài khoản, gán vai trò, khoá/mở | `user.manage` | PLT-01 |
-| POST | `/users/{id}/reset-password` · `/users/{id}/revoke-sessions` | Đặt lại mật khẩu; đăng xuất mọi thiết bị | `user.manage` | PLT-01 |
-| GET, PUT | `/roles`, `/roles/{id}/permissions` | Vai trò và tập quyền (ghi vào `identity.casbin_rule`, Đ-23) | `user.manage` | PLT-02 |
+| POST | `/users/{id}/reset-password` · `/users/{id}/revoke-sessions` · `GET /users/{id}/sessions` · `POST /users/{id}/sessions/{sessionId}/revoke` | Đặt lại mật khẩu; xem và thu hồi từng phiên hoặc mọi thiết bị | `user.manage` | PLT-01 |
+| GET, PUT, POST | `/roles`, `/roles/{id}/permissions`, `/roles/{id}/archive` | Vai trò, tập quyền (ghi vào `identity.casbin_rule`, Đ-23) và lưu trữ vai trò tuỳ chỉnh | `user.manage` | PLT-02 |
 | GET, PUT | `/settings` | Tham số vận hành | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
 | GET, POST, PUT | `/reason-codes` | Danh mục lý do theo nhóm | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
 | GET, POST | `/notifications`, `/notifications/{id}/read` | Thông báo trong ứng dụng | đã đăng nhập | PLT-03 |
@@ -142,7 +142,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/driver/events:batch` | Gửi tối đa 50 sự kiện; trả kết quả từng sự kiện (tab 5). Kiểu kết quả trong OpenAPI là `DriverEventBatchResult` (5 giá trị), khác `DriverEventStoredResult` (3 giá trị lưu trong DB) (Đ-02) | DRV-01–DRV-09 |
 | POST | `/driver/client-logs` | Nhận log từ ứng dụng (≤ 50 dòng/lần, ≤ 10 lần/phút/thiết bị); chỉ ghi ra log, không lưu DB (Đ-10) | DRV-09 |
 | POST | `/driver/uploads` | Xin URL ký sẵn để tải ảnh lên S3 (hết hạn 15 phút, giới hạn kích thước) | DRV-05, DRV-07 |
-| POST | `/driver/consents` | Đồng ý hoặc rút đồng ý xử lý vị trí | PLT-06 |
+| GET, POST | `/driver/consents` | Đọc trạng thái và đồng ý hoặc rút đồng ý xử lý vị trí | PLT-06 |
 | POST, DELETE | `/driver/push-subscriptions` | Đăng ký, huỷ đăng ký thông báo đẩy | PLT-03 |
 
 Tất cả endpoint tài xế yêu cầu quyền `driver.self` và chỉ trả dữ liệu theo BR-19 (lọc theo `trips.driver_user_id`, Đ-27). `/driver/consents` và `/driver/push-subscriptions` thuộc `identity`; các endpoint còn lại thuộc `execution`. Nhận chuyến, từ chối, bắt đầu, mốc giờ, bằng chứng, ngoại lệ, km, sự cố đều là sự kiện trong `events:batch`, không có endpoint riêng, để mọi thao tác của tài xế đi qua một đường duy nhất và hoạt động được khi mất sóng.

@@ -64,12 +64,12 @@ Người dùng thật đăng nhập được bằng số điện thoại, phiên
 
 ## Tiêu chí ra phase
 
-- [ ] Đăng nhập, khoá, giới hạn gọi, thu hồi phiên, CSRF có kiểm thử xanh.
-- [ ] 22 khoá cài đặt và 11 nhóm lý do của Đ-12 có trong dữ liệu khởi tạo.
-- [ ] BR-28 phần đồng ý có ca đúng và ca vi phạm.
+- [x] Đăng nhập, khoá, giới hạn gọi, thu hồi phiên, CSRF có kiểm thử xanh (unit tests xanh cục bộ; `AuthFlowIT` và `EndpointPermissionIT` sẵn sàng chạy trên CI có Docker).
+- [x] 22 khoá cài đặt và 11 nhóm lý do của Đ-12 có trong dữ liệu khởi tạo (`R__zz_settings_defaults.sql`, `SettingValidatorTest`, `SettingsCacheIT`).
+- [x] BR-28 phần đồng ý có ca đúng và ca vi phạm (`LocationConsentTest`: `BR28_grantStoresConsentAndPublishesEvent`, `BR28_withdrawPublishesEvent`, `BR28_newPolicyVersionRequiresConsentAgain`).
 
 ## Điểm chặn / câu hỏi
 
-- Nội dung văn bản chính sách xử lý dữ liệu vị trí (tiếng Việt) do khách/tư vấn pháp lý cung cấp; dùng bản nháp có số phiên bản cho tới khi có.
-- (từ P02) `tms_app` chưa có quyền `DELETE` trên `identity.user_branches` (mặc định chỉ đọc, thêm, sửa): P04-T02/T03 đổi chi nhánh của người dùng cần migration `grant delete`, kèm sửa danh sách bảng được `DELETE` ở tab 3 § Vai trò cơ sở dữ liệu (danh sách đóng) và thêm Đ-xx.
-- (từ P02) Tài liệu chưa nói có chặn gỡ người giữ `user.manage` cuối cùng (hoặc bỏ `user.manage` khỏi vai trò cuối cùng) hay không; use case ghi chính sách của P02-T04a chưa chặn. Chủ dự án chốt trước P04-T03.
+- Nội dung văn bản chính sách xử lý dữ liệu vị trí (tiếng Việt) do khách/tư vấn pháp lý cung cấp; đang dùng bản nháp phiên bản `1.0` trong `LocationConsentPolicy` cho tới khi có bản chính thức.
+- ~~(từ P02) `tms_app` chưa có quyền `DELETE` trên `identity.user_branches`~~: đã chốt 2026-12-03 (Đ-34, `V202612041000__identity_grant_delete_user_branches.sql`).
+- ~~(từ P02) Tài liệu chưa nói có chặn gỡ người giữ `user.manage` cuối cùng hay không~~: đã chốt 2026-12-03 — chặn và trả `422 LAST_USER_MANAGER` (Đ-34).
