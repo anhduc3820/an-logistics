@@ -3,41 +3,41 @@ info:
   title: TMS An Logistics API
   version: v1
 servers:
-  - url: /
+- url: /
 paths:
   /api/v1/vehicles/{id}:
     get:
       tags:
-        - vehicle-controller
+      - vehicle-controller
       operationId: get
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/VehicleDto"
       x-permission:
         allOf:
-          - fleet.read
+        - fleet.read
     put:
       tags:
-        - vehicle-controller
+      - vehicle-controller
       operationId: update
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -48,30 +48,30 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/VehicleDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/vehicles/{id}/documents/{docId}:
     put:
       tags:
-        - vehicle-controller
+      - vehicle-controller
       operationId: updateDocument
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: docId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: docId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -82,45 +82,45 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ComplianceDocumentDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/vehicle-types/{id}:
     get:
       tags:
-        - vehicle-type-controller
+      - vehicle-type-controller
       operationId: get_1
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/VehicleTypeView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     put:
       tags:
-        - vehicle-type-controller
+      - vehicle-type-controller
       operationId: update_1
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -131,45 +131,45 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/VehicleTypeView"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/users/{id}:
     get:
       tags:
-        - user-controller
+      - user-controller
       operationId: get_2
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/UserView"
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
     put:
       tags:
-        - user-controller
+      - user-controller
       operationId: update_2
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -180,22 +180,22 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/UserView"
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
   /api/v1/settings:
     get:
       tags:
-        - settings-controller
+      - settings-controller
       operationId: list
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
@@ -203,7 +203,7 @@ paths:
       x-permission: authenticated
     put:
       tags:
-        - settings-controller
+      - settings-controller
       operationId: update_3
       requestBody:
         content:
@@ -215,47 +215,47 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/SettingItem"
       x-permission:
         allOf:
-          - settings.manage
+        - settings.manage
   /api/v1/roles/{id}/permissions:
     get:
       tags:
-        - role-controller
+      - role-controller
       operationId: permissions
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/RolePermissionsView"
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
     put:
       tags:
-        - role-controller
+      - role-controller
       operationId: updatePermissions
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -267,19 +267,19 @@ paths:
           description: No Content
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
   /api/v1/reason-codes/{id}:
     put:
       tags:
-        - reason-code-controller
+      - reason-code-controller
       operationId: update_4
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -290,45 +290,45 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ReasonCodeView"
       x-permission:
         allOf:
-          - settings.manage
+        - settings.manage
   /api/v1/locations/{id}:
     get:
       tags:
-        - location-controller
+      - location-controller
       operationId: get_3
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/LocationView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     put:
       tags:
-        - location-controller
+      - location-controller
       operationId: update_5
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -339,45 +339,45 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/LocationView"
       x-permission:
         allOf:
-          - masterdata.write
+        - masterdata.write
   /api/v1/drivers/{id}:
     get:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: get_4
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/DriverDto"
       x-permission:
         allOf:
-          - fleet.read
+        - fleet.read
     put:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: update_6
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -388,30 +388,30 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/DriverDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/drivers/{id}/leaves/{leaveId}:
     put:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: updateLeave
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: leaveId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: leaveId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -422,30 +422,30 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/DriverLeaveDto"
       x-permission:
         allOf:
-          - fleet.status
+        - fleet.status
   /api/v1/drivers/{id}/documents/{docId}:
     put:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: updateDocument_1
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: docId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: docId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -456,45 +456,45 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ComplianceDocumentDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/customers/{id}:
     get:
       tags:
-        - customer-controller
+      - customer-controller
       operationId: get_5
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/CustomerView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     put:
       tags:
-        - customer-controller
+      - customer-controller
       operationId: update_7
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -505,30 +505,30 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/CustomerView"
       x-permission:
         allOf:
-          - masterdata.write
+        - masterdata.write
   /api/v1/customers/{id}/parties/{partyId}:
     put:
       tags:
-        - customer-controller
+      - customer-controller
       operationId: updateParty
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: partyId
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: partyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -539,45 +539,45 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/PartyView"
       x-permission:
         allOf:
-          - masterdata.write
+        - masterdata.write
   /api/v1/contracts/{id}:
     get:
       tags:
-        - contract-controller
+      - contract-controller
       operationId: get_6
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ContractView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     put:
       tags:
-        - contract-controller
+      - contract-controller
       operationId: update_8
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -588,24 +588,24 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ContractView"
       x-permission:
         allOf:
-          - contract.write
+        - contract.write
   /api/v1/compliance-document-types/{id}:
     put:
       tags:
-        - compliance-document-type-controller
+      - compliance-document-type-controller
       operationId: update_9
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -616,45 +616,45 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ComplianceDocumentTypeDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/carriers/{id}:
     get:
       tags:
-        - carrier-controller
+      - carrier-controller
       operationId: get_7
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/CarrierView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     put:
       tags:
-        - carrier-controller
+      - carrier-controller
       operationId: update_10
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -665,72 +665,72 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/CarrierView"
       x-permission:
         allOf:
-          - carrier.write
+        - carrier.write
   /api/v1/vehicles:
     get:
       tags:
-        - vehicle-controller
+      - vehicle-controller
       operationId: list_1
       parameters:
-        - name: q
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: kind
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: availability
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: branchId
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 0
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 50
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: availability
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/VehiclePageView"
       x-permission:
         allOf:
-          - fleet.read
+        - fleet.read
     post:
       tags:
-        - vehicle-controller
+      - vehicle-controller
       operationId: create
       requestBody:
         content:
@@ -742,53 +742,53 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/VehicleDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/vehicles/{id}/documents:
     get:
       tags:
-        - vehicle-controller
+      - vehicle-controller
       operationId: listDocuments
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/ComplianceDocumentDto"
       x-permission:
         allOf:
-          - fleet.read
+        - fleet.read
     post:
       tags:
-        - vehicle-controller
+      - vehicle-controller
       operationId: createDocument
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -799,24 +799,24 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ComplianceDocumentDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/vehicles/{id}/availability:
     post:
       tags:
-        - vehicle-controller
+      - vehicle-controller
       operationId: updateAvailability
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -827,39 +827,39 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/VehicleDto"
       x-permission:
         allOf:
-          - fleet.status
+        - fleet.status
   /api/v1/vehicle-types:
     get:
       tags:
-        - vehicle-type-controller
+      - vehicle-type-controller
       operationId: list_2
       parameters:
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/VehicleTypeView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     post:
       tags:
-        - vehicle-type-controller
+      - vehicle-type-controller
       operationId: create_1
       requestBody:
         content:
@@ -871,55 +871,55 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/VehicleTypeView"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/users:
     get:
       tags:
-        - user-controller
+      - user-controller
       operationId: list_3
       parameters:
-        - name: search
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: status
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 0
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 50
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/PageResultUserView"
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
     post:
       tags:
-        - user-controller
+      - user-controller
       operationId: create_2
       requestBody:
         content:
@@ -931,52 +931,52 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/UserView"
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
   /api/v1/users/{id}/sessions/{sessionId}/revoke:
     post:
       tags:
-        - user-controller
+      - user-controller
       operationId: revokeSingleSession
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: sessionId
-          in: path
-          required: true
-          schema:
-            type: string
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
       responses:
         "204":
           description: No Content
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
   /api/v1/users/{id}/revoke-sessions:
     post:
       tags:
-        - user-controller
+      - user-controller
       operationId: revokeSessions
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: object
                 additionalProperties:
@@ -984,19 +984,19 @@ paths:
                   format: int32
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
   /api/v1/users/{id}/reset-password:
     post:
       tags:
-        - user-controller
+      - user-controller
       operationId: resetPassword
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1008,19 +1008,19 @@ paths:
           description: No Content
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
   /api/v1/roles/{id}/archive:
     post:
       tags:
-        - role-controller
+      - role-controller
       operationId: archive
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1032,23 +1032,23 @@ paths:
           description: No Content
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
   /api/v1/reason-codes:
     get:
       tags:
-        - reason-code-controller
+      - reason-code-controller
       operationId: list_4
       parameters:
-        - name: group
-          in: query
-          required: false
-          schema:
-            type: string
+      - name: group
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
@@ -1056,7 +1056,7 @@ paths:
       x-permission: authenticated
     post:
       tags:
-        - reason-code-controller
+      - reason-code-controller
       operationId: create_3
       requestBody:
         content:
@@ -1068,16 +1068,16 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ReasonCodeView"
       x-permission:
         allOf:
-          - settings.manage
+        - settings.manage
   /api/v1/me/password:
     post:
       tags:
-        - me-controller
+      - me-controller
       operationId: changePassword
       requestBody:
         content:
@@ -1092,53 +1092,53 @@ paths:
   /api/v1/locations:
     get:
       tags:
-        - location-controller
+      - location-controller
       operationId: list_5
       parameters:
-        - name: partyId
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: search
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 0
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 50
+      - name: partyId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/PageResultLocationView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     post:
       tags:
-        - location-controller
+      - location-controller
       operationId: create_4
       requestBody:
         content:
@@ -1150,62 +1150,62 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/LocationView"
       x-permission:
         allOf:
-          - masterdata.write
+        - masterdata.write
   /api/v1/drivers:
     get:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: list_6
       parameters:
-        - name: status
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: branchId
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 0
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 50
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/DriverPageView"
       x-permission:
         allOf:
-          - fleet.read
+        - fleet.read
     post:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: create_5
       requestBody:
         content:
@@ -1217,47 +1217,47 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/DriverDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/drivers/{id}/leaves:
     get:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: listLeaves
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/DriverLeaveDto"
       x-permission:
         allOf:
-          - fleet.read
+        - fleet.read
     post:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: createLeave
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1268,53 +1268,53 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/DriverLeaveDto"
       x-permission:
         allOf:
-          - fleet.status
+        - fleet.status
   /api/v1/drivers/{id}/documents:
     get:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: listDocuments_1
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/ComplianceDocumentDto"
       x-permission:
         allOf:
-          - fleet.read
+        - fleet.read
     post:
       tags:
-        - driver-controller
+      - driver-controller
       operationId: createDocument_1
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1325,30 +1325,30 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ComplianceDocumentDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/driver/consents:
     get:
       tags:
-        - driver-consent-controller
+      - driver-consent-controller
       operationId: current
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ConsentStatus"
       x-permission:
         allOf:
-          - driver.self
+        - driver.self
     post:
       tags:
-        - driver-consent-controller
+      - driver-consent-controller
       operationId: record
       requestBody:
         content:
@@ -1360,56 +1360,56 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ConsentStatus"
       x-permission:
         allOf:
-          - driver.self
+        - driver.self
   /api/v1/customers:
     get:
       tags:
-        - customer-controller
+      - customer-controller
       operationId: list_7
       parameters:
-        - name: search
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 0
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 50
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/PageResultCustomerView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     post:
       tags:
-        - customer-controller
+      - customer-controller
       operationId: create_6
       requestBody:
         content:
@@ -1421,53 +1421,53 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/CustomerView"
       x-permission:
         allOf:
-          - masterdata.write
+        - masterdata.write
   /api/v1/customers/{id}/parties:
     get:
       tags:
-        - customer-controller
+      - customer-controller
       operationId: listParties
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/PartyView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     post:
       tags:
-        - customer-controller
+      - customer-controller
       operationId: createParty
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1478,45 +1478,45 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/PartyView"
       x-permission:
         allOf:
-          - masterdata.write
+        - masterdata.write
   /api/v1/contracts:
     get:
       tags:
-        - contract-controller
+      - contract-controller
       operationId: list_8
       parameters:
-        - name: customerId
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: customerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/ContractView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     post:
       tags:
-        - contract-controller
+      - contract-controller
       operationId: create_7
       requestBody:
         content:
@@ -1528,44 +1528,44 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ContractView"
       x-permission:
         allOf:
-          - contract.write
+        - contract.write
   /api/v1/compliance-document-types:
     get:
       tags:
-        - compliance-document-type-controller
+      - compliance-document-type-controller
       operationId: list_9
       parameters:
-        - name: ownerType
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: ownerType
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/ComplianceDocumentTypeDto"
       x-permission:
         allOf:
-          - fleet.read
+        - fleet.read
     post:
       tags:
-        - compliance-document-type-controller
+      - compliance-document-type-controller
       operationId: create_8
       requestBody:
         content:
@@ -1577,39 +1577,39 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/ComplianceDocumentTypeDto"
       x-permission:
         allOf:
-          - fleet.write
+        - fleet.write
   /api/v1/carriers:
     get:
       tags:
-        - carrier-controller
+      - carrier-controller
       operationId: list_10
       parameters:
-        - name: includeArchived
-          in: query
-          required: false
-          schema:
-            type: boolean
-            default: false
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/CarrierView"
       x-permission:
         allOf:
-          - masterdata.read
+        - masterdata.read
     post:
       tags:
-        - carrier-controller
+      - carrier-controller
       operationId: create_9
       requestBody:
         content:
@@ -1621,24 +1621,24 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/CarrierView"
       x-permission:
         allOf:
-          - carrier.write
+        - carrier.write
   /api/v1/carriers/{id}/vehicles:
     post:
       tags:
-        - carrier-controller
+      - carrier-controller
       operationId: addVehicle
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1649,24 +1649,24 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/CarrierVehicleView"
       x-permission:
         allOf:
-          - carrier.write
+        - carrier.write
   /api/v1/carriers/{id}/drivers:
     post:
       tags:
-        - carrier-controller
+      - carrier-controller
       operationId: addDriver
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       requestBody:
         content:
           application/json:
@@ -1677,16 +1677,16 @@ paths:
         "201":
           description: Created
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/CarrierDriverView"
       x-permission:
         allOf:
-          - carrier.write
+        - carrier.write
   /api/v1/auth/logout:
     post:
       tags:
-        - auth-controller
+      - auth-controller
       operationId: logout
       responses:
         "204":
@@ -1695,7 +1695,7 @@ paths:
   /api/v1/auth/login:
     post:
       tags:
-        - auth-controller
+      - auth-controller
       operationId: login
       requestBody:
         content:
@@ -1707,178 +1707,178 @@ paths:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/LoginResponse"
       x-permission: public
   /api/v1/users/{id}/sessions:
     get:
       tags:
-        - user-controller
+      - user-controller
       operationId: listSessions
       parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            type: string
-            format: uuid
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/SessionView"
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
   /api/v1/roles:
     get:
       tags:
-        - role-controller
+      - role-controller
       operationId: list_11
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/RoleView"
       x-permission:
         allOf:
-          - user.manage
+        - user.manage
   /api/v1/me:
     get:
       tags:
-        - me-controller
+      - me-controller
       operationId: me
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/CurrentUser"
       x-permission: authenticated
   /api/v1/geocode:
     get:
       tags:
-        - geocode-controller
+      - geocode-controller
       operationId: search
       parameters:
-        - name: q
-          in: query
-          required: false
-          schema:
-            type: string
-        - name: nearLat
-          in: query
-          required: false
-          schema:
-            type: number
-            format: double
-        - name: nearLng
-          in: query
-          required: false
-          schema:
-            type: number
-            format: double
-        - name: sessionToken
-          in: query
-          required: false
-          schema:
-            type: string
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: nearLat
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: nearLng
+        in: query
+        required: false
+        schema:
+          type: number
+          format: double
+      - name: sessionToken
+        in: query
+        required: false
+        schema:
+          type: string
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 type: array
                 items:
                   $ref: "#/components/schemas/CandidateView"
       x-permission:
         allOf:
-          - order.write
+        - order.write
   /api/v1/audit-log:
     get:
       tags:
-        - audit-log-controller
+      - audit-log-controller
       operationId: search_1
       parameters:
-        - name: entityType
-          in: query
-          required: false
-          schema:
-            type: string
-            pattern: "[A-Za-z]{1,64}"
-        - name: entityId
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: actorUserId
-          in: query
-          required: false
-          schema:
-            type: string
-            format: uuid
-        - name: from
-          in: query
-          required: false
-          schema:
-            type: string
-            format: date-time
-        - name: to
-          in: query
-          required: false
-          schema:
-            type: string
-            format: date-time
-        - name: page
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 0
-            minimum: 0
-        - name: size
-          in: query
-          required: false
-          schema:
-            type: integer
-            format: int32
-            default: 50
-            maximum: 200
-            minimum: 1
-        - name: sort
-          in: query
-          required: false
-          schema:
-            type: string
-            default: occurredAt,desc
-            pattern: occurredAt,(asc|desc)
+      - name: entityType
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: "[A-Za-z]{1,64}"
+      - name: entityId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: actorUserId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 200
+          minimum: 1
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: "occurredAt,desc"
+          pattern: "occurredAt,(asc|desc)"
       responses:
         "200":
           description: OK
           content:
-            "*/*":
+            '*/*':
               schema:
                 $ref: "#/components/schemas/PageResultAuditEntry"
       x-permission:
         anyOf:
-          - audit.read
-          - audit.read.settlement
+        - audit.read
+        - audit.read.settlement
 components:
   schemas:
-    UpdateRequest: &a30
+    UpdateVehicleRequest:
       type: object
       properties:
         branchId:
@@ -1893,8 +1893,8 @@ components:
         ownership:
           type: string
           enum:
-            - OWNED
-            - LEASED
+          - OWNED
+          - LEASED
         payloadKg:
           type: number
         grossWeightKg:
@@ -1908,9 +1908,9 @@ components:
           type: integer
           format: int64
       required:
-        - plate
-        - vehicleTypeId
-        - version
+      - plate
+      - vehicleTypeId
+      - version
     VehicleDto:
       type: object
       properties:
@@ -1954,7 +1954,7 @@ components:
         version:
           type: integer
           format: int64
-    UpdateDocumentRequest: &a32
+    UpdateVehicleDocumentRequest:
       type: object
       properties:
         docNo:
@@ -1975,7 +1975,7 @@ components:
           type: integer
           format: int64
       required:
-        - version
+      - version
     ComplianceDocumentDto:
       type: object
       properties:
@@ -2022,6 +2022,56 @@ components:
         version:
           type: integer
           format: int64
+    UpdateVehicleTypeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        name:
+          type: string
+          maxLength: 120
+          minLength: 0
+        kind:
+          type: string
+          maxLength: 20
+          minLength: 0
+        payloadKg:
+          type: number
+        grossWeightKg:
+          type: number
+        volumeM3:
+          type: number
+        palletCapacity:
+          type: integer
+          format: int32
+        innerLengthM:
+          type: number
+        innerWidthM:
+          type: number
+        innerHeightM:
+          type: number
+        bodyType:
+          type: string
+          maxLength: 30
+          minLength: 0
+        equipment:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - code
+      - kind
+      - name
+      - version
     VehicleTypeView:
       type: object
       properties:
@@ -2095,10 +2145,10 @@ components:
           type: integer
           format: int64
       required:
-        - fullName
-        - phone
-        - status
-        - version
+      - fullName
+      - phone
+      - status
+      - version
     UserView:
       type: object
       properties:
@@ -2135,7 +2185,7 @@ components:
           additionalProperties: {}
           minProperties: 1
       required:
-        - values
+      - values
     SettingItem:
       type: object
       properties:
@@ -2144,12 +2194,12 @@ components:
         type:
           type: string
           enum:
-            - INTEGER
-            - BOOLEAN
-            - STRING
-            - ENUM
-            - INTEGER_LIST
-            - UUID_LIST
+          - INTEGER
+          - BOOLEAN
+          - STRING
+          - ENUM
+          - INTEGER_LIST
+          - UUID_LIST
         value: {}
         defaultValue: {}
         min:
@@ -2179,8 +2229,8 @@ components:
           type: integer
           format: int64
       required:
-        - permissions
-        - version
+      - permissions
+      - version
     UpdateReasonCodeRequest:
       type: object
       properties:
@@ -2201,8 +2251,8 @@ components:
           type: integer
           format: int64
       required:
-        - label
-        - version
+      - label
+      - version
     ReasonCodeView:
       type: object
       properties:
@@ -2228,6 +2278,58 @@ components:
         version:
           type: integer
           format: int64
+    UpdateLocationRequest:
+      type: object
+      properties:
+        partyId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        addressText:
+          type: string
+          maxLength: 400
+          minLength: 0
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        geofenceRadiusM:
+          type: integer
+          format: int32
+        receivingHoursJson:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        contactName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        contactPhone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        accessNote:
+          type: string
+          maxLength: 500
+          minLength: 0
+        geocodeProvider:
+          type: string
+          maxLength: 40
+          minLength: 0
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - addressText
+      - name
+      - version
     LocationView:
       type: object
       properties:
@@ -2269,6 +2371,31 @@ components:
         version:
           type: integer
           format: int64
+    UpdateDriverRequest:
+      type: object
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        employeeCode:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+        statusNote:
+          type: string
+        defaultVehicleId:
+          type: string
+          format: uuid
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     DriverDto:
       type: object
       properties:
@@ -2308,7 +2435,7 @@ components:
         version:
           type: integer
           format: int64
-    UpdateLeaveRequest: &a35
+    UpdateDriverLeaveRequest:
       type: object
       properties:
         fromDate:
@@ -2323,9 +2450,9 @@ components:
           type: integer
           format: int64
       required:
-        - fromDate
-        - toDate
-        - version
+      - fromDate
+      - toDate
+      - version
     DriverLeaveDto:
       type: object
       properties:
@@ -2352,6 +2479,37 @@ components:
         version:
           type: integer
           format: int64
+    UpdateDriverDocumentRequest:
+      type: object
+      properties:
+        docNo:
+          type: string
+        issuedOn:
+          type: string
+          format: date
+        expiresOn:
+          type: string
+          format: date
+        licenseClasses:
+          type: array
+          items:
+            type: string
+        licenseScheme:
+          type: string
+          enum:
+          - LEGACY_2017
+          - LAW_2024
+        photoKeys:
+          type: array
+          items:
+            type: string
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     UpdateCustomerRequest:
       type: object
       properties:
@@ -2410,9 +2568,9 @@ components:
           type: integer
           format: int64
       required:
-        - code
-        - name
-        - version
+      - code
+      - name
+      - version
     CustomerView:
       type: object
       properties:
@@ -2489,9 +2647,9 @@ components:
           type: integer
           format: int64
       required:
-        - kind
-        - name
-        - version
+      - kind
+      - name
+      - version
     PartyView:
       type: object
       properties:
@@ -2517,6 +2675,55 @@ components:
         version:
           type: integer
           format: int64
+    UpdateContractRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 60
+          minLength: 0
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+        periodType:
+          type: string
+          maxLength: 20
+          minLength: 0
+        periodAnchorDay:
+          type: integer
+          format: int32
+        assignmentRule:
+          type: string
+          maxLength: 30
+          minLength: 0
+        statementTemplate:
+          type: string
+          maxLength: 40
+          minLength: 0
+        fileKeys:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        notes:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - assignmentRule
+      - code
+      - periodType
+      - validFrom
+      - version
     ContractView:
       type: object
       properties:
@@ -2568,6 +2775,28 @@ components:
         end:
           type: string
           format: date
+    UpdateComplianceDocumentTypeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        hasExpiry:
+          type: boolean
+        blocksAssignment:
+          type: boolean
+        appliesToKinds:
+          type: array
+          items:
+            type: string
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - name
+      - version
     ComplianceDocumentTypeDto:
       type: object
       properties:
@@ -2600,6 +2829,38 @@ components:
         version:
           type: integer
           format: int64
+    UpdateCarrierRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        taxCode:
+          type: string
+          maxLength: 40
+          minLength: 0
+        contactName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        contactPhone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - code
+      - name
+      - version
     CarrierDriverView:
       type: object
       properties:
@@ -2653,7 +2914,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CarrierDriverView"
-    CreateRequest: &a29
+    CreateVehicleRequest:
       type: object
       properties:
         branchId:
@@ -2668,8 +2929,8 @@ components:
         ownership:
           type: string
           enum:
-            - OWNED
-            - LEASED
+          - OWNED
+          - LEASED
         payloadKg:
           type: number
         grossWeightKg:
@@ -2678,9 +2939,9 @@ components:
           type: string
           format: uuid
       required:
-        - plate
-        - vehicleTypeId
-    CreateDocumentRequest: &a31
+      - plate
+      - vehicleTypeId
+    CreateVehicleDocumentRequest:
       type: object
       properties:
         docType:
@@ -2699,24 +2960,68 @@ components:
           items:
             type: string
       required:
-        - docType
-    AvailabilityRequest: &a33
+      - docType
+    UpdateVehicleAvailabilityRequest:
       type: object
       properties:
         availability:
           type: string
           enum:
-            - AVAILABLE
-            - MAINTENANCE
-            - SUSPENDED
+          - AVAILABLE
+          - MAINTENANCE
+          - SUSPENDED
         note:
           type: string
         version:
           type: integer
           format: int64
       required:
-        - availability
-        - version
+      - availability
+      - version
+    CreateVehicleTypeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        name:
+          type: string
+          maxLength: 120
+          minLength: 0
+        kind:
+          type: string
+          maxLength: 20
+          minLength: 0
+        payloadKg:
+          type: number
+        grossWeightKg:
+          type: number
+        volumeM3:
+          type: number
+        palletCapacity:
+          type: integer
+          format: int32
+        innerLengthM:
+          type: number
+        innerWidthM:
+          type: number
+        innerHeightM:
+          type: number
+        bodyType:
+          type: string
+          maxLength: 30
+          minLength: 0
+        equipment:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+      required:
+      - code
+      - kind
+      - name
     CreateUserRequest:
       type: object
       properties:
@@ -2748,9 +3053,9 @@ components:
           minItems: 0
           uniqueItems: true
       required:
-        - fullName
-        - password
-        - phone
+      - fullName
+      - password
+      - phone
     ResetPasswordRequest:
       type: object
       properties:
@@ -2759,7 +3064,7 @@ components:
           maxLength: 200
           minLength: 0
       required:
-        - newPassword
+      - newPassword
     ArchiveRoleRequest:
       type: object
       properties:
@@ -2767,7 +3072,7 @@ components:
           type: integer
           format: int64
       required:
-        - version
+      - version
     CreateReasonCodeRequest:
       type: object
       properties:
@@ -2791,9 +3096,9 @@ components:
           type: integer
           format: int32
       required:
-        - code
-        - groupCode
-        - label
+      - code
+      - groupCode
+      - label
     ChangePasswordRequest:
       type: object
       properties:
@@ -2806,9 +3111,71 @@ components:
           maxLength: 200
           minLength: 0
       required:
-        - currentPassword
-        - newPassword
-    CreateLeaveRequest: &a34
+      - currentPassword
+      - newPassword
+    CreateLocationRequest:
+      type: object
+      properties:
+        partyId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        addressText:
+          type: string
+          maxLength: 400
+          minLength: 0
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        geofenceRadiusM:
+          type: integer
+          format: int32
+        receivingHoursJson:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        contactName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        contactPhone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        accessNote:
+          type: string
+          maxLength: 500
+          minLength: 0
+        geocodeProvider:
+          type: string
+          maxLength: 40
+          minLength: 0
+      required:
+      - addressText
+      - name
+    CreateDriverRequest:
+      type: object
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        employeeCode:
+          type: string
+        defaultVehicleId:
+          type: string
+          format: uuid
+      required:
+      - userId
+    CreateDriverLeaveRequest:
       type: object
       properties:
         fromDate:
@@ -2820,16 +3187,45 @@ components:
         note:
           type: string
       required:
-        - fromDate
-        - toDate
+      - fromDate
+      - toDate
+    CreateDriverDocumentRequest:
+      type: object
+      properties:
+        docType:
+          type: string
+          minLength: 1
+        docNo:
+          type: string
+        issuedOn:
+          type: string
+          format: date
+        expiresOn:
+          type: string
+          format: date
+        licenseClasses:
+          type: array
+          items:
+            type: string
+        licenseScheme:
+          type: string
+          enum:
+          - LEGACY_2017
+          - LAW_2024
+        photoKeys:
+          type: array
+          items:
+            type: string
+      required:
+      - docType
     ConsentRequest:
       type: object
       properties:
         action:
           type: string
           enum:
-            - GRANT
-            - WITHDRAW
+          - GRANT
+          - WITHDRAW
         policyVersion:
           type: string
           maxLength: 30
@@ -2838,7 +3234,7 @@ components:
           type: string
           format: uuid
       required:
-        - action
+      - action
     ConsentStatus:
       type: object
       properties:
@@ -2906,8 +3302,8 @@ components:
           type: integer
           format: int32
       required:
-        - code
-        - name
+      - code
+      - name
     CreatePartyRequest:
       type: object
       properties:
@@ -2932,8 +3328,107 @@ components:
           maxLength: 30
           minLength: 0
       required:
-        - kind
-        - name
+      - kind
+      - name
+    CreateContractRequest:
+      type: object
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 60
+          minLength: 0
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+        periodType:
+          type: string
+          maxLength: 20
+          minLength: 0
+        periodAnchorDay:
+          type: integer
+          format: int32
+        assignmentRule:
+          type: string
+          maxLength: 30
+          minLength: 0
+        statementTemplate:
+          type: string
+          maxLength: 40
+          minLength: 0
+        fileKeys:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        notes:
+          type: string
+          maxLength: 1000
+          minLength: 0
+      required:
+      - assignmentRule
+      - code
+      - customerId
+      - periodType
+      - validFrom
+    CreateComplianceDocumentTypeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+        ownerType:
+          type: string
+          enum:
+          - VEHICLE
+          - DRIVER
+        name:
+          type: string
+          minLength: 1
+        hasExpiry:
+          type: boolean
+        blocksAssignment:
+          type: boolean
+        appliesToKinds:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - name
+      - ownerType
+    CreateCarrierRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        taxCode:
+          type: string
+          maxLength: 40
+          minLength: 0
+        contactName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        contactPhone:
+          type: string
+          maxLength: 30
+          minLength: 0
+      required:
+      - code
+      - name
     AddVehicleRequest:
       type: object
       properties:
@@ -2945,7 +3440,7 @@ components:
           type: string
           format: uuid
       required:
-        - plate
+      - plate
     AddDriverRequest:
       type: object
       properties:
@@ -2958,7 +3453,7 @@ components:
           maxLength: 30
           minLength: 0
       required:
-        - fullName
+      - fullName
     LoginRequest:
       type: object
       properties:
@@ -2973,8 +3468,8 @@ components:
         client:
           type: string
           enum:
-            - WEB
-            - DRIVER_PWA
+          - WEB
+          - DRIVER_PWA
         deviceId:
           type: string
           format: uuid
@@ -2983,8 +3478,8 @@ components:
           maxLength: 120
           minLength: 0
       required:
-        - password
-        - phone
+      - password
+      - phone
     LoginResponse:
       type: object
       properties:
@@ -3010,7 +3505,7 @@ components:
           items:
             type: string
           uniqueItems: true
-    PageView: &a36
+    VehiclePageView:
       type: object
       properties:
         items:
@@ -3050,8 +3545,8 @@ components:
         client:
           type: string
           enum:
-            - WEB
-            - DRIVER_PWA
+          - WEB
+          - DRIVER_PWA
         deviceId:
           type: string
           format: uuid
@@ -3162,6 +3657,22 @@ components:
           format: double
         provider:
           type: string
+    DriverPageView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverDto"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
     PageResultCustomerView:
       type: object
       properties:
@@ -3225,437 +3736,3 @@ components:
         total:
           type: integer
           format: int64
-    CreateVehicleTypeRequest:
-      type: object
-      properties:
-        code: &a1
-          type: string
-          maxLength: 40
-          minLength: 1
-        name: &a2
-          type: string
-          maxLength: 120
-          minLength: 1
-        kind: &a3
-          type: string
-          maxLength: 20
-          minLength: 1
-        payloadKg: &a4
-          type: number
-        grossWeightKg: &a5
-          type: number
-        volumeM3: &a6
-          type: number
-        palletCapacity: &a7
-          type: integer
-          format: int32
-        innerLengthM: &a8
-          type: number
-        innerWidthM: &a9
-          type: number
-        innerHeightM: &a10
-          type: number
-        bodyType: &a11
-          type: string
-          maxLength: 30
-        equipment: &a12
-          type: array
-          items:
-            type: string
-          maxItems: 20
-      required:
-        - code
-        - kind
-        - name
-    UpdateVehicleTypeRequest:
-      type: object
-      properties:
-        code: *a1
-        name: *a2
-        kind: *a3
-        payloadKg: *a4
-        grossWeightKg: *a5
-        volumeM3: *a6
-        palletCapacity: *a7
-        innerLengthM: *a8
-        innerWidthM: *a9
-        innerHeightM: *a10
-        bodyType: *a11
-        equipment: *a12
-        archived:
-          type: boolean
-        version:
-          type: integer
-          format: int64
-      required:
-        - code
-        - kind
-        - name
-        - version
-    CreateContractRequest:
-      type: object
-      properties:
-        customerId:
-          type: string
-          format: uuid
-        code:
-          type: string
-          maxLength: 60
-          minLength: 1
-        validFrom:
-          type: string
-          format: date
-        validTo:
-          type: string
-          format: date
-        periodType:
-          type: string
-          maxLength: 20
-          minLength: 1
-        periodAnchorDay:
-          type: integer
-          format: int32
-        assignmentRule:
-          type: string
-          maxLength: 30
-          minLength: 1
-        statementTemplate:
-          type: string
-          maxLength: 40
-        fileKeys:
-          type: array
-          items:
-            type: string
-          maxItems: 20
-        notes:
-          type: string
-          maxLength: 1000
-      required:
-        - assignmentRule
-        - code
-        - customerId
-        - periodType
-        - validFrom
-    UpdateContractRequest:
-      type: object
-      properties:
-        code:
-          type: string
-          maxLength: 60
-          minLength: 1
-        validFrom:
-          type: string
-          format: date
-        validTo:
-          type: string
-          format: date
-        periodType:
-          type: string
-          maxLength: 20
-          minLength: 1
-        periodAnchorDay:
-          type: integer
-          format: int32
-        assignmentRule:
-          type: string
-          maxLength: 30
-          minLength: 1
-        statementTemplate:
-          type: string
-          maxLength: 40
-        fileKeys:
-          type: array
-          items:
-            type: string
-          maxItems: 20
-        notes:
-          type: string
-          maxLength: 1000
-        archived:
-          type: boolean
-        version:
-          type: integer
-          format: int64
-      required:
-        - assignmentRule
-        - code
-        - periodType
-        - validFrom
-        - version
-    CreateLocationRequest:
-      type: object
-      properties:
-        partyId: &a13
-          type: string
-          format: uuid
-        name: &a14
-          type: string
-          maxLength: 200
-          minLength: 1
-        addressText: &a15
-          type: string
-          maxLength: 400
-          minLength: 1
-        lat: &a16
-          type: number
-          format: double
-        lng: &a17
-          type: number
-          format: double
-        geofenceRadiusM: &a18
-          type: integer
-          format: int32
-        receivingHoursJson: &a19
-          type: string
-          maxLength: 2000
-        contactName: &a20
-          type: string
-          maxLength: 120
-        contactPhone: &a21
-          type: string
-          maxLength: 30
-        accessNote: &a22
-          type: string
-          maxLength: 500
-        geocodeProvider: &a23
-          type: string
-          maxLength: 40
-      required:
-        - addressText
-        - name
-    UpdateLocationRequest:
-      type: object
-      properties:
-        partyId: *a13
-        name: *a14
-        addressText: *a15
-        lat: *a16
-        lng: *a17
-        geofenceRadiusM: *a18
-        receivingHoursJson: *a19
-        contactName: *a20
-        contactPhone: *a21
-        accessNote: *a22
-        geocodeProvider: *a23
-        archived:
-          type: boolean
-        version:
-          type: integer
-          format: int64
-      required:
-        - addressText
-        - name
-        - version
-    CreateCarrierRequest:
-      type: object
-      properties:
-        code: &a24
-          type: string
-          maxLength: 40
-          minLength: 1
-        name: &a25
-          type: string
-          maxLength: 200
-          minLength: 1
-        taxCode: &a26
-          type: string
-          maxLength: 40
-        contactName: &a27
-          type: string
-          maxLength: 120
-        contactPhone: &a28
-          type: string
-          maxLength: 30
-      required:
-        - code
-        - name
-    UpdateCarrierRequest:
-      type: object
-      properties:
-        code: *a24
-        name: *a25
-        taxCode: *a26
-        contactName: *a27
-        contactPhone: *a28
-        archived:
-          type: boolean
-        version:
-          type: integer
-          format: int64
-      required:
-        - code
-        - name
-        - version
-    CreateComplianceDocumentTypeRequest:
-      type: object
-      properties:
-        code:
-          type: string
-          minLength: 1
-        ownerType:
-          type: string
-          enum:
-            - VEHICLE
-            - DRIVER
-        name:
-          type: string
-          minLength: 1
-        hasExpiry:
-          type: boolean
-        blocksAssignment:
-          type: boolean
-        appliesToKinds:
-          type: array
-          items:
-            type: string
-      required:
-        - code
-        - name
-        - ownerType
-    UpdateComplianceDocumentTypeRequest:
-      type: object
-      properties:
-        name:
-          type: string
-          minLength: 1
-        hasExpiry:
-          type: boolean
-        blocksAssignment:
-          type: boolean
-        appliesToKinds:
-          type: array
-          items:
-            type: string
-        archived:
-          type: boolean
-        version:
-          type: integer
-          format: int64
-      required:
-        - name
-        - version
-    CreateVehicleRequest: *a29
-    UpdateVehicleRequest: *a30
-    CreateVehicleDocumentRequest: *a31
-    UpdateVehicleDocumentRequest: *a32
-    UpdateVehicleAvailabilityRequest: *a33
-    CreateDriverRequest:
-      type: object
-      properties:
-        branchId:
-          type: string
-          format: uuid
-        userId:
-          type: string
-          format: uuid
-        employeeCode:
-          type: string
-        defaultVehicleId:
-          type: string
-          format: uuid
-      required:
-        - userId
-    UpdateDriverRequest:
-      type: object
-      properties:
-        branchId:
-          type: string
-          format: uuid
-        employeeCode:
-          type: string
-        status:
-          type: string
-          enum:
-            - ACTIVE
-            - SUSPENDED
-        statusNote:
-          type: string
-        defaultVehicleId:
-          type: string
-          format: uuid
-        archived:
-          type: boolean
-        version:
-          type: integer
-          format: int64
-      required:
-        - version
-    CreateDriverDocumentRequest:
-      type: object
-      properties:
-        docType:
-          type: string
-          minLength: 1
-        docNo:
-          type: string
-        issuedOn:
-          type: string
-          format: date
-        expiresOn:
-          type: string
-          format: date
-        licenseClasses:
-          type: array
-          items:
-            type: string
-        licenseScheme:
-          type: string
-          enum:
-            - LEGACY_2017
-            - LAW_2024
-        photoKeys:
-          type: array
-          items:
-            type: string
-      required:
-        - docType
-    UpdateDriverDocumentRequest:
-      type: object
-      properties:
-        docNo:
-          type: string
-        issuedOn:
-          type: string
-          format: date
-        expiresOn:
-          type: string
-          format: date
-        licenseClasses:
-          type: array
-          items:
-            type: string
-        licenseScheme:
-          type: string
-          enum:
-            - LEGACY_2017
-            - LAW_2024
-        photoKeys:
-          type: array
-          items:
-            type: string
-        archived:
-          type: boolean
-        version:
-          type: integer
-          format: int64
-      required:
-        - version
-    CreateDriverLeaveRequest: *a34
-    UpdateDriverLeaveRequest: *a35
-    VehiclePageView: *a36
-    DriverPageView:
-      type: object
-      properties:
-        items:
-          type: array
-          items:
-            $ref: "#/components/schemas/DriverDto"
-        total:
-          type: integer
-          format: int64
-        page:
-          type: integer
-          format: int32
-        size:
-          type: integer
-          format: int32

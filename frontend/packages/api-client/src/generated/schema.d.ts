@@ -742,7 +742,7 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        UpdateRequest: {
+        UpdateVehicleRequest: {
             /** Format: uuid */
             branchId?: string;
             plate: string;
@@ -784,7 +784,7 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
-        UpdateDocumentRequest: {
+        UpdateVehicleDocumentRequest: {
             docNo?: string;
             /** Format: date */
             issuedOn?: string;
@@ -820,6 +820,24 @@ export interface components {
             updatedAt?: string;
             /** Format: int64 */
             version?: number;
+        };
+        UpdateVehicleTypeRequest: {
+            code: string;
+            name: string;
+            kind: string;
+            payloadKg?: number;
+            grossWeightKg?: number;
+            volumeM3?: number;
+            /** Format: int32 */
+            palletCapacity?: number;
+            innerLengthM?: number;
+            innerWidthM?: number;
+            innerHeightM?: number;
+            bodyType?: string;
+            equipment?: string[];
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
         };
         VehicleTypeView: {
             /** Format: uuid */
@@ -912,6 +930,26 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        UpdateLocationRequest: {
+            /** Format: uuid */
+            partyId?: string;
+            name: string;
+            addressText: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            /** Format: int32 */
+            geofenceRadiusM?: number;
+            receivingHoursJson?: string;
+            contactName?: string;
+            contactPhone?: string;
+            accessNote?: string;
+            geocodeProvider?: string;
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
         LocationView: {
             /** Format: uuid */
             id?: string;
@@ -937,6 +975,19 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        UpdateDriverRequest: {
+            /** Format: uuid */
+            branchId?: string;
+            employeeCode?: string;
+            /** @enum {string} */
+            status?: "ACTIVE" | "SUSPENDED";
+            statusNote?: string;
+            /** Format: uuid */
+            defaultVehicleId?: string;
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
         DriverDto: {
             /** Format: uuid */
             id?: string;
@@ -961,7 +1012,7 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
-        UpdateLeaveRequest: {
+        UpdateDriverLeaveRequest: {
             /** Format: date */
             fromDate: string;
             /** Format: date */
@@ -986,6 +1037,20 @@ export interface components {
             updatedAt?: string;
             /** Format: int64 */
             version?: number;
+        };
+        UpdateDriverDocumentRequest: {
+            docNo?: string;
+            /** Format: date */
+            issuedOn?: string;
+            /** Format: date */
+            expiresOn?: string;
+            licenseClasses?: string[];
+            /** @enum {string} */
+            licenseScheme?: "LEGACY_2017" | "LAW_2024";
+            photoKeys?: string[];
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
         };
         UpdateCustomerRequest: {
             code: string;
@@ -1063,6 +1128,23 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        UpdateContractRequest: {
+            code: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string;
+            periodType: string;
+            /** Format: int32 */
+            periodAnchorDay?: number;
+            assignmentRule: string;
+            statementTemplate?: string;
+            fileKeys?: string[];
+            notes?: string;
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
         ContractView: {
             /** Format: uuid */
             id?: string;
@@ -1092,6 +1174,15 @@ export interface components {
             /** Format: date */
             end?: string;
         };
+        UpdateComplianceDocumentTypeRequest: {
+            name: string;
+            hasExpiry?: boolean;
+            blocksAssignment?: boolean;
+            appliesToKinds?: string[];
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
+        };
         ComplianceDocumentTypeDto: {
             /** Format: uuid */
             id?: string;
@@ -1109,6 +1200,16 @@ export interface components {
             updatedAt?: string;
             /** Format: int64 */
             version?: number;
+        };
+        UpdateCarrierRequest: {
+            code: string;
+            name: string;
+            taxCode?: string;
+            contactName?: string;
+            contactPhone?: string;
+            archived?: boolean;
+            /** Format: int64 */
+            version: number;
         };
         CarrierDriverView: {
             /** Format: uuid */
@@ -1139,7 +1240,7 @@ export interface components {
             vehicles?: components["schemas"]["CarrierVehicleView"][];
             drivers?: components["schemas"]["CarrierDriverView"][];
         };
-        CreateRequest: {
+        CreateVehicleRequest: {
             /** Format: uuid */
             branchId?: string;
             plate: string;
@@ -1152,7 +1253,7 @@ export interface components {
             /** Format: uuid */
             defaultDriverId?: string;
         };
-        CreateDocumentRequest: {
+        CreateVehicleDocumentRequest: {
             docType: string;
             docNo?: string;
             /** Format: date */
@@ -1161,12 +1262,27 @@ export interface components {
             expiresOn?: string;
             photoKeys?: string[];
         };
-        AvailabilityRequest: {
+        UpdateVehicleAvailabilityRequest: {
             /** @enum {string} */
             availability: "AVAILABLE" | "MAINTENANCE" | "SUSPENDED";
             note?: string;
             /** Format: int64 */
             version: number;
+        };
+        CreateVehicleTypeRequest: {
+            code: string;
+            name: string;
+            kind: string;
+            payloadKg?: number;
+            grossWeightKg?: number;
+            volumeM3?: number;
+            /** Format: int32 */
+            palletCapacity?: number;
+            innerLengthM?: number;
+            innerWidthM?: number;
+            innerHeightM?: number;
+            bodyType?: string;
+            equipment?: string[];
         };
         CreateUserRequest: {
             phone: string;
@@ -1195,12 +1311,50 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
-        CreateLeaveRequest: {
+        CreateLocationRequest: {
+            /** Format: uuid */
+            partyId?: string;
+            name: string;
+            addressText: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            /** Format: int32 */
+            geofenceRadiusM?: number;
+            receivingHoursJson?: string;
+            contactName?: string;
+            contactPhone?: string;
+            accessNote?: string;
+            geocodeProvider?: string;
+        };
+        CreateDriverRequest: {
+            /** Format: uuid */
+            branchId?: string;
+            /** Format: uuid */
+            userId: string;
+            employeeCode?: string;
+            /** Format: uuid */
+            defaultVehicleId?: string;
+        };
+        CreateDriverLeaveRequest: {
             /** Format: date */
             fromDate: string;
             /** Format: date */
             toDate: string;
             note?: string;
+        };
+        CreateDriverDocumentRequest: {
+            docType: string;
+            docNo?: string;
+            /** Format: date */
+            issuedOn?: string;
+            /** Format: date */
+            expiresOn?: string;
+            licenseClasses?: string[];
+            /** @enum {string} */
+            licenseScheme?: "LEGACY_2017" | "LAW_2024";
+            photoKeys?: string[];
         };
         ConsentRequest: {
             /** @enum {string} */
@@ -1245,6 +1399,38 @@ export interface components {
             contactName?: string;
             contactPhone?: string;
         };
+        CreateContractRequest: {
+            /** Format: uuid */
+            customerId: string;
+            code: string;
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string;
+            periodType: string;
+            /** Format: int32 */
+            periodAnchorDay?: number;
+            assignmentRule: string;
+            statementTemplate?: string;
+            fileKeys?: string[];
+            notes?: string;
+        };
+        CreateComplianceDocumentTypeRequest: {
+            code: string;
+            /** @enum {string} */
+            ownerType: "VEHICLE" | "DRIVER";
+            name: string;
+            hasExpiry?: boolean;
+            blocksAssignment?: boolean;
+            appliesToKinds?: string[];
+        };
+        CreateCarrierRequest: {
+            code: string;
+            name: string;
+            taxCode?: string;
+            contactName?: string;
+            contactPhone?: string;
+        };
         AddVehicleRequest: {
             plate: string;
             /** Format: uuid */
@@ -1274,7 +1460,7 @@ export interface components {
             roles?: string[];
             permissions?: string[];
         };
-        PageView: {
+        VehiclePageView: {
             items?: components["schemas"]["VehicleDto"][];
             /** Format: int64 */
             total?: number;
@@ -1357,6 +1543,15 @@ export interface components {
             lng?: number;
             provider?: string;
         };
+        DriverPageView: {
+            items?: components["schemas"]["DriverDto"][];
+            /** Format: int64 */
+            total?: number;
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+        };
         PageResultCustomerView: {
             items?: components["schemas"]["CustomerView"][];
             /** Format: int32 */
@@ -1392,282 +1587,6 @@ export interface components {
             size?: number;
             /** Format: int64 */
             total?: number;
-        };
-        CreateVehicleTypeRequest: {
-            code: string;
-            name: string;
-            kind: string;
-            payloadKg?: number;
-            grossWeightKg?: number;
-            volumeM3?: number;
-            /** Format: int32 */
-            palletCapacity?: number;
-            innerLengthM?: number;
-            innerWidthM?: number;
-            innerHeightM?: number;
-            bodyType?: string;
-            equipment?: string[];
-        };
-        UpdateVehicleTypeRequest: {
-            code: string;
-            name: string;
-            kind: string;
-            payloadKg?: number;
-            grossWeightKg?: number;
-            volumeM3?: number;
-            /** Format: int32 */
-            palletCapacity?: number;
-            innerLengthM?: number;
-            innerWidthM?: number;
-            innerHeightM?: number;
-            bodyType?: string;
-            equipment?: string[];
-            archived?: boolean;
-            /** Format: int64 */
-            version: number;
-        };
-        CreateContractRequest: {
-            /** Format: uuid */
-            customerId: string;
-            code: string;
-            /** Format: date */
-            validFrom: string;
-            /** Format: date */
-            validTo?: string;
-            periodType: string;
-            /** Format: int32 */
-            periodAnchorDay?: number;
-            assignmentRule: string;
-            statementTemplate?: string;
-            fileKeys?: string[];
-            notes?: string;
-        };
-        UpdateContractRequest: {
-            code: string;
-            /** Format: date */
-            validFrom: string;
-            /** Format: date */
-            validTo?: string;
-            periodType: string;
-            /** Format: int32 */
-            periodAnchorDay?: number;
-            assignmentRule: string;
-            statementTemplate?: string;
-            fileKeys?: string[];
-            notes?: string;
-            archived?: boolean;
-            /** Format: int64 */
-            version: number;
-        };
-        CreateLocationRequest: {
-            /** Format: uuid */
-            partyId?: string;
-            name: string;
-            addressText: string;
-            /** Format: double */
-            lat?: number;
-            /** Format: double */
-            lng?: number;
-            /** Format: int32 */
-            geofenceRadiusM?: number;
-            receivingHoursJson?: string;
-            contactName?: string;
-            contactPhone?: string;
-            accessNote?: string;
-            geocodeProvider?: string;
-        };
-        UpdateLocationRequest: {
-            /** Format: uuid */
-            partyId?: string;
-            name: string;
-            addressText: string;
-            /** Format: double */
-            lat?: number;
-            /** Format: double */
-            lng?: number;
-            /** Format: int32 */
-            geofenceRadiusM?: number;
-            receivingHoursJson?: string;
-            contactName?: string;
-            contactPhone?: string;
-            accessNote?: string;
-            geocodeProvider?: string;
-            archived?: boolean;
-            /** Format: int64 */
-            version: number;
-        };
-        CreateCarrierRequest: {
-            code: string;
-            name: string;
-            taxCode?: string;
-            contactName?: string;
-            contactPhone?: string;
-        };
-        UpdateCarrierRequest: {
-            code: string;
-            name: string;
-            taxCode?: string;
-            contactName?: string;
-            contactPhone?: string;
-            archived?: boolean;
-            /** Format: int64 */
-            version: number;
-        };
-        CreateComplianceDocumentTypeRequest: {
-            code: string;
-            /** @enum {string} */
-            ownerType: "VEHICLE" | "DRIVER";
-            name: string;
-            hasExpiry?: boolean;
-            blocksAssignment?: boolean;
-            appliesToKinds?: string[];
-        };
-        UpdateComplianceDocumentTypeRequest: {
-            name: string;
-            hasExpiry?: boolean;
-            blocksAssignment?: boolean;
-            appliesToKinds?: string[];
-            archived?: boolean;
-            /** Format: int64 */
-            version: number;
-        };
-        CreateVehicleRequest: {
-            /** Format: uuid */
-            branchId?: string;
-            plate: string;
-            /** Format: uuid */
-            vehicleTypeId: string;
-            /** @enum {string} */
-            ownership?: "OWNED" | "LEASED";
-            payloadKg?: number;
-            grossWeightKg?: number;
-            /** Format: uuid */
-            defaultDriverId?: string;
-        };
-        UpdateVehicleRequest: {
-            /** Format: uuid */
-            branchId?: string;
-            plate: string;
-            /** Format: uuid */
-            vehicleTypeId: string;
-            /** @enum {string} */
-            ownership?: "OWNED" | "LEASED";
-            payloadKg?: number;
-            grossWeightKg?: number;
-            /** Format: uuid */
-            defaultDriverId?: string;
-            archived?: boolean;
-            /** Format: int64 */
-            version: number;
-        };
-        CreateVehicleDocumentRequest: {
-            docType: string;
-            docNo?: string;
-            /** Format: date */
-            issuedOn?: string;
-            /** Format: date */
-            expiresOn?: string;
-            photoKeys?: string[];
-        };
-        UpdateVehicleDocumentRequest: {
-            docNo?: string;
-            /** Format: date */
-            issuedOn?: string;
-            /** Format: date */
-            expiresOn?: string;
-            photoKeys?: string[];
-            archived?: boolean;
-            /** Format: int64 */
-            version: number;
-        };
-        UpdateVehicleAvailabilityRequest: {
-            /** @enum {string} */
-            availability: "AVAILABLE" | "MAINTENANCE" | "SUSPENDED";
-            note?: string;
-            /** Format: int64 */
-            version: number;
-        };
-        CreateDriverRequest: {
-            /** Format: uuid */
-            branchId?: string;
-            /** Format: uuid */
-            userId: string;
-            employeeCode?: string;
-            /** Format: uuid */
-            defaultVehicleId?: string;
-        };
-        UpdateDriverRequest: {
-            /** Format: uuid */
-            branchId?: string;
-            employeeCode?: string;
-            /** @enum {string} */
-            status?: "ACTIVE" | "SUSPENDED";
-            statusNote?: string;
-            /** Format: uuid */
-            defaultVehicleId?: string;
-            archived?: boolean;
-            /** Format: int64 */
-            version: number;
-        };
-        CreateDriverDocumentRequest: {
-            docType: string;
-            docNo?: string;
-            /** Format: date */
-            issuedOn?: string;
-            /** Format: date */
-            expiresOn?: string;
-            licenseClasses?: string[];
-            /** @enum {string} */
-            licenseScheme?: "LEGACY_2017" | "LAW_2024";
-            photoKeys?: string[];
-        };
-        UpdateDriverDocumentRequest: {
-            docNo?: string;
-            /** Format: date */
-            issuedOn?: string;
-            /** Format: date */
-            expiresOn?: string;
-            licenseClasses?: string[];
-            /** @enum {string} */
-            licenseScheme?: "LEGACY_2017" | "LAW_2024";
-            photoKeys?: string[];
-            archived?: boolean;
-            /** Format: int64 */
-            version: number;
-        };
-        CreateDriverLeaveRequest: {
-            /** Format: date */
-            fromDate: string;
-            /** Format: date */
-            toDate: string;
-            note?: string;
-        };
-        UpdateDriverLeaveRequest: {
-            /** Format: date */
-            fromDate: string;
-            /** Format: date */
-            toDate: string;
-            note?: string;
-            /** Format: int64 */
-            version: number;
-        };
-        VehiclePageView: {
-            items?: components["schemas"]["VehicleDto"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-        };
-        DriverPageView: {
-            items?: components["schemas"]["DriverDto"][];
-            /** Format: int64 */
-            total?: number;
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
         };
     };
     responses: never;
