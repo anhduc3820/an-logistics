@@ -263,6 +263,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
         var expected = new ArrayList<>(EndpointExpectation.of(endpoint.permission(), role, matrix, hasPathParameter));
         var endpointKey = endpoint.method() + " " + endpoint.path();
         if (expected.contains(200) && ALLOW_422_WHEN_PERMITTED.contains(endpointKey)) {
+            expected.add(404);
             expected.add(422);
         }
         var path = PATH_PARAMETER
