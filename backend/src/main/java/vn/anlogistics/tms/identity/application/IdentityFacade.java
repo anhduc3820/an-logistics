@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.identity.application;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -32,5 +33,12 @@ class IdentityFacade implements IdentityApi {
                 .filter(row -> LocationConsentPolicy.isEffectiveFor(
                         row.policyVersion(), row.withdrawnAt(), LocationConsentPolicy.CURRENT_VERSION))
                 .isPresent();
+    }
+
+    @Override
+    public Optional<UserProfile> findUserProfile(UUID companyId, UUID userId) {
+        return userAdminStore
+                .findById(companyId, userId)
+                .map(u -> new UserProfile(u.id(), u.fullName(), u.phone(), "ACTIVE".equals(u.status())));
     }
 }

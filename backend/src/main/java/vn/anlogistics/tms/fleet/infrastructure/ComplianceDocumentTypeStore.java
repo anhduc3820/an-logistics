@@ -64,7 +64,9 @@ public class ComplianceDocumentTypeStore {
             boolean archived,
             long version) {}
 
-    @Cacheable(cacheNames = "compliance-doc-types", key = "T(vn.anlogistics.tms.shared.CacheKeys).company(#companyId)")
+    @Cacheable(
+            cacheNames = "compliance-doc-types",
+            key = "T(vn.anlogistics.tms.shared.CacheKeys).company(#companyId, 'all')")
     public List<Row> listAll(UUID companyId) {
         return jdbc.query("""
                 select id, company_id, code, owner_type, name, has_expiry, blocks_assignment,
@@ -101,7 +103,9 @@ public class ComplianceDocumentTypeStore {
         return rows.stream().findFirst();
     }
 
-    @CacheEvict(cacheNames = "compliance-doc-types", key = "T(vn.anlogistics.tms.shared.CacheKeys).company(#companyId)")
+    @CacheEvict(
+            cacheNames = "compliance-doc-types",
+            key = "T(vn.anlogistics.tms.shared.CacheKeys).company(#companyId, 'all')")
     public Row create(UUID companyId, UUID actorUserId, CreateInput input) {
         var id = ids.newId();
         var now = clock.instant();
@@ -134,7 +138,9 @@ public class ComplianceDocumentTypeStore {
         return findById(companyId, id).orElseThrow();
     }
 
-    @CacheEvict(cacheNames = "compliance-doc-types", key = "T(vn.anlogistics.tms.shared.CacheKeys).company(#companyId)")
+    @CacheEvict(
+            cacheNames = "compliance-doc-types",
+            key = "T(vn.anlogistics.tms.shared.CacheKeys).company(#companyId, 'all')")
     public Row update(UUID companyId, UUID id, UUID actorUserId, UpdateInput input) {
         var existing = findById(companyId, id).orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
         var now = clock.instant();
