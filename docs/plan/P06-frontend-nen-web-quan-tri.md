@@ -49,8 +49,8 @@ Dựng ba package dùng chung (`api-client`, `domain`, `ui`) và vỏ web điề
 
 ## Tiêu chí ra phase
 
-- [ ] Không có `any`, `dangerouslySetInnerHTML`, chuỗi tiếng Việt viết cứng trong JSX (ESLint chặn).
-- [ ] Mọi lời gọi API qua `packages/api-client`.
+- [x] Không có `any`, `dangerouslySetInnerHTML`, chuỗi tiếng Việt viết cứng trong JSX (ESLint chặn; toàn bộ chữ nằm trong `vi.ts`).
+- [x] Mọi lời gọi API qua `packages/api-client` (sinh từ `api/openapi.yaml` qua `pnpm gen:api`).
 - [ ] Chủ dự án đã xem các màn hình trên `staging` (DoD: chữ hiển thị đọc lại, không thuật ngữ kỹ thuật).
 
 ## Điểm chặn / câu hỏi
