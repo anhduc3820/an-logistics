@@ -19,5 +19,19 @@ public interface MasterdataApi {
             @Nullable Short palletCapacity,
             @Nullable String bodyType) {}
 
+    record CustomerProofRules(
+            UUID customerId,
+            short pickupMinPhotos,
+            short deliveryMinPhotos,
+            boolean signatureRequired,
+            boolean documentPhotoRequired,
+            boolean recipientNameRequired,
+            boolean paperworkRequired,
+            boolean paperworkReturnRequired,
+            boolean noShare,
+            @Nullable Short photoRetentionMonths) {}
+
     Optional<VehicleTypeInfo> findVehicleType(UUID companyId, UUID vehicleTypeId);
+
+    Optional<CustomerProofRules> findCustomerProofRules(UUID companyId, UUID customerId);
 }
