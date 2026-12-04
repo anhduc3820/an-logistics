@@ -49,14 +49,14 @@ public final class SettingKey<T> {
             "MONTH",
             null,
             null,
-            List.of("WEEK", "HALF_MONTH", "MONTH"));
+            List.of("WEEK", "SEMI_MONTH", "MONTH"));
     public static final SettingKey<String> SETTLEMENT_DEFAULT_ASSIGNMENT_RULE = new SettingKey<>(
             "settlement.default_assignment_rule",
             ValueType.ENUM,
             "LAST_DELIVERY_DONE",
             null,
             null,
-            List.of("LAST_DELIVERY_DONE", "ORDER_CREATED", "TRIP_COMPLETED"));
+            List.of("LAST_DELIVERY_DONE", "FIRST_PICKUP_DONE", "PAPERWORK_RECEIVED"));
     public static final SettingKey<Integer> RETENTION_PHOTO_MONTHS = integer("retention.photo_months", 24, 1, 120);
     public static final SettingKey<Integer> RETENTION_LOCATION_MONTHS = integer("retention.location_months", 12, 1, 60);
     public static final SettingKey<Boolean> DISPATCH_RETURN_AUTO_ATTACH =
