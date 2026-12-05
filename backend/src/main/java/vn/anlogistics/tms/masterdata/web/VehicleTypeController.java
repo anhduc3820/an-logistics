@@ -45,7 +45,7 @@ class VehicleTypeController {
         this.updateUseCase = updateUseCase;
     }
 
-    record CreateRequest(
+    record CreateVehicleTypeRequest(
             @NotBlank @Size(max = 40) String code,
             @NotBlank @Size(max = 120) String name,
             @NotBlank @Size(max = 20) String kind,
@@ -59,7 +59,7 @@ class VehicleTypeController {
             @Nullable @Size(max = 30) String bodyType,
             @Nullable @Size(max = 20) List<String> equipment) {}
 
-    record UpdateRequest(
+    record UpdateVehicleTypeRequest(
             @NotBlank @Size(max = 40) String code,
             @NotBlank @Size(max = 120) String name,
             @NotBlank @Size(max = 20) String kind,
@@ -90,7 +90,7 @@ class VehicleTypeController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateVehicleTypeUseCase.class)
-    ListVehicleTypesUseCase.VehicleTypeView create(@Valid @RequestBody CreateRequest body) {
+    ListVehicleTypesUseCase.VehicleTypeView create(@Valid @RequestBody CreateVehicleTypeRequest body) {
         return createUseCase.handle(new CreateVehicleTypeUseCase.Command(
                 body.code(),
                 body.name(),
@@ -108,7 +108,8 @@ class VehicleTypeController {
 
     @PutMapping("/{id}")
     @UseCaseEndpoint(UpdateVehicleTypeUseCase.class)
-    ListVehicleTypesUseCase.VehicleTypeView update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest body) {
+    ListVehicleTypesUseCase.VehicleTypeView update(
+            @PathVariable UUID id, @Valid @RequestBody UpdateVehicleTypeRequest body) {
         return updateUseCase.handle(new UpdateVehicleTypeUseCase.Command(
                 id,
                 body.code(),

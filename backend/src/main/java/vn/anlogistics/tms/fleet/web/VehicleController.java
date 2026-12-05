@@ -67,7 +67,7 @@ class VehicleController {
 
     @GetMapping
     @UseCaseEndpoint(ListVehiclesUseCase.class)
-    ListVehiclesUseCase.PageView list(
+    ListVehiclesUseCase.VehiclePageView list(
             @RequestParam(required = false) @Nullable String q,
             @RequestParam(required = false) @Nullable String kind,
             @RequestParam(required = false) @Nullable String availability,
@@ -87,7 +87,7 @@ class VehicleController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateVehicleUseCase.class)
-    VehicleDto create(@Valid @RequestBody CreateRequest req) {
+    VehicleDto create(@Valid @RequestBody CreateVehicleRequest req) {
         return createVehicle.handle(new CreateVehicleUseCase.Command(
                 req.branchId(),
                 req.plate(),
@@ -100,7 +100,7 @@ class VehicleController {
 
     @PutMapping("/{id}")
     @UseCaseEndpoint(UpdateVehicleUseCase.class)
-    VehicleDto update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest req) {
+    VehicleDto update(@PathVariable UUID id, @Valid @RequestBody UpdateVehicleRequest req) {
         return updateVehicle.handle(
                 id,
                 new UpdateVehicleUseCase.Command(
@@ -117,7 +117,7 @@ class VehicleController {
 
     @PostMapping("/{id}/availability")
     @UseCaseEndpoint(UpdateVehicleAvailabilityUseCase.class)
-    VehicleDto updateAvailability(@PathVariable UUID id, @Valid @RequestBody AvailabilityRequest req) {
+    VehicleDto updateAvailability(@PathVariable UUID id, @Valid @RequestBody UpdateVehicleAvailabilityRequest req) {
         return updateAvailability.handle(
                 id, new UpdateVehicleAvailabilityUseCase.Command(req.availability(), req.note(), req.version()));
     }
@@ -132,7 +132,7 @@ class VehicleController {
     @PostMapping("/{id}/documents")
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateVehicleDocumentUseCase.class)
-    ComplianceDocumentDto createDocument(@PathVariable UUID id, @Valid @RequestBody CreateDocumentRequest req) {
+    ComplianceDocumentDto createDocument(@PathVariable UUID id, @Valid @RequestBody CreateVehicleDocumentRequest req) {
         return createDocument.handle(
                 id,
                 new CreateVehicleDocumentUseCase.Command(
@@ -146,7 +146,7 @@ class VehicleController {
     @PutMapping("/{id}/documents/{docId}")
     @UseCaseEndpoint(UpdateVehicleDocumentUseCase.class)
     ComplianceDocumentDto updateDocument(
-            @PathVariable UUID id, @PathVariable UUID docId, @Valid @RequestBody UpdateDocumentRequest req) {
+            @PathVariable UUID id, @PathVariable UUID docId, @Valid @RequestBody UpdateVehicleDocumentRequest req) {
         return updateDocument.handle(
                 id,
                 docId,
@@ -159,7 +159,7 @@ class VehicleController {
                         req.version()));
     }
 
-    record CreateRequest(
+    record CreateVehicleRequest(
             @Nullable UUID branchId,
             @NotBlank String plate,
             @NotNull UUID vehicleTypeId,
@@ -168,7 +168,7 @@ class VehicleController {
             @Nullable BigDecimal grossWeightKg,
             @Nullable UUID defaultDriverId) {}
 
-    record UpdateRequest(
+    record UpdateVehicleRequest(
             @Nullable UUID branchId,
             @NotBlank String plate,
             @NotNull UUID vehicleTypeId,
@@ -179,19 +179,19 @@ class VehicleController {
             boolean archived,
             @NotNull Long version) {}
 
-    record AvailabilityRequest(
+    record UpdateVehicleAvailabilityRequest(
             @NotNull VehicleAvailability availability,
             @Nullable String note,
             @NotNull Long version) {}
 
-    record CreateDocumentRequest(
+    record CreateVehicleDocumentRequest(
             @NotBlank String docType,
             @Nullable String docNo,
             @Nullable LocalDate issuedOn,
             @Nullable LocalDate expiresOn,
             @Nullable List<String> photoKeys) {}
 
-    record UpdateDocumentRequest(
+    record UpdateVehicleDocumentRequest(
             @Nullable String docNo,
             @Nullable LocalDate issuedOn,
             @Nullable LocalDate expiresOn,

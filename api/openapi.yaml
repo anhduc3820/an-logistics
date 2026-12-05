@@ -42,7 +42,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateRequest"
+              $ref: "#/components/schemas/UpdateVehicleRequest"
         required: true
       responses:
         "200":
@@ -76,7 +76,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateDocumentRequest"
+              $ref: "#/components/schemas/UpdateVehicleDocumentRequest"
         required: true
       responses:
         "200":
@@ -125,7 +125,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateRequest"
+              $ref: "#/components/schemas/UpdateVehicleTypeRequest"
         required: true
       responses:
         "200":
@@ -333,7 +333,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateRequest"
+              $ref: "#/components/schemas/UpdateLocationRequest"
         required: true
       responses:
         "200":
@@ -382,7 +382,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateRequest"
+              $ref: "#/components/schemas/UpdateDriverRequest"
         required: true
       responses:
         "200":
@@ -416,7 +416,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateLeaveRequest"
+              $ref: "#/components/schemas/UpdateDriverLeaveRequest"
         required: true
       responses:
         "200":
@@ -450,7 +450,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateDocumentRequest"
+              $ref: "#/components/schemas/UpdateDriverDocumentRequest"
         required: true
       responses:
         "200":
@@ -582,7 +582,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateRequest"
+              $ref: "#/components/schemas/UpdateContractRequest"
         required: true
       responses:
         "200":
@@ -610,7 +610,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateRequest"
+              $ref: "#/components/schemas/UpdateComplianceDocumentTypeRequest"
         required: true
       responses:
         "200":
@@ -659,7 +659,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/UpdateRequest"
+              $ref: "#/components/schemas/UpdateCarrierRequest"
         required: true
       responses:
         "200":
@@ -724,7 +724,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/PageView"
+                $ref: "#/components/schemas/VehiclePageView"
       x-permission:
         allOf:
         - fleet.read
@@ -736,7 +736,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateRequest"
+              $ref: "#/components/schemas/CreateVehicleRequest"
         required: true
       responses:
         "201":
@@ -793,7 +793,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateDocumentRequest"
+              $ref: "#/components/schemas/CreateVehicleDocumentRequest"
         required: true
       responses:
         "201":
@@ -821,7 +821,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/AvailabilityRequest"
+              $ref: "#/components/schemas/UpdateVehicleAvailabilityRequest"
         required: true
       responses:
         "200":
@@ -865,7 +865,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateRequest"
+              $ref: "#/components/schemas/CreateVehicleTypeRequest"
         required: true
       responses:
         "201":
@@ -1144,7 +1144,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateRequest"
+              $ref: "#/components/schemas/CreateLocationRequest"
         required: true
       responses:
         "201":
@@ -1199,7 +1199,7 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/PageView"
+                $ref: "#/components/schemas/DriverPageView"
       x-permission:
         allOf:
         - fleet.read
@@ -1211,7 +1211,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateRequest"
+              $ref: "#/components/schemas/CreateDriverRequest"
         required: true
       responses:
         "201":
@@ -1262,7 +1262,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateLeaveRequest"
+              $ref: "#/components/schemas/CreateDriverLeaveRequest"
         required: true
       responses:
         "201":
@@ -1319,7 +1319,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateDocumentRequest"
+              $ref: "#/components/schemas/CreateDriverDocumentRequest"
         required: true
       responses:
         "201":
@@ -1522,7 +1522,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateRequest"
+              $ref: "#/components/schemas/CreateContractRequest"
         required: true
       responses:
         "201":
@@ -1571,7 +1571,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateRequest"
+              $ref: "#/components/schemas/CreateComplianceDocumentTypeRequest"
         required: true
       responses:
         "201":
@@ -1615,7 +1615,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateRequest"
+              $ref: "#/components/schemas/CreateCarrierRequest"
         required: true
       responses:
         "201":
@@ -1878,7 +1878,7 @@ paths:
         - audit.read.settlement
 components:
   schemas:
-    UpdateRequest:
+    UpdateVehicleRequest:
       type: object
       properties:
         branchId:
@@ -1954,7 +1954,7 @@ components:
         version:
           type: integer
           format: int64
-    UpdateDocumentRequest:
+    UpdateVehicleDocumentRequest:
       type: object
       properties:
         docNo:
@@ -2022,6 +2022,53 @@ components:
         version:
           type: integer
           format: int64
+    UpdateVehicleTypeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        name:
+          type: string
+          maxLength: 120
+          minLength: 0
+        kind:
+          type: string
+          maxLength: 20
+          minLength: 0
+        payloadKg:
+          type: number
+        grossWeightKg:
+          type: number
+        volumeM3:
+          type: number
+        palletCapacity:
+          type: integer
+          format: int32
+        innerLengthM:
+          type: number
+        innerWidthM:
+          type: number
+        innerHeightM:
+          type: number
+        bodyType:
+          type: string
+          maxLength: 30
+          minLength: 0
+        equipment:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     VehicleTypeView:
       type: object
       properties:
@@ -2228,6 +2275,56 @@ components:
         version:
           type: integer
           format: int64
+    UpdateLocationRequest:
+      type: object
+      properties:
+        partyId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        addressText:
+          type: string
+          maxLength: 400
+          minLength: 0
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        geofenceRadiusM:
+          type: integer
+          format: int32
+        receivingHoursJson:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        contactName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        contactPhone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        accessNote:
+          type: string
+          maxLength: 500
+          minLength: 0
+        geocodeProvider:
+          type: string
+          maxLength: 40
+          minLength: 0
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     LocationView:
       type: object
       properties:
@@ -2269,6 +2366,31 @@ components:
         version:
           type: integer
           format: int64
+    UpdateDriverRequest:
+      type: object
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        employeeCode:
+          type: string
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - SUSPENDED
+        statusNote:
+          type: string
+        defaultVehicleId:
+          type: string
+          format: uuid
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     DriverDto:
       type: object
       properties:
@@ -2308,7 +2430,7 @@ components:
         version:
           type: integer
           format: int64
-    UpdateLeaveRequest:
+    UpdateDriverLeaveRequest:
       type: object
       properties:
         fromDate:
@@ -2352,6 +2474,37 @@ components:
         version:
           type: integer
           format: int64
+    UpdateDriverDocumentRequest:
+      type: object
+      properties:
+        docNo:
+          type: string
+        issuedOn:
+          type: string
+          format: date
+        expiresOn:
+          type: string
+          format: date
+        licenseClasses:
+          type: array
+          items:
+            type: string
+        licenseScheme:
+          type: string
+          enum:
+          - LEGACY_2017
+          - LAW_2024
+        photoKeys:
+          type: array
+          items:
+            type: string
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     UpdateCustomerRequest:
       type: object
       properties:
@@ -2517,6 +2670,51 @@ components:
         version:
           type: integer
           format: int64
+    UpdateContractRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 60
+          minLength: 0
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+        periodType:
+          type: string
+          maxLength: 20
+          minLength: 0
+        periodAnchorDay:
+          type: integer
+          format: int32
+        assignmentRule:
+          type: string
+          maxLength: 30
+          minLength: 0
+        statementTemplate:
+          type: string
+          maxLength: 40
+          minLength: 0
+        fileKeys:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        notes:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     ContractView:
       type: object
       properties:
@@ -2568,6 +2766,27 @@ components:
         end:
           type: string
           format: date
+    UpdateComplianceDocumentTypeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+        hasExpiry:
+          type: boolean
+        blocksAssignment:
+          type: boolean
+        appliesToKinds:
+          type: array
+          items:
+            type: string
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     ComplianceDocumentTypeDto:
       type: object
       properties:
@@ -2600,6 +2819,36 @@ components:
         version:
           type: integer
           format: int64
+    UpdateCarrierRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        taxCode:
+          type: string
+          maxLength: 40
+          minLength: 0
+        contactName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        contactPhone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        archived:
+          type: boolean
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     CarrierDriverView:
       type: object
       properties:
@@ -2653,7 +2902,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CarrierDriverView"
-    CreateRequest:
+    CreateVehicleRequest:
       type: object
       properties:
         branchId:
@@ -2680,7 +2929,7 @@ components:
       required:
       - plate
       - vehicleTypeId
-    CreateDocumentRequest:
+    CreateVehicleDocumentRequest:
       type: object
       properties:
         docType:
@@ -2700,7 +2949,7 @@ components:
             type: string
       required:
       - docType
-    AvailabilityRequest:
+    UpdateVehicleAvailabilityRequest:
       type: object
       properties:
         availability:
@@ -2717,6 +2966,46 @@ components:
       required:
       - availability
       - version
+    CreateVehicleTypeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        name:
+          type: string
+          maxLength: 120
+          minLength: 0
+        kind:
+          type: string
+          maxLength: 20
+          minLength: 0
+        payloadKg:
+          type: number
+        grossWeightKg:
+          type: number
+        volumeM3:
+          type: number
+        palletCapacity:
+          type: integer
+          format: int32
+        innerLengthM:
+          type: number
+        innerWidthM:
+          type: number
+        innerHeightM:
+          type: number
+        bodyType:
+          type: string
+          maxLength: 30
+          minLength: 0
+        equipment:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
     CreateUserRequest:
       type: object
       properties:
@@ -2808,7 +3097,64 @@ components:
       required:
       - currentPassword
       - newPassword
-    CreateLeaveRequest:
+    CreateLocationRequest:
+      type: object
+      properties:
+        partyId:
+          type: string
+          format: uuid
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        addressText:
+          type: string
+          maxLength: 400
+          minLength: 0
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        geofenceRadiusM:
+          type: integer
+          format: int32
+        receivingHoursJson:
+          type: string
+          maxLength: 2000
+          minLength: 0
+        contactName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        contactPhone:
+          type: string
+          maxLength: 30
+          minLength: 0
+        accessNote:
+          type: string
+          maxLength: 500
+          minLength: 0
+        geocodeProvider:
+          type: string
+          maxLength: 40
+          minLength: 0
+    CreateDriverRequest:
+      type: object
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        employeeCode:
+          type: string
+        defaultVehicleId:
+          type: string
+          format: uuid
+    CreateDriverLeaveRequest:
       type: object
       properties:
         fromDate:
@@ -2822,6 +3168,35 @@ components:
       required:
       - fromDate
       - toDate
+    CreateDriverDocumentRequest:
+      type: object
+      properties:
+        docType:
+          type: string
+          minLength: 1
+        docNo:
+          type: string
+        issuedOn:
+          type: string
+          format: date
+        expiresOn:
+          type: string
+          format: date
+        licenseClasses:
+          type: array
+          items:
+            type: string
+        licenseScheme:
+          type: string
+          enum:
+          - LEGACY_2017
+          - LAW_2024
+        photoKeys:
+          type: array
+          items:
+            type: string
+      required:
+      - docType
     ConsentRequest:
       type: object
       properties:
@@ -2934,6 +3309,92 @@ components:
       required:
       - kind
       - name
+    CreateContractRequest:
+      type: object
+      properties:
+        customerId:
+          type: string
+          format: uuid
+        code:
+          type: string
+          maxLength: 60
+          minLength: 0
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+        periodType:
+          type: string
+          maxLength: 20
+          minLength: 0
+        periodAnchorDay:
+          type: integer
+          format: int32
+        assignmentRule:
+          type: string
+          maxLength: 30
+          minLength: 0
+        statementTemplate:
+          type: string
+          maxLength: 40
+          minLength: 0
+        fileKeys:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+          minItems: 0
+        notes:
+          type: string
+          maxLength: 1000
+          minLength: 0
+    CreateComplianceDocumentTypeRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          minLength: 1
+        ownerType:
+          type: string
+          enum:
+          - VEHICLE
+          - DRIVER
+        name:
+          type: string
+          minLength: 1
+        hasExpiry:
+          type: boolean
+        blocksAssignment:
+          type: boolean
+        appliesToKinds:
+          type: array
+          items:
+            type: string
+    CreateCarrierRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          maxLength: 40
+          minLength: 0
+        name:
+          type: string
+          maxLength: 200
+          minLength: 0
+        taxCode:
+          type: string
+          maxLength: 40
+          minLength: 0
+        contactName:
+          type: string
+          maxLength: 120
+          minLength: 0
+        contactPhone:
+          type: string
+          maxLength: 30
+          minLength: 0
     AddVehicleRequest:
       type: object
       properties:
@@ -3010,7 +3471,7 @@ components:
           items:
             type: string
           uniqueItems: true
-    PageView:
+    VehiclePageView:
       type: object
       properties:
         items:
@@ -3162,6 +3623,22 @@ components:
           format: double
         provider:
           type: string
+    DriverPageView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverDto"
+        total:
+          type: integer
+          format: int64
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
     PageResultCustomerView:
       type: object
       properties:

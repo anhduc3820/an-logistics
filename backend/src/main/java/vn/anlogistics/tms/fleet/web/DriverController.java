@@ -75,7 +75,7 @@ class DriverController {
 
     @GetMapping
     @UseCaseEndpoint(ListDriversUseCase.class)
-    ListDriversUseCase.PageView list(
+    ListDriversUseCase.DriverPageView list(
             @RequestParam(required = false) @Nullable String status,
             @RequestParam(required = false) @Nullable UUID branchId,
             @RequestParam(defaultValue = "false") boolean includeArchived,
@@ -93,14 +93,14 @@ class DriverController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateDriverUseCase.class)
-    DriverDto create(@Valid @RequestBody CreateRequest req) {
+    DriverDto create(@Valid @RequestBody CreateDriverRequest req) {
         return createDriver.handle(new CreateDriverUseCase.Command(
                 req.branchId(), req.userId(), req.employeeCode(), req.defaultVehicleId()));
     }
 
     @PutMapping("/{id}")
     @UseCaseEndpoint(UpdateDriverUseCase.class)
-    DriverDto update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest req) {
+    DriverDto update(@PathVariable UUID id, @Valid @RequestBody UpdateDriverRequest req) {
         return updateDriver.handle(
                 id,
                 new UpdateDriverUseCase.Command(
@@ -123,7 +123,7 @@ class DriverController {
     @PostMapping("/{id}/documents")
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateDriverDocumentUseCase.class)
-    ComplianceDocumentDto createDocument(@PathVariable UUID id, @Valid @RequestBody CreateDocumentRequest req) {
+    ComplianceDocumentDto createDocument(@PathVariable UUID id, @Valid @RequestBody CreateDriverDocumentRequest req) {
         return createDocument.handle(
                 id,
                 new CreateDriverDocumentUseCase.Command(
@@ -139,7 +139,7 @@ class DriverController {
     @PutMapping("/{id}/documents/{docId}")
     @UseCaseEndpoint(UpdateDriverDocumentUseCase.class)
     ComplianceDocumentDto updateDocument(
-            @PathVariable UUID id, @PathVariable UUID docId, @Valid @RequestBody UpdateDocumentRequest req) {
+            @PathVariable UUID id, @PathVariable UUID docId, @Valid @RequestBody UpdateDriverDocumentRequest req) {
         return updateDocument.handle(
                 id,
                 docId,
@@ -163,27 +163,27 @@ class DriverController {
     @PostMapping("/{id}/leaves")
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateDriverLeaveUseCase.class)
-    DriverLeaveDto createLeave(@PathVariable UUID id, @Valid @RequestBody CreateLeaveRequest req) {
+    DriverLeaveDto createLeave(@PathVariable UUID id, @Valid @RequestBody CreateDriverLeaveRequest req) {
         return createLeave.handle(id, new CreateDriverLeaveUseCase.Command(req.fromDate(), req.toDate(), req.note()));
     }
 
     @PutMapping("/{id}/leaves/{leaveId}")
     @UseCaseEndpoint(UpdateDriverLeaveUseCase.class)
     DriverLeaveDto updateLeave(
-            @PathVariable UUID id, @PathVariable UUID leaveId, @Valid @RequestBody UpdateLeaveRequest req) {
+            @PathVariable UUID id, @PathVariable UUID leaveId, @Valid @RequestBody UpdateDriverLeaveRequest req) {
         return updateLeave.handle(
                 id,
                 leaveId,
                 new UpdateDriverLeaveUseCase.Command(req.fromDate(), req.toDate(), req.note(), req.version()));
     }
 
-    record CreateRequest(
+    record CreateDriverRequest(
             @Nullable UUID branchId,
             @NotNull UUID userId,
             @Nullable String employeeCode,
             @Nullable UUID defaultVehicleId) {}
 
-    record UpdateRequest(
+    record UpdateDriverRequest(
             @Nullable UUID branchId,
             @Nullable String employeeCode,
             @Nullable DriverStatus status,
@@ -192,7 +192,7 @@ class DriverController {
             boolean archived,
             @NotNull Long version) {}
 
-    record CreateDocumentRequest(
+    record CreateDriverDocumentRequest(
             @NotBlank String docType,
             @Nullable String docNo,
             @Nullable LocalDate issuedOn,
@@ -201,7 +201,7 @@ class DriverController {
             @Nullable LicenseScheme licenseScheme,
             @Nullable List<String> photoKeys) {}
 
-    record UpdateDocumentRequest(
+    record UpdateDriverDocumentRequest(
             @Nullable String docNo,
             @Nullable LocalDate issuedOn,
             @Nullable LocalDate expiresOn,
@@ -211,12 +211,12 @@ class DriverController {
             boolean archived,
             @NotNull Long version) {}
 
-    record CreateLeaveRequest(
+    record CreateDriverLeaveRequest(
             @NotNull LocalDate fromDate,
             @NotNull LocalDate toDate,
             @Nullable String note) {}
 
-    record UpdateLeaveRequest(
+    record UpdateDriverLeaveRequest(
             @NotNull LocalDate fromDate,
             @NotNull LocalDate toDate,
             @Nullable String note,

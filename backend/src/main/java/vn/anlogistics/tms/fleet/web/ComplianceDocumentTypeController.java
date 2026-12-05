@@ -51,7 +51,7 @@ class ComplianceDocumentTypeController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateComplianceDocumentTypeUseCase.class)
-    ComplianceDocumentTypeDto create(@Valid @RequestBody CreateRequest req) {
+    ComplianceDocumentTypeDto create(@Valid @RequestBody CreateComplianceDocumentTypeRequest req) {
         return createUseCase.handle(new CreateComplianceDocumentTypeUseCase.Command(
                 req.code(),
                 req.ownerType(),
@@ -63,7 +63,8 @@ class ComplianceDocumentTypeController {
 
     @PutMapping("/{id}")
     @UseCaseEndpoint(UpdateComplianceDocumentTypeUseCase.class)
-    ComplianceDocumentTypeDto update(@PathVariable UUID id, @Valid @RequestBody UpdateRequest req) {
+    ComplianceDocumentTypeDto update(
+            @PathVariable UUID id, @Valid @RequestBody UpdateComplianceDocumentTypeRequest req) {
         return updateUseCase.handle(
                 id,
                 new UpdateComplianceDocumentTypeUseCase.Command(
@@ -75,7 +76,7 @@ class ComplianceDocumentTypeController {
                         req.version()));
     }
 
-    record CreateRequest(
+    record CreateComplianceDocumentTypeRequest(
             @NotBlank String code,
             @NotNull DocumentOwnerType ownerType,
             @NotBlank String name,
@@ -83,7 +84,7 @@ class ComplianceDocumentTypeController {
             boolean blocksAssignment,
             @Nullable List<String> appliesToKinds) {}
 
-    record UpdateRequest(
+    record UpdateComplianceDocumentTypeRequest(
             @NotBlank String name,
             boolean hasExpiry,
             boolean blocksAssignment,

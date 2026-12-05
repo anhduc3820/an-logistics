@@ -16,7 +16,7 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 @Component
 public class ListVehiclesUseCase {
 
-    public record PageView(List<VehicleDto> items, long total, int page, int size) {}
+    public record VehiclePageView(List<VehicleDto> items, long total, int page, int size) {}
 
     private final CompanyContext context;
     private final IdentityApi identity;
@@ -30,7 +30,7 @@ public class ListVehiclesUseCase {
 
     @Transactional(readOnly = true)
     @RequiresPermission(Permission.FLEET_READ)
-    public PageView handle(
+    public VehiclePageView handle(
             @Nullable String q,
             @Nullable String kind,
             @Nullable String availability,
@@ -44,6 +44,7 @@ public class ListVehiclesUseCase {
         var safePage = Math.max(0, page);
         var safeSize = Math.clamp(size, 1, 200);
         var result = store.list(scope, q, kind, availability, branchId, includeArchived, safePage, safeSize);
-        return new PageView(result.items().stream().map(VehicleDto::from).toList(), result.total(), safePage, safeSize);
+        return new VehiclePageView(
+                result.items().stream().map(VehicleDto::from).toList(), result.total(), safePage, safeSize);
     }
 }

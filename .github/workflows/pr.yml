@@ -70,6 +70,10 @@ jobs:
           cache: true
           cache_dependency_path: frontend/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
+      - name: Mã sinh api-client khớp api/openapi.yaml
+        run: |
+          pnpm gen:api
+          git diff --exit-code packages/api-client/src/generated/schema.d.ts
       - name: pnpm verify (lint, typecheck, test, build)
         run: pnpm verify
 

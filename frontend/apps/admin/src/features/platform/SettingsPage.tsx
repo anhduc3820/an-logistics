@@ -1,0 +1,182 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
+import {
+  Alert,
+  App as AntdApp,
+  Button,
+  Card,
+  Input,
+  InputNumber,
+  Select,
+  Switch,
+  Table,
+  Typography,
+} from 'antd';
+import { useState } from 'react';
+import { api } from '../../lib/api';
+import { PLATFORM_VI } from './vi';
+
+type SettingItem = components['schemas']['SettingItem'];
+
+export function SettingsPage() {
+  const qc = useQueryClient();
+  const { message } = AntdApp.useApp();
+  const { hasPermission } = usePermissions();
+  const canEdit = hasPermission('settings.manage');
+  const [edits, setEdits] = useState<Record<string, unknown>>({});
+
+  const settingsQuery = useQuery({
+    queryKey: ['settings'],
+    queryFn: async () => unwrapResponse(await api.GET('/api/v1/settings')),
+  });
+
+  const saveMutation = useMutation({
+    mutationFn: async () => {
+      const merged: Record<string, unknown> = {};
+      for (const item of settingsQuery.data ?? []) {
+        if (item.key) {
+          merged[item.key] = item.key in edits ? edits[item.key] : item.value;
+        }
+      }
+      return unwrapResponse(
+        await api.PUT('/api/v1/settings', {
+          body: { values: merged },
+        }),
+      );
+    },
+    onSuccess: async () => {
+      void message.success(PLATFORM_VI.common.savedSuccess);
+      setEdits({});
+      await qc.invalidateQueries({ queryKey: ['settings'] });
+    },
+  });
+
+  const renderControl = (item: SettingItem) => {
+    const key = item.key ?? '';
+    const value = key in edits ? edits[key] : item.value;
+    if (item.type === 'BOOLEAN') {
+      return (
+        <Switch
+          disabled={!canEdit}
+          checked={Boolean(value)}
+          onChange={(checked) => {
+            setEdits((prev) => ({ ...prev, [key]: checked }));
+          }}
+        />
+      );
+    }
+    if (item.type === 'INTEGER') {
+      return (
+        <InputNumber
+          disabled={!canEdit}
+          {...(item.min !== undefined ? { min: item.min } : {})}
+          {...(item.max !== undefined ? { max: item.max } : {})}
+          value={typeof value === 'number' ? value : Number(value ?? 0)}
+          onChange={(val) => {
+            setEdits((prev) => ({ ...prev, [key]: val ?? 0 }));
+          }}
+        />
+      );
+    }
+    if (item.type === 'ENUM' && item.allowedValues) {
+      return (
+        <Select
+          disabled={!canEdit}
+          style={{ width: 220 }}
+          value={typeof value === 'string' ? value : ''}
+          options={item.allowedValues.map((v) => ({ value: v, label: v }))}
+          onChange={(val) => {
+            setEdits((prev) => ({ ...prev, [key]: val }));
+          }}
+        />
+      );
+    }
+    if (item.type === 'INTEGER_LIST' || item.type === 'UUID_LIST') {
+      const text = Array.isArray(value) ? value.join(', ') : '';
+      return (
+        <Input
+          disabled={!canEdit}
+          value={text}
+          onChange={(e) => {
+            const parts = e.target.value
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean);
+            setEdits((prev) => ({
+              ...prev,
+              [key]:
+                item.type === 'INTEGER_LIST'
+                  ? parts.map(Number).filter((n) => !Number.isNaN(n))
+                  : parts,
+            }));
+          }}
+        />
+      );
+    }
+    return (
+      <Input
+        disabled={!canEdit}
+        value={typeof value === 'string' ? value : ''}
+        onChange={(e) => {
+          setEdits((prev) => ({ ...prev, [key]: e.target.value }));
+        }}
+      />
+    );
+  };
+
+  return (
+    <Card
+      title={PLATFORM_VI.settings.title}
+      extra={
+        <Can permission="settings.manage">
+          <Button
+            type="primary"
+            loading={saveMutation.isPending}
+            onClick={() => {
+              saveMutation.mutate();
+            }}
+          >
+            {PLATFORM_VI.settings.saveAll}
+          </Button>
+        </Can>
+      }
+    >
+      {!canEdit && (
+        <Alert
+          type="info"
+          showIcon
+          title={PLATFORM_VI.settings.readOnlyHint}
+          style={{ marginBottom: 16 }}
+        />
+      )}
+      <FieldErrorsAlert
+        problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
+      />
+      <Table<SettingItem>
+        rowKey={(r) => r.key ?? ''}
+        loading={settingsQuery.isLoading}
+        dataSource={settingsQuery.data ?? []}
+        pagination={false}
+        columns={[
+          {
+            title: PLATFORM_VI.settings.key,
+            dataIndex: 'key',
+            render: (k: string | undefined) => <Typography.Text code>{k}</Typography.Text>,
+          },
+          {
+            title: PLATFORM_VI.settings.value,
+            render: (_, item) => renderControl(item),
+          },
+          {
+            title: PLATFORM_VI.settings.defaultValue,
+            dataIndex: 'defaultValue',
+            render: (v: unknown) => (
+              <Typography.Text type="secondary">{JSON.stringify(v)}</Typography.Text>
+            ),
+          },
+        ]}
+      />
+    </Card>
+  );
+}

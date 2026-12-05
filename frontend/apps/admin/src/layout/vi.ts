@@ -1,0 +1,28 @@
+export const LAYOUT_VI = {
+  brand: 'An Logistics TMS',
+  dashboardTitle: 'Tổng quan quản trị',
+  dashboardWelcome: 'Chọn mục ở thanh điều hướng bên trái để quản lý hệ thống và danh mục vận tải.',
+  loadingSession: 'Đang kiểm tra phiên đăng nhập...',
+  changePassword: 'Đổi mật khẩu',
+  logout: 'Đăng xuất',
+  groups: {
+    platform: 'Nền tảng & Quản trị',
+    masterdata: 'Danh mục',
+    fleet: 'Đội xe & Tài xế',
+  },
+  nav: {
+    home: 'Trang chủ',
+    users: 'Tài khoản',
+    roles: 'Vai trò & Quyền',
+    settings: 'Tham số vận hành',
+    reasonCodes: 'Danh mục lý do',
+    auditLog: 'Nhật ký thao tác',
+    vehicleTypes: 'Loại xe',
+    customers: 'Khách hàng',
+    contracts: 'Hợp đồng',
+    locations: 'Địa điểm',
+    carriers: 'Nhà xe thuê ngoài',
+    vehicles: 'Đội xe & Giấy tờ',
+    drivers: 'Tài xế & GPLX',
+  },
+} as const;

@@ -1,0 +1,217 @@
+import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
+import { Card, Typography } from 'antd';
+import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
+import { LoginPage } from './features/auth/LoginPage';
+import { DriversPage } from './features/fleet/DriversPage';
+import { VehiclesPage } from './features/fleet/VehiclesPage';
+import { CarriersPage } from './features/masterdata/CarriersPage';
+import { ContractsPage } from './features/masterdata/ContractsPage';
+import { CustomersPage } from './features/masterdata/CustomersPage';
+import { LocationsPage } from './features/masterdata/LocationsPage';
+import { VehicleTypesPage } from './features/masterdata/VehicleTypesPage';
+import { AuditLogPage } from './features/platform/AuditLogPage';
+import { ReasonCodesPage } from './features/platform/ReasonCodesPage';
+import { RolesPage } from './features/platform/RolesPage';
+import { SettingsPage } from './features/platform/SettingsPage';
+import { UsersPage } from './features/platform/UsersPage';
+import { AppLayout } from './layout/AppLayout';
+import { LAYOUT_VI } from './layout/vi';
+
+const rootRoute = createRootRoute({
+  component: () => <Outlet />,
+});
+
+const loginRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/login',
+  validateSearch: (search: Record<string, unknown>) => ({
+    reason: typeof search['reason'] === 'string' ? search['reason'] : undefined,
+  }),
+  component: function LoginRouteComponent() {
+    const { reason } = loginRoute.useSearch();
+    return <LoginPage reason={reason} />;
+  },
+});
+
+const appLayoutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  id: 'app-layout',
+  component: AppLayout,
+});
+
+const homeRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/',
+  component: function HomePage() {
+    return (
+      <Card>
+        <Typography.Title level={4}>{LAYOUT_VI.dashboardTitle}</Typography.Title>
+        <Typography.Paragraph>{LAYOUT_VI.dashboardWelcome}</Typography.Paragraph>
+      </Card>
+    );
+  },
+});
+
+const changePasswordRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/change-password',
+  component: ChangePasswordPage,
+});
+
+const usersRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/users',
+  validateSearch: (search: Record<string, unknown>) => ({
+    search: typeof search['search'] === 'string' ? search['search'] : undefined,
+    status: typeof search['status'] === 'string' ? search['status'] : undefined,
+    page: typeof search['page'] === 'number' ? search['page'] : Number(search['page'] ?? 0) || 0,
+  }),
+  component: function UsersRouteComponent() {
+    const { search, status, page } = usersRoute.useSearch();
+    return <UsersPage search={search} status={status} page={page} />;
+  },
+});
+
+const rolesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/roles',
+  component: RolesPage,
+});
+
+const settingsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/settings',
+  component: SettingsPage,
+});
+
+const reasonCodesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/reason-codes',
+  validateSearch: (search: Record<string, unknown>) => ({
+    group: typeof search['group'] === 'string' ? search['group'] : undefined,
+  }),
+  component: function ReasonCodesRouteComponent() {
+    const { group } = reasonCodesRoute.useSearch();
+    return <ReasonCodesPage group={group} />;
+  },
+});
+
+const auditLogRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/audit-log',
+  validateSearch: (search: Record<string, unknown>) => ({
+    entityType: typeof search['entityType'] === 'string' ? search['entityType'] : undefined,
+    entityId: typeof search['entityId'] === 'string' ? search['entityId'] : undefined,
+    page: typeof search['page'] === 'number' ? search['page'] : Number(search['page'] ?? 0) || 0,
+  }),
+  component: function AuditLogRouteComponent() {
+    const { entityType, entityId, page } = auditLogRoute.useSearch();
+    return <AuditLogPage entityType={entityType} entityId={entityId} page={page} />;
+  },
+});
+
+const vehicleTypesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/vehicle-types',
+  component: VehicleTypesPage,
+});
+
+const customersRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/customers',
+  validateSearch: (search: Record<string, unknown>) => ({
+    search: typeof search['search'] === 'string' ? search['search'] : undefined,
+    page: typeof search['page'] === 'number' ? search['page'] : Number(search['page'] ?? 0) || 0,
+  }),
+  component: function CustomersRouteComponent() {
+    const { search, page } = customersRoute.useSearch();
+    return <CustomersPage search={search} page={page} />;
+  },
+});
+
+const contractsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/contracts',
+  validateSearch: (search: Record<string, unknown>) => ({
+    customerId: typeof search['customerId'] === 'string' ? search['customerId'] : undefined,
+  }),
+  component: function ContractsRouteComponent() {
+    const { customerId } = contractsRoute.useSearch();
+    return <ContractsPage customerId={customerId} />;
+  },
+});
+
+const locationsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/locations',
+  validateSearch: (search: Record<string, unknown>) => ({
+    search: typeof search['search'] === 'string' ? search['search'] : undefined,
+    page: typeof search['page'] === 'number' ? search['page'] : Number(search['page'] ?? 0) || 0,
+  }),
+  component: function LocationsRouteComponent() {
+    const { search, page } = locationsRoute.useSearch();
+    return <LocationsPage search={search} page={page} />;
+  },
+});
+
+const carriersRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/carriers',
+  component: CarriersPage,
+});
+
+const vehiclesRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/vehicles',
+  validateSearch: (search: Record<string, unknown>) => ({
+    q: typeof search['q'] === 'string' ? search['q'] : undefined,
+    kind: typeof search['kind'] === 'string' ? search['kind'] : undefined,
+    availability: typeof search['availability'] === 'string' ? search['availability'] : undefined,
+    page: typeof search['page'] === 'number' ? search['page'] : Number(search['page'] ?? 0) || 0,
+  }),
+  component: function VehiclesRouteComponent() {
+    const { q, kind, availability, page } = vehiclesRoute.useSearch();
+    return <VehiclesPage q={q} kind={kind} availability={availability} page={page} />;
+  },
+});
+
+const driversRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/drivers',
+  validateSearch: (search: Record<string, unknown>) => ({
+    status: typeof search['status'] === 'string' ? search['status'] : undefined,
+    page: typeof search['page'] === 'number' ? search['page'] : Number(search['page'] ?? 0) || 0,
+  }),
+  component: function DriversRouteComponent() {
+    const { status, page } = driversRoute.useSearch();
+    return <DriversPage status={status} page={page} />;
+  },
+});
+
+const routeTree = rootRoute.addChildren([
+  loginRoute,
+  appLayoutRoute.addChildren([
+    homeRoute,
+    changePasswordRoute,
+    usersRoute,
+    rolesRoute,
+    settingsRoute,
+    reasonCodesRoute,
+    auditLogRoute,
+    vehicleTypesRoute,
+    customersRoute,
+    contractsRoute,
+    locationsRoute,
+    carriersRoute,
+    vehiclesRoute,
+    driversRoute,
+  ]),
+]);
+
+export const router = createRouter({ routeTree });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}
