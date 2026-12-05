@@ -1,5 +1,6 @@
 {
   "name": "@tms/driver",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -14,7 +15,14 @@
     "@tms/api-client": "workspace:*",
     "@tms/domain": "workspace:*",
     "@tms/ui": "workspace:*",
+    "dexie": "^4.4.7",
+    "dexie-react-hooks": "^4.4.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "uuid": "^14.0.3",
+    "workbox-precaching": "^7.4.1"
+  },
+  "devDependencies": {
+    "fake-indexeddb": "^6.2.8"
   }
 }

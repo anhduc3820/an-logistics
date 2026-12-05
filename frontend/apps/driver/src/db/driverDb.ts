@@ -1,0 +1,159 @@
+import Dexie, { type EntityTable } from 'dexie';
+import { v7 as uuidv7 } from 'uuid';
+import { type DriverEventLocationInput } from '../api/driverApi.js';
+import { DRIVER_APP_VERSION } from '../pwa/deviceIdentity.js';
+
+export interface LocalTrip {
+  id: string;
+  status: string;
+  updatedAt: string;
+  data: Record<string, unknown>;
+}
+
+export interface LocalStop {
+  id: string;
+  tripId: string;
+  seq: number;
+  status: string;
+  data: Record<string, unknown>;
+}
+
+export interface LocalTask {
+  id: string;
+  stopId: string;
+  tripId: string;
+  status: string;
+  data: Record<string, unknown>;
+}
+
+export type OutboxStatus = 'PENDING' | 'REJECTED';
+
+export interface OutboxEvent {
+  eventId: string;
+  type: string;
+  tripId: string | null;
+  stopId: string | null;
+  stopTaskId: string | null;
+  deviceTime: string;
+  location: DriverEventLocationInput | null;
+  appVersion: string;
+  payload: Record<string, unknown>;
+  status: OutboxStatus;
+  createdAt: number;
+  retryCount: number;
+  lastError: string | null;
+}
+
+export type LocalBlobStatus = 'PENDING' | 'UPLOADED';
+
+export interface LocalBlob {
+  blobId: string;
+  eventId: string;
+  mimeType: string;
+  data: Blob;
+  status: LocalBlobStatus;
+  s3Key: string | null;
+  createdAt: number;
+}
+
+export interface MetaEntry {
+  key: string;
+  value: string;
+}
+
+/** Cơ sở dữ liệu cục bộ IndexedDB (Dexie, 6 bảng) cho ứng dụng tài xế offline-first (tab 5). */
+export class TmsDriverDb extends Dexie {
+  trips!: EntityTable<LocalTrip, 'id'>;
+  stops!: EntityTable<LocalStop, 'id'>;
+  tasks!: EntityTable<LocalTask, 'id'>;
+  outbox!: EntityTable<OutboxEvent, 'eventId'>;
+  blobs!: EntityTable<LocalBlob, 'blobId'>;
+  meta!: EntityTable<MetaEntry, 'key'>;
+
+  constructor(name = 'tms-driver-db') {
+    super(name);
+    this.version(1).stores({
+      trips: 'id, status, updatedAt',
+      stops: 'id, tripId, seq',
+      tasks: 'id, stopId, tripId, status',
+      outbox: 'eventId, status, deviceTime, createdAt',
+      blobs: 'blobId, eventId, status',
+      meta: 'key',
+    });
+  }
+}
+
+export const driverDb = new TmsDriverDb();
+
+export interface RecordActionInput {
+  eventId?: string;
+  type: string;
+  tripId?: string | null;
+  stopId?: string | null;
+  stopTaskId?: string | null;
+  deviceTime?: string;
+  location?: DriverEventLocationInput | null;
+  payload?: Record<string, unknown>;
+  nowMs?: number;
+}
+
+/** Ghi sự kiện vào outbox (và cập nhật bảng cục bộ nếu có) trong cùng một giao dịch Dexie. */
+export async function recordDriverAction(
+  db: TmsDriverDb,
+  input: RecordActionInput,
+  localMutation?: () => Promise<void>,
+): Promise<OutboxEvent> {
+  const nowMs = input.nowMs ?? Date.now();
+  const entry: OutboxEvent = {
+    eventId: input.eventId ?? uuidv7(),
+    type: input.type,
+    tripId: input.tripId ?? null,
+    stopId: input.stopId ?? null,
+    stopTaskId: input.stopTaskId ?? null,
+    deviceTime: input.deviceTime ?? new Date(nowMs).toISOString(),
+    location: input.location ?? null,
+    appVersion: DRIVER_APP_VERSION,
+    payload: input.payload ?? {},
+    status: 'PENDING',
+    createdAt: nowMs,
+    retryCount: 0,
+    lastError: null,
+  };
+
+  await db.transaction('rw', [db.outbox, db.trips, db.stops, db.tasks], async () => {
+    await db.outbox.add(entry);
+    if (localMutation) {
+      await localMutation();
+    }
+  });
+
+  return entry;
+}
+
+export async function hasPendingOutbox(db: TmsDriverDb): Promise<boolean> {
+  const count = await db.outbox.count();
+  return count > 0;
+}
+
+export async function isPendingOverdue(
+  db: TmsDriverDb,
+  warnMinutes: number,
+  nowMs: number = Date.now(),
+): Promise<boolean> {
+  const oldest = await db.outbox.where('status').equals('PENDING').sortBy('createdAt');
+  const first = oldest[0];
+  if (!first) {
+    return false;
+  }
+  return nowMs - first.createdAt >= warnMinutes * 60_000;
+}
+
+export async function getOrCreateDbDeviceId(db: TmsDriverDb): Promise<string> {
+  const existing = await db.meta.get('deviceId');
+  if (existing && existing.value.length > 0) {
+    return existing.value;
+  }
+  const created = uuidv7();
+  await db.meta.put({ key: 'deviceId', value: created });
+  return created;
+}

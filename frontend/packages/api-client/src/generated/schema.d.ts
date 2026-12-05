@@ -498,6 +498,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/driver/events:batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitBatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/driver/consents": {
         parameters: {
             query?: never;
@@ -508,6 +524,22 @@ export interface paths {
         get: operations["current"];
         put?: never;
         post: operations["record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driver/client-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["submitClientLogs"];
         delete?: never;
         options?: never;
         head?: never;
@@ -714,6 +746,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["search"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driver/bootstrap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["bootstrap"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1356,6 +1404,49 @@ export interface components {
             licenseScheme?: "LEGACY_2017" | "LAW_2024";
             photoKeys?: string[];
         };
+        DriverEventItemRequest: {
+            /** Format: uuid */
+            eventId: string;
+            type: string;
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: uuid */
+            stopId?: string;
+            /** Format: uuid */
+            stopTaskId?: string;
+            /** Format: date-time */
+            deviceTime: string;
+            location?: components["schemas"]["DriverEventLocationInput"];
+            appVersion?: string;
+            payload?: {
+                [key: string]: unknown;
+            };
+        };
+        DriverEventLocationInput: {
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lon: number;
+            /** Format: int32 */
+            accuracyM?: number;
+        };
+        DriverEventsBatchRequest: {
+            /** Format: uuid */
+            deviceId: string;
+            events: components["schemas"]["DriverEventItemRequest"][];
+        };
+        DriverEventBatchItemResponse: {
+            /** Format: uuid */
+            eventId?: string;
+            /** @enum {string} */
+            result?: "APPLIED" | "APPLIED_WITH_FLAGS" | "DUPLICATE" | "CONFLICT" | "REJECTED";
+            flags?: string[];
+        };
+        DriverEventsBatchResponse: {
+            results?: components["schemas"]["DriverEventBatchItemResponse"][];
+            /** Format: date-time */
+            serverTime?: string;
+        };
         ConsentRequest: {
             /** @enum {string} */
             action: "GRANT" | "WITHDRAW";
@@ -1370,6 +1461,19 @@ export interface components {
             /** Format: date-time */
             grantedAt?: string;
             policySummary?: string;
+        };
+        DriverClientLogEntryRequest: {
+            level: string;
+            code: string;
+            message: string;
+            /** Format: date-time */
+            occurredAt?: string;
+            appVersion?: string;
+        };
+        DriverClientLogsRequest: {
+            /** Format: uuid */
+            deviceId: string;
+            entries: components["schemas"]["DriverClientLogEntryRequest"][];
         };
         CreateCustomerRequest: {
             code: string;
@@ -1551,6 +1655,51 @@ export interface components {
             page?: number;
             /** Format: int32 */
             size?: number;
+        };
+        DriverBootstrapConsentView: {
+            active?: boolean;
+            policyVersion?: string;
+            /** Format: date-time */
+            grantedAt?: string;
+            /** Format: date-time */
+            withdrawnAt?: string;
+        };
+        DriverBootstrapReasonCodeView: {
+            /** Format: uuid */
+            id?: string;
+            groupCode?: string;
+            code?: string;
+            label?: string;
+            requiresPhoto?: boolean;
+            requiresNote?: boolean;
+            /** Format: int32 */
+            sortOrder?: number;
+        };
+        DriverBootstrapResponse: {
+            openShift?: components["schemas"]["DriverOpenShiftView"];
+            settings?: components["schemas"]["DriverBootstrapSettingsView"];
+            reasonCodes?: components["schemas"]["DriverBootstrapReasonCodeView"][];
+            consent?: components["schemas"]["DriverBootstrapConsentView"];
+            /** Format: date-time */
+            serverTime?: string;
+        };
+        DriverBootstrapSettingsView: {
+            /** Format: int32 */
+            syncPendingWarnMin?: number;
+            driverMinAppVersion?: string;
+            sosHotline?: string;
+            /** Format: int32 */
+            driverHistoryDays?: number;
+            /** Format: int32 */
+            shiftAutoCloseIdleH?: number;
+        };
+        DriverOpenShiftView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            lastActivityAt?: string;
         };
         PageResultCustomerView: {
             items?: components["schemas"]["CustomerView"][];
@@ -2813,6 +2962,41 @@ export interface operations {
             };
         };
     };
+    submitBatch: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Version"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverEventsBatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Kết quả xử lý từng sự kiện trong lô */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DriverEventsBatchResponse"];
+                };
+            };
+            /** @description Phiên bản ứng dụng cũ (vẫn xử lý lô và trả results + serverTime theo Đ-03) */
+            426: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": unknown;
+                };
+            };
+        };
+    };
     current: {
         parameters: {
             query?: never;
@@ -2854,6 +3038,30 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ConsentStatus"];
                 };
+            };
+        };
+    };
+    submitClientLogs: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Version"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverClientLogsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3273,6 +3481,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CandidateView"][];
+                };
+            };
+        };
+    };
+    bootstrap: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Version"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DriverBootstrapResponse"];
                 };
             };
         };

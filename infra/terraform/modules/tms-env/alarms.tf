@@ -1,6 +1,6 @@
 # Cảnh báo (tab 8 § Giám sát và cảnh báo): sev1 = nghiêm trọng, sev2 = cao; báo và báo hết đều gửi email qua SNS
 # (riêng cảnh báo sao lưu thất bại không có thư báo hết).
-# Ba cảnh báo còn lại của tab 8 (nguồn vị trí, REJECTED, dọn dữ liệu) thêm ở phase có số đo (P07, P14, P17).
+# Ba cảnh báo còn lại của tab 8: REJECTED (P07), nguồn vị trí (P14), dọn dữ liệu (P17).
 locals {
   alerts = [aws_sns_topic.alerts.arn]
 }
@@ -68,6 +68,50 @@ resource "aws_cloudwatch_metric_alarm" "redis" {
   treat_missing_data  = "notBreaching"
   alarm_actions       = local.alerts
   ok_actions          = local.alerts
+}
+
+# Tỷ lệ sự kiện tài xế bị REJECTED vượt 1% trong 1 giờ (P07-T02, tab 8 § Giám sát và cảnh báo).
+resource "aws_cloudwatch_metric_alarm" "driver_events_rejected" {
+  alarm_name          = "${local.name}-sev2-driver-events-rejected"
+  alarm_description   = "Tỷ lệ sự kiện tài xế bị REJECTED vượt 1% trong 1 giờ"
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+
+  metric_query {
+    id          = "rejected_rate"
+    expression  = "IF((FILL(applied,0)+FILL(flagged,0)+FILL(dup,0)+FILL(conflict,0)+FILL(rejected,0)) > 0, 100 * FILL(rejected,0) / (FILL(applied,0)+FILL(flagged,0)+FILL(dup,0)+FILL(conflict,0)+FILL(rejected,0)), 0)"
+    label       = "Tỷ lệ sự kiện tài xế REJECTED (%)"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = {
+      applied  = "APPLIED"
+      flagged  = "APPLIED_WITH_FLAGS"
+      dup      = "DUPLICATE"
+      conflict = "CONFLICT"
+      rejected = "REJECTED"
+    }
+
+    content {
+      id = metric_query.key
+
+      metric {
+        namespace   = "TMS/App"
+        metric_name = "tms.driver_events.received.count"
+        period      = 3600
+        stat        = "Sum"
+        dimensions = {
+          env    = var.env
+          result = metric_query.value
+        }
+      }
+    }
+  }
 }
 
 # Tỷ lệ 5xx đếm từ log truy cập của Caddy. Health check của Route 53 gọi liên tục nên không tính vào mẫu số.

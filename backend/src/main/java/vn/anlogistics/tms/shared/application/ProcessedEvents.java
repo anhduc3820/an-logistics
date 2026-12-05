@@ -5,6 +5,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import vn.anlogistics.tms.shared.ProcessedEventRegistry;
 
 /**
  * Mẫu nơi nhận idempotent dùng chung (tab 4 § Sự kiện nghiệp vụ; bảng shared.processed_events, Đ-31). Gọi đầu mỗi
@@ -12,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
  * lỗi thì giao dịch rollback, dấu "đã xử lý" mất theo, nên lần phát lại vẫn chạy.
  */
 @Component
-public class ProcessedEvents {
+public class ProcessedEvents implements ProcessedEventRegistry {
 
     private final JdbcClient jdbc;
 

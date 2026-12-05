@@ -1,11 +1,91 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { App } from './App';
-import { vi as text } from './vi';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vitest';
+import { App } from './App.js';
+import { vi } from './vi.js';
 
-describe('App (driver)', () => {
-  it('hiện tiêu đề tiếng Việt lấy từ vi.ts', () => {
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+describe('Driver PWA shell (P07-T04)', () => {
+  const originalUserAgent = navigator.userAgent;
+
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vitest.restoreAllMocks();
+    Object.defineProperty(window.navigator, 'userAgent', {
+      configurable: true,
+      value: originalUserAgent,
+    });
+  });
+
+  it('hiển thị màn hình đăng nhập khi chưa có phiên', async () => {
+    vitest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(jsonResponse({ code: 'UNAUTHENTICATED' }, 401));
     render(<App />);
-    expect(screen.getByRole('heading', { name: text.title })).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getByText(vi.login.title)).toBeInTheDocument();
+    });
+  });
+
+  it('chặn đăng nhập trên iPhone khi chưa mở từ Màn hình chính (standalone)', () => {
+    Object.defineProperty(window.navigator, 'userAgent', {
+      configurable: true,
+      value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15',
+    });
+    render(<App />);
+    expect(screen.getByText(vi.install.title)).toBeInTheDocument();
+    expect(screen.getByText(vi.install.iosBlockedNotice)).toBeInTheDocument();
+    expect(screen.queryByText(vi.install.continueToLogin)).not.toBeInTheDocument();
+  });
+
+  it('hiện màn hình đồng ý vị trí trước khi dùng GPS khi tài xế chưa từng đồng ý', async () => {
+    const geoSpy = vitest.fn();
+    Object.defineProperty(window.navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition: geoSpy, watchPosition: geoSpy },
+    });
+
+    vitest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url =
+        typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
+      if (url.includes('/api/v1/me')) {
+        return Promise.resolve(
+          jsonResponse({ userId: 'u1', fullName: 'Nguyễn Văn Tài', phone: '+84901000005' }),
+        );
+      }
+      if (url.includes('/api/v1/driver/bootstrap')) {
+        return Promise.resolve(
+          jsonResponse({
+            openShift: null,
+            settings: {
+              syncPendingWarnMin: 30,
+              driverMinAppVersion: '1.0.0',
+              sosHotline: '19001000',
+              driverHistoryDays: 7,
+              shiftAutoCloseIdleH: 2,
+            },
+            reasonCodes: [],
+            consent: { active: false, policyVersion: null, grantedAt: null, withdrawnAt: null },
+            serverTime: '2026-12-06T03:00:00Z',
+          }),
+        );
+      }
+      return Promise.resolve(jsonResponse({}, 404));
+    });
+
+    render(<App />);
+    await waitFor(() => {
+      expect(screen.getByText(vi.consent.title)).toBeInTheDocument();
+    });
+    expect(geoSpy).not.toHaveBeenCalled();
   });
 });

@@ -1331,6 +1331,38 @@ paths:
       x-permission:
         allOf:
         - fleet.write
+  /api/v1/driver/events:batch:
+    post:
+      tags:
+      - driver-events-controller
+      operationId: submitBatch
+      parameters:
+      - name: X-App-Version
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverEventsBatchRequest"
+        required: true
+      responses:
+        "200":
+          description: Kết quả xử lý từng sự kiện trong lô
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DriverEventsBatchResponse"
+        "426":
+          description: Phiên bản ứng dụng cũ (vẫn xử lý lô và trả results + serverTime
+            theo Đ-03)
+          content:
+            application/problem+json: {}
+      x-permission:
+        allOf:
+        - driver.self
   /api/v1/driver/consents:
     get:
       tags:
@@ -1363,6 +1395,29 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ConsentStatus"
+      x-permission:
+        allOf:
+        - driver.self
+  /api/v1/driver/client-logs:
+    post:
+      tags:
+      - driver-bootstrap-controller
+      operationId: submitClientLogs
+      parameters:
+      - name: X-App-Version
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverClientLogsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
       x-permission:
         allOf:
         - driver.self
@@ -1805,6 +1860,27 @@ paths:
       x-permission:
         allOf:
         - order.write
+  /api/v1/driver/bootstrap:
+    get:
+      tags:
+      - driver-bootstrap-controller
+      operationId: bootstrap
+      parameters:
+      - name: X-App-Version
+        in: header
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DriverBootstrapResponse"
+      x-permission:
+        allOf:
+        - driver.self
   /api/v1/audit-log:
     get:
       tags:
@@ -3197,6 +3273,96 @@ components:
             type: string
       required:
       - docType
+    DriverEventItemRequest:
+      type: object
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          minLength: 1
+        tripId:
+          type: string
+          format: uuid
+        stopId:
+          type: string
+          format: uuid
+        stopTaskId:
+          type: string
+          format: uuid
+        deviceTime:
+          type: string
+          format: date-time
+        location:
+          $ref: "#/components/schemas/DriverEventLocationInput"
+        appVersion:
+          type: string
+        payload:
+          type: object
+          additionalProperties: {}
+      required:
+      - deviceTime
+      - eventId
+      - type
+    DriverEventLocationInput:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        accuracyM:
+          type: integer
+          format: int32
+      required:
+      - lat
+      - lon
+    DriverEventsBatchRequest:
+      type: object
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverEventItemRequest"
+          maxItems: 50
+          minItems: 0
+      required:
+      - deviceId
+      - events
+    DriverEventBatchItemResponse:
+      type: object
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        result:
+          type: string
+          enum:
+          - APPLIED
+          - APPLIED_WITH_FLAGS
+          - DUPLICATE
+          - CONFLICT
+          - REJECTED
+        flags:
+          type: array
+          items:
+            type: string
+    DriverEventsBatchResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverEventBatchItemResponse"
+        serverTime:
+          type: string
+          format: date-time
     ConsentRequest:
       type: object
       properties:
@@ -3228,6 +3394,42 @@ components:
           format: date-time
         policySummary:
           type: string
+    DriverClientLogEntryRequest:
+      type: object
+      properties:
+        level:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          minLength: 1
+        message:
+          type: string
+          minLength: 1
+        occurredAt:
+          type: string
+          format: date-time
+        appVersion:
+          type: string
+      required:
+      - code
+      - level
+      - message
+    DriverClientLogsRequest:
+      type: object
+      properties:
+        deviceId:
+          type: string
+          format: uuid
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverClientLogEntryRequest"
+          maxItems: 50
+          minItems: 0
+      required:
+      - deviceId
+      - entries
     CreateCustomerRequest:
       type: object
       properties:
@@ -3639,6 +3841,82 @@ components:
         size:
           type: integer
           format: int32
+    DriverBootstrapConsentView:
+      type: object
+      properties:
+        active:
+          type: boolean
+        policyVersion:
+          type: string
+        grantedAt:
+          type: string
+          format: date-time
+        withdrawnAt:
+          type: string
+          format: date-time
+    DriverBootstrapReasonCodeView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        groupCode:
+          type: string
+        code:
+          type: string
+        label:
+          type: string
+        requiresPhoto:
+          type: boolean
+        requiresNote:
+          type: boolean
+        sortOrder:
+          type: integer
+          format: int32
+    DriverBootstrapResponse:
+      type: object
+      properties:
+        openShift:
+          $ref: "#/components/schemas/DriverOpenShiftView"
+        settings:
+          $ref: "#/components/schemas/DriverBootstrapSettingsView"
+        reasonCodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverBootstrapReasonCodeView"
+        consent:
+          $ref: "#/components/schemas/DriverBootstrapConsentView"
+        serverTime:
+          type: string
+          format: date-time
+    DriverBootstrapSettingsView:
+      type: object
+      properties:
+        syncPendingWarnMin:
+          type: integer
+          format: int32
+        driverMinAppVersion:
+          type: string
+        sosHotline:
+          type: string
+        driverHistoryDays:
+          type: integer
+          format: int32
+        shiftAutoCloseIdleH:
+          type: integer
+          format: int32
+    DriverOpenShiftView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        startedAt:
+          type: string
+          format: date-time
+        lastActivityAt:
+          type: string
+          format: date-time
     PageResultCustomerView:
       type: object
       properties:
