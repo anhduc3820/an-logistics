@@ -8,6 +8,7 @@ import {
   logoutDriver,
 } from './api/driverApi.js';
 import { driverDb, hasPendingOutbox, isPendingOverdue, recordDriverAction } from './db/driverDb.js';
+import { captureActionLocation, ShiftLocationWatcher } from './location/locationService.js';
 import { isIosStandaloneBlocked, isStandaloneMode } from './pwa/installDetection.js';
 import { registerDriverServiceWorker, type SwUpdateHandle } from './pwa/registerSw.js';
 import { ConsentScreen } from './screens/ConsentScreen.js';
@@ -52,6 +53,19 @@ export function App() {
         },
       }),
     [],
+  );
+
+  const locationWatcher = useMemo(
+    () =>
+      new ShiftLocationWatcher({
+        db: driverDb,
+        onSamplesQueued: () => {
+          if (navigator.onLine) {
+            void syncEngine.syncNow();
+          }
+        },
+      }),
+    [syncEngine],
   );
 
   const loadSession = useCallback(async () => {
@@ -138,8 +152,23 @@ export function App() {
     };
   }, [iosBlocked]);
 
+  useEffect(() => {
+    const inActiveShift = screen === 'home' && Boolean(bootstrap?.openShift);
+    const hasActiveConsent = screen === 'home' && Boolean(bootstrap?.consent.active);
+    locationWatcher.updateState({ inActiveShift, hasActiveConsent });
+    return () => {
+      void locationWatcher.stopAndFlush(false);
+    };
+  }, [screen, bootstrap?.openShift, bootstrap?.consent.active, locationWatcher]);
+
   const handleEndShift = async () => {
-    await recordDriverAction(driverDb, { type: 'SHIFT_ENDED', payload: {} });
+    const hasActiveConsent = Boolean(bootstrap?.consent.active);
+    const location = await captureActionLocation({
+      inActiveShift: Boolean(bootstrap?.openShift),
+      hasActiveConsent,
+    });
+    await locationWatcher.stopAndFlush(hasActiveConsent);
+    await recordDriverAction(driverDb, { type: 'SHIFT_ENDED', location, payload: {} });
     setBootstrap((prev) => (prev ? { ...prev, openShift: null } : prev));
     if (navigator.onLine) {
       await syncEngine.syncNow();
