@@ -142,7 +142,10 @@ class EndpointPermissionIT extends IntegrationTestBase {
             // P07: execution (tài xế)
             Map.entry(
                     "POST /api/v1/driver/events:batch",
-                    "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"events\":[]}"));
+                    "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"events\":[]}"),
+            Map.entry(
+                    "POST /api/v1/driver/client-logs",
+                    "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"entries\":[{\"level\":\"WARN\",\"code\":\"STORAGE_PERSIST_DENIED\",\"message\":\"Trình duyệt từ chối lưu bền\"}]}"));
 
     /** Endpoint có tham chiếu ID trong thân hoặc tham số bắt buộc: người đủ quyền có thể nhận 422 (người thiếu quyền vẫn 403). */
     private static final Set<String> ALLOW_422_WHEN_PERMITTED = Set.of(

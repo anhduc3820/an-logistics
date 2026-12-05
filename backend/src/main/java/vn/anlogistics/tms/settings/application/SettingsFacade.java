@@ -1,12 +1,13 @@
 package vn.anlogistics.tms.settings.application;
 
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.settings.SettingKey;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.settings.infrastructure.SettingsStore;
 
-/** Cài đặt {@link SettingsApi} có cache Redis {@code settings} (PLT-05, báo cáo công nghệ § 2.7). */
+/** Cài đặt {@link SettingsApi} có cache Redis {@code settings} và {@code reason-codes} (PLT-05, báo cáo công nghệ § 2.7). */
 @Component
 class SettingsFacade implements SettingsApi {
 
@@ -24,5 +25,20 @@ class SettingsFacade implements SettingsApi {
             return key.defaultValue();
         }
         return (T) store.decodeValue(key.key(), raw);
+    }
+
+    @Override
+    public List<ReasonCodeSummary> listActiveReasonCodes(UUID companyId) {
+        return store.listReasonCodes(companyId, null).stream()
+                .filter(row -> row.archivedAt() == null)
+                .map(row -> new ReasonCodeSummary(
+                        row.id(),
+                        row.groupCode(),
+                        row.code(),
+                        row.label(),
+                        row.requiresPhoto(),
+                        row.requiresNote(),
+                        row.sortOrder()))
+                .toList();
     }
 }
