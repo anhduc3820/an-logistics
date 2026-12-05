@@ -9,28 +9,65 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.web.server.LocalServerPort;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.anlogistics.tms.IntegrationTestBase;
+import vn.anlogistics.tms.identity.TestAccounts;
+import vn.anlogistics.tms.identity.infrastructure.PolicyReloader;
 
 class DriverBootstrapIT extends IntegrationTestBase {
 
-    private String loginAsDriver() {
-        return given().contentType(ContentType.JSON)
-                .body(Map.of(
-                        "phone", "+84901000005",
-                        "password", "AnLog!2026#Test",
-                        "client", "DRIVER_PWA"))
+    private static final String TEST_PASSWORD = "AnLog!2026#Test";
+
+    @LocalServerPort
+    int port;
+
+    @Autowired
+    JdbcClient jdbc;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
+
+    @Autowired
+    PolicyReloader reloader;
+
+    private record DriverSession(String sessionCookie, String xsrfToken) {}
+
+    private DriverSession loginAsDriver() {
+        var company = jdbc.sql("select id from shared.companies where code = 'ANL'")
+                .query(UUID.class)
+                .single();
+        var account = TestAccounts.createWithPassword(
+                jdbc, reloader, company, passwordEncoder.encode(TEST_PASSWORD), "DRIVER");
+        var response = given().port(port)
+                .contentType(ContentType.JSON)
+                .body(Map.of("phone", account.phone(), "password", TEST_PASSWORD, "client", "DRIVER_PWA"))
                 .post("/api/v1/auth/login")
                 .then()
                 .statusCode(200)
-                .extract()
-                .cookie("TMS_SESSION");
+                .extract();
+        String session = response.cookie("SESSION");
+        String xsrf = response.cookie("XSRF-TOKEN");
+        if (xsrf == null) {
+            xsrf = given().port(port)
+                    .cookie("SESSION", session)
+                    .get("/api/v1/me")
+                    .then()
+                    .statusCode(200)
+                    .extract()
+                    .cookie("XSRF-TOKEN");
+        }
+        return new DriverSession(session, xsrf == null ? "" : xsrf);
     }
 
     @Test
     void bootstrapReturnsSettingsReasonCodesAndConsentStatus() {
-        String session = loginAsDriver();
+        var session = loginAsDriver();
 
-        given().cookie("TMS_SESSION", session)
+        given().port(port)
+                .cookie("SESSION", session.sessionCookie())
                 .header("X-App-Version", "1.0.0")
                 .get("/api/v1/driver/bootstrap")
                 .then()
@@ -44,9 +81,10 @@ class DriverBootstrapIT extends IntegrationTestBase {
 
     @Test
     void bootstrapReturns426WhenAppVersionOutdated() {
-        String session = loginAsDriver();
+        var session = loginAsDriver();
 
-        given().cookie("TMS_SESSION", session)
+        given().port(port)
+                .cookie("SESSION", session.sessionCookie())
                 .header("X-App-Version", "0.1.0")
                 .get("/api/v1/driver/bootstrap")
                 .then()
@@ -56,7 +94,7 @@ class DriverBootstrapIT extends IntegrationTestBase {
 
     @Test
     void clientLogsAcceptsBatchAndRateLimits() {
-        String session = loginAsDriver();
+        var session = loginAsDriver();
         UUID deviceId = UUID.randomUUID();
         var payload = Map.of(
                 "deviceId",
@@ -68,7 +106,10 @@ class DriverBootstrapIT extends IntegrationTestBase {
                         "message", "Trình duyệt từ chối lưu bền")));
 
         for (int i = 0; i < 10; i++) {
-            given().cookie("TMS_SESSION", session)
+            given().port(port)
+                    .cookie("SESSION", session.sessionCookie())
+                    .cookie("XSRF-TOKEN", session.xsrfToken())
+                    .header("X-XSRF-TOKEN", session.xsrfToken())
                     .header("X-App-Version", "1.0.0")
                     .contentType(ContentType.JSON)
                     .body(payload)
@@ -77,7 +118,10 @@ class DriverBootstrapIT extends IntegrationTestBase {
                     .statusCode(202);
         }
 
-        given().cookie("TMS_SESSION", session)
+        given().port(port)
+                .cookie("SESSION", session.sessionCookie())
+                .cookie("XSRF-TOKEN", session.xsrfToken())
+                .header("X-XSRF-TOKEN", session.xsrfToken())
                 .header("X-App-Version", "1.0.0")
                 .contentType(ContentType.JSON)
                 .body(payload)

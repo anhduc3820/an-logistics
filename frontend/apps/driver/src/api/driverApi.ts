@@ -84,9 +84,9 @@ function buildHeaders(method: string, hasBody: boolean): Headers {
     headers.set('Content-Type', 'application/json');
   }
   if (MUTATING.has(method.toUpperCase())) {
-    const csrf = readBrowserCookie('TMS_CSRF');
-    if (csrf) {
-      headers.set('X-CSRF-Token', csrf);
+    const xsrf = readBrowserCookie('XSRF-TOKEN');
+    if (xsrf) {
+      headers.set('X-XSRF-TOKEN', xsrf);
     }
   }
   return headers;
