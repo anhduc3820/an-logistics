@@ -1,14 +1,13 @@
 import { ApiError } from '@tms/api-client';
-import { useCallback, useEffect, useState } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   type DriverBootstrapData,
   fetchBootstrap,
   fetchMe,
   logoutDriver,
-  sendEventsBatch,
 } from './api/driverApi.js';
-import { v7 as uuidv7 } from 'uuid';
-import { DRIVER_APP_VERSION, getOrCreateDeviceId } from './pwa/deviceIdentity.js';
+import { driverDb, hasPendingOutbox, isPendingOverdue, recordDriverAction } from './db/driverDb.js';
 import { isIosStandaloneBlocked, isStandaloneMode } from './pwa/installDetection.js';
 import { registerDriverServiceWorker, type SwUpdateHandle } from './pwa/registerSw.js';
 import { ConsentScreen } from './screens/ConsentScreen.js';
@@ -16,6 +15,7 @@ import { DriverHomeScreen } from './screens/DriverHomeScreen.js';
 import { DriverLoginScreen } from './screens/DriverLoginScreen.js';
 import { InstallGuideScreen } from './screens/InstallGuideScreen.js';
 import { UpdateRequiredScreen } from './screens/UpdateRequiredScreen.js';
+import { DriverSyncEngine } from './sync/syncEngine.js';
 import { vi } from './vi.js';
 
 type ScreenState = 'loading' | 'install-guide' | 'login' | 'consent' | 'home' | 'upgrade-required';
@@ -33,12 +33,32 @@ export function App() {
   const [swUpdate, setSwUpdate] = useState<SwUpdateHandle | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
 
+  const pendingCount =
+    useLiveQuery(() => driverDb.outbox.where('status').equals('PENDING').count(), []) ?? 0;
+  const rejectedCount =
+    useLiveQuery(() => driverDb.outbox.where('status').equals('REJECTED').count(), []) ?? 0;
+  const warnMinutes = bootstrap?.settings.syncPendingWarnMin ?? 30;
+  const pendingOverdue =
+    useLiveQuery(() => isPendingOverdue(driverDb, warnMinutes), [warnMinutes]) ?? false;
+
+  const syncEngine = useMemo(
+    () =>
+      new DriverSyncEngine(driverDb, undefined, {
+        onUpgradeRequired: () => {
+          setScreen('upgrade-required');
+        },
+        onSyncStateChange: (syncing) => {
+          setIsSyncing(syncing);
+        },
+      }),
+    [],
+  );
+
   const loadSession = useCallback(async () => {
     try {
       const [me, boot] = await Promise.all([fetchMe(), fetchBootstrap()]);
       setDriverName(me.fullName);
       setBootstrap(boot);
-      // Nếu chưa từng đồng ý vị trí (chưa có grantedAt và chưa rút) → hiện màn hình xin đồng ý trước GPS
       if (!boot.consent.active && !boot.consent.grantedAt && !boot.consent.withdrawnAt) {
         setScreen('consent');
       } else {
@@ -77,6 +97,18 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    if (screen !== 'home') {
+      syncEngine.stop();
+      return;
+    }
+    syncEngine.start();
+    void syncEngine.syncNow();
+    return () => {
+      syncEngine.stop();
+    };
+  }, [screen, syncEngine]);
+
+  useEffect(() => {
     if (iosBlocked) {
       return;
     }
@@ -107,31 +139,22 @@ export function App() {
   }, [iosBlocked]);
 
   const handleEndShift = async () => {
-    const deviceId = getOrCreateDeviceId();
-    const res = await sendEventsBatch(deviceId, [
-      {
-        eventId: uuidv7(),
-        type: 'SHIFT_ENDED',
-        deviceTime: new Date().toISOString(),
-        appVersion: DRIVER_APP_VERSION,
-        payload: {},
-      },
-    ]);
-    if (res.upgradeRequired) {
-      setScreen('upgrade-required');
-      return;
-    }
+    await recordDriverAction(driverDb, { type: 'SHIFT_ENDED', payload: {} });
     setBootstrap((prev) => (prev ? { ...prev, openShift: null } : prev));
+    if (navigator.onLine) {
+      await syncEngine.syncNow();
+    }
   };
 
   const handleSyncNow = () => {
-    setIsSyncing(true);
-    void loadSession().finally(() => {
-      setIsSyncing(false);
-    });
+    void syncEngine.syncNow();
   };
 
   const handleLogout = async () => {
+    if (await hasPendingOutbox(driverDb)) {
+      return;
+    }
+    syncEngine.stop();
     try {
       await logoutDriver();
     } finally {
@@ -195,9 +218,9 @@ export function App() {
         driverName={driverName}
         bootstrap={bootstrap}
         isOnline={isOnline}
-        pendingCount={0}
-        rejectedCount={0}
-        pendingOverdue={false}
+        pendingCount={pendingCount}
+        rejectedCount={rejectedCount}
+        pendingOverdue={pendingOverdue}
         isSyncing={isSyncing}
         swUpdate={swUpdate}
         onSyncNow={handleSyncNow}
