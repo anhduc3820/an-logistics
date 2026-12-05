@@ -12,7 +12,7 @@ RUN CGO_ENABLED=0 GOARCH="$TARGETARCH" go install -trimpath -ldflags '-d -w' \
     && find /go/bin -type f -name gosu -exec cp {} /gosu \; \
     && test -x /gosu
 
-FROM postgres:18-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
+FROM postgres:19-trixie@sha256:4ea94de574c17f0372722806c949757050fbb1cd7648410fe45d6bba275cc00e
 
 # ca-certificates: pgBackRest nói chuyện với S3 qua TLS; không ghim để nhận bản vá chứng chỉ gốc.
 # libzstd1, zstd: có sẵn trong ảnh gốc, nâng lên bản vá của CVE-2026-124851 (tab 7: lỗ hổng có bản vá thì chặn).
