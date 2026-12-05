@@ -38,7 +38,12 @@ class DriverEventsBatchIT extends IntegrationTestBase {
 
     private record DriverSession(String sessionCookie, String xsrfToken) {}
 
+    private static DriverSession cachedSession;
+
     private DriverSession loginAsDriver() {
+        if (cachedSession != null) {
+            return cachedSession;
+        }
         var company = jdbc.sql("select id from shared.companies where code = 'ANL'")
                 .query(UUID.class)
                 .single();
@@ -62,7 +67,8 @@ class DriverEventsBatchIT extends IntegrationTestBase {
                     .extract()
                     .cookie("XSRF-TOKEN");
         }
-        return new DriverSession(session, xsrf == null ? "" : xsrf);
+        cachedSession = new DriverSession(session, xsrf == null ? "" : xsrf);
+        return cachedSession;
     }
 
     @Test
