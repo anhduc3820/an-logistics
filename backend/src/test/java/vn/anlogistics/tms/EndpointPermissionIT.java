@@ -138,7 +138,11 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "{\"fromDate\":\"2026-07-01\",\"toDate\":\"2026-07-03\",\"note\":\"Nghỉ phép\"}"),
             Map.entry(
                     "PUT /api/v1/drivers/{id}/leaves/{leaveId}",
-                    "{\"fromDate\":\"2026-07-01\",\"toDate\":\"2026-07-04\",\"note\":\"Nghỉ phép\",\"version\":0}"));
+                    "{\"fromDate\":\"2026-07-01\",\"toDate\":\"2026-07-04\",\"note\":\"Nghỉ phép\",\"version\":0}"),
+            // P07: execution (tài xế)
+            Map.entry(
+                    "POST /api/v1/driver/events:batch",
+                    "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"events\":[]}"));
 
     /** Endpoint có tham chiếu ID trong thân hoặc tham số bắt buộc: người đủ quyền có thể nhận 422 (người thiếu quyền vẫn 403). */
     private static final Set<String> ALLOW_422_WHEN_PERMITTED = Set.of(
