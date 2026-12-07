@@ -39,6 +39,9 @@ public interface FleetApi {
 
     Optional<DriverInfo> findDriver(UUID companyId, UUID driverId);
 
+    /** Họ tên tài xế (đọc từ {@code identity}, Đ-14): in trên giấy vận tải (Đ-18). Không cache, không ghi log. */
+    Optional<String> findDriverName(UUID companyId, UUID driverId);
+
     boolean isDriverOnLeave(UUID companyId, UUID driverId, LocalDate fromDate, LocalDate toDate);
 
     LicenseEligibility checkLicenseEligibility(

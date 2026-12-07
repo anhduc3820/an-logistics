@@ -31,6 +31,21 @@ public interface MasterdataApi {
             boolean noShare,
             @Nullable Short photoRetentionMonths) {}
 
+    record LocationInfo(
+            UUID id,
+            String addressText,
+            double lat,
+            double lng,
+            @Nullable Integer geofenceRadiusM) {}
+
+    /** Tên khách hàng (người thuê vận tải trên giấy vận tải, Đ-18). */
+    Optional<String> findCustomerName(UUID companyId, UUID customerId);
+
+    /** Số hợp đồng (Đ-18). */
+    Optional<String> findContractCode(UUID companyId, UUID contractId);
+
+    Optional<LocationInfo> findLocation(UUID companyId, UUID locationId);
+
     Optional<VehicleTypeInfo> findVehicleType(UUID companyId, UUID vehicleTypeId);
 
     Optional<CustomerProofRules> findCustomerProofRules(UUID companyId, UUID customerId);

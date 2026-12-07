@@ -30,6 +30,23 @@ class MasterdataFacade implements MasterdataApi {
     }
 
     @Override
+    public Optional<String> findCustomerName(UUID companyId, UUID customerId) {
+        return customerStore.findCustomer(companyId, customerId).map(CustomerStore.CustomerRow::name);
+    }
+
+    @Override
+    public Optional<String> findContractCode(UUID companyId, UUID contractId) {
+        return contractStore.findById(companyId, contractId).map(ContractStore.ContractRow::code);
+    }
+
+    @Override
+    public Optional<LocationInfo> findLocation(UUID companyId, UUID locationId) {
+        return locationStore
+                .findById(companyId, locationId)
+                .map(l -> new LocationInfo(l.id(), l.addressText(), l.lat(), l.lng(), l.geofenceRadiusM()));
+    }
+
+    @Override
     public Optional<VehicleTypeInfo> findVehicleType(UUID companyId, UUID vehicleTypeId) {
         return vehicleTypeStore
                 .findById(companyId, vehicleTypeId)

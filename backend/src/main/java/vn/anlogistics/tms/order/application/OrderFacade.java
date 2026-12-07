@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.order.application;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -32,6 +33,41 @@ class OrderFacade implements OrderApi {
                         && o.status() != OrderStatus.CANCELLED
                         && !store.hasChildOrders(companyId, orderId))
                 .orElse(false);
+    }
+
+    @Override
+    public List<DispatchOrder> dispatchViews(UUID companyId, Collection<UUID> orderIds) {
+        return orderIds.stream()
+                .flatMap(id -> store.findById(companyId, id).stream())
+                .map(o -> new DispatchOrder(
+                        o.id(),
+                        o.code(),
+                        o.branchId(),
+                        o.customerId(),
+                        o.contractId(),
+                        o.cargoDescription(),
+                        o.totalWeightKg(),
+                        o.totalVolumeM3(),
+                        o.totalPackages(),
+                        OrderSupport.latestAttempts(store.findPoints(companyId, o.id())).stream()
+                                .map(p -> new DispatchPoint(
+                                        p.id(),
+                                        p.seq(),
+                                        p.type().name(),
+                                        p.status().name(),
+                                        p.locationId(),
+                                        p.addressText(),
+                                        p.lat(),
+                                        p.lng(),
+                                        p.contactName(),
+                                        p.contactPhone(),
+                                        p.windowFrom(),
+                                        p.windowTo()))
+                                .toList(),
+                        store.findItems(companyId, o.id()).stream()
+                                .map(i -> new DispatchItem(i.name(), i.unit(), i.quantity(), i.weightKg()))
+                                .toList()))
+                .toList();
     }
 
     @Override
