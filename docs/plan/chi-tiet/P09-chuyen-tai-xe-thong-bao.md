@@ -130,7 +130,7 @@ Giới hạn đã biết: so `occurredAt` không phân biệt được hai sự 
 **Files:** `dispatch/DispatchApi.java` + `DispatchFacade`; `execution/application/{GetDriverTrips,GetDriverTrip}UseCase.java`; `execution/web/DriverTripsController.java`; `EndpointPermissionIT`.
 
 **Produces:**
-- `DriverTripsPage DispatchApi.driverTrips(UUID companyId, UUID driverUserId, @Nullable Cursor since, Instant historyFrom)`: `trips` (điểm, việc, hàng, người liên hệ, yêu cầu bằng chứng, xe, trường giấy vận tải, `waybillVersion`), `visibleTripIds`, `nextCursor` theo `(updated_at, id)`.
+- `DriverTripsPage DispatchApi.driverTrips(UUID companyId, UUID driverUserId, @Nullable Cursor since, Instant historyFrom)`: `trips` (điểm, việc, hàng, người liên hệ, yêu cầu bằng chứng, xe, trường giấy vận tải, `waybillVersion`), `visibleTripIds`, `nextCursor` (mốc giờ được hỏi; đơn giản hơn cặp `(updated_at, id)` vì đã có khoảng chồng lấn và không phân trang).
 - `Optional<DriverTrip> DispatchApi.driverTrip(companyId, driverUserId, tripId, historyFrom)`.
 
 - [ ] IT đỏ: `BR19_driverSeesOwnDispatchedTrip`, `BR19_otherDriverTripReturns404` (qua `/{id}`), `BR19_completedTripOlderThanHistoryHidden`, `BR19_draftTripHidden`, `recalledTripLeavesVisibleTripIds`, `lateCommittedChangeIsStillReturned`.

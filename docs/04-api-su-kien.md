@@ -139,7 +139,8 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | Phương thức | Đường dẫn | Mục đích | Mã |
 | --- | --- | --- | --- |
 | GET | `/driver/bootstrap` | Một lần gọi khi mở ứng dụng: ca đang mở, tham số, danh mục lý do, trạng thái đồng ý. Không có hồ sơ: ứng dụng lấy họ tên qua `/me` (Đ-27) | DRV-01, PLT-06 |
-| GET | `/driver/trips?since={cursor}` | Chuyến được giao và thay đổi kể từ lần đồng bộ trước (kèm điểm dừng, việc, hàng, yêu cầu bằng chứng) | DRV-02 |
+| GET | `/driver/trips?since={cursor}` | Chuyến được giao và thay đổi kể từ lần đồng bộ trước (kèm điểm dừng, việc, hàng, yêu cầu bằng chứng, người liên hệ, trường giấy vận tải), `visibleTripIds` và `nextCursor` (Đ-37) | DRV-02 |
+| GET | `/driver/trips/{id}` | Một chuyến; không được xem thì 404 (BR-19, Đ-37) | DRV-02 |
 | POST | `/driver/events:batch` | Gửi tối đa 50 sự kiện; trả kết quả từng sự kiện (tab 5). Kiểu kết quả trong OpenAPI là `DriverEventBatchResult` (5 giá trị), khác `DriverEventStoredResult` (3 giá trị lưu trong DB) (Đ-02) | DRV-01–DRV-09 |
 | POST | `/driver/client-logs` | Nhận log từ ứng dụng (≤ 50 dòng/lần, ≤ 10 lần/phút/thiết bị); chỉ ghi ra log, không lưu DB (Đ-10) | DRV-09 |
 | POST | `/driver/uploads` | Xin URL ký sẵn để tải ảnh lên S3 (hết hạn 15 phút, giới hạn kích thước) | DRV-05, DRV-07 |

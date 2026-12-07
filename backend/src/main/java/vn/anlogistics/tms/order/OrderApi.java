@@ -28,9 +28,13 @@ public interface OrderApi {
             @Nullable BigDecimal totalVolumeM3,
             @Nullable Integer totalPackages,
             List<DispatchPoint> points,
+            List<DispatchPoint> earlierPoints,
             List<DispatchItem> items) {}
 
     /**
+     * {@code points} là lượt mới nhất của từng điểm; {@code earlierPoints} là các lượt đã được hẹn lại, để việc cũ
+     * trên chuyến vẫn hiện được loại và người liên hệ.
+     *
      * @param type {@code PICKUP} hoặc {@code DELIVERY}
      * @param status {@code order_points.status} (Đ-29)
      */

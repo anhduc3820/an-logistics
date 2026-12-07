@@ -65,6 +65,7 @@ class TripOrderListenersTest {
                         null,
                         null,
                         List.of(point),
+                        List.of(),
                         List.of())));
 
         new OrderUpdatedListener(processed, orders, changes)

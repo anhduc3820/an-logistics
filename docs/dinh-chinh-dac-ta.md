@@ -1717,5 +1717,7 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 - Yêu cầu bằng chứng: việc lấy chỉ chép số ảnh lấy hàng; chữ ký, ảnh biên bản, tên người nhận, thu chứng từ gốc chỉ áp cho việc giao.
 - `TripChanged` chỉ phát khi chuyến đang ở chỗ tài xế (`DISPATCHED`, `ACCEPTED`, `IN_PROGRESS`, `TRANSFERRED`); chuyến nháp đổi thì không báo ai.
 
+- Con trỏ của `/driver/trips?since=` là mốc giờ máy chủ được hỏi; lần sau trả cả thay đổi trong 2 phút trước mốc đó. Con trỏ không đọc được trả `422` (`CURSOR_INVALID`). Chuyến trả không phân trang vì một tài xế chỉ có ít chuyến.
+
 **Còn mở:** số giấy phép kinh doanh vận tải, địa chỉ, điện thoại công ty (`shared.companies`) chưa có chỗ nhập; cần chốt trước khi phát hành giấy vận tải.
 

@@ -148,6 +148,21 @@ public class TripStore {
                 .optional();
     }
 
+    /** BR-19: lọc theo {@code driver_user_id} (Đ-27); cùng tập trạng thái với {@code TripStatus.isWithDriver}. */
+    public List<TripRow> findVisibleToDriver(UUID companyId, UUID driverUserId, Instant historyFrom) {
+        return jdbc.sql("select " + TRIP_COLUMNS + """
+                         from dispatch.trips
+                        where company_id = :companyId and driver_user_id = :userId
+                          and (status in ('DISPATCHED','ACCEPTED','IN_PROGRESS','TRANSFERRED')
+                               or (status = 'COMPLETED' and completed_at >= :historyFrom))
+                        order by planned_start_at nulls last, code""")
+                .param("companyId", companyId)
+                .param("userId", driverUserId)
+                .param("historyFrom", Timestamp.from(historyFrom))
+                .query(TripStore::mapTrip)
+                .list();
+    }
+
     public List<StopRow> findStops(UUID companyId, UUID tripId) {
         return jdbc.sql("""
                         select id, trip_id, seq, location_id, address_text, ST_Y(geo::geometry) as lat,
