@@ -156,7 +156,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
             Map.entry("POST /api/v1/orders/{id}/cancel", "{\"reasonCode\":\"CUSTOMER_CANCELLED\",\"version\":0}"),
             Map.entry(
                     "POST /api/v1/orders/{id}/reschedule",
-                    "{\"pointId\":\"00000000-0000-0000-0000-000000000001\",\"reasonCode\":\"RECEIVER_CLOSED\"}"),
+                    "{\"pointId\":\"00000000-0000-0000-0000-000000000001\",\"reasonCode\":\"RECEIVER_CLOSED\",\"version\":0}"),
             Map.entry("POST /api/v1/orders/{id}/split", "{\"children\":[{\"weightKg\":1}]}"),
             Map.entry("POST /api/v1/orders/{id}/uploads", "{\"contentType\":\"image/jpeg\",\"contentLength\":1000}"),
             Map.entry("POST /api/v1/orders/{id}/return", "{\"reasonCode\":\"OTHER\",\"photoKeys\":[]}"));

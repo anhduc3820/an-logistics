@@ -128,6 +128,14 @@ class OrderApiIT extends IntegrationTestBase {
                 List.of(item(1, "Gạo"), item(2, "Đường")));
     }
 
+    /** Thân PUT không có {@code type}, {@code customerId}: máy chủ từ chối trường lạ (tab 7). */
+    private static Map<String, Object> updateBody(UUID customerId, String ref) {
+        var body = new java.util.HashMap<>(orderBody(customerId, ref));
+        body.remove("type");
+        body.remove("customerId");
+        return body;
+    }
+
     private String create(String ref) {
         return api().body(orderBody(customer(), ref))
                 .post("/api/v1/orders")
@@ -148,7 +156,7 @@ class OrderApiIT extends IntegrationTestBase {
                 .statusCode(201)
                 .extract()
                 .path("order.id");
-        var shorter = new java.util.HashMap<>(orderBody(customerId, "PO-EDIT"));
+        var shorter = updateBody(customerId, "PO-EDIT");
         shorter.put("points", List.of(point(1, "PICKUP", "Kho mới"), point(2, "DELIVERY", "Đại lý A")));
         shorter.put("items", List.of(item(1, "Gạo")));
         shorter.put("reasonCode", "DATA_ENTRY_ERROR");
@@ -164,7 +172,7 @@ class OrderApiIT extends IntegrationTestBase {
         assertThat(count("ordering.order_points", id)).isEqualTo(3);
         assertThat(count("ordering.order_items", id)).isEqualTo(2);
 
-        var restored = new java.util.HashMap<>(orderBody(customerId, "PO-EDIT"));
+        var restored = updateBody(customerId, "PO-EDIT");
         restored.put("reasonCode", "DATA_ENTRY_ERROR");
         restored.put("version", 1);
         api().body(restored).put("/api/v1/orders/" + id).then().statusCode(200).body("points", hasSize(3));
@@ -230,6 +238,10 @@ class OrderApiIT extends IntegrationTestBase {
                 .then()
                 .statusCode(200)
                 .body("children", org.hamcrest.Matchers.empty());
+        // Điểm đã hẹn lại không trả được nữa; cho điểm giao còn lại thất bại như tài xế báo
+        jdbc.sql("update ordering.order_points set status = 'FAILED' where order_id = :id and seq = 3")
+                .param("id", UUID.fromString(children.get(0)))
+                .update();
         api().body(Map.of("reasonCode", failedReason, "photoKeys", List.of(photoKey)))
                 .post("/api/v1/orders/" + children.get(0) + "/return")
                 .then()
