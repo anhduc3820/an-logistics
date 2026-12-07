@@ -304,7 +304,7 @@ export function SplitDialog({ detail, onClose, onDone, onReload }: DialogProps) 
         }))}
       />
       {rows.map((row, index) => (
-        // eslint-disable-next-line @eslint-react/no-array-index-key -- dòng chỉ thêm ở cuối
+        // eslint-disable-next-line @eslint-react/no-array-index-key -- mọi ô đều nhận giá trị từ state, bỏ dòng không lệch số
         <Space key={index} align="end" wrap style={{ display: 'flex' }}>
           {SPLIT_FIELDS.map(([field, label]) => (
             <Form.Item key={field} label={label} htmlFor={`child-${String(index)}-${field}`}>
