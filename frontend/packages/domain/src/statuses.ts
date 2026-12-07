@@ -56,6 +56,18 @@ export const ORDER_STATUS = {
 
 export type OrderStatus = keyof typeof ORDER_STATUS;
 
+export const ORDER_POINT_STATUS = {
+  UNPLANNED: { label: 'Chưa xếp chuyến', color: 'default' },
+  PLANNED: { label: 'Đã xếp chuyến', color: 'cyan' },
+  IN_PROGRESS: { label: 'Đang thực hiện', color: 'blue' },
+  DONE: { label: 'Hoàn tất', color: 'success' },
+  DONE_WITH_ISSUES: { label: 'Xong có ngoại lệ', color: 'warning' },
+  FAILED: { label: 'Thất bại', color: 'error' },
+  CANCELLED: { label: 'Đã huỷ', color: 'error' },
+} as const satisfies Record<string, StatusMeta>;
+
+export type OrderPointStatus = keyof typeof ORDER_POINT_STATUS;
+
 export const PAPERWORK_STATUS = {
   NOT_REQUIRED: { label: 'Không yêu cầu', color: 'default' },
   NOT_COLLECTED: { label: 'Chưa thu', color: 'warning' },

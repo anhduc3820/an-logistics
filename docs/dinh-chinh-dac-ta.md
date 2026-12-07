@@ -45,6 +45,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách, đường volume PostgreSQL 18, CSP, thời gian giữ WAL (ADR-26), `bootstrap.sh`, ảnh cơ sở dữ liệu dựng từ `postgres:18`, Trivy chỉ chặn lỗ hổng đã có bản vá ở `tms-postgres` | 7, 8, 9, 11 | Chốt · đã gộp |
 | Đ-34 | P04 (2026-12-03): cấp `DELETE` cho `tms_app` trên `identity.user_branches`; chặn mất tài khoản `ACTIVE` cuối cùng giữ `user.manage` (`422 LAST_USER_MANAGER`); bổ sung endpoint xem/thu hồi từng phiên thiết bị và lưu trữ vai trò tuỳ chỉnh | 3, 4, 7 | Chốt · đã gộp |
 | Đ-35 | P08 (2026-12-07): sửa đơn không xoá dòng (`order_items.archived_at`), đơn khác `UNASSIGNED` không đổi được điểm và dòng hàng; file xuất ở bucket `…-proofs` tiền tố `exports/` | 2, 3, 4, 6, 8 | Chốt · đã gộp |
+| Đ-36 | P08 (2026-12-07): `POST /orders/{id}/uploads` để văn phòng tải ảnh cho đơn trả hàng; đơn trả chỉ nhận ảnh đã tải lên cho chính đơn đó | 4 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1688,5 +1689,5 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 
 - **Vấn đề:** BR-06 bắt buộc đơn trả hàng có ảnh, nhưng tab 4 chỉ có `POST /driver/uploads` cho tài xế; điều phối trên web quản trị không có cách đưa ảnh lên.
 - **Chốt (chủ dự án):** thêm `POST /api/v1/orders/{id}/uploads` (`order.write`), nhận `contentType` (`image/jpeg`, `image/png`) và `contentLength` (tối đa 10 MB), trả `key`, `url`, `headers`, `expiresAt` (15 phút). Ảnh lưu ở bucket `proofs`, khoá `orders/{companyId}/{orderId}/{uuid}`.
-- `POST /orders/{id}/return` chỉ nhận khoá ảnh thuộc thư mục của chính đơn đó (422 `VALIDATION_FAILED`). Luồng `OrderApi.createReturnOrder` (P13) dùng ảnh của tài xế nên không áp ràng buộc này.
+- `POST /orders/{id}/return` chỉ nhận khoá ảnh thuộc thư mục của chính đơn đó và đã có trong kho (422 `VALIDATION_FAILED`). Luồng `OrderApi.createReturnOrder` (P13) dùng ảnh của tài xế nên không áp ràng buộc này.
 - Đã gộp vào tab 4.

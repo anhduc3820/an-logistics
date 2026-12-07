@@ -40,6 +40,9 @@ class OrderApiIT extends IntegrationTestBase {
     @Autowired
     PolicyReloader reloader;
 
+    @Autowired
+    vn.anlogistics.tms.shared.FileStorage storage;
+
     private record Session(String cookie, String xsrf) {}
 
     private static Session cachedSession;
@@ -242,6 +245,8 @@ class OrderApiIT extends IntegrationTestBase {
         jdbc.sql("update ordering.order_points set status = 'FAILED' where order_id = :id and seq = 3")
                 .param("id", UUID.fromString(children.get(0)))
                 .update();
+        // Kho cục bộ không nhận PUT từ URL ký sẵn nên ghi tệp trực tiếp như trình duyệt đã tải lên
+        storage.putObject(vn.anlogistics.tms.shared.FileStorage.Bucket.PROOFS, photoKey, new byte[] {1}, "image/jpeg");
         api().body(Map.of("reasonCode", failedReason, "photoKeys", List.of(photoKey)))
                 .post("/api/v1/orders/" + children.get(0) + "/return")
                 .then()

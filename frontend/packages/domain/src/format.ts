@@ -36,6 +36,16 @@ export function formatDate(value: string | Date | null | undefined): string {
   return d.tz(BUSINESS_TIMEZONE).format('DD/MM/YYYY');
 }
 
+/** Giá trị cho ô `datetime-local` theo giờ Việt Nam; rỗng nếu không có. */
+export function toVietnamInput(value: string | null | undefined): string {
+  return value ? dayjs(value).tz(BUSINESS_TIMEZONE).format('YYYY-MM-DDTHH:mm') : '';
+}
+
+/** Đọc ô `datetime-local` như giờ Việt Nam, trả ISO UTC; `null` nếu để trống. */
+export function fromVietnamInput(value: string): string | null {
+  return value ? dayjs.tz(value, BUSINESS_TIMEZONE).toISOString() : null;
+}
+
 /** Số ngày còn lại tính từ hôm nay (giờ Việt Nam) tới ngày {@code dateYmd} (âm nếu đã quá hạn). */
 export function daysUntilDate(dateYmd: string): number {
   const today = dayjs().tz(BUSINESS_TIMEZONE).startOf('day');

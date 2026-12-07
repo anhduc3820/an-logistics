@@ -10,6 +10,7 @@ import {
   LogoutOutlined,
   SafetyOutlined,
   SettingOutlined,
+  ShoppingOutlined,
   TagsOutlined,
   TeamOutlined,
   UserOutlined,
@@ -48,6 +49,15 @@ const PLATFORM_ITEMS: readonly NavItemDef[] = [
     label: LAYOUT_VI.nav.auditLog,
     icon: <AuditOutlined />,
     anyOf: ['audit.read', 'audit.read.settlement'],
+  },
+];
+
+const OPERATION_ITEMS: readonly NavItemDef[] = [
+  {
+    key: '/orders',
+    label: LAYOUT_VI.nav.orders,
+    icon: <ShoppingOutlined />,
+    permission: 'order.read',
   },
 ];
 
@@ -152,6 +162,7 @@ export function AppLayout() {
         });
       }
     };
+    addGroup('g-operations', LAYOUT_VI.groups.operations, OPERATION_ITEMS);
     addGroup('g-masterdata', LAYOUT_VI.groups.masterdata, MASTERDATA_ITEMS);
     addGroup('g-fleet', LAYOUT_VI.groups.fleet, FLEET_ITEMS);
     addGroup('g-platform', LAYOUT_VI.groups.platform, PLATFORM_ITEMS);
@@ -189,7 +200,7 @@ export function AppLayout() {
           </div>
           <Menu
             mode="inline"
-            selectedKeys={[pathname]}
+            selectedKeys={[pathname.startsWith('/orders') ? '/orders' : pathname]}
             items={menuItems}
             onClick={({ key }) => {
               void navigate({ to: key });

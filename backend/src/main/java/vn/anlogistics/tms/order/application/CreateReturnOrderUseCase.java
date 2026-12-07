@@ -11,6 +11,7 @@ import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.CompanyContext;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
+import vn.anlogistics.tms.shared.FileStorage;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
@@ -27,8 +28,11 @@ public class CreateReturnOrderUseCase {
     private final CompanyContext context;
     private final OrderReturnService service;
     private final OrderStore store;
+    private final FileStorage storage;
 
-    CreateReturnOrderUseCase(CompanyContext context, OrderReturnService service, OrderStore store) {
+    CreateReturnOrderUseCase(
+            CompanyContext context, OrderReturnService service, OrderStore store, FileStorage storage) {
+        this.storage = storage;
         this.context = context;
         this.service = service;
         this.store = store;
@@ -47,16 +51,18 @@ public class CreateReturnOrderUseCase {
     }
 
     /** Đ-36: chỉ nhận ảnh đã tải lên cho chính đơn này; thiếu ảnh thì để {@code OrderReturnService} báo. */
-    private static void requireOwnPhotos(UUID companyId, Command cmd) {
+    private void requireOwnPhotos(UUID companyId, Command cmd) {
         var keys = cmd.photoKeys();
         if (keys == null) {
             return;
         }
         String prefix = CreateOrderUploadUseCase.keyPrefix(companyId, cmd.orderId());
-        if (keys.stream().anyMatch(k -> k != null && !k.isBlank() && !k.startsWith(prefix))) {
+        if (keys.stream()
+                .filter(k -> k != null && !k.isBlank())
+                .anyMatch(k -> !k.startsWith(prefix) || !storage.exists(FileStorage.Bucket.PROOFS, k))) {
             throw new BusinessRuleViolation(
                     ErrorCode.VALIDATION_FAILED,
-                    List.of(new FieldViolation("photoKeys", "INVALID", "Ảnh không thuộc đơn này")));
+                    List.of(new FieldViolation("photoKeys", "INVALID", "Ảnh chưa được tải lên cho đơn này")));
         }
     }
 }

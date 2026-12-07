@@ -6,8 +6,10 @@ import {
   formatNumber,
   formatVolumeM3,
   formatWeightKg,
+  fromVietnamInput,
   getStatusMeta,
   previewNextPeriods,
+  toVietnamInput,
   TRIP_STATUS,
 } from './index.js';
 
@@ -16,6 +18,12 @@ describe('@tms/domain', () => {
     expect(formatDateTime('2026-12-05T17:30:00Z')).toBe('06/12/2026 00:30');
     expect(formatDate('2026-02-28')).toBe('28/02/2026');
     expect(formatDateTime(null)).toBe('—');
+  });
+
+  it('round-trips datetime-local values in Vietnam time', () => {
+    expect(toVietnamInput('2026-12-07T17:30:00Z')).toBe('2026-12-08T00:30');
+    expect(fromVietnamInput('2026-12-08T00:30')).toBe('2026-12-07T17:30:00.000Z');
+    expect(fromVietnamInput('')).toBeNull();
   });
 
   it('formats numbers, weights, and volumes using vi-VN locale', () => {

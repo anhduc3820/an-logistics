@@ -296,11 +296,60 @@ paths:
       x-permission:
         allOf:
         - settings.manage
+  /api/v1/orders/{id}:
+    get:
+      tags:
+      - order-controller
+      operationId: get_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderDetailView"
+      x-permission:
+        allOf:
+        - order.read
+    put:
+      tags:
+      - order-controller
+      operationId: update_5
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateOrderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderDetailView"
+      x-permission:
+        allOf:
+        - order.write
   /api/v1/locations/{id}:
     get:
       tags:
       - location-controller
-      operationId: get_3
+      operationId: get_4
       parameters:
       - name: id
         in: path
@@ -321,7 +370,7 @@ paths:
     put:
       tags:
       - location-controller
-      operationId: update_5
+      operationId: update_6
       parameters:
       - name: id
         in: path
@@ -349,7 +398,7 @@ paths:
     get:
       tags:
       - driver-controller
-      operationId: get_4
+      operationId: get_5
       parameters:
       - name: id
         in: path
@@ -370,7 +419,7 @@ paths:
     put:
       tags:
       - driver-controller
-      operationId: update_6
+      operationId: update_7
       parameters:
       - name: id
         in: path
@@ -466,7 +515,7 @@ paths:
     get:
       tags:
       - customer-controller
-      operationId: get_5
+      operationId: get_6
       parameters:
       - name: id
         in: path
@@ -487,7 +536,7 @@ paths:
     put:
       tags:
       - customer-controller
-      operationId: update_7
+      operationId: update_8
       parameters:
       - name: id
         in: path
@@ -549,7 +598,7 @@ paths:
     get:
       tags:
       - contract-controller
-      operationId: get_6
+      operationId: get_7
       parameters:
       - name: id
         in: path
@@ -570,7 +619,7 @@ paths:
     put:
       tags:
       - contract-controller
-      operationId: update_8
+      operationId: update_9
       parameters:
       - name: id
         in: path
@@ -598,7 +647,7 @@ paths:
     put:
       tags:
       - compliance-document-type-controller
-      operationId: update_9
+      operationId: update_10
       parameters:
       - name: id
         in: path
@@ -626,7 +675,7 @@ paths:
     get:
       tags:
       - carrier-controller
-      operationId: get_7
+      operationId: get_8
       parameters:
       - name: id
         in: path
@@ -647,7 +696,7 @@ paths:
     put:
       tags:
       - carrier-controller
-      operationId: update_10
+      operationId: update_11
       parameters:
       - name: id
         in: path
@@ -1074,6 +1123,250 @@ paths:
       x-permission:
         allOf:
         - settings.manage
+  /api/v1/orders:
+    get:
+      tags:
+      - order-controller
+      operationId: search
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - UNASSIGNED
+          - RESCHEDULED
+          - ASSIGNED
+          - PICKING_UP
+          - IN_TRANSIT
+          - PARTIALLY_DONE
+          - FAILED
+          - DONE_WITH_ISSUES
+          - DONE
+          - CANCELLED
+      - name: customerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: fromDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: toDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          default: "createdAt,desc"
+          pattern: "(createdAt|code),(asc|desc)"
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultOrderSummaryView"
+      x-permission:
+        allOf:
+        - order.read
+    post:
+      tags:
+      - order-controller
+      operationId: create_4
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateOrderRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderDetailView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/orders/{id}/uploads:
+    post:
+      tags:
+      - order-controller
+      operationId: upload
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderUploadRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderUploadView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/orders/{id}/split:
+    post:
+      tags:
+      - order-controller
+      operationId: split
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SplitOrderRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderSummaryView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/orders/{id}/return:
+    post:
+      tags:
+      - order-controller
+      operationId: createReturn
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReturnOrderRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderDetailView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/orders/{id}/reschedule:
+    post:
+      tags:
+      - order-controller
+      operationId: reschedule
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RescheduleOrderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderDetailView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/orders/{id}/cancel:
+    post:
+      tags:
+      - order-controller
+      operationId: cancel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelOrderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OrderDetailView"
+      x-permission:
+        allOf:
+        - order.write
   /api/v1/me/password:
     post:
       tags:
@@ -1139,7 +1432,7 @@ paths:
     post:
       tags:
       - location-controller
-      operationId: create_4
+      operationId: create_5
       requestBody:
         content:
           application/json:
@@ -1206,7 +1499,7 @@ paths:
     post:
       tags:
       - driver-controller
-      operationId: create_5
+      operationId: create_6
       requestBody:
         content:
           application/json:
@@ -1465,7 +1758,7 @@ paths:
     post:
       tags:
       - customer-controller
-      operationId: create_6
+      operationId: create_7
       requestBody:
         content:
           application/json:
@@ -1572,7 +1865,7 @@ paths:
     post:
       tags:
       - contract-controller
-      operationId: create_7
+      operationId: create_8
       requestBody:
         content:
           application/json:
@@ -1621,7 +1914,7 @@ paths:
     post:
       tags:
       - compliance-document-type-controller
-      operationId: create_8
+      operationId: create_9
       requestBody:
         content:
           application/json:
@@ -1665,7 +1958,7 @@ paths:
     post:
       tags:
       - carrier-controller
-      operationId: create_9
+      operationId: create_10
       requestBody:
         content:
           application/json:
@@ -1807,6 +2100,67 @@ paths:
       x-permission:
         allOf:
         - user.manage
+  /api/v1/orders/export:
+    get:
+      tags:
+      - order-controller
+      operationId: export
+      parameters:
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - UNASSIGNED
+          - RESCHEDULED
+          - ASSIGNED
+          - PICKING_UP
+          - IN_TRANSIT
+          - PARTIALLY_DONE
+          - FAILED
+          - DONE_WITH_ISSUES
+          - DONE
+          - CANCELLED
+      - name: customerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: branchId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: fromDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: toDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ExportOrdersView"
+      x-permission:
+        allOf:
+        - order.read
   /api/v1/me:
     get:
       tags:
@@ -1824,7 +2178,7 @@ paths:
     get:
       tags:
       - geocode-controller
-      operationId: search
+      operationId: search_1
       parameters:
       - name: q
         in: query
@@ -1860,6 +2214,26 @@ paths:
       x-permission:
         allOf:
         - order.write
+  /api/v1/exports/{id}:
+    get:
+      tags:
+      - export-controller
+      operationId: get_9
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ExportJobView"
+      x-permission: authenticated
   /api/v1/driver/bootstrap:
     get:
       tags:
@@ -1885,7 +2259,7 @@ paths:
     get:
       tags:
       - audit-log-controller
-      operationId: search_1
+      operationId: search_2
       parameters:
       - name: entityType
         in: query
@@ -2346,6 +2720,321 @@ components:
           type: integer
           format: int32
         archivedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+    OrderItemRequest:
+      type: object
+      properties:
+        seq:
+          type: integer
+          format: int32
+        sku:
+          type: string
+        name:
+          type: string
+          minLength: 1
+        unit:
+          type: string
+          minLength: 1
+        quantity:
+          type: number
+        weightKg:
+          type: number
+        volumeM3:
+          type: number
+      required:
+      - name
+      - quantity
+      - unit
+    OrderPointRequest:
+      type: object
+      properties:
+        seq:
+          type: integer
+          format: int32
+        type:
+          type: string
+          enum:
+          - PICKUP
+          - DELIVERY
+        partyId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        addressText:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        contactName:
+          type: string
+        contactPhone:
+          type: string
+        windowFrom:
+          type: string
+          format: date-time
+        windowTo:
+          type: string
+          format: date-time
+      required:
+      - type
+    UpdateOrderRequest:
+      type: object
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        contractId:
+          type: string
+          format: uuid
+        customerRef:
+          type: string
+        sourceChannel:
+          type: string
+          enum:
+          - PHONE
+          - ZALO
+          - EMAIL
+          - OTHER
+        requestedBy:
+          type: string
+        requestedAt:
+          type: string
+          format: date-time
+        requiredVehicleTypeId:
+          type: string
+          format: uuid
+        requiredBodyType:
+          type: string
+        cargoDescription:
+          type: string
+        totalWeightKg:
+          type: number
+        totalVolumeM3:
+          type: number
+        totalPackages:
+          type: integer
+          format: int32
+        totalPallets:
+          type: integer
+          format: int32
+        notes:
+          type: string
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderPointRequest"
+          minItems: 1
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemRequest"
+        reasonCode:
+          type: string
+        reasonNote:
+          type: string
+        version:
+          type: integer
+          format: int64
+      required:
+      - points
+      - sourceChannel
+    OrderDetailView:
+      type: object
+      properties:
+        order:
+          $ref: "#/components/schemas/OrderSummaryView"
+        requestedBy:
+          type: string
+        requestedAt:
+          type: string
+          format: date-time
+        requiredVehicleTypeId:
+          type: string
+          format: uuid
+        requiredBodyType:
+          type: string
+        cargoDescription:
+          type: string
+        cancelledAt:
+          type: string
+          format: date-time
+        cancelReasonCode:
+          type: string
+        notes:
+          type: string
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderPointView"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemView"
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderSummaryView"
+    OrderItemView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        seq:
+          type: integer
+          format: int32
+        sku:
+          type: string
+        name:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        weightKg:
+          type: number
+        volumeM3:
+          type: number
+    OrderPointView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        seq:
+          type: integer
+          format: int32
+        type:
+          type: string
+          enum:
+          - PICKUP
+          - DELIVERY
+        attemptNo:
+          type: integer
+          format: int32
+        previousPointId:
+          type: string
+          format: uuid
+        partyId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        addressText:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        contactName:
+          type: string
+        contactPhone:
+          type: string
+        windowFrom:
+          type: string
+          format: date-time
+        windowTo:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - UNPLANNED
+          - PLANNED
+          - IN_PROGRESS
+          - DONE
+          - DONE_WITH_ISSUES
+          - FAILED
+          - CANCELLED
+        tripId:
+          type: string
+          format: uuid
+        failureParty:
+          type: string
+          enum:
+          - COMPANY
+          - CUSTOMER
+          - OTHER
+    OrderSummaryView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        branchId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        type:
+          type: string
+          enum:
+          - DELIVERY
+          - RETURN
+          - TRANSFER
+        customerId:
+          type: string
+          format: uuid
+        contractId:
+          type: string
+          format: uuid
+        customerRef:
+          type: string
+        sourceChannel:
+          type: string
+          enum:
+          - PHONE
+          - ZALO
+          - EMAIL
+          - OTHER
+        totalWeightKg:
+          type: number
+        totalVolumeM3:
+          type: number
+        totalPackages:
+          type: integer
+          format: int32
+        totalPallets:
+          type: integer
+          format: int32
+        paperworkRequired:
+          type: boolean
+        paperworkReturnRequired:
+          type: boolean
+        status:
+          type: string
+          enum:
+          - UNASSIGNED
+          - RESCHEDULED
+          - ASSIGNED
+          - PICKING_UP
+          - IN_TRANSIT
+          - PARTIALLY_DONE
+          - FAILED
+          - DONE_WITH_ISSUES
+          - DONE
+          - CANCELLED
+        parentOrderId:
+          type: string
+          format: uuid
+        returnOfOrderId:
+          type: string
+          format: uuid
+        lateCancel:
+          type: boolean
+        createdAt:
           type: string
           format: date-time
         version:
@@ -3159,6 +3848,164 @@ components:
       - code
       - groupCode
       - label
+    CreateOrderRequest:
+      type: object
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - DELIVERY
+          - RETURN
+          - TRANSFER
+        customerId:
+          type: string
+          format: uuid
+        contractId:
+          type: string
+          format: uuid
+        customerRef:
+          type: string
+        sourceChannel:
+          type: string
+          enum:
+          - PHONE
+          - ZALO
+          - EMAIL
+          - OTHER
+        requestedBy:
+          type: string
+        requestedAt:
+          type: string
+          format: date-time
+        requiredVehicleTypeId:
+          type: string
+          format: uuid
+        requiredBodyType:
+          type: string
+        cargoDescription:
+          type: string
+        totalWeightKg:
+          type: number
+        totalVolumeM3:
+          type: number
+        totalPackages:
+          type: integer
+          format: int32
+        totalPallets:
+          type: integer
+          format: int32
+        notes:
+          type: string
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderPointRequest"
+          minItems: 1
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderItemRequest"
+      required:
+      - customerId
+      - points
+      - sourceChannel
+      - type
+    OrderUploadRequest:
+      type: object
+      properties:
+        contentType:
+          type: string
+          minLength: 1
+        contentLength:
+          type: integer
+          format: int64
+          exclusiveMinimum: 0
+      required:
+      - contentType
+    OrderUploadView:
+      type: object
+      properties:
+        key:
+          type: string
+        url:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+    SplitChildRequest:
+      type: object
+      properties:
+        weightKg:
+          type: number
+        volumeM3:
+          type: number
+        packages:
+          type: integer
+          format: int32
+        pallets:
+          type: integer
+          format: int32
+        notes:
+          type: string
+    SplitOrderRequest:
+      type: object
+      properties:
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/SplitChildRequest"
+          minItems: 1
+      required:
+      - children
+    ReturnOrderRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+        reasonNote:
+          type: string
+        photoKeys:
+          type: array
+          items:
+            type: string
+    RescheduleOrderRequest:
+      type: object
+      properties:
+        pointId:
+          type: string
+          format: uuid
+        windowFrom:
+          type: string
+          format: date-time
+        windowTo:
+          type: string
+          format: date-time
+        reasonCode:
+          type: string
+        reasonNote:
+          type: string
+        version:
+          type: integer
+          format: int64
+      required:
+      - pointId
+    CancelOrderRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+        reasonNote:
+          type: string
+        version:
+          type: integer
+          format: int64
     ChangePasswordRequest:
       type: object
       properties:
@@ -3769,6 +4616,30 @@ components:
         version:
           type: integer
           format: int64
+    PageResultOrderSummaryView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderSummaryView"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    ExportOrdersView:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        status:
+          type: string
     CurrentUser:
       type: object
       properties:
@@ -3825,6 +4696,29 @@ components:
           format: double
         provider:
           type: string
+    ExportJobView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        status:
+          type: string
+        downloadUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        errorCode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
     DriverPageView:
       type: object
       properties:
