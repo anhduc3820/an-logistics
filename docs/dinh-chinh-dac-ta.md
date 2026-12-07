@@ -1710,5 +1710,7 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 11. **Gộp và sắp điểm khi tạo chuyến:** mọi điểm lấy theo thứ tự `orderIds`, rồi mọi điểm giao; các điểm cùng loại có cùng `location_id` gộp thành một điểm dừng. Địa chỉ nhập tay không gộp.
 12. **`TRIP_SEEN` đến muộn** (chuyến đã `ACCEPTED` trở đi, vẫn của người đó): `APPLIED`, không đổi gì.
 
+**Quyết định khi làm (chủ dự án đổi được):** `POST /trips` nhận `orderIds`, `plannedStartAt`, `plannedEndAt`, chỉ tạo chuyến `OWN` (thuê ngoài ở P14) và chỉ lấy điểm `UNPLANNED` chưa có việc hiệu lực; đơn không còn điểm nào gán được (kể cả đơn cha đã tách) trả `422 VALIDATION_FAILED` với `errors[].code = ORDER_NOT_ASSIGNABLE`. `assign` chỉ nhận chuyến `DRAFT`; xe hoặc tài xế không tồn tại trả `VEHICLE_NOT_FOUND`, `DRIVER_NOT_FOUND`.
+
 **Còn mở:** số giấy phép kinh doanh vận tải, địa chỉ, điện thoại công ty (`shared.companies`) chưa có chỗ nhập; cần chốt trước khi phát hành giấy vận tải.
 
