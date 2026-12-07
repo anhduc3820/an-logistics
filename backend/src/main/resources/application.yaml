@@ -66,7 +66,7 @@ tms:
       endpoint: ${TMS_S3_ENDPOINT:}
       bucket-proofs: ${TMS_S3_BUCKET_PROOFS:anl-tms-proofs}
       bucket-documents: ${TMS_S3_BUCKET_DOCUMENTS:anl-tms-documents}
-      bucket-exports: ${TMS_S3_BUCKET_EXPORTS:anl-tms-exports}
+      bucket-exports: ${TMS_S3_BUCKET_EXPORTS:${TMS_S3_BUCKET_PROOFS:anl-tms-proofs}}
 
 server:
   servlet:

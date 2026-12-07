@@ -1,0 +1,33 @@
+package vn.anlogistics.tms.order.domain;
+
+import java.util.List;
+
+/** Chính sách vòng đời đơn: huỷ muộn (BR-04), được huỷ, được hẹn lại (BR-05). Hàm thuần. */
+public final class OrderLifecyclePolicy {
+
+    private OrderLifecyclePolicy() {}
+
+    /**
+     * Huỷ muộn (BR-04): chuyến đã {@code IN_PROGRESS} (điểm của đơn ở {@code IN_PROGRESS}) hoặc xe đã đến/đã làm điểm lấy.
+     * Điểm {@code IN_PROGRESS} nghĩa là chuyến chứa nó đã chạy (Đ-29), nên một điểm bất kỳ {@code IN_PROGRESS} cũng là
+     * huỷ muộn.
+     */
+    public static boolean isLateCancel(List<OrderStatusCalculator.OrderPointSnapshot> points) {
+        return points.stream()
+                .anyMatch(p -> p.status() == OrderPointStatus.IN_PROGRESS
+                        || (p.type() == OrderPointType.PICKUP
+                                && (p.status() == OrderPointStatus.DONE
+                                        || p.status() == OrderPointStatus.DONE_WITH_ISSUES
+                                        || p.status() == OrderPointStatus.FAILED)));
+    }
+
+    /** Đơn chưa kết thúc (và chưa tách) thì huỷ được. */
+    public static boolean canCancel(OrderStatus status, boolean hasChildren) {
+        return !status.isTerminal() && !hasChildren;
+    }
+
+    /** Chỉ hẹn lại khi điểm giao hiện hành đang chưa kết thúc hoặc đã {@code FAILED}; đơn chưa kết thúc/huỷ. */
+    public static boolean canReschedule(OrderStatus status, boolean hasChildren) {
+        return status != OrderStatus.CANCELLED && status != OrderStatus.DONE && !hasChildren;
+    }
+}

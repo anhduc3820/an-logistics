@@ -1,0 +1,44 @@
+package vn.anlogistics.tms.order.application;
+
+import java.util.List;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
+import vn.anlogistics.tms.order.infrastructure.OrderStore;
+import vn.anlogistics.tms.shared.Actor;
+import vn.anlogistics.tms.shared.CompanyContext;
+import vn.anlogistics.tms.shared.security.Permission;
+import vn.anlogistics.tms.shared.security.RequiresPermission;
+
+/** ORD-04: tạo đơn trả hàng ({@code POST /orders/{id}/return}). BR-06: bắt buộc lý do nhóm {@code FAILED} và ảnh. */
+@Component
+public class CreateReturnOrderUseCase {
+
+    public record Command(
+            UUID orderId,
+            @Nullable String reasonCode,
+            @Nullable String reasonNote,
+            @Nullable List<String> photoKeys) {}
+
+    private final CompanyContext context;
+    private final OrderReturnService service;
+    private final OrderStore store;
+
+    CreateReturnOrderUseCase(CompanyContext context, OrderReturnService service, OrderStore store) {
+        this.context = context;
+        this.service = service;
+        this.store = store;
+    }
+
+    @RequiresPermission(Permission.ORDER_WRITE)
+    @Transactional
+    public OrderViews.OrderDetailView handle(Command cmd) {
+        UUID companyId = context.requireCompanyId();
+        UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
+        var row =
+                service.create(companyId, actorId, cmd.orderId(), cmd.reasonCode(), cmd.reasonNote(), cmd.photoKeys());
+        return OrderViews.OrderDetailView.of(
+                row, store.findPoints(companyId, row.id()), store.findItems(companyId, row.id()));
+    }
+}

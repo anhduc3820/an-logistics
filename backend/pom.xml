@@ -189,6 +189,11 @@
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
         </dependency>
+        <!-- Xuất Excel streaming SXSSFWorkbook cho ORD-05 (báo cáo công nghệ § 4.3; dùng lại ở RPT-01, RPT-03) -->
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+        </dependency>
         <!-- IdGenerator UUIDv7 (ADR-14, báo cáo công nghệ § 2.1) -->
         <dependency>
             <groupId>com.github.f4b6a3</groupId>

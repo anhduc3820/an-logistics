@@ -58,6 +58,25 @@ resource "aws_s3_bucket_lifecycle_configuration" "proofs" {
       days_after_initiation = 7
     }
   }
+
+  # File xuất Excel/PDF (ORD-05, RPT-01, RPT-03) dùng chung bucket proofs, prefix exports/: tự xoá sau 7 ngày
+  # (tab 8, Đ-09, quyết định điểm chặn P08-T06). Bản cũ của đối tượng bị xoá cũng không giữ lại.
+  rule {
+    id     = "expire-exports"
+    status = "Enabled"
+
+    filter {
+      prefix = "exports/"
+    }
+
+    expiration {
+      days = 7
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
+  }
 }
 
 # Ứng dụng tài xế PUT ảnh thẳng lên S3 bằng URL ký sẵn (tab 5), nên trình duyệt cần CORS.
