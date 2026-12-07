@@ -1683,3 +1683,10 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 | 3 | DDL `order_items` | không có `archived_at` | thêm cột |
 | 6 | § Xuất file | không nêu bucket | `…-proofs`, `exports/` |
 | 8 | S3 `…-proofs` | chưa có vòng đời cho `exports/` | xoá sau 7 ngày |
+
+## Đ-36. P08 · Văn phòng tải ảnh cho đơn trả hàng (2026-12-07)
+
+- **Vấn đề:** BR-06 bắt buộc đơn trả hàng có ảnh, nhưng tab 4 chỉ có `POST /driver/uploads` cho tài xế; điều phối trên web quản trị không có cách đưa ảnh lên.
+- **Chốt (chủ dự án):** thêm `POST /api/v1/orders/{id}/uploads` (`order.write`), nhận `contentType` (`image/jpeg`, `image/png`) và `contentLength` (tối đa 10 MB), trả `key`, `url`, `headers`, `expiresAt` (15 phút). Ảnh lưu ở bucket `proofs`, khoá `orders/{companyId}/{orderId}/{uuid}`.
+- `POST /orders/{id}/return` chỉ nhận khoá ảnh thuộc thư mục của chính đơn đó (422 `VALIDATION_FAILED`). Luồng `OrderApi.createReturnOrder` (P13) dùng ảnh của tài xế nên không áp ràng buộc này.
+- Đã gộp vào tab 4.

@@ -7,7 +7,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.shared.Actor;
+import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.CompanyContext;
+import vn.anlogistics.tms.shared.ErrorCode;
+import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
@@ -36,9 +39,24 @@ public class CreateReturnOrderUseCase {
     public OrderViews.OrderDetailView handle(Command cmd) {
         UUID companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
+        requireOwnPhotos(companyId, cmd);
         var row =
                 service.create(companyId, actorId, cmd.orderId(), cmd.reasonCode(), cmd.reasonNote(), cmd.photoKeys());
         return OrderViews.OrderDetailView.of(
                 row, store.findPoints(companyId, row.id()), store.findItems(companyId, row.id()));
+    }
+
+    /** Đ-36: chỉ nhận ảnh đã tải lên cho chính đơn này; thiếu ảnh thì để {@code OrderReturnService} báo. */
+    private static void requireOwnPhotos(UUID companyId, Command cmd) {
+        var keys = cmd.photoKeys();
+        if (keys == null) {
+            return;
+        }
+        String prefix = CreateOrderUploadUseCase.keyPrefix(companyId, cmd.orderId());
+        if (keys.stream().anyMatch(k -> k != null && !k.isBlank() && !k.startsWith(prefix))) {
+            throw new BusinessRuleViolation(
+                    ErrorCode.VALIDATION_FAILED,
+                    List.of(new FieldViolation("photoKeys", "INVALID", "Ảnh không thuộc đơn này")));
+        }
     }
 }

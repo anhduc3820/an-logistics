@@ -220,7 +220,13 @@ class OrderApiIT extends IntegrationTestBase {
                 jdbc.sql("""
                         select code from settings.reason_codes
                         where company_id = :company and group_code = 'FAILED' order by sort_order limit 1""").param("company", company()).query(String.class).single();
-        api().body(Map.of("reasonCode", failedReason, "photoKeys", List.of("proofs/test.jpg")))
+        String photoKey = api().body(Map.of("contentType", "image/jpeg", "contentLength", 1000))
+                .post("/api/v1/orders/" + children.get(0) + "/uploads")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("key");
+        api().body(Map.of("reasonCode", failedReason, "photoKeys", List.of(photoKey)))
                 .post("/api/v1/orders/" + children.get(0) + "/return")
                 .then()
                 .statusCode(201)

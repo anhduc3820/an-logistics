@@ -4,9 +4,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.order.application.CreateOrderUseCase;
@@ -129,4 +131,9 @@ public final class OrderDtos {
             @Nullable List<String> photoKeys) {}
 
     public record ExportOrdersView(UUID jobId, String status) {}
+
+    public record OrderUploadRequest(
+            @NotBlank String contentType, @Positive long contentLength) {}
+
+    public record OrderUploadView(String key, String url, Map<String, String> headers, Instant expiresAt) {}
 }

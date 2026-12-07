@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.anlogistics.tms.order.application.CancelOrderUseCase;
+import vn.anlogistics.tms.order.application.CreateOrderUploadUseCase;
 import vn.anlogistics.tms.order.application.CreateOrderUseCase;
 import vn.anlogistics.tms.order.application.CreateReturnOrderUseCase;
 import vn.anlogistics.tms.order.application.ExportOrdersUseCase;
@@ -45,6 +46,7 @@ class OrderController {
     private final RescheduleOrderUseCase rescheduleOrder;
     private final SplitOrderUseCase splitOrder;
     private final CreateReturnOrderUseCase createReturnOrder;
+    private final CreateOrderUploadUseCase createUpload;
 
     OrderController(
             CreateOrderUseCase createOrder,
@@ -55,7 +57,8 @@ class OrderController {
             CancelOrderUseCase cancelOrder,
             RescheduleOrderUseCase rescheduleOrder,
             SplitOrderUseCase splitOrder,
-            CreateReturnOrderUseCase createReturnOrder) {
+            CreateReturnOrderUseCase createReturnOrder,
+            CreateOrderUploadUseCase createUpload) {
         this.createOrder = createOrder;
         this.updateOrder = updateOrder;
         this.getOrder = getOrder;
@@ -65,6 +68,7 @@ class OrderController {
         this.rescheduleOrder = rescheduleOrder;
         this.splitOrder = splitOrder;
         this.createReturnOrder = createReturnOrder;
+        this.createUpload = createUpload;
     }
 
     @GetMapping
@@ -190,6 +194,13 @@ class OrderController {
                         c.weightKg(), c.volumeM3(), c.packages(), c.pallets(), c.notes()))
                 .toList();
         return splitOrder.handle(new SplitOrderUseCase.Command(id, children));
+    }
+
+    @PostMapping("/{id}/uploads")
+    @UseCaseEndpoint(CreateOrderUploadUseCase.class)
+    OrderDtos.OrderUploadView upload(@PathVariable UUID id, @Valid @RequestBody OrderDtos.OrderUploadRequest body) {
+        var upload = createUpload.handle(id, body.contentType(), body.contentLength());
+        return new OrderDtos.OrderUploadView(upload.key(), upload.url(), upload.headers(), upload.expiresAt());
     }
 
     @PostMapping("/{id}/return")
