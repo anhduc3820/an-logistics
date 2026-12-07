@@ -1,0 +1,356 @@
+package vn.anlogistics.tms.order.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
+import vn.anlogistics.tms.masterdata.MasterdataApi;
+import vn.anlogistics.tms.order.domain.OrderPointStatus;
+import vn.anlogistics.tms.order.domain.OrderPointType;
+import vn.anlogistics.tms.order.domain.OrderStatus;
+import vn.anlogistics.tms.order.domain.OrderType;
+import vn.anlogistics.tms.order.domain.SourceChannel;
+import vn.anlogistics.tms.order.infrastructure.OrderStore;
+import vn.anlogistics.tms.settings.SettingsApi;
+import vn.anlogistics.tms.shared.Actor;
+import vn.anlogistics.tms.shared.BusinessRuleViolation;
+import vn.anlogistics.tms.shared.CodeGenerator;
+import vn.anlogistics.tms.shared.CompanyContext;
+import vn.anlogistics.tms.shared.ErrorCode;
+import vn.anlogistics.tms.shared.IdGenerator;
+import vn.anlogistics.tms.shared.ProcessedEventRegistry;
+import vn.anlogistics.tms.shared.events.dispatch.StopTaskChanged;
+
+/** Ca vi phạm của BR-03, BR-04, BR-05, BR-06 và nơi nhận {@code StopTaskChanged}. */
+class OrderRulesGapTest {
+
+    private static final UUID COMPANY = UUID.randomUUID();
+    private static final UUID USER = UUID.randomUUID();
+    private static final UUID CUSTOMER = UUID.randomUUID();
+    private static final Instant NOW = Instant.parse("2026-12-07T03:00:00Z");
+
+    private final CompanyContext context = mock(CompanyContext.class);
+    private final OrderStore store = mock(OrderStore.class);
+    private final MasterdataApi masterdata = mock(MasterdataApi.class);
+    private final SettingsApi settings = mock(SettingsApi.class);
+    private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
+    private final CodeGenerator codes = mock(CodeGenerator.class);
+    private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
+    private final IdGenerator ids = UUID::randomUUID;
+    private final OrderStatusRecalculator recalculator = new OrderStatusRecalculator(store, ids, clock, events);
+
+    @BeforeEach
+    void setUp() {
+        when(context.requireCompanyId()).thenReturn(COMPANY);
+        when(context.currentActor()).thenReturn(Optional.of(new Actor(USER, COMPANY, Set.of("DISPATCHER"))));
+        when(codes.next(eq(COMPANY), any())).thenReturn("DH-2612-00099");
+        when(masterdata.customerExists(COMPANY, CUSTOMER)).thenReturn(true);
+        when(settings.listActiveReasonCodes(COMPANY))
+                .thenReturn(List.of(
+                        reason("CANCEL", "OTHER", true),
+                        reason("RESCHEDULE", "RECEIVER_CLOSED", false),
+                        reason("FAILED", "RECIPIENT_ABSENT", false),
+                        reason("ORDER_EDIT", "TYPO", false)));
+    }
+
+    private static SettingsApi.ReasonCodeSummary reason(String group, String code, boolean requiresNote) {
+        return new SettingsApi.ReasonCodeSummary(UUID.randomUUID(), group, code, code, false, requiresNote, 1);
+    }
+
+    private static OrderStore.OrderRow order(
+            UUID id, OrderStatus status, UUID parent, String weightKg, boolean lateCancel) {
+        return new OrderStore.OrderRow(
+                id,
+                COMPANY,
+                null,
+                "DH-2612-00001",
+                OrderType.DELIVERY,
+                CUSTOMER,
+                null,
+                "REF-1",
+                SourceChannel.PHONE,
+                null,
+                null,
+                null,
+                null,
+                null,
+                weightKg == null ? null : new BigDecimal(weightKg),
+                null,
+                null,
+                null,
+                false,
+                false,
+                status,
+                parent,
+                null,
+                null,
+                null,
+                lateCancel,
+                null,
+                NOW,
+                NOW,
+                3L);
+    }
+
+    private static OrderStore.OrderPointRow point(UUID orderId, int seq, OrderPointType type, OrderPointStatus status) {
+        return new OrderStore.OrderPointRow(
+                UUID.randomUUID(),
+                orderId,
+                (short) seq,
+                type,
+                (short) 1,
+                null,
+                null,
+                null,
+                "Địa chỉ " + seq,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                status,
+                null,
+                null);
+    }
+
+    private static void assertRejected(Runnable action, ErrorCode code) {
+        assertThatThrownBy(action::run)
+                .isInstanceOfSatisfying(
+                        BusinessRuleViolation.class, e -> assertThat(e.code()).isEqualTo(code));
+    }
+
+    @Test
+    void BR03_blocksNegativeChildQuantities() {
+        UUID id = UUID.randomUUID();
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, "1000", false)));
+        when(store.findPoints(COMPANY, id))
+                .thenReturn(List.of(point(id, 1, OrderPointType.PICKUP, OrderPointStatus.UNPLANNED)));
+        var useCase = new SplitOrderUseCase(context, store, codes, ids, clock, events);
+        var command = new SplitOrderUseCase.Command(
+                id,
+                List.of(
+                        new SplitOrderUseCase.ChildInput(new BigDecimal("-1000"), null, null, null, null),
+                        new SplitOrderUseCase.ChildInput(new BigDecimal("2000"), null, null, null, null)));
+
+        assertRejected(() -> useCase.handle(command), ErrorCode.VALIDATION_FAILED);
+        verify(store, never()).insertOrder(any(), any());
+    }
+
+    @Test
+    void BR03_blocksChildEditExceedingParent() {
+        UUID parent = UUID.randomUUID();
+        UUID child = UUID.randomUUID();
+        UUID sibling = UUID.randomUUID();
+        var childRow = order(child, OrderStatus.UNASSIGNED, parent, "400", false);
+        when(store.findByIdForUpdate(COMPANY, child)).thenReturn(Optional.of(childRow));
+        when(store.findByIdForUpdate(COMPANY, parent))
+                .thenReturn(Optional.of(order(parent, OrderStatus.UNASSIGNED, null, "1000", false)));
+        when(store.findChildOrders(COMPANY, parent))
+                .thenReturn(List.of(childRow, order(sibling, OrderStatus.UNASSIGNED, parent, "600", false)));
+        var useCase = new UpdateOrderUseCase(context, store, masterdata, settings, ids, clock, events);
+        var points = List.of(
+                new CreateOrderUseCase.PointInput(
+                        (short) 1, OrderPointType.PICKUP, null, null, "Kho", null, null, null, null, null, null),
+                new CreateOrderUseCase.PointInput(
+                        (short) 2, OrderPointType.DELIVERY, null, null, "Đại lý", null, null, null, null, null, null));
+        var command = new UpdateOrderUseCase.UpdateOrderCommand(
+                child,
+                null,
+                null,
+                null,
+                SourceChannel.PHONE,
+                null,
+                null,
+                null,
+                null,
+                null,
+                new BigDecimal("401"),
+                null,
+                null,
+                null,
+                null,
+                points,
+                List.of(),
+                "TYPO",
+                null,
+                3L);
+
+        assertRejected(() -> useCase.handle(command), ErrorCode.SPLIT_EXCEEDS_PARENT);
+        verify(store, never()).updateOrder(any(), anyLong(), any(), any());
+    }
+
+    @Test
+    void BR04_reasonRequiringNoteIsRejectedWithoutNote() {
+        UUID id = UUID.randomUUID();
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, null, false)));
+        var useCase = new CancelOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+
+        assertRejected(
+                () -> useCase.handle(new CancelOrderUseCase.Command(id, "OTHER", " ", 3L)), ErrorCode.REASON_REQUIRED);
+    }
+
+    @Test
+    void BR05_rescheduleRejectsStaleVersion() {
+        UUID id = UUID.randomUUID();
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.ASSIGNED, null, null, false)));
+        var useCase = new RescheduleOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+
+        assertRejected(
+                () -> useCase.handle(new RescheduleOrderUseCase.Command(
+                        id, UUID.randomUUID(), null, null, "RECEIVER_CLOSED", null, 2L)),
+                ErrorCode.VERSION_CONFLICT);
+    }
+
+    @Test
+    void BR05_newWindowStartAfterOldEndIsRejected() {
+        UUID id = UUID.randomUUID();
+        var delivery = new OrderStore.OrderPointRow(
+                UUID.randomUUID(),
+                id,
+                (short) 2,
+                OrderPointType.DELIVERY,
+                (short) 1,
+                null,
+                null,
+                null,
+                "Đại lý",
+                null,
+                null,
+                null,
+                null,
+                NOW,
+                NOW.plusSeconds(3600),
+                OrderPointStatus.PLANNED,
+                null,
+                null);
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.ASSIGNED, null, null, false)));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+        var useCase = new RescheduleOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+
+        assertRejected(
+                () -> useCase.handle(new RescheduleOrderUseCase.Command(
+                        id, delivery.id(), NOW.plusSeconds(7200), null, "RECEIVER_CLOSED", null, 3L)),
+                ErrorCode.VALIDATION_FAILED);
+        verify(store, never()).insertPoint(any(), any(), any(), any());
+    }
+
+    @Test
+    void BR05_alreadyFailedPointKeepsItsFailureParty() {
+        UUID id = UUID.randomUUID();
+        var delivery = point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.FAILED);
+        var row = order(id, OrderStatus.FAILED, null, null, false);
+        when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(row));
+        when(store.findById(COMPANY, id)).thenReturn(Optional.of(row));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+        var useCase = new RescheduleOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+
+        useCase.handle(new RescheduleOrderUseCase.Command(id, delivery.id(), null, null, "RECEIVER_CLOSED", null, 3L));
+
+        verify(store, never()).markPointFailed(any(), any(), any(), any(), any());
+        verify(store).insertPoint(eq(COMPANY), any(), eq(NOW), eq(USER));
+    }
+
+    private OrderReturnService returnService() {
+        return new OrderReturnService(store, settings, codes, ids, clock, events);
+    }
+
+    private OrderStore.OrderRow createReturn(UUID id) {
+        return returnService().create(COMPANY, USER, id, "RECIPIENT_ABSENT", null, List.of("proofs/a.jpg"));
+    }
+
+    @Test
+    void BR06_allowsReturnAfterLateCancelWithGoodsPickedUp() {
+        UUID id = UUID.randomUUID();
+        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
+        when(store.findPoints(COMPANY, id))
+                .thenReturn(List.of(
+                        point(id, 1, OrderPointType.PICKUP, OrderPointStatus.DONE),
+                        point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.IN_PROGRESS)));
+
+        var row = createReturn(id);
+
+        assertThat(row.returnOfOrderId()).isEqualTo(id);
+        assertThat(row.totalWeightKg()).isEqualByComparingTo("500");
+    }
+
+    @Test
+    void BR06_rejectsReturnWhenNothingFailed() {
+        UUID id = UUID.randomUUID();
+        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, null, false)));
+        when(store.findPoints(COMPANY, id))
+                .thenReturn(List.of(
+                        point(id, 1, OrderPointType.PICKUP, OrderPointStatus.UNPLANNED),
+                        point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.UNPLANNED)));
+
+        assertRejected(() -> createReturn(id), ErrorCode.INVALID_STATE_TRANSITION);
+    }
+
+    @Test
+    void BR06_returnsOnlyTheFailedDelivery() {
+        UUID id = UUID.randomUUID();
+        when(store.findById(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.DONE_WITH_ISSUES, null, "900", false)));
+        when(store.findPoints(COMPANY, id))
+                .thenReturn(List.of(
+                        point(id, 1, OrderPointType.PICKUP, OrderPointStatus.DONE),
+                        point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.DONE),
+                        point(id, 3, OrderPointType.DELIVERY, OrderPointStatus.FAILED)));
+
+        var row = createReturn(id);
+
+        var inserted = ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
+        verify(store, times(2)).insertPoint(eq(COMPANY), inserted.capture(), any(), eq(USER));
+        assertThat(inserted.getAllValues())
+                .extracting(OrderStore.OrderPointRow::addressText)
+                .containsExactly("Địa chỉ 3", "Địa chỉ 1");
+        assertThat(row.totalWeightKg())
+                .as("chỉ trả một phần nên không chép tổng")
+                .isNull();
+    }
+
+    @Test
+    void replayedStopTaskChangedIsIgnored() {
+        var registry = mock(ProcessedEventRegistry.class);
+        var listener = new StopTaskChangedListener(registry, store, recalculator, clock);
+        var event = new StopTaskChanged(
+                UUID.randomUUID(),
+                NOW,
+                COMPANY,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "DONE",
+                "IN_PROGRESS");
+        when(registry.firstTime(StopTaskChangedListener.LISTENER_NAME, event.eventId()))
+                .thenReturn(false);
+
+        listener.on(event);
+
+        verify(store, never()).updatePointFromStopTask(any(), any(), any(), any(), any());
+    }
+}

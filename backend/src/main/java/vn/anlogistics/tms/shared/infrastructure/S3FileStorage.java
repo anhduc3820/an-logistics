@@ -2,6 +2,7 @@ package vn.anlogistics.tms.shared.infrastructure;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Map;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
@@ -44,8 +45,10 @@ final class S3FileStorage implements FileStorage {
                 .putObjectRequest(putRequest)
                 .build();
         var presigned = presigner.presignPutObject(presignRequest);
+        // Host và Content-Length do trình duyệt tự đặt
+        var headers = Map.of("Content-Type", contentType, "x-amz-server-side-encryption", "AES256");
         return new PresignedUpload(
-                key, presigned.url().toString(), clock.instant().plus(ttl));
+                key, presigned.url().toString(), headers, clock.instant().plus(ttl));
     }
 
     @Override

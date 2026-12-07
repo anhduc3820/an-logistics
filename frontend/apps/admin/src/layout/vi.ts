@@ -7,11 +7,13 @@ export const LAYOUT_VI = {
   logout: 'Đăng xuất',
   groups: {
     platform: 'Nền tảng & Quản trị',
+    operations: 'Điều hành',
     masterdata: 'Danh mục',
     fleet: 'Đội xe & Tài xế',
   },
   nav: {
     home: 'Trang chủ',
+    orders: 'Đơn hàng',
     users: 'Tài khoản',
     roles: 'Vai trò & Quyền',
     settings: 'Tham số vận hành',

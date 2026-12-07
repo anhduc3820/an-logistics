@@ -34,4 +34,12 @@ public interface MasterdataApi {
     Optional<VehicleTypeInfo> findVehicleType(UUID companyId, UUID vehicleTypeId);
 
     Optional<CustomerProofRules> findCustomerProofRules(UUID companyId, UUID customerId);
+
+    boolean customerExists(UUID companyId, UUID customerId);
+
+    boolean partyBelongsToCustomer(UUID companyId, UUID partyId, UUID customerId);
+
+    boolean contractBelongsToCustomer(UUID companyId, UUID contractId, UUID customerId);
+
+    boolean locationExists(UUID companyId, UUID locationId);
 }

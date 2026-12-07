@@ -108,7 +108,8 @@ create table ordering.order_items (
   seq smallint not null,
   sku text, name text not null, unit text not null,
   quantity numeric(12,3) not null check (quantity > 0),
-  weight_kg numeric(12,2), volume_m3 numeric(12,3)
+  weight_kg numeric(12,2), volume_m3 numeric(12,3),
+  archived_at timestamptz               -- dòng bị gỡ khi sửa đơn, không xoá (Đ-35)
 );
 ```
 

@@ -61,3 +61,4 @@ Tài xế ghi được mọi tình huống ngoài kế hoạch (thiếu/thừa/h
 ## Điểm chặn / câu hỏi
 
 - `sos.hotline` và `sos.oncall_user_ids` phải được chủ dự án/khách nhập trên `staging` trước demo.
+- (Để lại từ P08) `OrderCompleted` mới mang khối lượng theo đơn, chưa mang khối lượng thực giao (Đ-07); nguồn là ngoại lệ tại điểm. Đơn trả một phần đang để trống tổng khối lượng; đơn trả chưa chép dòng hàng.

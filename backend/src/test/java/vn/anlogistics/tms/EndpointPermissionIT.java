@@ -145,11 +145,26 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"events\":[]}"),
             Map.entry(
                     "POST /api/v1/driver/client-logs",
-                    "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"entries\":[{\"level\":\"WARN\",\"code\":\"STORAGE_PERSIST_DENIED\",\"message\":\"Trình duyệt từ chối lưu bền\"}]}"));
+                    "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"entries\":[{\"level\":\"WARN\",\"code\":\"STORAGE_PERSIST_DENIED\",\"message\":\"Trình duyệt từ chối lưu bền\"}]}"),
+            // P08: order
+            Map.entry(
+                    "POST /api/v1/orders",
+                    "{\"type\":\"DELIVERY\",\"customerId\":\"00000000-0000-0000-0000-000000000001\",\"sourceChannel\":\"PHONE\",\"points\":[{\"seq\":1,\"type\":\"PICKUP\",\"addressText\":\"Kho\"},{\"seq\":2,\"type\":\"DELIVERY\",\"addressText\":\"Đại lý\"}]}"),
+            Map.entry(
+                    "PUT /api/v1/orders/{id}",
+                    "{\"sourceChannel\":\"PHONE\",\"points\":[{\"seq\":1,\"type\":\"PICKUP\",\"addressText\":\"Kho\"},{\"seq\":2,\"type\":\"DELIVERY\",\"addressText\":\"Đại lý\"}],\"reasonCode\":\"DATA_ENTRY_ERROR\",\"version\":0}"),
+            Map.entry("POST /api/v1/orders/{id}/cancel", "{\"reasonCode\":\"CUSTOMER_CANCELLED\",\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/orders/{id}/reschedule",
+                    "{\"pointId\":\"00000000-0000-0000-0000-000000000001\",\"reasonCode\":\"RECEIVER_CLOSED\",\"version\":0}"),
+            Map.entry("POST /api/v1/orders/{id}/split", "{\"children\":[{\"weightKg\":1}]}"),
+            Map.entry("POST /api/v1/orders/{id}/uploads", "{\"contentType\":\"image/jpeg\",\"contentLength\":1000}"),
+            Map.entry("POST /api/v1/orders/{id}/return", "{\"reasonCode\":\"OTHER\",\"photoKeys\":[]}"));
 
     /** Endpoint có tham chiếu ID trong thân hoặc tham số bắt buộc: người đủ quyền có thể nhận 422 (người thiếu quyền vẫn 403). */
     private static final Set<String> ALLOW_422_WHEN_PERMITTED = Set.of(
             "POST /api/v1/me/password",
+            "POST /api/v1/orders",
             "POST /api/v1/contracts",
             "POST /api/v1/vehicles",
             "POST /api/v1/drivers",

@@ -9,6 +9,9 @@ import { ContractsPage } from './features/masterdata/ContractsPage';
 import { CustomersPage } from './features/masterdata/CustomersPage';
 import { LocationsPage } from './features/masterdata/LocationsPage';
 import { VehicleTypesPage } from './features/masterdata/VehicleTypesPage';
+import { OrderDetailPage } from './features/orders/OrderDetailPage';
+import { EditOrderPage, NewOrderPage } from './features/orders/OrderFormPage';
+import { OrdersPage } from './features/orders/OrdersPage';
 import { AuditLogPage } from './features/platform/AuditLogPage';
 import { ReasonCodesPage } from './features/platform/ReasonCodesPage';
 import { RolesPage } from './features/platform/RolesPage';
@@ -188,10 +191,55 @@ const driversRoute = createRoute({
   },
 });
 
+const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
+
+const ordersRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/orders',
+  validateSearch: (search: Record<string, unknown>) => ({
+    q: text(search['q']),
+    status: text(search['status']),
+    customerId: text(search['customerId']),
+    page: Number(search['page'] ?? 0) || 0,
+  }),
+  component: function OrdersRouteComponent() {
+    const { q, status, customerId, page } = ordersRoute.useSearch();
+    return <OrdersPage q={q} status={status} customerId={customerId} page={page} />;
+  },
+});
+
+const newOrderRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/orders/new',
+  component: NewOrderPage,
+});
+
+const orderDetailRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/orders/$orderId',
+  component: function OrderDetailRouteComponent() {
+    const { orderId } = orderDetailRoute.useParams();
+    return <OrderDetailPage key={orderId} orderId={orderId} />;
+  },
+});
+
+const editOrderRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/orders/$orderId/edit',
+  component: function EditOrderRouteComponent() {
+    const { orderId } = editOrderRoute.useParams();
+    return <EditOrderPage key={orderId} orderId={orderId} />;
+  },
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appLayoutRoute.addChildren([
     homeRoute,
+    ordersRoute,
+    newOrderRoute,
+    orderDetailRoute,
+    editOrderRoute,
     changePasswordRoute,
     usersRoute,
     rolesRoute,

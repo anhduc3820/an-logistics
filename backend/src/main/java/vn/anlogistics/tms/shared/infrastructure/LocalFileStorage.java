@@ -7,6 +7,7 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.Locale;
+import java.util.Map;
 import vn.anlogistics.tms.shared.FileStorage;
 
 /**
@@ -29,7 +30,10 @@ final class LocalFileStorage implements FileStorage {
         resolve(bucket, key);
         var expiresAt = clock.instant().plus(ttl);
         return new PresignedUpload(
-                key, "local://upload/" + bucket.name().toLowerCase(Locale.ROOT) + "/" + key, expiresAt);
+                key,
+                "local://upload/" + bucket.name().toLowerCase(Locale.ROOT) + "/" + key,
+                Map.of("Content-Type", contentType),
+                expiresAt);
     }
 
     @Override

@@ -2,6 +2,7 @@ package vn.anlogistics.tms.shared;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Map;
 
 /**
  * Giao diện lưu trữ tệp (ảnh bằng chứng, giấy tờ xe/tài xế, file xuất Excel/PDF) theo ADR-11. Bản thật ghi lên S3
@@ -15,7 +16,8 @@ public interface FileStorage {
         EXPORTS
     }
 
-    record PresignedUpload(String key, String url, Instant expiresAt) {}
+    /** {@code headers}: header trình duyệt phải gửi kèm lệnh PUT, vì chúng nằm trong chữ ký. */
+    record PresignedUpload(String key, String url, Map<String, String> headers, Instant expiresAt) {}
 
     record PresignedDownload(String key, String url, Instant expiresAt) {}
 

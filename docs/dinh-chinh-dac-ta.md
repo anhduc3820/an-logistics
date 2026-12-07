@@ -44,6 +44,8 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-32 | P02 (2026-12-01): adapter Casbin tự viết trên `JdbcClient` (ADR-25); dữ liệu khởi tạo vai trò (`R__zz_`, chỉ ghi dòng `p` cho vai trò mới); nhận biết use case cho ArchUnit; mã lỗi khi ghi chính sách; đồng bộ nhiều máy chủ; `x-permission` và `/audit-log` | 0, 1, 3, 4, 7, 9, 10, 11, ADR-21, ADR-25 | Chốt · đã gộp |
 | Đ-33 | P03 (2026-12-02): hạ tầng AWS và triển khai: hai kho ECR (`tms-app`, `tms-postgres`), bộ nhớ `staging` đặt qua biến, log container đi bằng `awslogs`, snapshot trước triển khai do `deploy-prod` dọn, chi tiết S3 và ngân sách, đường volume PostgreSQL 18, CSP, thời gian giữ WAL (ADR-26), `bootstrap.sh`, ảnh cơ sở dữ liệu dựng từ `postgres:18`, Trivy chỉ chặn lỗ hổng đã có bản vá ở `tms-postgres` | 7, 8, 9, 11 | Chốt · đã gộp |
 | Đ-34 | P04 (2026-12-03): cấp `DELETE` cho `tms_app` trên `identity.user_branches`; chặn mất tài khoản `ACTIVE` cuối cùng giữ `user.manage` (`422 LAST_USER_MANAGER`); bổ sung endpoint xem/thu hồi từng phiên thiết bị và lưu trữ vai trò tuỳ chỉnh | 3, 4, 7 | Chốt · đã gộp |
+| Đ-35 | P08 (2026-12-07): sửa đơn không xoá dòng (`order_items.archived_at`), đơn khác `UNASSIGNED` không đổi được điểm và dòng hàng; file xuất ở bucket `…-proofs` tiền tố `exports/` | 2, 3, 4, 6, 8 | Chốt · đã gộp |
+| Đ-36 | P08 (2026-12-07): `POST /orders/{id}/uploads` để văn phòng tải ảnh cho đơn trả hàng; đơn trả chỉ nhận ảnh đã tải lên cho chính đơn đó | 4 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1659,3 +1661,33 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 | 3 | Quyền cơ sở dữ liệu (`tms_app`) | chưa có `identity.user_branches` trong danh sách `DELETE` | thêm `identity.user_branches` |
 | 4 | Mã lỗi 422, Danh mục endpoint Nền tảng & Tài xế | chưa có `LAST_USER_MANAGER` và các endpoint chi tiết phiên / lưu trữ vai trò | bổ sung `LAST_USER_MANAGER` và các endpoint tương ứng |
 | 7 | Quyền (`casbin_rule`) | chưa quy định chặn gỡ `user.manage` cuối cùng | thêm quy tắc `422 LAST_USER_MANAGER` |
+
+---
+
+## Đ-35. P08 · Đơn hàng (2026-12-07)
+
+**Chủ dự án chốt (2026-12-07):**
+
+1. **Sửa đơn không xoá dòng.** `tms_app` không có quyền `DELETE` trên `ordering.order_points` và `ordering.order_items` (tab 3 § Quyền cơ sở dữ liệu), và dữ liệu nghiệp vụ không bị xoá. Điểm được ghi đè theo `seq`; điểm bị gỡ chuyển `CANCELLED` và được dùng lại nếu `seq` đó xuất hiện lại; dòng hàng bị gỡ ghi vào cột mới `order_items.archived_at`. Hệ quả: `seq` không được trùng trong một đơn (`VALIDATION_FAILED`, `DUPLICATE_SEQ`).
+2. **Đơn đã vào chuyến.** Khi đơn không ở `UNASSIGNED`, `PUT /orders/{id}` chỉ đổi thông tin chung; điểm hoặc dòng hàng khác bản hiện tại thì trả `409 INVALID_STATE_TRANSITION`, không lặng lẽ bỏ qua.
+3. **File xuất** dùng bucket `…-proofs`, tiền tố `exports/`, có vòng đời xoá sau 7 ngày. Không tạo bucket thứ tư (ADR-10, Đ-30).
+
+4. **Đơn cha khi chưa đơn con nào chạy** giữ nguyên trạng thái (thường là `UNASSIGNED`), không chuyển `PARTIALLY_DONE`.
+5. **`OrderCompleted` chỉ phát cho đơn con**, kèm `parentOrderId`; đơn cha không phát để `settlement` không tính hai lần. Sự kiện thêm `returnOfOrderId` và `addressText` của điểm.
+
+**Quyết định khi làm (chủ dự án đổi được):** xuất danh sách đơn (ORD-05) chạy ngay trong yêu cầu vì khối lượng nhỏ, vẫn ghi `shared.export_jobs` và trả URL qua `GET /exports/{id}`; bảng kê tháng (RPT-01) vẫn tạo bất đồng bộ như tab 6.
+
+| Tab | Chỗ | Cũ | Mới |
+|---|---|---|---|
+| 2 | § Đơn | không nói về sửa điểm và dòng hàng | thêm đoạn "Sửa đơn"; thêm câu về đơn cha chưa chạy |
+| 4 | `OrderCompleted` | không nói đơn cha | chỉ đơn con, thêm `parentOrderId`, `returnOfOrderId`, `addressText` |
+| 3 | DDL `order_items` | không có `archived_at` | thêm cột |
+| 6 | § Xuất file | không nêu bucket | `…-proofs`, `exports/` |
+| 8 | S3 `…-proofs` | chưa có vòng đời cho `exports/` | xoá sau 7 ngày |
+
+## Đ-36. P08 · Văn phòng tải ảnh cho đơn trả hàng (2026-12-07)
+
+- **Vấn đề:** BR-06 bắt buộc đơn trả hàng có ảnh, nhưng tab 4 chỉ có `POST /driver/uploads` cho tài xế; điều phối trên web quản trị không có cách đưa ảnh lên.
+- **Chốt (chủ dự án):** thêm `POST /api/v1/orders/{id}/uploads` (`order.write`), nhận `contentType` (`image/jpeg`, `image/png`) và `contentLength` (tối đa 10 MB), trả `key`, `url`, `headers`, `expiresAt` (15 phút). Ảnh lưu ở bucket `proofs`, khoá `orders/{companyId}/{orderId}/{uuid}`.
+- `POST /orders/{id}/return` chỉ nhận khoá ảnh thuộc thư mục của chính đơn đó và đã có trong kho (422 `VALIDATION_FAILED`). Luồng `OrderApi.createReturnOrder` (P13) dùng ảnh của tài xế nên không áp ràng buộc này.
+- Đã gộp vào tab 4.
