@@ -6,7 +6,7 @@ import { Alert, Button, Descriptions, Form, Input, InputNumber, Modal, Select, S
 import { type ReactNode, useState } from 'react';
 import { api } from '../../lib/api';
 import {
-  latestAttempts,
+  reschedulableDeliveries,
   type OrderDetail,
   parseVietnamNumber,
   remainingQuantities,
@@ -164,10 +164,7 @@ export function CancelDialog({ detail, onClose, onDone, onReload }: DialogProps)
 export function RescheduleDialog({ detail, onClose, onDone, onReload }: DialogProps) {
   const reason = useReason('RESCHEDULE');
   const order = detail.order;
-  const deliveries = latestAttempts(detail.points ?? []).filter(
-    (p) =>
-      p.type === 'DELIVERY' && !['DONE', 'DONE_WITH_ISSUES', 'CANCELLED'].includes(p.status ?? ''),
-  );
+  const deliveries = reschedulableDeliveries(detail.points ?? []);
   const [pointId, setPointId] = useState(deliveries[0]?.id ?? '');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');

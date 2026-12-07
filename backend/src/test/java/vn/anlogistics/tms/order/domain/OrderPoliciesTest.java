@@ -21,6 +21,28 @@ class OrderPoliciesTest {
     }
 
     @Test
+    void BR05_allowsReschedulingUnplannedOrFailedPoint() {
+        assertThat(OrderLifecyclePolicy.canReschedulePoint(OrderPointStatus.UNPLANNED))
+                .isTrue();
+        assertThat(OrderLifecyclePolicy.canReschedulePoint(OrderPointStatus.FAILED))
+                .isTrue();
+    }
+
+    @Test
+    void BR05_rejectsReschedulingPointOnATripOrFinished() {
+        for (var status : List.of(
+                OrderPointStatus.PLANNED,
+                OrderPointStatus.IN_PROGRESS,
+                OrderPointStatus.DONE,
+                OrderPointStatus.DONE_WITH_ISSUES,
+                OrderPointStatus.CANCELLED)) {
+            assertThat(OrderLifecyclePolicy.canReschedulePoint(status))
+                    .as(status.name())
+                    .isFalse();
+        }
+    }
+
+    @Test
     void BR03_allowsSplitWithinParent() {
         var parent = q("1000.00", "10.000", 100, 4);
 

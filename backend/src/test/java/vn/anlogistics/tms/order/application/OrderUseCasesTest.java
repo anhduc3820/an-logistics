@@ -224,7 +224,7 @@ class OrderUseCasesTest {
     void BR05_rescheduleCreatesNextAttempt() {
         UUID id = UUID.randomUUID();
         var pickup = point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE);
-        var delivery = point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.IN_PROGRESS);
+        var delivery = point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED);
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.IN_TRANSIT, null)));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.RESCHEDULED, null)));
         when(store.findPoints(COMPANY, id)).thenReturn(List.of(pickup, delivery));
@@ -248,7 +248,7 @@ class OrderUseCasesTest {
     @Test
     void BR05_failurePartyCustomerNotCompanyFailure() {
         UUID id = UUID.randomUUID();
-        var delivery = point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.PLANNED);
+        var delivery = point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED);
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.ASSIGNED, null)));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.RESCHEDULED, null)));
         when(store.findPoints(COMPANY, id))

@@ -99,7 +99,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, POST, PUT | `/orders` | Tạo, sửa, tìm kiếm, lọc | đọc: `order.read`; ghi: `order.write` | ORD-01, ORD-05 |
 | GET | `/orders/export` | Xuất Excel theo bộ lọc | `order.read` | ORD-05 |
 | POST | `/orders/{id}/split` | Tách đơn | `order.write` | ORD-02 |
-| POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới) | `order.write` | ORD-03 |
+| POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới; điểm đang trong chuyến trả `409 INVALID_STATE_TRANSITION`, Đ-37) | `order.write` | ORD-03 |
 | POST | `/orders/{id}/uploads` | Xin URL ký sẵn để văn phòng tải ảnh (JPEG, PNG, tối đa 10 MB, hết hạn 15 phút) cho đơn trả hàng (Đ-36) | `order.write` | ORD-04 |
 | POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại | `order.write` | ORD-04 |
 | GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |

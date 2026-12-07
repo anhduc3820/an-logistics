@@ -243,7 +243,7 @@ class OrderRulesGapTest {
                 null,
                 NOW,
                 NOW.plusSeconds(3600),
-                OrderPointStatus.PLANNED,
+                OrderPointStatus.UNPLANNED,
                 null,
                 null);
         when(store.findByIdForUpdate(COMPANY, id))
@@ -351,6 +351,34 @@ class OrderRulesGapTest {
 
         listener.on(event);
 
-        verify(store, never()).updatePointFromStopTask(any(), any(), any(), any(), any());
+        verify(store, never()).updatePointFromStopTask(any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void stopTaskChangedPassesItsOccurredAtSoOlderEventsCanBeSkipped() {
+        var registry = mock(ProcessedEventRegistry.class);
+        var listener = new StopTaskChangedListener(registry, store, recalculator, clock);
+        UUID orderId = UUID.randomUUID();
+        UUID pointId = UUID.randomUUID();
+        UUID tripId = UUID.randomUUID();
+        Instant occurredAt = NOW.minusSeconds(90);
+        var event = new StopTaskChanged(
+                UUID.randomUUID(),
+                occurredAt,
+                COMPANY,
+                orderId,
+                pointId,
+                UUID.randomUUID(),
+                tripId,
+                "PENDING",
+                "DISPATCHED");
+        when(registry.firstTime(StopTaskChangedListener.LISTENER_NAME, event.eventId()))
+                .thenReturn(true);
+        when(store.findByIdForUpdate(COMPANY, orderId))
+                .thenReturn(Optional.of(order(orderId, OrderStatus.ASSIGNED, null, "1000.00", false)));
+
+        listener.on(event);
+
+        verify(store).updatePointFromStopTask(COMPANY, pointId, OrderPointStatus.PLANNED, tripId, occurredAt, NOW);
     }
 }

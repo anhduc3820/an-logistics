@@ -92,6 +92,7 @@ create table ordering.order_points (
   party_id uuid, location_id uuid,      -- masterdata
   address_text text, geo geography(Point,4326),
   contact_name text, contact_phone text,
+  stop_task_changed_at timestamptz,   -- occurredAt của StopTaskChanged đã áp dụng; sự kiện cũ hơn bị bỏ qua (Đ-37)
   window_from timestamptz, window_to timestamptz,
   status text not null default 'UNPLANNED' check (status in
     ('UNPLANNED','PLANNED','IN_PROGRESS','DONE','DONE_WITH_ISSUES','FAILED','CANCELLED')),

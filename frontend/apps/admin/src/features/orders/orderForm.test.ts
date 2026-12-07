@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  reschedulableDeliveries,
   emptyPoint,
   orderFormDefaults,
   orderFormSchema,
@@ -60,6 +61,25 @@ describe('order form (BR-01, BR-02)', () => {
       windowTo: '2026-12-08T09:00',
     };
     expect(messages(value)).toContain(ORDERS_VI.errors.window);
+  });
+});
+
+describe('reschedulable deliveries (BR-05)', () => {
+  it('BR05_offersOnlyUnplannedOrFailedDeliveries', () => {
+    const point = (seq: number, status: 'UNPLANNED' | 'PLANNED' | 'IN_PROGRESS' | 'FAILED') => ({
+      seq,
+      status,
+      type: 'DELIVERY' as const,
+    });
+
+    const result = reschedulableDeliveries([
+      point(1, 'UNPLANNED'),
+      point(2, 'PLANNED'),
+      point(3, 'IN_PROGRESS'),
+      point(4, 'FAILED'),
+    ]);
+
+    expect(result.map((p) => p.seq)).toEqual([1, 4]);
   });
 });
 

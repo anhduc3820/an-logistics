@@ -11,7 +11,8 @@ import vn.anlogistics.tms.shared.security.SystemOnly;
 
 /**
  * Nhận {@code StopTaskChanged} từ {@code dispatch} (Đ-29): chép vào {@code order_points.status}/{@code trip_id},
- * tính lại trạng thái đơn. Idempotent theo {@code eventId} (Đ-31).
+ * tính lại trạng thái đơn. Idempotent theo {@code eventId} (Đ-31). Sự kiện cũ hơn lần đã áp dụng cho điểm bị bỏ qua
+ * (Đ-37), vì nơi nhận chạy bất đồng bộ và có phát lại.
  */
 @Component
 class StopTaskChangedListener {
@@ -45,7 +46,7 @@ class StopTaskChangedListener {
             var status = mapStatus(event.taskStatus(), event.tripStatus());
             var tripId = status == OrderPointStatus.UNPLANNED ? null : event.tripId();
             store.updatePointFromStopTask(
-                    companyId, event.orderPointId(), status, tripId, java.time.Instant.now(clock));
+                    companyId, event.orderPointId(), status, tripId, event.occurredAt(), java.time.Instant.now(clock));
             recalculator.recalculate(companyId, event.orderId());
         });
     }
