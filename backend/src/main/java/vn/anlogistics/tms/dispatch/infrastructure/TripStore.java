@@ -13,6 +13,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
@@ -54,17 +55,6 @@ public class TripStore {
 
     public record TaskRow(
             UUID id, UUID stopId, UUID orderId, UUID orderPointId, StopTaskStatus status, ProofRequirements proof) {}
-
-    /** Yêu cầu bằng chứng chép từ khách lúc gửi chuyến (Đ-24). */
-    public record ProofRequirements(
-            int requiredPhotos,
-            boolean signatureRequired,
-            boolean documentPhotoRequired,
-            boolean recipientNameRequired,
-            boolean paperworkCollectRequired) {
-
-        public static final ProofRequirements NONE = new ProofRequirements(0, false, false, false, false);
-    }
 
     private static final String TRIP_COLUMNS = """
             id, company_id, branch_id, code, kind, status, vehicle_id, trailer_id, driver_id, driver_user_id,
@@ -270,6 +260,104 @@ public class TripStore {
                 .param("note", note)
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
+                .update();
+    }
+
+    public void markDispatched(UUID companyId, UUID tripId, Instant now, UUID actorId) {
+        setStatus(companyId, tripId, TripStatus.DISPATCHED, now, now, actorId);
+    }
+
+    /** Về nháp: bỏ mốc gửi và đã xem để lần gửi sau tính lại. */
+    public void markRecalled(UUID companyId, UUID tripId, Instant now, UUID actorId) {
+        setStatus(companyId, tripId, TripStatus.DRAFT, null, now, actorId);
+    }
+
+    private void setStatus(
+            UUID companyId, UUID tripId, TripStatus status, @Nullable Instant dispatchedAt, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = :status, dispatched_at = :dispatchedAt, first_seen_at = null, accepted_at = null,
+                            updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("status", status.name())
+                .param("dispatchedAt", timestamp(dispatchedAt))
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    public void updateProof(UUID companyId, UUID taskId, ProofRequirements proof, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks
+                        set required_photos = :photos, signature_required = :signature,
+                            document_photo_required = :documentPhoto, recipient_name_required = :recipientName,
+                            paperwork_collect_required = :paperwork, updated_at = :now, updated_by = :actorId,
+                            version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("photos", proof.requiredPhotos())
+                .param("signature", proof.signatureRequired())
+                .param("documentPhoto", proof.documentPhotoRequired())
+                .param("recipientName", proof.recipientNameRequired())
+                .param("paperwork", proof.paperworkCollectRequired())
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    /** Chuyến chưa kết thúc đang chứa việc hiệu lực của đơn, theo thứ tự ID để khoá không chéo nhau. */
+    public List<UUID> openTripsOfOrder(UUID companyId, UUID orderId) {
+        return jdbc.sql("""
+                        select distinct tr.id
+                        from dispatch.stop_tasks t
+                        join dispatch.stops s on s.id = t.stop_id
+                        join dispatch.trips tr on tr.id = s.trip_id
+                        where t.company_id = :companyId and t.order_id = :orderId
+                          and t.status not in ('CANCELLED','TRANSFERRED')
+                          and tr.status not in ('COMPLETED','CANCELLED')
+                        order by tr.id""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query(UUID.class)
+                .list();
+    }
+
+    public void cancelTask(UUID companyId, UUID taskId, Instant now) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks
+                        set status = 'CANCELLED', updated_at = :now, updated_by = null, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    public void updateStopStatus(UUID companyId, UUID stopId, StopStatus status, Instant now) {
+        jdbc.sql("""
+                        update dispatch.stops
+                        set status = :status, updated_at = :now, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", stopId)
+                .param("status", status.name())
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    /** Nội dung chuyến đổi: máy tài xế tải lại theo {@code updated_at}, giấy vận tải sang phiên bản mới. */
+    public void touch(UUID companyId, UUID tripId, Instant now) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set waybill_version = waybill_version + 1, updated_at = :now, updated_by = null,
+                            version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("now", Timestamp.from(now))
                 .update();
     }
 

@@ -56,9 +56,9 @@ public class AssignTripUseCase {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
         // P10 thêm EligibilityPolicy (BR-07, BR-08, BR-09)
-        requireVehicle(companyId, cmd.vehicleId(), "vehicleId");
+        requireVehicle(companyId, cmd.vehicleId(), "vehicleId", false);
         if (cmd.trailerId() != null) {
-            requireVehicle(companyId, cmd.trailerId(), "trailerId");
+            requireVehicle(companyId, cmd.trailerId(), "trailerId", true);
         }
         var driver = fleet.findDriver(companyId, cmd.driverId())
                 .filter(d -> !d.archived())
@@ -75,9 +75,13 @@ public class AssignTripUseCase {
         return view;
     }
 
-    private void requireVehicle(UUID companyId, UUID vehicleId, String field) {
-        if (fleet.findVehicle(companyId, vehicleId).filter(v -> !v.archived()).isEmpty()) {
-            throw invalid(field, "VEHICLE_NOT_FOUND", "Không tìm thấy xe");
+    /** Rơ-moóc chỉ gán vào ô rơ-moóc, xe kéo và xe tải chỉ gán vào ô xe. */
+    private void requireVehicle(UUID companyId, UUID vehicleId, String field, boolean trailer) {
+        var vehicle = fleet.findVehicle(companyId, vehicleId)
+                .filter(v -> !v.archived())
+                .orElseThrow(() -> invalid(field, "VEHICLE_NOT_FOUND", "Không tìm thấy xe"));
+        if (vehicle.kind().equals("TRAILER") != trailer) {
+            throw invalid(field, "VEHICLE_KIND_INVALID", "Loại xe không đúng ô gán");
         }
     }
 

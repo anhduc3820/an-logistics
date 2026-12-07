@@ -8,5 +8,10 @@ public enum TripStatus {
     IN_PROGRESS,
     TRANSFERRED,
     COMPLETED,
-    CANCELLED
+    CANCELLED;
+
+    /** Chuyến đang ở chỗ tài xế: đã gửi và chưa kết thúc. */
+    public boolean isWithDriver() {
+        return this == DISPATCHED || this == ACCEPTED || this == IN_PROGRESS || this == TRANSFERRED;
+    }
 }

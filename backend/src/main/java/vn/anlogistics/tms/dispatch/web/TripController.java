@@ -18,7 +18,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.anlogistics.tms.dispatch.application.AssignTripUseCase;
 import vn.anlogistics.tms.dispatch.application.CreateTripUseCase;
+import vn.anlogistics.tms.dispatch.application.DispatchTripUseCase;
 import vn.anlogistics.tms.dispatch.application.GetTripUseCase;
+import vn.anlogistics.tms.dispatch.application.RecallTripUseCase;
 import vn.anlogistics.tms.dispatch.application.TripViews;
 import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
 
@@ -38,14 +40,25 @@ class TripController {
             @NotNull UUID driverId,
             @NotNull Long version) {}
 
+    record TripVersionRequest(@NotNull Long version) {}
+
     private final CreateTripUseCase createTrip;
     private final GetTripUseCase getTrip;
     private final AssignTripUseCase assignTrip;
+    private final DispatchTripUseCase dispatchTrip;
+    private final RecallTripUseCase recallTrip;
 
-    TripController(CreateTripUseCase createTrip, GetTripUseCase getTrip, AssignTripUseCase assignTrip) {
+    TripController(
+            CreateTripUseCase createTrip,
+            GetTripUseCase getTrip,
+            AssignTripUseCase assignTrip,
+            DispatchTripUseCase dispatchTrip,
+            RecallTripUseCase recallTrip) {
         this.createTrip = createTrip;
         this.getTrip = getTrip;
         this.assignTrip = assignTrip;
+        this.dispatchTrip = dispatchTrip;
+        this.recallTrip = recallTrip;
     }
 
     @PostMapping
@@ -67,5 +80,17 @@ class TripController {
     TripViews.TripDetailView assign(@PathVariable UUID id, @Valid @RequestBody AssignTripRequest body) {
         return assignTrip.handle(
                 new AssignTripUseCase.Command(id, body.vehicleId(), body.trailerId(), body.driverId(), body.version()));
+    }
+
+    @PostMapping("/{id}/dispatch")
+    @UseCaseEndpoint(DispatchTripUseCase.class)
+    TripViews.TripDetailView dispatch(@PathVariable UUID id, @Valid @RequestBody TripVersionRequest body) {
+        return dispatchTrip.handle(new DispatchTripUseCase.Command(id, body.version()));
+    }
+
+    @PostMapping("/{id}/recall")
+    @UseCaseEndpoint(RecallTripUseCase.class)
+    TripViews.TripDetailView recall(@PathVariable UUID id, @Valid @RequestBody TripVersionRequest body) {
+        return recallTrip.handle(new RecallTripUseCase.Command(id, body.version()));
     }
 }

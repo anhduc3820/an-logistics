@@ -14,6 +14,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
 import vn.anlogistics.tms.dispatch.domain.StopPlanner;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
@@ -169,7 +170,7 @@ public class CreateTripUseCase {
                             task.orderId(),
                             task.orderPointId(),
                             StopTaskStatus.PENDING,
-                            TripStore.ProofRequirements.NONE),
+                            ProofRequirements.NONE),
                     now,
                     actorId);
         } catch (DuplicateKeyException e) {

@@ -1710,7 +1710,12 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 11. **Gộp và sắp điểm khi tạo chuyến:** mọi điểm lấy theo thứ tự `orderIds`, rồi mọi điểm giao; các điểm cùng loại có cùng `location_id` gộp thành một điểm dừng. Địa chỉ nhập tay không gộp.
 12. **`TRIP_SEEN` đến muộn** (chuyến đã `ACCEPTED` trở đi, vẫn của người đó): `APPLIED`, không đổi gì.
 
-**Quyết định khi làm (chủ dự án đổi được):** `POST /trips` nhận `orderIds`, `plannedStartAt`, `plannedEndAt`, chỉ tạo chuyến `OWN` (thuê ngoài ở P14) và chỉ lấy điểm `UNPLANNED` chưa có việc hiệu lực; đơn không còn điểm nào gán được (kể cả đơn cha đã tách) trả `422 VALIDATION_FAILED` với `errors[].code = ORDER_NOT_ASSIGNABLE`. `assign` chỉ nhận chuyến `DRAFT`; xe hoặc tài xế không tồn tại trả `VEHICLE_NOT_FOUND`, `DRIVER_NOT_FOUND`.
+**Quyết định khi làm (chủ dự án đổi được):** `POST /trips` nhận `orderIds`, `plannedStartAt`, `plannedEndAt`, chỉ tạo chuyến `OWN` (thuê ngoài ở P14) và chỉ lấy điểm `UNPLANNED` chưa có việc hiệu lực; đơn không còn điểm nào gán được (kể cả đơn cha đã tách) trả `422 VALIDATION_FAILED` với `errors[].code = ORDER_NOT_ASSIGNABLE`. `assign` chỉ nhận chuyến `DRAFT`; xe hoặc tài xế không tồn tại trả `VEHICLE_NOT_FOUND`, `DRIVER_NOT_FOUND`; rơ-moóc gán vào ô xe (hoặc ngược lại) trả `VEHICLE_KIND_INVALID`.
+- `dispatch` nghe thêm `OrderSplit`: đơn cha đã tách còn việc chờ trên chuyến (khe hở khi sự kiện chưa tới `order`) thì huỷ việc đó (BR-03).
+
+- `dispatch` cần chuyến đã gán đủ xe, tài xế (`TRIP_NOT_ASSIGNED`) và còn việc chờ (`TRIP_HAS_NO_TASK`). `recall` giữ xe và tài xế, bỏ mốc gửi và mốc đã xem.
+- Yêu cầu bằng chứng: việc lấy chỉ chép số ảnh lấy hàng; chữ ký, ảnh biên bản, tên người nhận, thu chứng từ gốc chỉ áp cho việc giao.
+- `TripChanged` chỉ phát khi chuyến đang ở chỗ tài xế (`DISPATCHED`, `ACCEPTED`, `IN_PROGRESS`, `TRANSFERRED`); chuyến nháp đổi thì không báo ai.
 
 **Còn mở:** số giấy phép kinh doanh vận tải, địa chỉ, điện thoại công ty (`shared.companies`) chưa có chỗ nhập; cần chốt trước khi phát hành giấy vận tải.
 
