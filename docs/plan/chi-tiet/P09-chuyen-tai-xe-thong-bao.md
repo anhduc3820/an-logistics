@@ -122,6 +122,7 @@ Giới hạn đã biết: so `occurredAt` không phân biệt được hai sự 
 **Produces:** `POST /trips/{id}/dispatch|recall` (kèm `version`). Mỗi record `Trip*` mang `tripId`, `tripCode`, `driverUserId`. Mọi thay đổi điểm hoặc việc đều cập nhật `trips.updated_at` (T02 dựa vào đó).
 
 - [ ] IT đỏ: gửi chuyến chép yêu cầu bằng chứng của khách vào việc; thu hồi về `DRAFT`; huỷ đơn thì việc `CANCELLED`, `waybill_version` tăng, phát `TripChanged`; sửa đơn đã vào chuyến thì `updated_at` và `waybill_version` tăng, phát `TripChanged`.
+- [ ] Hẹn lại có thể lọt vào lúc `StopTaskChanged` chưa tới `order`: nghe `OrderUpdated` thấy việc đang trỏ tới điểm đã có lượt mới hơn thì huỷ việc đó (IT).
 - [ ] Viết mã, cập nhật bảng sự kiện tab 4 (`dispatch` nhận `OrderUpdated`), commit.
 
 ### T02 · `GET /driver/trips?since=` và `/{id}` (DRV-02, BR-19)

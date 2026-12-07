@@ -15,7 +15,12 @@ import { App as AntdApp, Button, Card, Descriptions, Space, Spin, Table, Tag } f
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { CancelDialog, RescheduleDialog, ReturnDialog, SplitDialog } from './OrderDialogs';
-import { latestAttempts, type OrderItem, type OrderPoint } from './orderForm';
+import {
+  latestAttempts,
+  reschedulableDeliveries,
+  type OrderItem,
+  type OrderPoint,
+} from './orderForm';
 import { useCustomerOptions } from './useOrderCatalogs';
 import { ORDERS_VI } from './vi';
 
@@ -80,7 +85,11 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
     {
       key: 'reschedule',
       label: ORDERS_VI.reschedule,
-      visible: status !== 'CANCELLED' && status !== 'DONE' && children.length === 0,
+      visible:
+        status !== 'CANCELLED' &&
+        status !== 'DONE' &&
+        children.length === 0 &&
+        reschedulableDeliveries(points).length > 0,
     },
     { key: 'cancel', label: ORDERS_VI.cancelOrder, visible: open },
     { key: 'return', label: ORDERS_VI.returnOrder, visible: canReturn },

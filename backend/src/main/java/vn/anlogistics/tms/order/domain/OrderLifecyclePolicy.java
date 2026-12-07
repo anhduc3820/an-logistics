@@ -34,7 +34,7 @@ public final class OrderLifecyclePolicy {
         return status == OrderPointStatus.UNPLANNED || status == OrderPointStatus.FAILED;
     }
 
-    /** Chỉ hẹn lại khi điểm giao hiện hành đang chưa kết thúc hoặc đã {@code FAILED}; đơn chưa kết thúc/huỷ. */
+    /** Đơn còn hẹn lại được (chưa huỷ, chưa giao xong, chưa tách); điểm nào được hẹn lại xem {@link #canReschedulePoint}. */
     public static boolean canReschedule(OrderStatus status, boolean hasChildren) {
         return status != OrderStatus.CANCELLED && status != OrderStatus.DONE && !hasChildren;
     }
