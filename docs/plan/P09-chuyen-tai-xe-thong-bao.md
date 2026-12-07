@@ -71,3 +71,5 @@ Tài xế nhận thông báo đẩy khi có chuyến, xem danh sách và chi ti�
 
 - ADR-16 phải được chủ dự án duyệt trước P09-T04 (bản thật của `PushSender`).
 - Danh sách trường bắt buộc của giấy vận tải: đối chiếu NĐ 158/2024 (sửa bởi NĐ 218/2026) trước khi phát hành; trong lúc chờ dùng danh sách ở Đ-18 và đánh dấu "chờ đối chiếu".
+- (Để lại từ P08) `StopTaskChanged` có thể đến sai thứ tự (listener chạy bất đồng bộ, có phát lại): `order` hiện chỉ chặn trùng `eventId`. Trước khi `dispatch` phát sự kiện, thêm cách bỏ qua sự kiện cũ hơn (cột mới ở `order_points`, cần Đ-xx).
+- (Để lại từ P08) Hẹn lại một điểm đang nằm trong chuyến: `dispatch` không nghe `OrderUpdated`, nên việc tại điểm vẫn `PENDING`. Quyết ở P09/P10: chặn, hoặc phát sự kiện để `dispatch` huỷ việc.

@@ -132,7 +132,9 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 | Mọi việc kết thúc, có ít nhất một ngoại lệ | Hoàn thành có ngoại lệ | `DONE_WITH_ISSUES` |
 | Mọi việc `DONE` | Hoàn thành | `DONE` |
 
-Đơn cha đã tách: `DONE` khi mọi đơn con `DONE`; có đơn con `FAILED` hoặc `DONE_WITH_ISSUES` thì là `DONE_WITH_ISSUES`; còn lại là `PARTIALLY_DONE`. Trạng thái chứng từ gốc theo dõi riêng ở bảng `paperwork` (BR-20).
+Đơn cha đã tách: `DONE` khi mọi đơn con `DONE`; có đơn con `FAILED` hoặc `DONE_WITH_ISSUES` thì là `DONE_WITH_ISSUES`; còn lại là `PARTIALLY_DONE`. Khi chưa đơn con nào chạy (mọi đơn con còn `UNASSIGNED`, `RESCHEDULED` hoặc `ASSIGNED`) thì đơn cha giữ nguyên trạng thái; đơn con đã huỷ không tính (Đ-35). Trạng thái chứng từ gốc theo dõi riêng ở bảng `paperwork` (BR-20).
+
+**Sửa đơn (Đ-35).** Điểm và dòng hàng chỉ đổi được khi đơn ở `UNASSIGNED`. Đơn ở trạng thái khác chỉ sửa được thông tin chung; gửi điểm hoặc dòng hàng khác bản hiện tại thì từ chối (`INVALID_STATE_TRANSITION`). Sửa không xoá dòng: điểm bị gỡ chuyển `CANCELLED`, dòng hàng bị gỡ ghi `archived_at`; cả hai không còn hiện trong đơn.
 
 ## Quy tắc nghiệp vụ
 

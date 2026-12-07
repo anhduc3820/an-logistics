@@ -18,7 +18,7 @@ Hai môi trường trên AWS dùng chung một tài khoản AWS đứng tên kh�
 | --- | --- |
 | Mạng | VPC riêng, một subnet public; Security Group chỉ mở 80 và 443. Không mở cổng 22: vào máy bằng SSM Session Manager |
 | EC2 | Amazon Linux 2023 ARM64, IMDSv2 bắt buộc, EBS gp3 60 GB mã hoá, Elastic IP. IAM role chỉ được: đọc tham số `/tms/prod/*`, đọc/ghi đúng 3 bucket, đẩy log và số đo CloudWatch, kéo ảnh từ ECR |
-| S3 `…-proofs` | Riêng tư, bật versioning, mã hoá SSE-S3, chặn truy cập công khai. Vòng đời: sang Standard-IA sau 90 ngày, xoá phiên bản cũ sau 30 ngày. CORS cho `PUT`, `GET` từ tên miền hệ thống (Đ-33) |
+| S3 `…-proofs` | Riêng tư, bật versioning, mã hoá SSE-S3, chặn truy cập công khai. Vòng đời: sang Standard-IA sau 90 ngày, xoá phiên bản cũ sau 30 ngày. CORS cho `PUT`, `GET` từ tên miền hệ thống (Đ-33). Tiền tố `exports/` chứa file xuất: xoá sau 7 ngày, phiên bản cũ sau 1 ngày (Đ-35) |
 | S3 `…-static` | File bản đồ PMTiles, font, kiểu bản đồ. Chỉ tiền tố `basemap/` đọc công khai; CORS cho tên miền hệ thống. Gói phát hành nằm ở `releases/`, riêng tư, máy chủ chỉ đọc (Đ-33) |
 | S3 `…-backups` | Kho pgBackRest, versioning, mã hoá; người dùng IAM thường không có quyền xoá (chính sách bucket `Deny`), phiên bản cũ giữ 30 ngày (Đ-33) |
 | ECR | Hai repository: `tms-app` (tag là mã commit, giữ 20 ảnh gần nhất) và `tms-postgres` (PostGIS + pgBackRest, tag `18-3.6-<mã băm infra/postgres>`, giữ 10 ảnh); tag không ghi đè, dùng chung cho hai môi trường (Đ-33) |

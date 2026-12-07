@@ -72,7 +72,7 @@ public interface GeocodingProvider {
 
 - Excel: Apache POI chế độ streaming (`SXSSFWorkbook`), định dạng số và ngày kiểu Việt Nam. Mỗi mẫu bảng kê là một lớp `StatementTemplate` (tối đa 2 mẫu ở giai đoạn 1).
 - PDF: dựng từ cùng dữ liệu bằng mẫu HTML (Thymeleaf) rồi chuyển sang PDF, nhúng font có đủ dấu tiếng Việt. Chọn thư viện chuyển đổi ở Đợt 6 sau khi có mẫu bảng kê đã duyệt ở M3 (ADR-17). Cùng cơ chế này in giấy vận tải `GET /trips/{id}/waybill.pdf` (Đ-18).
-- File lớn (bảng kê tháng) tạo bất đồng bộ qua `shared.export_jobs`, lưu lên S3 và trả đường dẫn ký sẵn hết hạn sau 1 giờ; giao diện theo dõi bằng `GET /exports/{id}` (Đ-26); mục tiêu dưới 1 phút cho một khách một tháng (NFR).
+- File lớn (bảng kê tháng) tạo bất đồng bộ qua `shared.export_jobs`, lưu lên S3 và trả đường dẫn ký sẵn hết hạn sau 1 giờ; giao diện theo dõi bằng `GET /exports/{id}` (Đ-26); mục tiêu dưới 1 phút cho một khách một tháng (NFR). File xuất nằm ở bucket `…-proofs`, tiền tố `exports/`, tự xoá sau 7 ngày (Đ-35). Xuất danh sách đơn (ORD-05) tạo file ngay trong yêu cầu, tối đa 100.000 dòng (Đ-35).
 - Đường dẫn ảnh trong bảng kê là đường dẫn qua máy chủ `/p/{mã ngẫu nhiên}` có hạn [statement.photo_link_days = 90] ngày, không phải đường dẫn S3 trực tiếp. Đây là endpoint công khai có giới hạn số lần gọi; Caddy chuyển `/p/*` vào ứng dụng (Đ-25).
 
 ## Kiểm thử tích hợp

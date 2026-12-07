@@ -50,6 +50,8 @@
 - Tài liệu: `api/openapi.yaml` kèm mô tả, `docs/runbooks/` (triển khai, khôi phục, xử lý sự cố bảo mật theo tab 7), hướng dẫn sử dụng tiếng Việt cho từng vai trò, cập nhật mọi tab bị ảnh hưởng.
 - Phát hành cho toàn bộ tài xế theo quy trình `deploy-prod`.
 
+- (Để lại từ P08) Việc dọn hằng ngày phải xoá dòng `shared.export_jobs` quá 7 ngày (Đ-09); file S3 đã tự hết hạn theo vòng đời.
+
 ## Tiêu chí ra phase (cũng là tiêu chí M6)
 
 - [ ] Đủ 40 chức năng đạt Definition of Done ở tab 9 và tiêu chí nghiệm thu đã duyệt ở M1.
