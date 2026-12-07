@@ -226,6 +226,10 @@ class OrderApiIT extends IntegrationTestBase {
                 .statusCode(200)
                 .extract()
                 .path("key");
+        api().get("/api/v1/orders/" + children.get(0))
+                .then()
+                .statusCode(200)
+                .body("children", org.hamcrest.Matchers.empty());
         api().body(Map.of("reasonCode", failedReason, "photoKeys", List.of(photoKey)))
                 .post("/api/v1/orders/" + children.get(0) + "/return")
                 .then()

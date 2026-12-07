@@ -29,6 +29,7 @@ public class GetOrderUseCase {
         var order =
                 store.findById(companyId, orderId).orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
         return OrderViews.OrderDetailView.of(
-                order, store.findPoints(companyId, orderId), store.findItems(companyId, orderId));
+                        order, store.findPoints(companyId, orderId), store.findItems(companyId, orderId))
+                .withChildren(store.findChildOrders(companyId, orderId));
     }
 }

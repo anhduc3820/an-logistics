@@ -133,7 +133,8 @@ public final class OrderViews {
             @Nullable String cancelReasonCode,
             @Nullable String notes,
             List<OrderPointView> points,
-            List<OrderItemView> items) {
+            List<OrderItemView> items,
+            List<OrderSummaryView> children) {
 
         static OrderDetailView of(
                 OrderStore.OrderRow r, List<OrderStore.OrderPointRow> points, List<OrderStore.OrderItemRow> items) {
@@ -148,7 +149,25 @@ public final class OrderViews {
                     r.cancelReasonCode(),
                     r.notes(),
                     points.stream().map(OrderPointView::from).toList(),
-                    items.stream().map(OrderItemView::from).toList());
+                    items.stream().map(OrderItemView::from).toList(),
+                    List.of());
+        }
+
+        /** Đơn con của đơn đã tách; chỉ {@code GET /orders/{id}} điền, để giao diện tính phần còn lại (BR-03). */
+        OrderDetailView withChildren(List<OrderStore.OrderRow> rows) {
+            return new OrderDetailView(
+                    order,
+                    requestedBy,
+                    requestedAt,
+                    requiredVehicleTypeId,
+                    requiredBodyType,
+                    cargoDescription,
+                    cancelledAt,
+                    cancelReasonCode,
+                    notes,
+                    points,
+                    items,
+                    rows.stream().map(OrderSummaryView::from).toList());
         }
     }
 }
