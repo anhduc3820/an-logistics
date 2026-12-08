@@ -1,13 +1,22 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { v7 as uuidv7 } from 'uuid';
-import { type DriverEventLocationInput } from '../api/driverApi.js';
+import {
+  type DriverEventLocationInput,
+  type DriverTrip,
+  type DriverTripStop,
+  type DriverTripTask,
+} from '../api/driverApi.js';
 import { DRIVER_APP_VERSION } from '../pwa/deviceIdentity.js';
 
 export interface LocalTrip {
   id: string;
   status: string;
   updatedAt: string;
-  data: Record<string, unknown>;
+  data: Omit<DriverTrip, 'stops'>;
+  /** Phiên bản giấy vận tải tài xế đã xem; máy chủ cao hơn thì phải báo thay đổi (Đ-37). */
+  ackedWaybillVersion: number;
+  /** Đã bấm từ chối, chờ máy chủ gỡ chuyến. */
+  rejected: boolean;
 }
 
 export interface LocalStop {
@@ -15,7 +24,7 @@ export interface LocalStop {
   tripId: string;
   seq: number;
   status: string;
-  data: Record<string, unknown>;
+  data: Omit<DriverTripStop, 'tasks'>;
 }
 
 export interface LocalTask {
@@ -23,7 +32,7 @@ export interface LocalTask {
   stopId: string;
   tripId: string;
   status: string;
-  data: Record<string, unknown>;
+  data: DriverTripTask;
 }
 
 export type OutboxStatus = 'PENDING' | 'REJECTED';
@@ -120,7 +129,7 @@ export async function recordDriverAction(
     lastError: null,
   };
 
-  await db.transaction('rw', [db.outbox, db.trips, db.stops, db.tasks], async () => {
+  await db.transaction('rw', [db.outbox, db.trips, db.stops, db.tasks, db.meta], async () => {
     await db.outbox.add(entry);
     if (localMutation) {
       await localMutation();

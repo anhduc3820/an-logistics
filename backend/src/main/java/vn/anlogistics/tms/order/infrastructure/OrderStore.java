@@ -537,21 +537,30 @@ public class OrderStore {
                 .update();
     }
 
+    /** {@code eventAt} là {@code occurredAt} của sự kiện; sự kiện cũ hơn lần đã áp dụng bị bỏ qua (Đ-37). */
     public void updatePointFromStopTask(
-            UUID companyId, UUID pointId, OrderPointStatus status, @Nullable UUID tripId, Instant now) {
+            UUID companyId,
+            UUID pointId,
+            OrderPointStatus status,
+            @Nullable UUID tripId,
+            Instant eventAt,
+            Instant now) {
         jdbc.sql("""
                         update ordering.order_points
                         set status = :status,
                             trip_id = :tripId,
+                            stop_task_changed_at = :eventAt,
                             updated_at = :now,
                             version = version + 1
                         where company_id = :companyId and id = :id and status <> 'CANCELLED'
+                          and (stop_task_changed_at is null or stop_task_changed_at <= :eventAt)
                           and not exists (select 1 from ordering.order_points newer
                                           where newer.previous_point_id = :id)""")
                 .param("companyId", companyId)
                 .param("id", pointId)
                 .param("status", status.name())
                 .param("tripId", tripId)
+                .param("eventAt", Timestamp.from(eventAt))
                 .param("now", Timestamp.from(now))
                 .update();
     }

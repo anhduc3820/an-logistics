@@ -72,7 +72,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, PUT, POST | `/roles`, `/roles/{id}/permissions`, `/roles/{id}/archive` | Vai trò, tập quyền (ghi vào `identity.casbin_rule`, Đ-23) và lưu trữ vai trò tuỳ chỉnh | `user.manage` | PLT-02 |
 | GET, PUT | `/settings` | Tham số vận hành | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
 | GET, POST, PUT | `/reason-codes` | Danh mục lý do theo nhóm | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
-| GET, POST | `/notifications`, `/notifications/{id}/read` | Thông báo trong ứng dụng | đã đăng nhập | PLT-03 |
+| GET, POST | `/notifications`, `/notifications/{id}/read` | Thông báo trong ứng dụng của chính mình (`unreadOnly`, phân trang); của người khác trả 404 | đã đăng nhập | PLT-03 |
 | GET | `/audit-log` | Tra cứu nhật ký (lọc theo đối tượng, người, thời gian). Chỉ có `audit.read.settlement` thì chỉ thấy dòng thuộc phần đối soát (lọc bằng `AccessScope`, tab 7). Tham số: `entityType`, `entityId`, `actorUserId`, `from` (gồm), `to` (không gồm), `page`, `size`, `sort=occurredAt,asc\|desc`. Trả `id, occurredAt, actorUserId, actorRoles, action, entityType, entityId, before, after, reasonCode, reasonText, requestId`; `id` của dòng nhật ký là số nguyên theo DDL tab 3, ngoại lệ của quy ước ID; không trả `ip`, `userAgent` (Đ-32) | `audit.read` hoặc `audit.read.settlement` (`anyOf`, Đ-29) | PLT-04 |
 
 ### Danh mục và đội xe
@@ -99,13 +99,13 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, POST, PUT | `/orders` | Tạo, sửa, tìm kiếm, lọc | đọc: `order.read`; ghi: `order.write` | ORD-01, ORD-05 |
 | GET | `/orders/export` | Xuất Excel theo bộ lọc | `order.read` | ORD-05 |
 | POST | `/orders/{id}/split` | Tách đơn | `order.write` | ORD-02 |
-| POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới) | `order.write` | ORD-03 |
+| POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới; điểm đang trong chuyến trả `409 INVALID_STATE_TRANSITION`, Đ-37) | `order.write` | ORD-03 |
 | POST | `/orders/{id}/uploads` | Xin URL ký sẵn để văn phòng tải ảnh (JPEG, PNG, tối đa 10 MB, hết hạn 15 phút) cho đơn trả hàng (Đ-36) | `order.write` | ORD-04 |
 | POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại | `order.write` | ORD-04 |
-| GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
+| GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm. Tạo từ `orderIds`: gộp và sắp điểm theo Đ-37; đơn không gán được trả `ORDER_NOT_ASSIGNABLE` | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
 | GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/assign` | Gán xe, rơ-moóc, tài xế (xác nhận cảnh báo bằng `acknowledgedWarnings`) | `trip.dispatch` | DSP-02 |
-| POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế; thu hồi về Nháp; huỷ | `trip.dispatch` | DSP-01 |
+| POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế (`TRIP_NOT_ASSIGNED`, `TRIP_HAS_NO_TASK`); thu hồi về Nháp; huỷ | `trip.dispatch` | DSP-01 |
 | POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới | `trip.dispatch` | DSP-04 |
 | GET | `/trips/{id}/waybill.pdf` | Giấy vận tải PDF (Đ-18) | `trip.read` | DSP-01 |
 | POST | `/trips/{id}/backfill-events` | Nhập bù (cùng định dạng sự kiện tài xế, bắt buộc lý do + ảnh). Endpoint thuộc phân hệ `execution` (Đ-24) | `trip.backfill` | DSP-05, DSP-06 |
@@ -139,12 +139,13 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | Phương thức | Đường dẫn | Mục đích | Mã |
 | --- | --- | --- | --- |
 | GET | `/driver/bootstrap` | Một lần gọi khi mở ứng dụng: ca đang mở, tham số, danh mục lý do, trạng thái đồng ý. Không có hồ sơ: ứng dụng lấy họ tên qua `/me` (Đ-27) | DRV-01, PLT-06 |
-| GET | `/driver/trips?since={cursor}` | Chuyến được giao và thay đổi kể từ lần đồng bộ trước (kèm điểm dừng, việc, hàng, yêu cầu bằng chứng) | DRV-02 |
+| GET | `/driver/trips?since={cursor}` | Chuyến được giao và thay đổi kể từ lần đồng bộ trước (kèm điểm dừng, việc, hàng, yêu cầu bằng chứng, người liên hệ, trường giấy vận tải), `visibleTripIds` và `nextCursor` (Đ-37) | DRV-02 |
+| GET | `/driver/trips/{id}` | Một chuyến; không được xem thì 404 (BR-19, Đ-37) | DRV-02 |
 | POST | `/driver/events:batch` | Gửi tối đa 50 sự kiện; trả kết quả từng sự kiện (tab 5). Kiểu kết quả trong OpenAPI là `DriverEventBatchResult` (5 giá trị), khác `DriverEventStoredResult` (3 giá trị lưu trong DB) (Đ-02) | DRV-01–DRV-09 |
 | POST | `/driver/client-logs` | Nhận log từ ứng dụng (≤ 50 dòng/lần, ≤ 10 lần/phút/thiết bị); chỉ ghi ra log, không lưu DB (Đ-10) | DRV-09 |
 | POST | `/driver/uploads` | Xin URL ký sẵn để tải ảnh lên S3 (hết hạn 15 phút, giới hạn kích thước) | DRV-05, DRV-07 |
 | GET, POST | `/driver/consents` | Đọc trạng thái và đồng ý hoặc rút đồng ý xử lý vị trí | PLT-06 |
-| POST, DELETE | `/driver/push-subscriptions` | Đăng ký, huỷ đăng ký thông báo đẩy | PLT-03 |
+| POST, DELETE | `/driver/push-subscriptions` | Đăng ký (mỗi thiết bị một đăng ký; `endpoint` phải là HTTPS tới tên miền công khai, sai trả `ENDPOINT_INVALID`), huỷ đăng ký (`?deviceId=`, bỏ trống thì huỷ mọi thiết bị của mình) | PLT-03 |
 
 Tất cả endpoint tài xế yêu cầu quyền `driver.self` và chỉ trả dữ liệu theo BR-19 (lọc theo `trips.driver_user_id`, Đ-27). `/driver/consents` và `/driver/push-subscriptions` thuộc `identity`; các endpoint còn lại thuộc `execution`. Nhận chuyến, từ chối, bắt đầu, mốc giờ, bằng chứng, ngoại lệ, km, sự cố đều là sự kiện trong `events:batch`, không có endpoint riêng, để mọi thao tác của tài xế đi qua một đường duy nhất và hoạt động được khi mất sóng.
 
@@ -165,12 +166,12 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 
 | Sự kiện | Phát bởi | Khi | Nơi nhận ở giai đoạn 1 |
 | --- | --- | --- | --- |
-| `OrderCreated`, `OrderUpdated`, `OrderSplit` | order | Tạo, sửa, tách đơn | documents (tạo bản ghi chứng từ gốc nếu cần) |
+| `OrderCreated`, `OrderUpdated`, `OrderSplit` | order | Tạo, sửa, tách đơn | documents (tạo bản ghi chứng từ gốc nếu cần); dispatch nhận `OrderSplit` (huỷ việc còn trỏ tới đơn cha, BR-03); dispatch nhận `OrderUpdated` (đơn đã vào chuyến: sang phiên bản giấy vận tải mới, báo tài xế, huỷ việc trỏ tới điểm đã hẹn lại, Đ-37) |
 | `OrderCancelled` | order | Huỷ đơn | dispatch (huỷ việc tại điểm, báo tài xế), settlement |
 | `OrderStatusChanged` | order | Trạng thái tính lại thay đổi | (chưa có; giai đoạn 2 gửi thông báo cho khách) |
 | `OrderCompleted` | order | Đơn kết thúc (mọi trạng thái cuối); mang mã đơn, khách hàng, hợp đồng, mã tham chiếu, loại đơn, các điểm (địa điểm, khung giờ, kết quả, `attempt_no`, bên gây ra), khối lượng thực giao, cờ huỷ muộn, đơn trả hàng liên kết (Đ-07), đơn cha và đơn gốc nếu có, địa chỉ nhập tay của điểm; đơn cha đã tách không phát (Đ-35) | settlement (tạo, cập nhật dòng bảng kê, xếp kỳ) |
-| `TripDispatched`, `TripChanged`, `TripRecalled` | dispatch | Gửi, đổi, thu hồi chuyến; mang `driverUserId` (Đ-27) | notification (đẩy tới tài xế) |
-| `TripAccepted`, `TripRejected` | dispatch | Tài xế nhận hoặc từ chối | notification (báo điều phối khi từ chối) |
+| `TripDispatched`, `TripChanged`, `TripRecalled` | dispatch | Gửi, đổi, thu hồi chuyến; mang `tripId`, `tripCode`, `driverUserId` (Đ-27, Đ-37) | notification (đẩy tới tài xế) |
+| `TripAccepted`, `TripRejected` | dispatch | Tài xế nhận hoặc từ chối; mang `tripId`, `tripCode`, `driverUserId`, `TripRejected` thêm `reasonCode` | notification (báo điều phối khi từ chối) |
 | `TripStarted`, `TripCompleted`, `TripTransferred`, `TripCancelled` | dispatch | Thay đổi vòng đời chuyến. `TripCompleted` mang xe (hoặc nhà xe, biển số thuê ngoài), tài xế, loại xe thực dùng, km đầu và cuối, mốc đến và rời của từng điểm (Đ-07, Đ-24) | execution (tính dữ kiện phát sinh), tracking (gắn vị trí vào chuyến, đo quãng đường), settlement; notification nhận `TripCancelled` để đẩy tới tài xế (mang `driverUserId`, `Urgency: high`, Đ-27) |
 | `StopTaskChanged` | dispatch | Việc tại điểm được tạo, bỏ khỏi chuyến, chuyển chuyến, huỷ, kết thúc, hoặc chuyến của nó bắt đầu, bị huỷ; mang `orderId`, `orderPointId`, `stopTaskId`, `tripId`, `taskStatus`, `tripStatus` (Đ-29) | order (cập nhật `order_points.status`, tính lại trạng thái đơn) |
 | `StopTaskCompleted` | dispatch | Một việc tại điểm kết thúc; mang kết quả (`status`), mốc giờ, người nhận thực tế, bằng chứng `[{proofId, kind, s3Key}]`, `paperworkCollected`, cờ `backfilled` (Đ-07, Đ-24) | documents (tài xế đã thu chứng từ), settlement. `order` dùng `StopTaskChanged` (Đ-29) |

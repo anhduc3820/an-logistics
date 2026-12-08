@@ -1,0 +1,472 @@
+package vn.anlogistics.tms.dispatch.infrastructure;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import org.jspecify.annotations.Nullable;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Repository;
+import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
+import vn.anlogistics.tms.dispatch.domain.StopStatus;
+import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
+import vn.anlogistics.tms.dispatch.domain.TripKind;
+import vn.anlogistics.tms.dispatch.domain.TripStatus;
+
+/** Đọc ghi chuyến, điểm dừng, việc và lịch sử gán trong schema {@code dispatch}. Không xoá dòng. */
+@Repository
+public class TripStore {
+
+    public record TripRow(
+            UUID id,
+            UUID companyId,
+            @Nullable UUID branchId,
+            String code,
+            TripKind kind,
+            TripStatus status,
+            @Nullable UUID vehicleId,
+            @Nullable UUID trailerId,
+            @Nullable UUID driverId,
+            @Nullable UUID driverUserId,
+            @Nullable Instant plannedStartAt,
+            @Nullable Instant plannedEndAt,
+            @Nullable Instant firstSeenAt,
+            @Nullable Instant completedAt,
+            int waybillVersion,
+            Instant updatedAt,
+            long version) {}
+
+    public record StopRow(
+            UUID id,
+            UUID tripId,
+            int seq,
+            @Nullable UUID locationId,
+            @Nullable String addressText,
+            @Nullable Double lat,
+            @Nullable Double lng,
+            @Nullable Integer geofenceRadiusM,
+            StopStatus status) {}
+
+    public record TaskRow(
+            UUID id, UUID stopId, UUID orderId, UUID orderPointId, StopTaskStatus status, ProofRequirements proof) {}
+
+    private static final String TRIP_COLUMNS = """
+            id, company_id, branch_id, code, kind, status, vehicle_id, trailer_id, driver_id, driver_user_id,
+            planned_start_at, planned_end_at, first_seen_at, completed_at, waybill_version, updated_at, version""";
+
+    private final JdbcClient jdbc;
+
+    public TripStore(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public void insertTrip(TripRow trip, UUID actorId) {
+        jdbc.sql("""
+                        insert into dispatch.trips (
+                            id, company_id, created_at, created_by, updated_at, updated_by, branch_id, code, kind,
+                            status, planned_start_at, planned_end_at)
+                        values (:id, :companyId, :now, :actorId, :now, :actorId, :branchId, :code, :kind, :status,
+                            :plannedStartAt, :plannedEndAt)""")
+                .param("id", trip.id())
+                .param("companyId", trip.companyId())
+                .param("now", Timestamp.from(trip.updatedAt()))
+                .param("actorId", actorId)
+                .param("branchId", trip.branchId())
+                .param("code", trip.code())
+                .param("kind", trip.kind().name())
+                .param("status", trip.status().name())
+                .param("plannedStartAt", timestamp(trip.plannedStartAt()))
+                .param("plannedEndAt", timestamp(trip.plannedEndAt()))
+                .update();
+    }
+
+    public void insertStop(UUID companyId, StopRow stop, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        insert into dispatch.stops (
+                            id, company_id, created_at, created_by, updated_at, updated_by, trip_id, seq,
+                            location_id, address_text, geo, geofence_radius_m, status)
+                        values (:id, :companyId, :now, :actorId, :now, :actorId, :tripId, :seq, :locationId,
+                            :addressText,
+                            case when cast(:lng as double precision) is null
+                                   or cast(:lat as double precision) is null then null
+                                 else ST_SetSRID(ST_MakePoint(cast(:lng as double precision),
+                                                              cast(:lat as double precision)), 4326)::geography end,
+                            :radius, :status)""")
+                .param("id", stop.id())
+                .param("companyId", companyId)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .param("tripId", stop.tripId())
+                .param("seq", stop.seq())
+                .param("locationId", stop.locationId())
+                .param("addressText", stop.addressText())
+                .param("lat", stop.lat())
+                .param("lng", stop.lng())
+                .param("radius", stop.geofenceRadiusM())
+                .param("status", stop.status().name())
+                .update();
+    }
+
+    public void insertTask(UUID companyId, TaskRow task, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        insert into dispatch.stop_tasks (
+                            id, company_id, created_at, created_by, updated_at, updated_by, stop_id, order_id,
+                            order_point_id, status)
+                        values (:id, :companyId, :now, :actorId, :now, :actorId, :stopId, :orderId, :pointId,
+                            :status)""")
+                .param("id", task.id())
+                .param("companyId", companyId)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .param("stopId", task.stopId())
+                .param("orderId", task.orderId())
+                .param("pointId", task.orderPointId())
+                .param("status", task.status().name())
+                .update();
+    }
+
+    public Optional<TripRow> findById(UUID companyId, UUID tripId) {
+        return jdbc.sql("select " + TRIP_COLUMNS + " from dispatch.trips where company_id = :companyId and id = :id")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .query(TripStore::mapTrip)
+                .optional();
+    }
+
+    public Optional<TripRow> findByIdForUpdate(UUID companyId, UUID tripId) {
+        return jdbc.sql("select " + TRIP_COLUMNS
+                        + " from dispatch.trips where company_id = :companyId and id = :id for update")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .query(TripStore::mapTrip)
+                .optional();
+    }
+
+    /** BR-19: lọc theo {@code driver_user_id} (Đ-27); cùng tập trạng thái với {@code TripStatus.isWithDriver}. */
+    public List<TripRow> findVisibleToDriver(UUID companyId, UUID driverUserId, Instant historyFrom) {
+        return jdbc.sql("select " + TRIP_COLUMNS + """
+                         from dispatch.trips
+                        where company_id = :companyId and driver_user_id = :userId
+                          and (status in ('DISPATCHED','ACCEPTED','IN_PROGRESS','TRANSFERRED')
+                               or (status = 'COMPLETED' and completed_at >= :historyFrom))
+                        order by planned_start_at nulls last, code""")
+                .param("companyId", companyId)
+                .param("userId", driverUserId)
+                .param("historyFrom", Timestamp.from(historyFrom))
+                .query(TripStore::mapTrip)
+                .list();
+    }
+
+    public List<StopRow> findStops(UUID companyId, UUID tripId) {
+        return jdbc.sql("""
+                        select id, trip_id, seq, location_id, address_text, ST_Y(geo::geometry) as lat,
+                               ST_X(geo::geometry) as lng, geofence_radius_m, status
+                        from dispatch.stops
+                        where company_id = :companyId and trip_id = :tripId
+                        order by seq""")
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .query((rs, rowNum) -> new StopRow(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("trip_id", UUID.class),
+                        rs.getInt("seq"),
+                        rs.getObject("location_id", UUID.class),
+                        rs.getString("address_text"),
+                        rs.getObject("lat", Double.class),
+                        rs.getObject("lng", Double.class),
+                        rs.getObject("geofence_radius_m", Integer.class),
+                        StopStatus.valueOf(rs.getString("status"))))
+                .list();
+    }
+
+    public List<TaskRow> findTasks(UUID companyId, UUID tripId) {
+        return jdbc.sql("""
+                        select t.id, t.stop_id, t.order_id, t.order_point_id, t.status, t.required_photos,
+                               t.signature_required, t.document_photo_required, t.recipient_name_required,
+                               t.paperwork_collect_required
+                        from dispatch.stop_tasks t join dispatch.stops s on s.id = t.stop_id
+                        where t.company_id = :companyId and s.trip_id = :tripId
+                        order by s.seq, t.created_at, t.id""")
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .query((rs, rowNum) -> new TaskRow(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("stop_id", UUID.class),
+                        rs.getObject("order_id", UUID.class),
+                        rs.getObject("order_point_id", UUID.class),
+                        StopTaskStatus.valueOf(rs.getString("status")),
+                        new ProofRequirements(
+                                rs.getInt("required_photos"),
+                                rs.getBoolean("signature_required"),
+                                rs.getBoolean("document_photo_required"),
+                                rs.getBoolean("recipient_name_required"),
+                                rs.getBoolean("paperwork_collect_required"))))
+                .list();
+    }
+
+    /** Điểm đơn đang có việc hiệu lực (cùng điều kiện với chỉ mục {@code uq_stop_tasks_active}). */
+    public Set<UUID> pointsWithActiveTask(UUID companyId, Collection<UUID> orderPointIds) {
+        if (orderPointIds.isEmpty()) {
+            return Set.of();
+        }
+        return jdbc.sql("""
+                        select order_point_id from dispatch.stop_tasks
+                        where company_id = :companyId and order_point_id in (:ids)
+                          and status not in ('CANCELLED','TRANSFERRED')""").param("companyId", companyId).param("ids", orderPointIds).query(UUID.class).list().stream()
+                .collect(Collectors.toSet());
+    }
+
+    /** Gán xe và tài xế; nội dung giấy vận tải đổi nên tăng {@code waybill_version} (Đ-37). */
+    public void assign(
+            UUID companyId,
+            UUID tripId,
+            UUID vehicleId,
+            @Nullable UUID trailerId,
+            UUID driverId,
+            UUID driverUserId,
+            Instant now,
+            @Nullable UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set vehicle_id = :vehicleId, trailer_id = :trailerId, driver_id = :driverId,
+                            driver_user_id = :driverUserId, waybill_version = waybill_version + 1,
+                            updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("vehicleId", vehicleId)
+                .param("trailerId", trailerId)
+                .param("driverId", driverId)
+                .param("driverUserId", driverUserId)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    /** @param resources chuyến lúc ghi: xe, rơ-moóc, tài xế được lưu vào lịch sử */
+    public void insertAssignment(
+            UUID companyId,
+            UUID tripId,
+            String action,
+            TripRow resources,
+            @Nullable String reasonCode,
+            @Nullable String note,
+            Instant now,
+            @Nullable UUID actorId) {
+        jdbc.sql("""
+                        insert into dispatch.trip_assignments (
+                            company_id, trip_id, action, vehicle_id, trailer_id, driver_id, reason_code, note,
+                            occurred_at, actor_user_id)
+                        values (:companyId, :tripId, :action, :vehicleId, :trailerId, :driverId, :reasonCode, :note,
+                            :now, :actorId)""")
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .param("action", action)
+                .param("vehicleId", resources.vehicleId())
+                .param("trailerId", resources.trailerId())
+                .param("driverId", resources.driverId())
+                .param("reasonCode", reasonCode)
+                .param("note", note)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    public void markDispatched(UUID companyId, UUID tripId, Instant now, UUID actorId) {
+        setStatus(companyId, tripId, TripStatus.DISPATCHED, now, now, actorId);
+    }
+
+    /** Về nháp: bỏ mốc gửi và đã xem để lần gửi sau tính lại. */
+    public void markRecalled(UUID companyId, UUID tripId, Instant now, UUID actorId) {
+        setStatus(companyId, tripId, TripStatus.DRAFT, null, now, actorId);
+    }
+
+    private void setStatus(
+            UUID companyId, UUID tripId, TripStatus status, @Nullable Instant dispatchedAt, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = :status, dispatched_at = :dispatchedAt, first_seen_at = null, accepted_at = null,
+                            updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("status", status.name())
+                .param("dispatchedAt", timestamp(dispatchedAt))
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    public void markSeen(UUID companyId, UUID tripId, Instant seenAt, Instant now) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set first_seen_at = :seenAt, updated_at = :now, version = version + 1
+                        where company_id = :companyId and id = :id and first_seen_at is null""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("seenAt", Timestamp.from(seenAt))
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    public void markAccepted(UUID companyId, UUID tripId, Instant acceptedAt, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = 'ACCEPTED', accepted_at = :acceptedAt,
+                            first_seen_at = coalesce(first_seen_at, :acceptedAt),
+                            updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("acceptedAt", Timestamp.from(acceptedAt))
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    /** BR-29: về nháp và bỏ gán tài xế; giấy vận tải đổi người lái nên sang phiên bản mới. */
+    public void markRejected(UUID companyId, UUID tripId, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = 'DRAFT', driver_id = null, driver_user_id = null, dispatched_at = null,
+                            first_seen_at = null, accepted_at = null, waybill_version = waybill_version + 1,
+                            updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    /** Tài xế từng có mặt trong lịch sử gán của chuyến. */
+    public List<UUID> assignedDriverIds(UUID companyId, UUID tripId) {
+        return jdbc.sql("""
+                        select distinct driver_id from dispatch.trip_assignments
+                        where company_id = :companyId and trip_id = :tripId and driver_id is not null""")
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .query(UUID.class)
+                .list();
+    }
+
+    public boolean hasTripInProgress(UUID companyId, UUID driverUserId) {
+        return jdbc.sql("""
+                        select exists (select 1 from dispatch.trips
+                                       where company_id = :companyId and driver_user_id = :userId
+                                         and status in ('IN_PROGRESS','TRANSFERRED'))""")
+                .param("companyId", companyId)
+                .param("userId", driverUserId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    public void updateProof(UUID companyId, UUID taskId, ProofRequirements proof, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks
+                        set required_photos = :photos, signature_required = :signature,
+                            document_photo_required = :documentPhoto, recipient_name_required = :recipientName,
+                            paperwork_collect_required = :paperwork, updated_at = :now, updated_by = :actorId,
+                            version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("photos", proof.requiredPhotos())
+                .param("signature", proof.signatureRequired())
+                .param("documentPhoto", proof.documentPhotoRequired())
+                .param("recipientName", proof.recipientNameRequired())
+                .param("paperwork", proof.paperworkCollectRequired())
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    /** Chuyến chưa kết thúc đang chứa việc hiệu lực của đơn, theo thứ tự ID để khoá không chéo nhau. */
+    public List<UUID> openTripsOfOrder(UUID companyId, UUID orderId) {
+        return jdbc.sql("""
+                        select distinct tr.id
+                        from dispatch.stop_tasks t
+                        join dispatch.stops s on s.id = t.stop_id
+                        join dispatch.trips tr on tr.id = s.trip_id
+                        where t.company_id = :companyId and t.order_id = :orderId
+                          and t.status not in ('CANCELLED','TRANSFERRED')
+                          and tr.status not in ('COMPLETED','CANCELLED')
+                        order by tr.id""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query(UUID.class)
+                .list();
+    }
+
+    public void cancelTask(UUID companyId, UUID taskId, Instant now) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks
+                        set status = 'CANCELLED', updated_at = :now, updated_by = null, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    public void updateStopStatus(UUID companyId, UUID stopId, StopStatus status, Instant now) {
+        jdbc.sql("""
+                        update dispatch.stops
+                        set status = :status, updated_at = :now, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", stopId)
+                .param("status", status.name())
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    /** Nội dung chuyến đổi: máy tài xế tải lại theo {@code updated_at}, giấy vận tải sang phiên bản mới. */
+    public void touch(UUID companyId, UUID tripId, Instant now) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set waybill_version = waybill_version + 1, updated_at = :now, updated_by = null,
+                            version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    private static @Nullable Timestamp timestamp(@Nullable Instant value) {
+        return value == null ? null : Timestamp.from(value);
+    }
+
+    private static @Nullable Instant instant(ResultSet rs, String column) throws SQLException {
+        var value = rs.getTimestamp(column);
+        return value == null ? null : value.toInstant();
+    }
+
+    private static TripRow mapTrip(ResultSet rs, int rowNum) throws SQLException {
+        return new TripRow(
+                rs.getObject("id", UUID.class),
+                rs.getObject("company_id", UUID.class),
+                rs.getObject("branch_id", UUID.class),
+                rs.getString("code"),
+                TripKind.valueOf(rs.getString("kind")),
+                TripStatus.valueOf(rs.getString("status")),
+                rs.getObject("vehicle_id", UUID.class),
+                rs.getObject("trailer_id", UUID.class),
+                rs.getObject("driver_id", UUID.class),
+                rs.getObject("driver_user_id", UUID.class),
+                instant(rs, "planned_start_at"),
+                instant(rs, "planned_end_at"),
+                instant(rs, "first_seen_at"),
+                instant(rs, "completed_at"),
+                rs.getInt("waybill_version"),
+                rs.getTimestamp("updated_at").toInstant(),
+                rs.getLong("version"));
+    }
+}

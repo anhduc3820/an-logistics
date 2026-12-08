@@ -26,7 +26,15 @@ public final class OrderLifecyclePolicy {
         return !status.isTerminal() && !hasChildren;
     }
 
-    /** Chỉ hẹn lại khi điểm giao hiện hành đang chưa kết thúc hoặc đã {@code FAILED}; đơn chưa kết thúc/huỷ. */
+    /**
+     * Điểm được hẹn lại khi chưa thuộc chuyến nào hoặc đã giao thất bại (BR-05, Đ-37). Điểm đang trong chuyến
+     * ({@code PLANNED}, {@code IN_PROGRESS}) bị chặn vì {@code dispatch} không biết lượt mới.
+     */
+    public static boolean canReschedulePoint(OrderPointStatus status) {
+        return status == OrderPointStatus.UNPLANNED || status == OrderPointStatus.FAILED;
+    }
+
+    /** Đơn còn hẹn lại được (chưa huỷ, chưa giao xong, chưa tách); điểm nào được hẹn lại xem {@link #canReschedulePoint}. */
     public static boolean canReschedule(OrderStatus status, boolean hasChildren) {
         return status != OrderStatus.CANCELLED && status != OrderStatus.DONE && !hasChildren;
     }

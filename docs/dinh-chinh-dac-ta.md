@@ -46,6 +46,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-34 | P04 (2026-12-03): cấp `DELETE` cho `tms_app` trên `identity.user_branches`; chặn mất tài khoản `ACTIVE` cuối cùng giữ `user.manage` (`422 LAST_USER_MANAGER`); bổ sung endpoint xem/thu hồi từng phiên thiết bị và lưu trữ vai trò tuỳ chỉnh | 3, 4, 7 | Chốt · đã gộp |
 | Đ-35 | P08 (2026-12-07): sửa đơn không xoá dòng (`order_items.archived_at`), đơn khác `UNASSIGNED` không đổi được điểm và dòng hàng; file xuất ở bucket `…-proofs` tiền tố `exports/` | 2, 3, 4, 6, 8 | Chốt · đã gộp |
 | Đ-36 | P08 (2026-12-07): `POST /orders/{id}/uploads` để văn phòng tải ảnh cho đơn trả hàng; đơn trả chỉ nhận ảnh đã tải lên cho chính đơn đó | 4 | Chốt · đã gộp |
+| Đ-37 | P09 (2026-12-07): chặn hẹn lại điểm đang trong chuyến; `GET /driver/trips/{id}`, `visibleTripIds`; sự kiện tài xế đến muộn là `CONFLICT`; `waybill_version`; `dispatch` nghe `OrderUpdated`; quy tắc gộp điểm dừng | 2, 3, 4, 5 | Chốt · gộp dần theo task |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1691,3 +1692,36 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 - **Chốt (chủ dự án):** thêm `POST /api/v1/orders/{id}/uploads` (`order.write`), nhận `contentType` (`image/jpeg`, `image/png`) và `contentLength` (tối đa 10 MB), trả `key`, `url`, `headers`, `expiresAt` (15 phút). Ảnh lưu ở bucket `proofs`, khoá `orders/{companyId}/{orderId}/{uuid}`.
 - `POST /orders/{id}/return` chỉ nhận khoá ảnh thuộc thư mục của chính đơn đó và đã có trong kho (422 `VALIDATION_FAILED`). Luồng `OrderApi.createReturnOrder` (P13) dùng ảnh của tài xế nên không áp ràng buộc này.
 - Đã gộp vào tab 4.
+
+## Đ-37. P09 · Chuyến, chuyến của tài xế, thông báo (2026-12-07)
+
+**Chủ dự án chốt (2026-12-07).** Mỗi mục được gộp vào tab trong PR của task dùng tới nó.
+
+1. **Hẹn lại điểm đang nằm trong chuyến thì chặn:** điểm `PLANNED` hoặc `IN_PROGRESS` trả `409 INVALID_STATE_TRANSITION`.
+2. **Chưa lọc theo chi nhánh:** `trips.branch_id` được lưu nhưng chưa dùng để lọc.
+3. **`GET /api/v1/driver/trips/{id}`** (`driver.self`): chuyến không phải của mình hoặc không còn được xem trả 404 (BR-19).
+4. **Sự kiện tài xế đến muộn:** người đang hoặc từng được giao chuyến mà tiền điều kiện không còn đúng thì `CONFLICT`, ghi `driver_events`, phát `SyncConflictDetected` (BR-16). `REJECTED` chỉ khi chuyến không tồn tại, người gửi chưa từng được giao, hoặc thiếu trường.
+5. **`tripVersion` của `CHANGE_ACKNOWLEDGED` là `waybill_version`.**
+6. **Sự kiện `Trip*` mang `tripCode`** vì `notification` không được gọi `dispatch`.
+7. **`dispatch.trips.waybill_version int not null default 1`:** tăng khi xe, tài xế hoặc điểm của chuyến đổi; không dùng `version`.
+8. **`ordering.order_points.stop_task_changed_at timestamptz`:** `order` bỏ qua `StopTaskChanged` có `occurredAt` cũ hơn giá trị này.
+9. **`GET /driver/trips` trả thêm `visibleTripIds`:** mọi chuyến tài xế còn được xem, để máy xoá chuyến đã thu hồi.
+10. **`dispatch` nghe thêm `OrderUpdated`:** đơn đã vào chuyến thì cập nhật `trips.updated_at`, tăng `waybill_version`, phát `TripChanged`.
+11. **Gộp và sắp điểm khi tạo chuyến:** mọi điểm lấy theo thứ tự `orderIds`, rồi mọi điểm giao; các điểm cùng loại có cùng `location_id` gộp thành một điểm dừng. Địa chỉ nhập tay không gộp.
+12. **`TRIP_SEEN` đến muộn** (chuyến đã `ACCEPTED` trở đi, vẫn của người đó): `APPLIED`, không đổi gì.
+
+**Quyết định khi làm (chủ dự án đổi được):** `POST /trips` nhận `orderIds`, `plannedStartAt`, `plannedEndAt`, chỉ tạo chuyến `OWN` (thuê ngoài ở P14) và chỉ lấy điểm `UNPLANNED` chưa có việc hiệu lực; đơn không còn điểm nào gán được (kể cả đơn cha đã tách) trả `422 VALIDATION_FAILED` với `errors[].code = ORDER_NOT_ASSIGNABLE`. `assign` chỉ nhận chuyến `DRAFT`; xe hoặc tài xế không tồn tại trả `VEHICLE_NOT_FOUND`, `DRIVER_NOT_FOUND`; rơ-moóc gán vào ô xe (hoặc ngược lại) trả `VEHICLE_KIND_INVALID`.
+- `dispatch` nghe thêm `OrderSplit`: đơn cha đã tách còn việc chờ trên chuyến (khe hở khi sự kiện chưa tới `order`) thì huỷ việc đó (BR-03).
+
+- `dispatch` cần chuyến đã gán đủ xe, tài xế (`TRIP_NOT_ASSIGNED`) và còn việc chờ (`TRIP_HAS_NO_TASK`). `recall` giữ xe và tài xế, bỏ mốc gửi và mốc đã xem.
+- Yêu cầu bằng chứng: việc lấy chỉ chép số ảnh lấy hàng; chữ ký, ảnh biên bản, tên người nhận, thu chứng từ gốc chỉ áp cho việc giao.
+- `TripChanged` chỉ phát khi chuyến đang ở chỗ tài xế (`DISPATCHED`, `ACCEPTED`, `IN_PROGRESS`, `TRANSFERRED`); chuyến nháp đổi thì không báo ai.
+
+- Con trỏ của `/driver/trips?since=` là mốc giờ máy chủ được hỏi; lần sau trả cả thay đổi trong 2 phút trước mốc đó. Con trỏ không đọc được trả `422` (`CURSOR_INVALID`). Chuyến trả không phân trang vì một tài xế chỉ có ít chuyến.
+
+- Việc đã `CANCELLED` hoặc `TRANSFERRED` vẫn hiện trên chuyến của tài xế nhưng không kèm tên và số điện thoại người liên hệ.
+
+- App tài xế: xoá chuyến và người liên hệ trên máy khi đăng xuất, khi gặp `401` và khi đổi người đăng nhập; mở lại lúc mất sóng thì dùng phiên lưu lần gần nhất. Sự kiện bị `CONFLICT` hoặc `REJECTED` thì lần kéo kế tiếp lấy lại toàn bộ chuyến. `TRIP_SEEN` được ghi mỗi lần mở một chuyến `DISPATCHED` mà hàng chờ chưa có (máy chủ chỉ giữ mốc đầu), để chuyến thu hồi rồi gửi lại vẫn được báo đã xem. Phiên bản giấy vận tải đã xem được giữ qua đăng xuất, chỉ xoá khi người khác đăng nhập.
+
+**Còn mở:** số giấy phép kinh doanh vận tải, địa chỉ, điện thoại công ty (`shared.companies`) chưa có chỗ nhập; cần chốt trước khi phát hành giấy vận tải.
+

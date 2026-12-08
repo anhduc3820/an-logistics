@@ -21,27 +21,33 @@ on conflict (company_id, code) do nothing;
 
 -- 2. Năm tài khoản demo theo 5 vai trò (số điện thoại giả lập +84900000001..005)
 with c as (select id from shared.companies where code = 'ANL'),
-demo_users (phone, full_name, role_code) as (values
-  ('+84900000001', 'Demo Quản Trị',    'ADMIN'),
-  ('+84900000002', 'Demo Điều Phối',   'DISPATCHER'),
-  ('+84900000003', 'Demo Kế Toán',     'ACCOUNTANT'),
-  ('+84900000004', 'Demo Giám Đốc',    'DIRECTOR'),
-  ('+84900000005', 'Demo Tài Xế 00',   'DRIVER')
-),
-ins_users as (
-  insert into identity.users (company_id, phone, full_name, password_hash, must_change_password, status)
-  select c.id, u.phone, u.full_name, :'demo_password_hash', false, 'ACTIVE'
-  from c cross join demo_users u
-  on conflict (phone) do nothing
-  returning id, company_id, phone
+demo_users (phone, full_name) as (values
+  ('+84900000001', 'Demo Quản Trị'),
+  ('+84900000002', 'Demo Điều Phối'),
+  ('+84900000003', 'Demo Kế Toán'),
+  ('+84900000004', 'Demo Giám Đốc'),
+  ('+84900000005', 'Demo Tài Xế 00')
+)
+insert into identity.users (company_id, phone, full_name, password_hash, must_change_password, status)
+select c.id, u.phone, u.full_name, :'demo_password_hash', false, 'ACTIVE'
+from c cross join demo_users u
+on conflict (phone) do nothing;
+
+-- Gán vai trò ở câu riêng: cùng một câu thì chưa thấy dòng users vừa chèn
+with demo_roles (phone, role_code) as (values
+  ('+84900000001', 'ADMIN'),
+  ('+84900000002', 'DISPATCHER'),
+  ('+84900000003', 'ACCOUNTANT'),
+  ('+84900000004', 'DIRECTOR'),
+  ('+84900000005', 'DRIVER')
 )
 insert into identity.casbin_rule (ptype, v0, v1, v2)
-select 'g', u.id::text, du.role_code, u.company_id::text
+select 'g', u.id::text, d.role_code, u.company_id::text
 from identity.users u
-join demo_users du on du.phone = u.phone
+join demo_roles d on d.phone = u.phone
 where not exists (
   select 1 from identity.casbin_rule r
-  where r.ptype = 'g' and r.v0 = u.id::text and r.v1 = du.role_code and r.v2 = u.company_id::text
+  where r.ptype = 'g' and r.v0 = u.id::text and r.v1 = d.role_code and r.v2 = u.company_id::text
 );
 
 -- 3. Năm loại xe tiêu chuẩn (MDM-01)
@@ -135,7 +141,7 @@ select
   u.id,
   'TX-' || right(u.phone, 3),
   'ACTIVE'
-from c, b
+from c cross join b
 join identity.users u on u.company_id = c.id and u.phone like '+84900001%'
 on conflict (user_id) do nothing;
 
@@ -266,6 +272,99 @@ where not exists (
   select 1 from masterdata.locations loc
   where loc.company_id = c.id and loc.name = 'Điểm giao nhận giả lập #' || lpad(seq.n::text, 3, '0')
 );
+
+-- 8. Demo cho app tài xế (P09-T06): thông tin trên giấy vận tải và một chuyến đã gửi cho Demo Tài Xế 00.
+-- Mọi giá trị đều giả lập.
+update shared.companies
+set transport_license_no = coalesce(transport_license_no, 'DEMO-GPKD-0001'),
+    address_text = coalesce(address_text, 'Số 1 Đường Giả Lập, TP. Thủ Đức, TP.HCM'),
+    phone = coalesce(phone, '+842800000000')
+where code = 'ANL';
+
+insert into fleet.drivers (company_id, branch_id, user_id, employee_code, status)
+select u.company_id, b.id, u.id, 'TX-000', 'ACTIVE'
+from identity.users u
+join shared.branches b on b.company_id = u.company_id and b.code = 'HCM'
+where u.phone = '+84900000005'
+on conflict (user_id) do nothing;
+
+with c as (select id from shared.companies where code = 'ANL'),
+cust as (
+  select cu.id, ct.id as contract_id
+  from masterdata.customers cu
+  join masterdata.contracts ct on ct.customer_id = cu.id and ct.code = 'HD-' || cu.code
+  where cu.company_id = (select id from c) and cu.code = 'KH-001'
+),
+new_order as (
+  insert into ordering.orders (
+    company_id, branch_id, code, type, customer_id, contract_id, source_channel, cargo_description,
+    total_weight_kg, total_packages, status
+  )
+  select c.id,
+    (select b.id from shared.branches b where b.company_id = c.id and b.code = 'HCM'),
+    'DH-DEMO-0001', 'DELIVERY', cust.id, cust.contract_id, 'PHONE', 'Thùng carton (hàng giả lập)',
+    1000, 40, 'ASSIGNED'
+  from c, cust
+  where not exists (select 1 from ordering.orders o where o.company_id = c.id and o.code = 'DH-DEMO-0001')
+  returning id, company_id, branch_id
+),
+new_points as (
+  insert into ordering.order_points (
+    company_id, order_id, seq, type, address_text, geo, contact_name, contact_phone, status
+  )
+  select o.company_id, o.id, p.seq, p.type, p.address,
+    ST_SetSRID(ST_MakePoint(p.lng, p.lat), 4326)::geography, p.contact, p.phone, 'PLANNED'
+  from new_order o
+  cross join (values
+    (1, 'PICKUP', 'Kho giả lập A, TP. Thủ Đức', 10.85, 106.77, 'Liên hệ kho A', '+84900003001'),
+    (2, 'DELIVERY', 'Đại lý giả lập B, Bình Dương', 10.93, 106.71, 'Liên hệ đại lý B', '+84900003002')
+  ) as p(seq, type, address, lat, lng, contact, phone)
+  returning id, company_id, order_id, seq, type, address_text, geo
+),
+new_trip as (
+  insert into dispatch.trips (
+    company_id, branch_id, code, kind, status, vehicle_id, driver_id, driver_user_id,
+    planned_start_at, planned_end_at, dispatched_at
+  )
+  select o.company_id, o.branch_id, 'CX-DEMO-0001', 'OWN', 'DISPATCHED', v.id, d.id, d.user_id,
+    date_trunc('day', now()) + interval '1 day 1 hour',
+    date_trunc('day', now()) + interval '1 day 10 hours',
+    now()
+  from new_order o
+  join identity.users u on u.phone = '+84900000005'
+  join fleet.drivers d on d.user_id = u.id
+  join fleet.vehicles v on v.company_id = o.company_id and v.plate_normalized = '51C90003'
+  returning id, company_id
+),
+new_stops as (
+  insert into dispatch.stops (company_id, trip_id, seq, address_text, geo, geofence_radius_m)
+  select t.company_id, t.id, p.seq, p.address_text, p.geo, 200
+  from new_trip t cross join new_points p
+  returning id, company_id, seq
+)
+insert into dispatch.stop_tasks (
+  company_id, stop_id, order_id, order_point_id, required_photos, recipient_name_required
+)
+select s.company_id, s.id, p.order_id, p.id,
+  case when p.type = 'DELIVERY' then 1 else 0 end,
+  p.type = 'DELIVERY'
+from new_stops s
+join new_points p on p.seq = s.seq;
+
+-- Như luồng thật: điểm của đơn nhớ chuyến đang chở (Đ-29), và chuyến có lịch sử gán, gửi (Đ-05)
+update ordering.order_points p
+set trip_id = (select t.id from dispatch.trips t where t.company_id = p.company_id and t.code = 'CX-DEMO-0001')
+where p.trip_id is null
+  and p.order_id = (select o.id from ordering.orders o where o.company_id = p.company_id and o.code = 'DH-DEMO-0001');
+
+insert into dispatch.trip_assignments (company_id, trip_id, action, vehicle_id, driver_id, occurred_at)
+select t.company_id, t.id, a.action, t.vehicle_id, t.driver_id, t.dispatched_at
+from dispatch.trips t
+cross join (values ('ASSIGNED'), ('DISPATCHED')) as a(action)
+where t.code = 'CX-DEMO-0001'
+  and not exists (
+    select 1 from dispatch.trip_assignments x where x.trip_id = t.id and x.action = a.action
+  );
 
 update identity.authz_policy_version set version = version + 1, updated_at = now() where id = 1;
 

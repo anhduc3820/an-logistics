@@ -92,6 +92,7 @@ create table ordering.order_points (
   party_id uuid, location_id uuid,      -- masterdata
   address_text text, geo geography(Point,4326),
   contact_name text, contact_phone text,
+  stop_task_changed_at timestamptz,   -- occurredAt của StopTaskChanged đã áp dụng; sự kiện cũ hơn bị bỏ qua (Đ-37)
   window_from timestamptz, window_to timestamptz,
   status text not null default 'UNPLANNED' check (status in
     ('UNPLANNED','PLANNED','IN_PROGRESS','DONE','DONE_WITH_ISSUES','FAILED','CANCELLED')),
@@ -134,6 +135,7 @@ create table dispatch.trips (
   odometer_start_km numeric(10,1), odometer_end_km numeric(10,1),
   transferred_from_trip_id uuid references dispatch.trips(id),
   notes text,
+  waybill_version int not null default 1,                    -- số phiên bản giấy vận tải, tăng khi xe, tài xế hoặc điểm đổi (Đ-18, Đ-37)
   unique (company_id, code),
   check ((kind = 'OWN' and carrier_id is null) or (kind = 'OUTSOURCED' and driver_id is null))
 );
@@ -381,7 +383,7 @@ Kiểm tra bằng `EXPLAIN ANALYZE` cho mọi truy vấn màn hình chính trên
 | Vai trò | Dùng cho | Quyền |
 | --- | --- | --- |
 | `tms_owner` | Flyway khi triển khai | Sở hữu mọi schema; không dùng cho ứng dụng |
-| `tms_app` | Ứng dụng lúc chạy | `SELECT, INSERT, UPDATE` trên bảng nghiệp vụ; chỉ `SELECT, INSERT` trên `audit.audit_log`, `execution.driver_events`, `execution.proofs`, `settlement.statement_versions`; `DELETE` chỉ trên bảng kỹ thuật (phiên, `shedlock`, `event_publication`, `processed_events`, `push_subscriptions`, `user_sessions`, `idempotency_keys`, `rate_limit_buckets`, `provider_raw_samples`, `export_jobs`, `photo_links`), `identity.casbin_rule` (Đ-09, Đ-23) và `identity.user_branches` (Đ-34); `EXECUTE` trên các hàm phân vùng `tracking.ensure_location_partitions`, `tracking.drop_location_partition`, `execution.ensure_event_location_partitions`, `execution.drop_event_location_partition` (Đ-29); `SELECT, INSERT` trên `execution.event_locations` |
+| `tms_app` | Ứng dụng lúc chạy | `SELECT, INSERT, UPDATE` trên bảng nghiệp vụ; chỉ `SELECT, INSERT` trên `audit.audit_log`, `execution.driver_events`, `execution.proofs`, `settlement.statement_versions`, `dispatch.trip_assignments` (Đ-37); `DELETE` chỉ trên bảng kỹ thuật (phiên, `shedlock`, `event_publication`, `processed_events`, `push_subscriptions`, `user_sessions`, `idempotency_keys`, `rate_limit_buckets`, `provider_raw_samples`, `export_jobs`, `photo_links`), `identity.casbin_rule` (Đ-09, Đ-23) và `identity.user_branches` (Đ-34); `EXECUTE` trên các hàm phân vùng `tracking.ensure_location_partitions`, `tracking.drop_location_partition`, `execution.ensure_event_location_partitions`, `execution.drop_event_location_partition` (Đ-29); `SELECT, INSERT` trên `execution.event_locations` |
 | `tms_readonly` | Truy vấn hỗ trợ, báo cáo ad-hoc | `SELECT` trên schema `reporting` và các view; không đọc bảng vị trí chi tiết |
 
 Mật khẩu các vai trò nằm trong SSM Parameter Store (SecureString), không nằm trong repo.

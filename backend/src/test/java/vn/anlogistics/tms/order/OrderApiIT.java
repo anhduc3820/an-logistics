@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.startsWith;
 
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -19,6 +20,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.anlogistics.tms.IntegrationTestBase;
 import vn.anlogistics.tms.identity.TestAccounts;
 import vn.anlogistics.tms.identity.infrastructure.PolicyReloader;
+import vn.anlogistics.tms.order.domain.OrderPointStatus;
+import vn.anlogistics.tms.order.infrastructure.OrderStore;
 
 /**
  * ORD-01…ORD-05 trên PostGIS thật, ứng dụng chạy bằng {@code tms_app}: SQL của kho đơn, quyền DB (không xoá dòng,
@@ -42,6 +45,9 @@ class OrderApiIT extends IntegrationTestBase {
 
     @Autowired
     vn.anlogistics.tms.shared.FileStorage storage;
+
+    @Autowired
+    OrderStore store;
 
     private record Session(String cookie, String xsrf) {}
 
@@ -253,6 +259,51 @@ class OrderApiIT extends IntegrationTestBase {
                 .statusCode(201)
                 .body("order.type", equalTo("RETURN"))
                 .body("order.returnOfOrderId", equalTo(children.get(0)));
+    }
+
+    @Test
+    void BR05_rejectsRescheduleOfPointAlreadyOnATrip() {
+        String id = create("PO-ONTRIP");
+        String deliveryPoint = api().get("/api/v1/orders/" + id)
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("points[1].id");
+
+        for (String status : List.of("PLANNED", "IN_PROGRESS")) {
+            jdbc.sql("update ordering.order_points set status = :status where id = :id")
+                    .param("status", status)
+                    .param("id", UUID.fromString(deliveryPoint))
+                    .update();
+
+            api().body(Map.of("pointId", deliveryPoint, "reasonCode", "RECEIVER_CLOSED", "version", 0))
+                    .post("/api/v1/orders/" + id + "/reschedule")
+                    .then()
+                    .statusCode(409)
+                    .body("code", equalTo("INVALID_STATE_TRANSITION"));
+        }
+        assertThat(count("ordering.order_points", id)).isEqualTo(3);
+    }
+
+    @Test
+    void ignoresStopTaskChangedOlderThanLastApplied() {
+        String id = create("PO-STALE");
+        UUID point = UUID.fromString(api().get("/api/v1/orders/" + id)
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("points[1].id"));
+        Instant newer = Instant.parse("2026-12-07T03:00:00Z");
+
+        store.updatePointFromStopTask(company(), point, OrderPointStatus.DONE, UUID.randomUUID(), newer, newer);
+        store.updatePointFromStopTask(
+                company(), point, OrderPointStatus.PLANNED, UUID.randomUUID(), newer.minusSeconds(60), newer);
+
+        assertThat(jdbc.sql("select status from ordering.order_points where id = :id")
+                        .param("id", point)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("DONE");
     }
 
     @Test

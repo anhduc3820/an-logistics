@@ -45,6 +45,7 @@ sequenceDiagram
 4. Sự kiện gửi theo lô tối đa 50, đúng thứ tự `deviceTime`. Máy chủ xử lý từng sự kiện trong giao dịch riêng và trả kết quả cho từng cái; sự kiện đã nhận (kể cả trùng) bị xoá khỏi `outbox`.
 5. Sau khi gửi, ứng dụng kéo thay đổi bằng `GET /driver/trips?since=` và ghi đè bản sao trên máy bằng trạng thái từ máy chủ. Thay đổi từ điều phối (thêm điểm, đổi thứ tự, huỷ, gắn đơn trả hàng vào chuyến theo Đ-17) hiện thành thông báo và tài xế phải bấm "Đã xem".
 6. Màn hình luôn hiện số thao tác chờ gửi. Còn việc chờ quá [sync.pending_warn_min = 30] phút thì nhắc tài xế mở ứng dụng ở nơi có sóng. Đăng xuất bị chặn khi còn việc chờ.
+7. Chuyến và người liên hệ trên máy bị xoá khi đăng xuất, khi hết hoặc bị thu hồi phiên (`401`), và khi người khác đăng nhập trên cùng máy; hàng chờ gửi giữ nguyên. Mở lại ứng dụng lúc mất sóng thì dùng phiên lưu lần gần nhất để xem chuyến (Đ-37).
 
 Mọi yêu cầu gửi header `X-App-Version` (Đ-03). Yêu cầu bằng chứng của từng việc (số ảnh, chữ ký, ảnh biên bản, tên người nhận, thu chứng từ) đi kèm việc trong `/driver/trips`: đây là bản `dispatch` chép từ khách lúc gửi chuyến, nên ứng dụng và máy chủ luôn kiểm cùng một quy tắc (Đ-24).
 
@@ -54,10 +55,10 @@ Mọi sự kiện có các trường chung `eventId`, `type`, `tripId`, `stopId?
 
 | `type` | `payload` | Tiền điều kiện | Kết quả ở máy chủ |
 | --- | --- | --- | --- |
-| `TRIP_SEEN` | – | Chuyến `DISPATCHED` | Ghi `first_seen_at` |
+| `TRIP_SEEN` | – | Chuyến `DISPATCHED`; tới muộn khi chính tài xế đã nhận thì `APPLIED`, không đổi gì (Đ-37) | Ghi `first_seen_at` một lần |
 | `TRIP_ACCEPTED` | – | `DISPATCHED` | Chuyến `ACCEPTED` |
 | `TRIP_REJECTED` | `reasonCode`, `note` | `DISPATCHED` | Chuyến về `DRAFT` (BR-29) |
-| `CHANGE_ACKNOWLEDGED` | `tripVersion` | Có thay đổi chưa xem | Ghi đã xem |
+| `CHANGE_ACKNOWLEDGED` | `tripVersion` (bằng `waybillVersion`, Đ-37) | Có thay đổi chưa xem | Ghi đã xem |
 | `TRIP_STARTED` | `odometerKm`, `odometerPhotoKey` | `ACCEPTED` | Chuyến `IN_PROGRESS`; mở ca nếu chưa có (BR-14, BR-27) |
 | `STOP_ARRIVED` | – | Chuyến `IN_PROGRESS` | Điểm `ARRIVED`, so vùng địa lý (BR-10) |
 | `STOP_WORK_STARTED` | `handledBy` | Điểm `ARRIVED` | Điểm `IN_SERVICE` |
@@ -114,6 +115,8 @@ POST /api/v1/driver/events:batch
 | `DUPLICATE` | `eventId` đã nhận trước đó | Xoá khỏi hàng chờ |
 | `CONFLICT` | Đã ghi nhưng xung đột với thay đổi của điều phối; việc cần xử lý đã được tạo (BR-16) | Xoá khỏi hàng chờ, hiện thông báo "Điều phối sẽ kiểm tra" |
 | `REJECTED` | Không hợp lệ vì lỗi của ứng dụng (thiếu trường, ảnh chưa có trên S3). **Không lưu** vào `driver_events`, nên gửi lại cùng `eventId` sau khi sửa vẫn được xử lý (Đ-02) | Giữ lại, đánh dấu lỗi, gửi log qua `POST /driver/client-logs` (Đ-10); không tự xoá để không mất dữ liệu |
+
+Sự kiện tới muộn của người đang hoặc từng được giao chuyến mà tiền điều kiện không còn đúng (thu hồi, đổi tài xế, huỷ) là `CONFLICT`, không phải `REJECTED`; `REJECTED` chỉ khi chuyến không tồn tại, người gửi chưa từng được giao, hoặc thiếu trường (Đ-37).
 
 Chỉ `APPLIED`, `APPLIED_WITH_FLAGS`, `CONFLICT` được lưu trong `driver_events`; `DUPLICATE` và `REJECTED` chỉ có trong phản hồi (Đ-02).
 

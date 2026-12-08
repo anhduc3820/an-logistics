@@ -33,6 +33,7 @@ import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.events.execution.DataAnomalyDetected;
+import vn.anlogistics.tms.shared.events.execution.SyncConflictDetected;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
@@ -230,6 +231,18 @@ public class ProcessDriverEventsBatchUseCase {
                         incoming.eventId(),
                         "CLOCK_SKEW",
                         "deviceTime lệch vượt ngưỡng sync.clock_skew_min"));
+            }
+
+            // phát sau khi biết kết quả cuối: sự kiện trùng gửi song song không được báo xung đột giả
+            if (evaluated.result() == DriverEventBatchResult.CONFLICT) {
+                eventPublisher.publishEvent(new SyncConflictDetected(
+                        ids.newId(),
+                        serverTime,
+                        companyId,
+                        driverUserId,
+                        incoming.tripId(),
+                        incoming.eventId(),
+                        incoming.type()));
             }
 
             return evaluated;

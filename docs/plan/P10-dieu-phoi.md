@@ -64,3 +64,4 @@
 ## Điểm chặn / câu hỏi
 
 - `license_class_rules` vẫn chờ đối chiếu luật (P05); BR-08 chạy được với dữ liệu hiện có, nhưng không phát hành production trước khi đối chiếu xong.
+- (Để lại từ P09) `order` bỏ qua `StopTaskChanged` cũ hơn theo `occurredAt` (Đ-37), nên hai sự kiện cùng thời điểm thì sự kiện đến sau thắng. Khi chuyển việc sang chuyến khác trong một giao dịch, không phát `TRANSFERRED`/`CANCELLED` cho điểm đã có việc mới, hoặc cho việc mới `occurredAt` lớn hơn.

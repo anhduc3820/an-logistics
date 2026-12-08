@@ -3,6 +3,7 @@ package vn.anlogistics.tms.identity.infrastructure;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -208,6 +209,22 @@ public class UserAdminStore {
             spec = spec.param("excludeRole", excludingRoleCode);
         }
         return spec.query(Long.class).single();
+    }
+
+    public List<UUID> activeUserIdsWithPermission(UUID companyId, String permissionCode) {
+        return jdbc.sql("""
+                        select distinct u.id
+                        from identity.users u
+                        join identity.casbin_rule g
+                          on g.ptype = 'g' and g.v0 = u.id::text and g.v2 = :companyText
+                        join identity.casbin_rule p
+                          on p.ptype = 'p' and p.v0 = g.v1 and p.v1 = :companyText and p.v2 = :perm
+                        where u.company_id = :companyId and u.status = 'ACTIVE'""")
+                .param("companyText", companyId.toString())
+                .param("companyId", companyId)
+                .param("perm", permissionCode)
+                .query(UUID.class)
+                .list();
     }
 
     private static UserRecord mapRow(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {

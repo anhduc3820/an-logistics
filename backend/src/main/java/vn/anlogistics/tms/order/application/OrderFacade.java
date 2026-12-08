@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.order.application;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -32,6 +33,53 @@ class OrderFacade implements OrderApi {
                         && o.status() != OrderStatus.CANCELLED
                         && !store.hasChildOrders(companyId, orderId))
                 .orElse(false);
+    }
+
+    @Override
+    public List<DispatchOrder> dispatchViews(UUID companyId, Collection<UUID> orderIds) {
+        return orderIds.stream()
+                .flatMap(id -> store.findById(companyId, id).stream())
+                .map(o -> view(companyId, o))
+                .toList();
+    }
+
+    private DispatchOrder view(UUID companyId, OrderStore.OrderRow order) {
+        var all = store.findPoints(companyId, order.id());
+        var latest = OrderSupport.latestAttempts(all);
+        return new DispatchOrder(
+                order.id(),
+                order.code(),
+                order.branchId(),
+                order.customerId(),
+                order.contractId(),
+                order.cargoDescription(),
+                order.totalWeightKg(),
+                order.totalVolumeM3(),
+                order.totalPackages(),
+                latest.stream().map(OrderFacade::point).toList(),
+                all.stream()
+                        .filter(p -> !latest.contains(p))
+                        .map(OrderFacade::point)
+                        .toList(),
+                store.findItems(companyId, order.id()).stream()
+                        .map(i -> new DispatchItem(i.name(), i.unit(), i.quantity(), i.weightKg()))
+                        .toList());
+    }
+
+    private static DispatchPoint point(OrderStore.OrderPointRow p) {
+        return new DispatchPoint(
+                p.id(),
+                p.seq(),
+                p.type().name(),
+                p.status().name(),
+                p.locationId(),
+                p.addressText(),
+                p.lat(),
+                p.lng(),
+                p.contactName(),
+                p.contactPhone(),
+                p.windowFrom(),
+                p.windowTo());
     }
 
     @Override

@@ -96,9 +96,7 @@ public class RescheduleOrderUseCase {
                 .orElse(old.attemptNo());
         boolean reschedulable = old.type() == OrderPointType.DELIVERY
                 && old.attemptNo() == latestAttempt
-                && old.status() != OrderPointStatus.DONE
-                && old.status() != OrderPointStatus.DONE_WITH_ISSUES
-                && old.status() != OrderPointStatus.CANCELLED;
+                && OrderLifecyclePolicy.canReschedulePoint(old.status());
         if (!reschedulable) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }

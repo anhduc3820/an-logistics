@@ -6,6 +6,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -33,7 +34,12 @@ public final class DriverEventBatchEngine {
             Map<String, Object> payload) {
 
         public IncomingEvent {
-            payload = payload == null ? Map.of() : Map.copyOf(payload);
+            // trường tuỳ chọn gửi null coi như không gửi: Map.copyOf ném NPE và làm hỏng cả lô
+            payload = payload == null
+                    ? Map.of()
+                    : payload.entrySet().stream()
+                            .filter(e -> e.getValue() != null)
+                            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         }
     }
 

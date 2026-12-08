@@ -1,0 +1,26 @@
+package vn.anlogistics.tms.notification.application;
+
+import java.time.Duration;
+import java.util.UUID;
+import vn.anlogistics.tms.identity.IdentityApi;
+
+/**
+ * Cổng gửi thông báo đẩy (tab 6 § Web Push). Bản gửi thật chờ chọn thư viện (ADR-16); đổi thư viện chỉ sửa một lớp.
+ */
+public interface PushSender {
+
+    /** Nội dung chỉ gồm ba trường này: không dữ liệu cá nhân, không địa chỉ (tab 5 § Thông báo đẩy). */
+    record PushMessage(String type, UUID tripId, String title) {}
+
+    /** @param urgent gửi với {@code Urgency: high} */
+    record Delivery(boolean urgent, Duration ttl) {}
+
+    enum PushResult {
+        SENT,
+        /** Nhà cung cấp trả 404 hoặc 410: đăng ký không còn, phải xoá. */
+        GONE,
+        FAILED
+    }
+
+    PushResult send(IdentityApi.PushSubscription to, PushMessage message, Delivery delivery);
+}

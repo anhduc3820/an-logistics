@@ -15,6 +15,7 @@ import vn.anlogistics.tms.fleet.infrastructure.DriverLeaveStore;
 import vn.anlogistics.tms.fleet.infrastructure.DriverStore;
 import vn.anlogistics.tms.fleet.infrastructure.LicenseClassRuleStore;
 import vn.anlogistics.tms.fleet.infrastructure.VehicleStore;
+import vn.anlogistics.tms.identity.IdentityApi;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
 
 /** Cài đặt {@link FleetApi} cho các phân hệ được phép gọi {@code fleet} (tab 1 bảng phụ thuộc). */
@@ -27,6 +28,7 @@ class FleetFacade implements FleetApi {
     private final ComplianceDocumentStore documents;
     private final LicenseClassRuleStore licenseRules;
     private final MasterdataApi masterdata;
+    private final IdentityApi identity;
 
     FleetFacade(
             VehicleStore vehicles,
@@ -34,13 +36,15 @@ class FleetFacade implements FleetApi {
             DriverLeaveStore leaves,
             ComplianceDocumentStore documents,
             LicenseClassRuleStore licenseRules,
-            MasterdataApi masterdata) {
+            MasterdataApi masterdata,
+            IdentityApi identity) {
         this.vehicles = vehicles;
         this.drivers = drivers;
         this.leaves = leaves;
         this.documents = documents;
         this.licenseRules = licenseRules;
         this.masterdata = masterdata;
+        this.identity = identity;
     }
 
     @Override
@@ -68,6 +72,13 @@ class FleetFacade implements FleetApi {
         return drivers.findById(companyId, driverId)
                 .map(d -> new DriverInfo(
                         d.id(), d.branchId(), d.userId(), d.status(), d.defaultVehicleId(), d.archivedAt() != null));
+    }
+
+    @Override
+    public Optional<String> findDriverName(UUID companyId, UUID driverId) {
+        return drivers.findById(companyId, driverId)
+                .flatMap(d -> identity.findUserProfile(companyId, d.userId()))
+                .map(IdentityApi.UserProfile::fullName);
     }
 
     @Override

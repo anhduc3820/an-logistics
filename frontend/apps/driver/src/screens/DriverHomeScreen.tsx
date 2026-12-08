@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { type DriverBootstrapData, submitConsent } from '../api/driverApi.js';
+import { driverDb } from '../db/driverDb.js';
+import { VAPID_PUBLIC_KEY } from '../pwa/pushRegistration.js';
 import { type SwUpdateHandle } from '../pwa/registerSw.js';
 import { vi } from '../vi.js';
 import { CONSENT_POLICY_VERSION } from './ConsentScreen.js';
+import { PushOptIn } from './PushOptIn.js';
+import { SyncStatusBar } from './SyncStatusBar.js';
+import { TripList } from './TripList.js';
 
 interface DriverHomeScreenProps {
   driverName: string;
@@ -17,6 +22,9 @@ interface DriverHomeScreenProps {
   onEndShift: () => Promise<void>;
   onConsentChanged: (active: boolean) => void;
   onLogout: () => Promise<void>;
+  onOpenTrip: (tripId: string) => void;
+  conflict: boolean;
+  onDismissConflict: () => void;
 }
 
 export function DriverHomeScreen({
@@ -32,6 +40,9 @@ export function DriverHomeScreen({
   onEndShift,
   onConsentChanged,
   onLogout,
+  onOpenTrip,
+  conflict,
+  onDismissConflict,
 }: DriverHomeScreenProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,6 +78,10 @@ export function DriverHomeScreen({
       setError(vi.home.logoutBlockedPending);
       return;
     }
+    if (rejectedCount > 0) {
+      setError(vi.home.logoutBlockedRejected);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -90,10 +105,14 @@ export function DriverHomeScreen({
         </button>
       </header>
 
-      <div className={`status-bar ${isOnline ? 'online' : 'offline'}`} role="status">
-        <span>{isOnline ? vi.home.online : vi.home.offline}</span>
-        <span>{pendingCount > 0 ? vi.home.pendingSync(pendingCount) : vi.home.allSynced}</span>
-      </div>
+      <SyncStatusBar
+        isOnline={isOnline}
+        pendingCount={pendingCount}
+        pendingOverdue={pendingOverdue}
+        warnMinutes={bootstrap.settings.syncPendingWarnMin}
+        conflict={conflict}
+        onDismissConflict={onDismissConflict}
+      />
 
       {swUpdate && (
         <div className="banner" role="alert">
@@ -106,12 +125,6 @@ export function DriverHomeScreen({
           >
             {vi.home.updateNow}
           </button>
-        </div>
-      )}
-
-      {pendingOverdue && (
-        <div className="banner" role="alert">
-          <span>{vi.home.pendingWarning(bootstrap.settings.syncPendingWarnMin)}</span>
         </div>
       )}
 
@@ -158,9 +171,8 @@ export function DriverHomeScreen({
           )}
         </section>
 
-        <section className="card">
-          <p className="muted">{vi.home.tripsEmpty}</p>
-        </section>
+        <PushOptIn publicKey={VAPID_PUBLIC_KEY} />
+        <TripList db={driverDb} onOpen={onOpenTrip} />
       </main>
 
       <div className="sticky-bottom">

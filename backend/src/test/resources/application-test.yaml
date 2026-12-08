@@ -13,3 +13,8 @@ server:
 # (springdoc so bằng AntPathMatcher: "test-**" chỉ khớp một đoạn, nên cần thêm "/**" cho đường dẫn con)
 springdoc:
   paths-to-exclude: /api/v1/test-*, /api/v1/test-*/**
+
+# mọi lớp IT đăng nhập từ cùng một IP vào cùng một bộ đếm: nới để không nhận 429 giả
+tms:
+  security:
+    login-rate-limit-per-minute: 1000
