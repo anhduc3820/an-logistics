@@ -1,8 +1,9 @@
+import { ApiError } from '@tms/api-client';
 import {
   type DriverClientLogEntry,
   type DriverEventItemPayload,
   type DriverEventsBatchOutcome,
-  type DriverTripsDelta,
+  type DriverTripsPage,
   fetchDriverTrips,
   sendClientLogs,
   sendEventsBatch,
@@ -14,6 +15,7 @@ import {
   type TmsDriverDb,
 } from '../db/driverDb.js';
 import { DRIVER_APP_VERSION } from '../pwa/deviceIdentity.js';
+import { applyTripsPage, TRIPS_CURSOR_KEY } from '../trips/tripStore.js';
 
 export const SYNC_BATCH_SIZE = 50;
 export const SYNC_INTERVAL_MS = 20_000;
@@ -25,13 +27,14 @@ export interface SyncTransport {
     events: DriverEventItemPayload[],
   ) => Promise<DriverEventsBatchOutcome>;
   sendClientLogs: (deviceId: string, entries: DriverClientLogEntry[]) => Promise<void>;
-  fetchDriverTrips: (since?: string | null) => Promise<DriverTripsDelta | null>;
+  fetchDriverTrips: (since?: string | null) => Promise<DriverTripsPage | null>;
   uploadBlob?: (blob: LocalBlob) => Promise<string>;
 }
 
 export interface SyncCallbacks {
   onUpgradeRequired?: () => void;
   onConflict?: (eventId: string) => void;
+  onUnauthorized?: () => void;
   onSyncStateChange?: (syncing: boolean) => void;
 }
 
@@ -76,6 +79,8 @@ export class DriverSyncEngine {
   private inProcessLock = false;
   private timerId: ReturnType<typeof setInterval> | null = null;
   private listenersAttached = false;
+  /** Tăng mỗi lần stop(): kết quả của lượt đồng bộ cũ không còn được ghi chuyến. */
+  private generation = 0;
 
   constructor(
     db: TmsDriverDb,
@@ -127,6 +132,7 @@ export class DriverSyncEngine {
   }
 
   stop(): void {
+    this.generation += 1;
     if (!this.listenersAttached || typeof window === 'undefined') {
       return;
     }
@@ -185,7 +191,8 @@ export class DriverSyncEngine {
         let outcome: DriverEventsBatchOutcome;
         try {
           outcome = await this.transport.sendEventsBatch(deviceId, readyBatch.map(toPayload));
-        } catch {
+        } catch (err) {
+          this.reportUnauthorized(err);
           // Lỗi mạng hoặc 5xx: tăng retryCount và giữ nguyên hàng chờ để thử lại lần sau
           await this.db.transaction('rw', this.db.outbox, async () => {
             for (const ev of readyBatch) {
@@ -200,7 +207,11 @@ export class DriverSyncEngine {
         const rejectedLogs: DriverClientLogEntry[] = [];
         const eventsById = new Map(readyBatch.map((e) => [e.eventId, e]));
 
-        await this.db.transaction('rw', [this.db.outbox, this.db.blobs], async () => {
+        await this.db.transaction('rw', [this.db.outbox, this.db.blobs, this.db.meta], async () => {
+          // Máy chủ không nhận thao tác: bỏ con trỏ để lần kéo này lấy lại đúng trạng thái.
+          if (outcome.results.some((r) => r.result === 'CONFLICT' || r.result === 'REJECTED')) {
+            await this.db.meta.delete(TRIPS_CURSOR_KEY);
+          }
           for (const item of outcome.results) {
             if (item.result === 'REJECTED') {
               summary.rejectedCount += 1;
@@ -246,25 +257,11 @@ export class DriverSyncEngine {
         }
       }
 
-      // Kéo thay đổi chuyến mới (bỏ qua 404 ở P07 cho tới P09)
+      // Gửi xong mới kéo, để máy chủ là bản đúng (tab 5)
       try {
-        const cursorEntry = await this.db.meta.get('tripsCursor');
-        const delta = await this.transport.fetchDriverTrips(cursorEntry?.value ?? null);
-        if (delta) {
-          await this.db.transaction('rw', [this.db.trips, this.db.meta], async () => {
-            const nowIso = new Date().toISOString();
-            for (const trip of delta.trips) {
-              await this.db.trips.put({
-                id: trip.id,
-                status: trip.status,
-                updatedAt: nowIso,
-                data: trip.data,
-              });
-            }
-            await this.db.meta.put({ key: 'tripsCursor', value: delta.cursor });
-          });
-        }
-      } catch {
+        await this.pullTrips();
+      } catch (err) {
+        this.reportUnauthorized(err);
         // Kéo chuyến lỗi không ảnh hưởng kết quả đẩy outbox
       }
 
@@ -272,6 +269,25 @@ export class DriverSyncEngine {
       return summary;
     } finally {
       this.callbacks.onSyncStateChange?.(false);
+    }
+  }
+
+  private reportUnauthorized(err: unknown): void {
+    if (err instanceof ApiError && err.status === 401) {
+      this.callbacks.onUnauthorized?.();
+    }
+  }
+
+  private async pullTrips(): Promise<void> {
+    const generation = this.generation;
+    const isStale = () => generation !== this.generation;
+    const cursor = (await this.db.meta.get(TRIPS_CURSOR_KEY))?.value ?? null;
+    const page = await this.transport.fetchDriverTrips(cursor);
+    if (page && (await applyTripsPage(this.db, page, isStale)) && cursor !== null) {
+      const full = await this.transport.fetchDriverTrips(null);
+      if (full) {
+        await applyTripsPage(this.db, full, isStale);
+      }
     }
   }
 

@@ -1,0 +1,152 @@
+import {
+  formatDateTime,
+  formatNumber,
+  formatVolumeM3,
+  formatWeightKg,
+  getStatusMeta,
+  STOP_STATUS,
+  STOP_TASK_STATUS,
+  TRIP_STATUS,
+} from '@tms/domain';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { type DriverTripOrder, type DriverTripTask } from '../api/driverApi.js';
+import { type TmsDriverDb } from '../db/driverDb.js';
+import { vi } from '../vi.js';
+import { type SyncStatus, SyncStatusBar } from './SyncStatusBar.js';
+
+interface TripDetailScreenProps {
+  db: TmsDriverDb;
+  tripId: string;
+  onBack: () => void;
+  sync: SyncStatus;
+}
+
+function cargoLine(order: DriverTripOrder): string {
+  return [
+    order.cargoDescription,
+    order.totalPackages === null ? null : vi.trips.packages(formatNumber(order.totalPackages)),
+    order.totalWeightKg === null ? null : formatWeightKg(order.totalWeightKg),
+    order.totalVolumeM3 === null ? null : formatVolumeM3(order.totalVolumeM3),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function proofLine(task: DriverTripTask): string {
+  return [
+    task.requiredPhotos > 0 ? vi.trips.proofPhotos(task.requiredPhotos) : null,
+    task.signatureRequired ? vi.trips.proofSignature : null,
+    task.documentPhotoRequired ? vi.trips.proofDocument : null,
+    task.recipientNameRequired ? vi.trips.proofRecipient : null,
+    task.paperworkCollectRequired ? vi.trips.proofPaperwork : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
+}
+
+function TaskBlock({ task, order }: { task: DriverTripTask; order: DriverTripOrder | undefined }) {
+  const proofs = proofLine(task);
+  return (
+    <div className="task-block">
+      <p className="trip-item-head">
+        <strong>
+          {task.type ? vi.trips.taskType[task.type] : vi.trips.taskOther}
+          {order ? ` · ${order.code}` : ''}
+        </strong>
+        <span className="badge">{getStatusMeta(STOP_TASK_STATUS, task.status).label}</span>
+      </p>
+      {order && (
+        <>
+          <p>{order.customerName}</p>
+          <p>{cargoLine(order)}</p>
+        </>
+      )}
+      {(task.windowFrom ?? task.windowTo) && (
+        <p className="muted">
+          {vi.trips.window}: {formatDateTime(task.windowFrom)} – {formatDateTime(task.windowTo)}
+        </p>
+      )}
+      {(task.contactName ?? task.contactPhone) && (
+        <p>
+          {vi.trips.contact}: {task.contactName}{' '}
+          {task.contactPhone && <a href={`tel:${task.contactPhone}`}>{task.contactPhone}</a>}
+        </p>
+      )}
+      {proofs && (
+        <p className="muted">
+          {vi.trips.proofs}: {proofs}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export function TripDetailScreen({ db, tripId, onBack, sync }: TripDetailScreenProps) {
+  const detail = useLiveQuery(async () => {
+    const trip = await db.trips.get(tripId);
+    if (!trip) {
+      return null;
+    }
+    const stops = await db.stops.where('tripId').equals(tripId).sortBy('seq');
+    const tasks = await db.tasks.where('tripId').equals(tripId).toArray();
+    return { trip, stops, tasks };
+  }, [db, tripId]);
+
+  return (
+    <div className="driver-shell">
+      <header className="driver-header">
+        <h1>{detail ? detail.trip.data.code : vi.appName}</h1>
+        <button type="button" className="btn-compact" onClick={onBack}>
+          {vi.trips.back}
+        </button>
+      </header>
+
+      <SyncStatusBar {...sync} />
+
+      <main className="driver-main">
+        {detail === null && <div className="info-box">{vi.trips.gone}</div>}
+        {detail && (
+          <>
+            <section className="card">
+              <p>
+                <span className="badge">
+                  {getStatusMeta(TRIP_STATUS, detail.trip.status).label}
+                </span>
+              </p>
+              <p>
+                {vi.trips.plannedStart}: {formatDateTime(detail.trip.data.plannedStartAt)}
+              </p>
+              <p>
+                {vi.trips.plannedEnd}: {formatDateTime(detail.trip.data.plannedEndAt)}
+              </p>
+              <p>
+                {vi.trips.vehicle}: {detail.trip.data.vehiclePlate ?? '—'}
+                {detail.trip.data.trailerPlate
+                  ? ` · ${vi.trips.trailer}: ${detail.trip.data.trailerPlate}`
+                  : ''}
+              </p>
+            </section>
+            {detail.stops.map((stop) => (
+              <section key={stop.id} className="card">
+                <div className="trip-item-head">
+                  <h2>{vi.trips.stop(stop.seq)}</h2>
+                  <span className="badge">{getStatusMeta(STOP_STATUS, stop.status).label}</span>
+                </div>
+                <p>{stop.data.addressText}</p>
+                {detail.tasks
+                  .filter((task) => task.stopId === stop.id)
+                  .map((task) => (
+                    <TaskBlock
+                      key={task.id}
+                      task={task.data}
+                      order={detail.trip.data.orders.find((o) => o.id === task.data.orderId)}
+                    />
+                  ))}
+              </section>
+            ))}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

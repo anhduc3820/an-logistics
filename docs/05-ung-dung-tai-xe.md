@@ -45,6 +45,7 @@ sequenceDiagram
 4. Sự kiện gửi theo lô tối đa 50, đúng thứ tự `deviceTime`. Máy chủ xử lý từng sự kiện trong giao dịch riêng và trả kết quả cho từng cái; sự kiện đã nhận (kể cả trùng) bị xoá khỏi `outbox`.
 5. Sau khi gửi, ứng dụng kéo thay đổi bằng `GET /driver/trips?since=` và ghi đè bản sao trên máy bằng trạng thái từ máy chủ. Thay đổi từ điều phối (thêm điểm, đổi thứ tự, huỷ, gắn đơn trả hàng vào chuyến theo Đ-17) hiện thành thông báo và tài xế phải bấm "Đã xem".
 6. Màn hình luôn hiện số thao tác chờ gửi. Còn việc chờ quá [sync.pending_warn_min = 30] phút thì nhắc tài xế mở ứng dụng ở nơi có sóng. Đăng xuất bị chặn khi còn việc chờ.
+7. Chuyến và người liên hệ trên máy bị xoá khi đăng xuất, khi hết hoặc bị thu hồi phiên (`401`), và khi người khác đăng nhập trên cùng máy; hàng chờ gửi giữ nguyên. Mở lại ứng dụng lúc mất sóng thì dùng phiên lưu lần gần nhất để xem chuyến (Đ-37).
 
 Mọi yêu cầu gửi header `X-App-Version` (Đ-03). Yêu cầu bằng chứng của từng việc (số ảnh, chữ ký, ảnh biên bản, tên người nhận, thu chứng từ) đi kèm việc trong `/driver/trips`: đây là bản `dispatch` chép từ khách lúc gửi chuyến, nên ứng dụng và máy chủ luôn kiểm cùng một quy tắc (Đ-24).
 

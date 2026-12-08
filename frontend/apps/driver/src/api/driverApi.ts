@@ -1,4 +1,4 @@
-import { ApiError, parseProblemDetails, readBrowserCookie } from '@tms/api-client';
+import { ApiError, type components, parseProblemDetails, readBrowserCookie } from '@tms/api-client';
 import { DRIVER_APP_VERSION } from '../pwa/deviceIdentity.js';
 
 export type DriverEventBatchResult =
@@ -193,13 +193,60 @@ export async function sendClientLogs(
   });
 }
 
-export interface DriverTripsDelta {
-  cursor: string;
-  trips: Array<{ id: string; status: string; data: Record<string, unknown> }>;
-}
+type Schema = components['schemas'];
 
-/** Kéo danh sách chuyến mới (P09 cung cấp endpoint; trả null êm khi 404 ở P07). */
-export async function fetchDriverTrips(since?: string | null): Promise<DriverTripsDelta | null> {
+/**
+ * Kiểu sinh từ OpenAPI để mọi trường là tuỳ chọn. Filled ghi lại điều máy chủ bảo đảm: trường có sẵn,
+ * trừ các trường liệt kê ở Empty (có thể null). Tên và kiểu trường vẫn lấy từ api-client (tab 9).
+ */
+type Filled<T, Empty extends keyof T = never> = Omit<Required<T>, Empty> & {
+  [K in Empty]: NonNullable<T[K]> | null;
+};
+
+export type DriverTripItem = Filled<Schema['DriverTripItem'], 'unit' | 'quantity' | 'weightKg'>;
+
+export type DriverTripOrder = Omit<
+  Filled<
+    Schema['DriverTripOrder'],
+    'contractCode' | 'cargoDescription' | 'totalWeightKg' | 'totalVolumeM3' | 'totalPackages'
+  >,
+  'items'
+> & { items: DriverTripItem[] };
+
+export type DriverTripTask = Omit<
+  Filled<Schema['DriverTripTask'], 'contactName' | 'contactPhone' | 'windowFrom' | 'windowTo'>,
+  'type'
+> & { type: 'PICKUP' | 'DELIVERY' | null };
+
+export type DriverTripStop = Omit<
+  Filled<Schema['DriverTripStop'], 'lat' | 'lng' | 'geofenceRadiusM'>,
+  'tasks'
+> & { tasks: DriverTripTask[] };
+
+export type DriverTripOperator = Filled<
+  Schema['DriverTripOperator'],
+  'transportLicenseNo' | 'addressText' | 'phone'
+>;
+
+export type DriverTrip = Omit<
+  Filled<
+    Schema['DriverTrip'],
+    | 'plannedStartAt'
+    | 'plannedEndAt'
+    | 'completedAt'
+    | 'vehiclePlate'
+    | 'trailerPlate'
+    | 'driverName'
+  >,
+  'operator' | 'orders' | 'stops'
+> & { operator: DriverTripOperator; orders: DriverTripOrder[]; stops: DriverTripStop[] };
+
+export type DriverTripsPage = Omit<Filled<Schema['DriverTripsPage']>, 'trips'> & {
+  trips: DriverTrip[];
+};
+
+/** Kéo chuyến được giao và thay đổi kể từ con trỏ lần trước; null khi máy chủ chưa có endpoint. */
+export async function fetchDriverTrips(since?: string | null): Promise<DriverTripsPage | null> {
   const qs = since ? `?since=${encodeURIComponent(since)}` : '';
   const res = await fetch(`/api/v1/driver/trips${qs}`, {
     method: 'GET',
@@ -213,5 +260,5 @@ export async function fetchDriverTrips(since?: string | null): Promise<DriverTri
   if (!res.ok) {
     throw new ApiError(parseProblemDetails(parsed, res.status));
   }
-  return parsed as DriverTripsDelta;
+  return parsed as DriverTripsPage;
 }

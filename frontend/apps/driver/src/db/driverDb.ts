@@ -1,13 +1,18 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { v7 as uuidv7 } from 'uuid';
-import { type DriverEventLocationInput } from '../api/driverApi.js';
+import {
+  type DriverEventLocationInput,
+  type DriverTrip,
+  type DriverTripStop,
+  type DriverTripTask,
+} from '../api/driverApi.js';
 import { DRIVER_APP_VERSION } from '../pwa/deviceIdentity.js';
 
 export interface LocalTrip {
   id: string;
   status: string;
   updatedAt: string;
-  data: Record<string, unknown>;
+  data: Omit<DriverTrip, 'stops'>;
 }
 
 export interface LocalStop {
@@ -15,7 +20,7 @@ export interface LocalStop {
   tripId: string;
   seq: number;
   status: string;
-  data: Record<string, unknown>;
+  data: Omit<DriverTripStop, 'tasks'>;
 }
 
 export interface LocalTask {
@@ -23,7 +28,7 @@ export interface LocalTask {
   stopId: string;
   tripId: string;
   status: string;
-  data: Record<string, unknown>;
+  data: DriverTripTask;
 }
 
 export type OutboxStatus = 'PENDING' | 'REJECTED';

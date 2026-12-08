@@ -1,21 +1,18 @@
-import { ApiError } from '@tms/api-client';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  type DriverBootstrapData,
-  fetchBootstrap,
-  fetchMe,
-  logoutDriver,
-} from './api/driverApi.js';
+import { type DriverBootstrapData, logoutDriver } from './api/driverApi.js';
 import { driverDb, hasPendingOutbox, isPendingOverdue, recordDriverAction } from './db/driverDb.js';
 import { captureActionLocation, ShiftLocationWatcher } from './location/locationService.js';
-import { isIosStandaloneBlocked, isStandaloneMode } from './pwa/installDetection.js';
+import { isIosStandaloneBlocked } from './pwa/installDetection.js';
 import { registerDriverServiceWorker, type SwUpdateHandle } from './pwa/registerSw.js';
 import { ConsentScreen } from './screens/ConsentScreen.js';
 import { DriverHomeScreen } from './screens/DriverHomeScreen.js';
 import { DriverLoginScreen } from './screens/DriverLoginScreen.js';
 import { InstallGuideScreen } from './screens/InstallGuideScreen.js';
+import { TripDetailScreen } from './screens/TripDetailScreen.js';
 import { UpdateRequiredScreen } from './screens/UpdateRequiredScreen.js';
+import { type SessionOutcome, resolveSession } from './session/resolveSession.js';
+import { forgetSession, saveCachedSession } from './session/sessionCache.js';
 import { DriverSyncEngine } from './sync/syncEngine.js';
 import { vi } from './vi.js';
 
@@ -33,6 +30,7 @@ export function App() {
   );
   const [swUpdate, setSwUpdate] = useState<SwUpdateHandle | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [openTripId, setOpenTripId] = useState<string | null>(null);
 
   const pendingCount =
     useLiveQuery(() => driverDb.outbox.where('status').equals('PENDING').count(), []) ?? 0;
@@ -47,6 +45,12 @@ export function App() {
       new DriverSyncEngine(driverDb, undefined, {
         onUpgradeRequired: () => {
           setScreen('upgrade-required');
+        },
+        onUnauthorized: () => {
+          setOpenTripId(null);
+          setBootstrap(null);
+          setScreen('login');
+          void forgetSession(driverDb);
         },
         onSyncStateChange: (syncing) => {
           setIsSyncing(syncing);
@@ -68,28 +72,19 @@ export function App() {
     [syncEngine],
   );
 
-  const loadSession = useCallback(async () => {
-    try {
-      const [me, boot] = await Promise.all([fetchMe(), fetchBootstrap()]);
-      setDriverName(me.fullName);
-      setBootstrap(boot);
-      if (!boot.consent.active && !boot.consent.grantedAt && !boot.consent.withdrawnAt) {
-        setScreen('consent');
-      } else {
-        setScreen('home');
-      }
-    } catch (err) {
-      if (err instanceof ApiError && err.status === 426) {
-        setScreen('upgrade-required');
-        return;
-      }
-      if (!isStandaloneMode() && iosBlocked) {
-        setScreen('install-guide');
-      } else {
-        setScreen('login');
-      }
+  const showSession = useCallback((outcome: SessionOutcome) => {
+    if ('bootstrap' in outcome) {
+      setDriverName(outcome.driverName);
+      setBootstrap(outcome.bootstrap);
     }
-  }, [iosBlocked]);
+    setScreen(outcome.screen);
+  }, []);
+
+  useEffect(() => {
+    if (screen === 'home' && bootstrap) {
+      void saveCachedSession(driverDb, { driverName, bootstrap });
+    }
+  }, [screen, driverName, bootstrap]);
 
   useEffect(() => {
     registerDriverServiceWorker(setSwUpdate);
@@ -128,29 +123,15 @@ export function App() {
     }
     const state = { cancelled: false };
     void (async () => {
-      try {
-        const [me, boot] = await Promise.all([fetchMe(), fetchBootstrap()]);
-        if (state.cancelled) return;
-        setDriverName(me.fullName);
-        setBootstrap(boot);
-        if (!boot.consent.active && !boot.consent.grantedAt && !boot.consent.withdrawnAt) {
-          setScreen('consent');
-        } else {
-          setScreen('home');
-        }
-      } catch (err) {
-        if (state.cancelled) return;
-        if (err instanceof ApiError && err.status === 426) {
-          setScreen('upgrade-required');
-        } else {
-          setScreen('login');
-        }
+      const outcome = await resolveSession(driverDb);
+      if (!state.cancelled) {
+        showSession(outcome);
       }
     })();
     return () => {
       state.cancelled = true;
     };
-  }, [iosBlocked]);
+  }, [iosBlocked, showSession]);
 
   useEffect(() => {
     const inActiveShift = screen === 'home' && Boolean(bootstrap?.openShift);
@@ -187,6 +168,8 @@ export function App() {
     try {
       await logoutDriver();
     } finally {
+      await forgetSession(driverDb);
+      setOpenTripId(null);
       setBootstrap(null);
       setDriverName('');
       setScreen('login');
@@ -211,7 +194,7 @@ export function App() {
   if (screen === 'login') {
     return (
       <DriverLoginScreen
-        onSuccess={() => void loadSession()}
+        onSuccess={() => void resolveSession(driverDb).then(showSession)}
         onShowInstallGuide={() => {
           setScreen('install-guide');
         }}
@@ -241,6 +224,19 @@ export function App() {
     );
   }
 
+  if (screen === 'home' && bootstrap && openTripId) {
+    return (
+      <TripDetailScreen
+        db={driverDb}
+        tripId={openTripId}
+        onBack={() => {
+          setOpenTripId(null);
+        }}
+        sync={{ isOnline, pendingCount, pendingOverdue, warnMinutes }}
+      />
+    );
+  }
+
   if (screen === 'home' && bootstrap) {
     return (
       <DriverHomeScreen
@@ -258,6 +254,7 @@ export function App() {
           setBootstrap((prev) => (prev ? { ...prev, consent: { ...prev.consent, active } } : prev));
         }}
         onLogout={handleLogout}
+        onOpenTrip={setOpenTripId}
       />
     );
   }

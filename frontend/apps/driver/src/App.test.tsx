@@ -1,6 +1,9 @@
+import 'fake-indexeddb/auto';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vitest';
 import { App } from './App.js';
+import { driverDb } from './db/driverDb.js';
+import { loadCachedSession, saveCachedSession } from './session/sessionCache.js';
 import { vi } from './vi.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -13,8 +16,9 @@ function jsonResponse(body: unknown, status = 200): Response {
 describe('Driver PWA shell (P07-T04)', () => {
   const originalUserAgent = navigator.userAgent;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     window.localStorage.clear();
+    await driverDb.meta.clear();
   });
 
   afterEach(() => {
@@ -87,5 +91,49 @@ describe('Driver PWA shell (P07-T04)', () => {
       expect(screen.getByText(vi.consent.title)).toBeInTheDocument();
     });
     expect(geoSpy).not.toHaveBeenCalled();
+  });
+
+  const bootstrap = {
+    openShift: null,
+    settings: {
+      syncPendingWarnMin: 30,
+      driverMinAppVersion: '1.0.0',
+      sosHotline: '19001000',
+      driverHistoryDays: 7,
+      shiftAutoCloseIdleH: 2,
+    },
+    reasonCodes: [],
+    consent: {
+      active: false,
+      policyVersion: null,
+      grantedAt: '2026-12-01T00:00:00Z',
+      withdrawnAt: null,
+    },
+    serverTime: '2026-12-06T03:00:00Z',
+  };
+
+  it('mở lại khi mất sóng vẫn vào được màn hình chính bằng phiên đã lưu', async () => {
+    await saveCachedSession(driverDb, { driverName: 'Tài xế Thử', bootstrap });
+    vitest.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'));
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Tài xế Thử')).toBeInTheDocument();
+    });
+  });
+
+  it('phiên hết hạn (401) thì về đăng nhập và bỏ phiên đã lưu', async () => {
+    await saveCachedSession(driverDb, { driverName: 'Tài xế Thử', bootstrap });
+    vitest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() => Promise.resolve(jsonResponse({ code: 'UNAUTHENTICATED' }, 401)));
+
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText(vi.login.title)).toBeInTheDocument();
+    });
+    expect(await loadCachedSession(driverDb)).toBeNull();
   });
 });

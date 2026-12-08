@@ -184,8 +184,8 @@ Giới hạn đã biết: so `occurredAt` không phân biệt được hai sự 
 
 **Files:** `apps/driver/src/db/driverDb.ts` (`trips`, `stops`, `tasks`, nâng phiên bản Dexie giữ nguyên `outbox`, `blobs`), `sync/syncEngine.ts`, `screens/{TripListScreen,TripDetailScreen}.tsx`, `packages/domain` (nhãn trạng thái chuyến).
 
-- [ ] Test đỏ: đồng bộ xoá chuyến (cùng người liên hệ) không còn trong `visibleTripIds`; nhận lại cùng chuyến không nhân đôi.
-- [ ] Viết mã, commit.
+- [x] Test đỏ: đồng bộ xoá chuyến (cùng người liên hệ) không còn trong `visibleTripIds`; nhận lại cùng chuyến không nhân đôi.
+- [x] Viết mã, commit. Chỉ mục Dexie không đổi nên không nâng phiên bản.
 
 ### T05b · Nhận, từ chối, thay đổi từ điều phối
 
