@@ -1968,8 +1968,6 @@ export interface components {
             version?: number;
         };
         AssignWorkItemRequest: {
-            /** Format: uuid */
-            assigneeUserId?: string;
             /** Format: int64 */
             version: number;
         };

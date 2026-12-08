@@ -4430,9 +4430,6 @@ components:
     AssignWorkItemRequest:
       type: object
       properties:
-        assigneeUserId:
-          type: string
-          format: uuid
         version:
           type: integer
           format: int64

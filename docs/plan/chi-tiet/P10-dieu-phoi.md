@@ -187,7 +187,7 @@ Listener `OrderCancelled` đã làm ở P09 (`dispatch/application/OrderCancelle
 **Files:** `db/migration/V…__dispatch_create_work_items.sql` (đúng DDL, chỉ mục một phần, không cấp DELETE); `dispatch/domain/WorkItem*.java`; `dispatch/application/{List,Assign,Close}WorkItemUseCase.java`; `web/WorkItemController.java`.
 
 - [ ] IT đỏ: `OPEN → IN_PROGRESS → CLOSED`; đóng lại việc đã đóng → 409; `version` cũ → 409.
-- [ ] `assign {version, assigneeUserId?}` (mặc định chính mình), `close {version, resolutionNote}`; quyền `workitem.handle`, đọc `trip.read`.
+- [ ] `assign {version}` (chỉ tự nhận, chủ dự án chốt 2026-12-09), `close {version, resolutionNote}`; quyền `workitem.handle`, đọc `trip.read`.
 - [ ] Xanh, commit.
 
 Chỉ tạo loại `TRIP_UNSEEN` ở phase này. `SYNC_CONFLICT` ở P12; `STOP_ISSUE`, `INCIDENT`, `SOS` ở P13.

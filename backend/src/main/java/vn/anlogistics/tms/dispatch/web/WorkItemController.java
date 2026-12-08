@@ -28,8 +28,7 @@ import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
 @RequestMapping("/api/v1/work-items")
 class WorkItemController {
 
-    record AssignWorkItemRequest(
-            @Nullable UUID assigneeUserId, @NotNull Long version) {}
+    record AssignWorkItemRequest(@NotNull Long version) {}
 
     record CloseWorkItemRequest(
             @NotBlank @Size(max = 1000) String resolutionNote,
@@ -60,7 +59,7 @@ class WorkItemController {
     @PostMapping("/{id}/assign")
     @UseCaseEndpoint(AssignWorkItemUseCase.class)
     WorkItemViews.WorkItemView assign(@PathVariable UUID id, @Valid @RequestBody AssignWorkItemRequest body) {
-        return assignWorkItem.handle(new AssignWorkItemUseCase.Command(id, body.assigneeUserId(), body.version()));
+        return assignWorkItem.handle(new AssignWorkItemUseCase.Command(id, body.version()));
     }
 
     @PostMapping("/{id}/close")

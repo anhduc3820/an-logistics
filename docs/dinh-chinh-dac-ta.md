@@ -1749,6 +1749,6 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 
 - `GET /trips?date=&status=&page=&size=`: `date` là ngày Việt Nam giao với giờ dự kiến.
 - `GET /dispatch-board?date=` (bỏ `date` thì là hôm nay theo giờ Việt Nam) trả `trips` (chưa huỷ, giao với ngày chọn, kèm chuyến nháp chưa có giờ), `waitingOrders` (tối đa 200 đơn `UNASSIGNED`, `RESCHEDULED`, cũ trước) và `vehicles`. Vì không JOIN xuyên schema nên chuyến đọc bằng một truy vấn trong `dispatch`, đơn chờ qua `OrderApi`, xe và tên qua `FleetApi`, `MasterdataApi`.
-- `GET /work-items?status=` mặc định chỉ việc chưa đóng; `assign {version, assigneeUserId?}` mặc định là chính mình; `close {version, resolutionNote}`.
+- `GET /work-items?status=` mặc định chỉ việc chưa đóng; `assign {version}` chỉ để tự nhận việc, không giao cho người khác (chủ dự án chốt 2026-12-09, vì `dispatch` không được gọi `identity` để kiểm người nhận); `close {version, resolutionNote}`.
 - `GET /fleet/expiring-documents`: đã hết hạn và hết hạn trong mốc nhắc xa nhất.
 - Sự kiện `DocumentExpiring`, `DocumentExpired` mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId`.

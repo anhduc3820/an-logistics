@@ -3,7 +3,6 @@ package vn.anlogistics.tms.dispatch.application;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +19,7 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 @Component
 public class AssignWorkItemUseCase {
 
-    public record Command(UUID workItemId, @Nullable UUID assigneeUserId, long version) {}
+    public record Command(UUID workItemId, long version) {}
 
     private final CompanyContext context;
     private final WorkItemStore store;
@@ -40,8 +39,8 @@ public class AssignWorkItemUseCase {
         UUID companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
         var before = WorkItemViews.view(WorkItemViews.requireActive(store, companyId, cmd.workItemId(), cmd.version()));
-        UUID assignee = cmd.assigneeUserId() == null ? actorId : cmd.assigneeUserId();
-        if (!store.assign(companyId, cmd.workItemId(), cmd.version(), assignee, Instant.now(clock), actorId)) {
+        // chỉ tự nhận: dispatch không được gọi identity để kiểm người khác (Đ-38)
+        if (!store.assign(companyId, cmd.workItemId(), cmd.version(), actorId, Instant.now(clock), actorId)) {
             throw new BusinessRuleViolation(ErrorCode.VERSION_CONFLICT);
         }
         var after =
