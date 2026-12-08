@@ -55,6 +55,7 @@ Mã lý do khi gán (Đ-27):
 | 422 `VEHICLE_NOT_ELIGIBLE` (BR-07) | `OVER_CAPACITY`, `OVER_VOLUME`, `BODY_TYPE_MISMATCH`, `DOCUMENT_EXPIRED`, `VEHICLE_UNAVAILABLE` |
 | 422 `DRIVER_NOT_ELIGIBLE` (BR-08) | `LICENSE_EXPIRED`, `LICENSE_CLASS_MISMATCH`, `MISSING_VEHICLE_WEIGHT`, `DRIVER_SUSPENDED` |
 | 409 `WARNINGS_NOT_ACKNOWLEDGED` (BR-09) | `SCHEDULE_OVERLAP`, `NO_SHARE_CUSTOMER`, `OVER_PALLET_CAPACITY`, `DRIVER_ON_LEAVE`. Không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings` |
+| 422 `VALIDATION_FAILED` (Đ-38) | `TRIP_TIME_REQUIRED` (gán khi chưa có giờ dự kiến), `STOP_SEQUENCE_INVALID` (thứ tự điểm khi sửa chuyến) |
 
 ## Danh mục endpoint
 
@@ -102,10 +103,10 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới; điểm đang trong chuyến trả `409 INVALID_STATE_TRANSITION`, Đ-37) | `order.write` | ORD-03 |
 | POST | `/orders/{id}/uploads` | Xin URL ký sẵn để văn phòng tải ảnh (JPEG, PNG, tối đa 10 MB, hết hạn 15 phút) cho đơn trả hàng (Đ-36) | `order.write` | ORD-04 |
 | POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại | `order.write` | ORD-04 |
-| GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm. Tạo từ `orderIds`: gộp và sắp điểm theo Đ-37; đơn không gán được trả `ORDER_NOT_ASSIGNABLE` | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
+| GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm. Tạo từ `orderIds`: gộp và sắp điểm theo Đ-37; đơn không gán được trả `ORDER_NOT_ASSIGNABLE`. Lọc `?date=&status=`; `PUT` kiểm lại BR-07/08/09 với chuyến đã gán (Đ-38) | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
 | GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/assign` | Gán xe, rơ-moóc, tài xế (xác nhận cảnh báo bằng `acknowledgedWarnings`) | `trip.dispatch` | DSP-02 |
-| POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế (`TRIP_NOT_ASSIGNED`, `TRIP_HAS_NO_TASK`); thu hồi về Nháp; huỷ | `trip.dispatch` | DSP-01 |
+| POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế (`TRIP_NOT_ASSIGNED`, `TRIP_HAS_NO_TASK`); thu hồi về Nháp; huỷ (bắt buộc lý do nhóm `CANCEL`, Đ-38). `dispatch` kiểm lại BR-07, BR-08 | `trip.dispatch` | DSP-01 |
 | POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới | `trip.dispatch` | DSP-04 |
 | GET | `/trips/{id}/waybill.pdf` | Giấy vận tải PDF (Đ-18) | `trip.read` | DSP-01 |
 | POST | `/trips/{id}/backfill-events` | Nhập bù (cùng định dạng sự kiện tài xế, bắt buộc lý do + ảnh). Endpoint thuộc phân hệ `execution` (Đ-24) | `trip.backfill` | DSP-05, DSP-06 |

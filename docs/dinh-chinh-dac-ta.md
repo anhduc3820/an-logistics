@@ -47,6 +47,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-35 | P08 (2026-12-07): sửa đơn không xoá dòng (`order_items.archived_at`), đơn khác `UNASSIGNED` không đổi được điểm và dòng hàng; file xuất ở bucket `…-proofs` tiền tố `exports/` | 2, 3, 4, 6, 8 | Chốt · đã gộp |
 | Đ-36 | P08 (2026-12-07): `POST /orders/{id}/uploads` để văn phòng tải ảnh cho đơn trả hàng; đơn trả chỉ nhận ảnh đã tải lên cho chính đơn đó | 4 | Chốt · đã gộp |
 | Đ-37 | P09 (2026-12-07): chặn hẹn lại điểm đang trong chuyến; `GET /driver/trips/{id}`, `visibleTripIds`; sự kiện tài xế đến muộn là `CONFLICT`; `waybill_version`; `dispatch` nghe `OrderUpdated`; quy tắc gộp điểm dừng | 2, 3, 4, 5 | Chốt · gộp dần theo task |
+| Đ-38 | P10 (2026-12-08): luật tải khi gán, giấy tờ thiếu, giờ dự kiến bắt buộc, kiểm lại khi sửa và gửi; sửa, huỷ chuyến; nhắc hạn; việc cần xử lý; màn hình điều phối | 2, 4 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1725,3 +1726,29 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 
 **Còn mở:** số giấy phép kinh doanh vận tải, địa chỉ, điện thoại công ty (`shared.companies`) chưa có chỗ nhập; cần chốt trước khi phát hành giấy vận tải.
 
+## Đ-38. P10 · Điều phối, gán xe, nhắc hạn, việc cần xử lý (2026-12-08)
+
+**Chủ dự án chốt (2026-12-08).**
+
+1. **Tải cộng dồn tính dư:** cả đơn lên xe tại điểm lấy đầu tiên, xuống sau điểm giao cuối cùng; chuyến không có điểm lấy của đơn thì coi như hàng đã ở trên xe từ đầu; đơn thiếu số liệu tính 0. Số liệu lấy từ tổng của đơn (`total_weight_kg`, `total_volume_m3`, `total_pallets`), không cộng từ dòng hàng.
+2. **Thiếu hồ sơ giấy tờ bắt buộc của xe cũng chặn** (`DOCUMENT_EXPIRED`), không chỉ giấy đã hết hạn.
+3. **Gán xe cần đủ giờ dự kiến:** thiếu `plannedStartAt` hoặc `plannedEndAt` thì `assign` và `eligible-*` trả `422 VALIDATION_FAILED` với `errors[].code = TRIP_TIME_REQUIRED`.
+4. **Sửa chuyến và gửi chuyến kiểm lại BR-07, BR-08.** `PUT` làm phát sinh cảnh báo BR-09 mới chưa xác nhận thì `409 WARNINGS_NOT_ACKNOWLEDGED`.
+
+**Đề xuất khi lập kế hoạch, chủ dự án duyệt cùng kế hoạch.**
+
+5. Xe không rõ tải trọng mà chuyến có hàng thì `OVER_CAPACITY`; không rõ thể tích thì không xét thể tích; `required_vehicle_type_id` chỉ để hiển thị.
+6. `PUT /trips/{id}` nhận chuyến `DRAFT`, `DISPATCHED`, `ACCEPTED`, `IN_PROGRESS`. Không bớt được đơn còn việc đã khác `PENDING`; điểm đã đến không đổi chỗ. Thân: `{version, orderIds (đủ mọi đơn), stopSequence?, plannedStartAt, plannedEndAt, acknowledgedWarnings?}`; `stopSequence` sai tập điểm trả `STOP_SEQUENCE_INVALID`.
+7. `POST /trips/{id}/cancel` bắt buộc `reasonCode` nhóm `CANCEL` (`REASON_REQUIRED`); lý do lưu ở `audit_log` vì `trips` không có cột lý do. Chuyến đang chạy bị huỷ thì `late_cancel = true`.
+8. Nhắc hạn giấy tờ gửi người có `trip.dispatch`; GPLX gửi thêm chính tài xế. Tiêu đề không có họ tên. Bản đã có bản cùng loại hạn xa hơn thì không nhắc; đổi ngày hết hạn thì nhắc lại từ đầu.
+9. `TRIP_UNSEEN` mức `HIGH`, một việc cho mỗi lần gửi, không tự đóng. Việc cần xử lý đóng được cả khi chưa ai nhận.
+10. `GET /trips/{id}/eligible-drivers?vehicleId=&trailerId=` mặc định theo xe, rơ-moóc đã gán; chưa có xe thì không xét hạng GPLX. `eligible-vehicles?trailerId=` để xét đầu kéo với rơ-moóc.
+11. Xe và tài xế cùng không đủ điều kiện thì báo lỗi xe trước.
+
+**Chi tiết khi làm.**
+
+- `GET /trips?date=&status=&page=&size=`: `date` là ngày Việt Nam giao với giờ dự kiến.
+- `GET /dispatch-board?date=` trả `trips` (chưa huỷ, giao với ngày chọn, kèm chuyến nháp chưa có giờ), `waitingOrders` (tối đa 200 đơn `UNASSIGNED`, `RESCHEDULED`, cũ trước) và `vehicles`. Vì không JOIN xuyên schema nên chuyến đọc bằng một truy vấn trong `dispatch`, đơn chờ qua `OrderApi`, xe và tên qua `FleetApi`, `MasterdataApi`.
+- `GET /work-items?status=` mặc định chỉ việc chưa đóng; `assign {version, assigneeUserId?}` mặc định là chính mình; `close {version, resolutionNote}`.
+- `GET /fleet/expiring-documents`: đã hết hạn và hết hạn trong mốc nhắc xa nhất.
+- Sự kiện `DocumentExpiring`, `DocumentExpired` mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId`.

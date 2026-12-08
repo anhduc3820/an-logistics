@@ -47,7 +47,7 @@
 
 - `dispatch.work_items` đúng DDL (loại, mức độ, trạng thái); `GET /work-items` (`trip.read`), `POST /work-items/{id}/assign`, `/close` (`workitem.handle`).
 - Việc nền mỗi phút (BR-29): chuyến `DISPATCHED` chưa có `first_seen_at` sau `dispatch.unseen_alert_min` → WorkItem `TRIP_UNSEEN` (một lần mỗi chuyến).
-- `GET /dispatch-board?date=` bằng **một** truy vấn SQL: đơn chờ, chuyến trong ngày, lịch xe.
+- `GET /dispatch-board?date=`: đơn chờ, chuyến trong ngày, xe. Chuyến đọc bằng một truy vấn trong `dispatch`; đơn chờ và xe qua `OrderApi`, `FleetApi` vì không JOIN xuyên schema (Đ-38).
 - Kiểm thử: `BR29_createsTripUnseenAfterThreshold`, `BR29_noAlertWhenSeen`; `EXPLAIN` của dispatch-board dùng chỉ mục.
 
 ### P10-T06 · Màn hình điều phối
