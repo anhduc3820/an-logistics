@@ -7,7 +7,7 @@ import { formatDateTime, formatNumber, formatVolumeM3, formatWeightKg } from './
 export interface WaybillOrder {
   id: string;
   code: string;
-  customerName: string;
+  customerName: string | null;
   contractCode: string | null;
   cargoDescription: string | null;
   totalWeightKg: number | null;
@@ -32,7 +32,7 @@ export interface WaybillTrip {
   orders: WaybillOrder[];
   stops: Array<{
     seq: number;
-    addressText: string;
+    addressText: string | null;
     status: string;
     tasks: Array<{ orderId: string; status: string }>;
   }>;
@@ -90,7 +90,7 @@ export function buildWaybill(trip: WaybillTrip): Waybill {
   return {
     version: trip.waybillVersion,
     rows: rows(TRIP_FIELDS, trip),
-    route: stops.map((s) => s.addressText),
+    route: stops.map((s) => s.addressText ?? '—'),
     orders: trip.orders
       .filter((o) => carried.has(o.id))
       .map((o) => ({ code: o.code, rows: rows(ORDER_FIELDS, o) })),

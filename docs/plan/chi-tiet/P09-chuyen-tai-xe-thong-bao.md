@@ -204,9 +204,9 @@ Còn cho T04c: app chỉ đăng ký đẩy khi có khoá công khai VAPID (`VITE
 
 ### T06 · Dữ liệu demo và kiểm thử đầu cuối
 
-- [ ] `ops/seed/seed.sql`: chuyến `DISPATCHED` cho tài xế demo, thông tin công ty giả lập cho giấy vận tải.
-- [ ] `frontend/e2e/driver-trips.spec.ts`: nhận chuyến, mở giấy vận tải khi offline.
-- [ ] Cập nhật trạng thái P09 trong `docs/plan/README.md`.
+- [x] `ops/seed/seed.sql`: chuyến `DISPATCHED` cho tài xế demo, thông tin công ty giả lập cho giấy vận tải.
+- [x] `frontend/e2e/driver-trips.spec.ts`: nhận chuyến, mở giấy vận tải khi offline (đã viết; chưa chạy được vì chưa có hệ thống chạy thật).
+- [x] Cập nhật trạng thái P09 trong `docs/plan/README.md`.
 
 ## Thứ tự
 

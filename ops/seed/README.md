@@ -6,6 +6,7 @@ Script `run.sh` và `seed.sql` dựng bộ dữ liệu demo idempotent cho môi 
 - 5 tài khoản demo cho 5 vai trò (`+84900000001`…`+84900000005`).
 - 5 loại xe, 30 xe đội nhà kèm giấy tờ còn hạn, 60 tài xế giả lập kèm GPLX (`LAW_2024` & `LEGACY_2017`).
 - 40 khách hàng, 40 bên gửi/nhận, 40 hợp đồng, 300 địa điểm quanh TP.HCM.
+- Thông tin công ty giả lập cho giấy vận tải; đơn `DH-DEMO-0001` và chuyến `CX-DEMO-0001` đã gửi cho tài xế `+84900000005` để thử app tài xế.
 
 ## Cách chạy
 

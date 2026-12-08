@@ -208,7 +208,12 @@ export type DriverTripItem = Filled<Schema['DriverTripItem'], 'unit' | 'quantity
 export type DriverTripOrder = Omit<
   Filled<
     Schema['DriverTripOrder'],
-    'contractCode' | 'cargoDescription' | 'totalWeightKg' | 'totalVolumeM3' | 'totalPackages'
+    | 'customerName'
+    | 'contractCode'
+    | 'cargoDescription'
+    | 'totalWeightKg'
+    | 'totalVolumeM3'
+    | 'totalPackages'
   >,
   'items'
 > & { items: DriverTripItem[] };
@@ -219,7 +224,7 @@ export type DriverTripTask = Omit<
 > & { type: 'PICKUP' | 'DELIVERY' | null };
 
 export type DriverTripStop = Omit<
-  Filled<Schema['DriverTripStop'], 'lat' | 'lng' | 'geofenceRadiusM'>,
+  Filled<Schema['DriverTripStop'], 'addressText' | 'lat' | 'lng' | 'geofenceRadiusM'>,
   'tasks'
 > & { tasks: DriverTripTask[] };
 
