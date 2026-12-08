@@ -72,7 +72,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, PUT, POST | `/roles`, `/roles/{id}/permissions`, `/roles/{id}/archive` | Vai trò, tập quyền (ghi vào `identity.casbin_rule`, Đ-23) và lưu trữ vai trò tuỳ chỉnh | `user.manage` | PLT-02 |
 | GET, PUT | `/settings` | Tham số vận hành | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
 | GET, POST, PUT | `/reason-codes` | Danh mục lý do theo nhóm | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
-| GET, POST | `/notifications`, `/notifications/{id}/read` | Thông báo trong ứng dụng | đã đăng nhập | PLT-03 |
+| GET, POST | `/notifications`, `/notifications/{id}/read` | Thông báo trong ứng dụng của chính mình (`unreadOnly`, phân trang); của người khác trả 404 | đã đăng nhập | PLT-03 |
 | GET | `/audit-log` | Tra cứu nhật ký (lọc theo đối tượng, người, thời gian). Chỉ có `audit.read.settlement` thì chỉ thấy dòng thuộc phần đối soát (lọc bằng `AccessScope`, tab 7). Tham số: `entityType`, `entityId`, `actorUserId`, `from` (gồm), `to` (không gồm), `page`, `size`, `sort=occurredAt,asc\|desc`. Trả `id, occurredAt, actorUserId, actorRoles, action, entityType, entityId, before, after, reasonCode, reasonText, requestId`; `id` của dòng nhật ký là số nguyên theo DDL tab 3, ngoại lệ của quy ước ID; không trả `ip`, `userAgent` (Đ-32) | `audit.read` hoặc `audit.read.settlement` (`anyOf`, Đ-29) | PLT-04 |
 
 ### Danh mục và đội xe

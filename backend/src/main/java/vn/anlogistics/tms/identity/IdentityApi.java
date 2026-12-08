@@ -1,8 +1,10 @@
 package vn.anlogistics.tms.identity;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import vn.anlogistics.tms.shared.security.Permission;
 
 /** Giao diện công khai duy nhất của phân hệ identity cho phân hệ khác (tab 1 § Cấu trúc bên trong một phân hệ). */
 public interface IdentityApi {
@@ -21,4 +23,7 @@ public interface IdentityApi {
 
     /** Đọc thông tin cơ bản của tài khoản người dùng (Đ-14: dùng cho hồ sơ tài xế trong {@code fleet}). */
     Optional<UserProfile> findUserProfile(UUID companyId, UUID userId);
+
+    /** Tài khoản đang hoạt động có quyền {@code permission}, để {@code notification} chọn người nhận (PLT-03). */
+    List<UUID> userIdsWithPermission(UUID companyId, Permission permission);
 }
