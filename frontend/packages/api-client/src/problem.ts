@@ -11,6 +11,8 @@ export interface ProblemDetails {
   readonly detail?: string;
   readonly code: string;
   readonly errors?: readonly FieldViolation[];
+  /** Cảnh báo cần xác nhận của `409 WARNINGS_NOT_ACKNOWLEDGED` (BR-09). */
+  readonly warnings?: readonly FieldViolation[];
   readonly requestId?: string;
 }
 
@@ -96,5 +98,9 @@ export class ApiError extends Error {
 
   get errors(): readonly FieldViolation[] {
     return this.problem.errors ?? [];
+  }
+
+  get warnings(): readonly FieldViolation[] {
+    return this.problem.warnings ?? [];
   }
 }

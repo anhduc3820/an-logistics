@@ -4,9 +4,14 @@ import static io.restassured.RestAssured.given;
 
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -18,6 +23,8 @@ import vn.anlogistics.tms.identity.infrastructure.PolicyReloader;
 public abstract class TripScenario extends IntegrationTestBase {
 
     private static final String TEST_PASSWORD = "AnLog!2026#Test";
+
+    private static final AtomicInteger TRIP_SLOTS = new AtomicInteger();
 
     @LocalServerPort
     protected int port;
@@ -91,14 +98,16 @@ public abstract class TripScenario extends IntegrationTestBase {
                 .param("user", session.userId())
                 .param("code", "TX-" + id.toString().substring(0, 8))
                 .update();
+        document("DRIVER", id, "DRIVER_LICENSE", "C", LocalDate.of(2099, 1, 1));
         return new Driver(session, id);
     }
 
     protected UUID vehicle() {
         UUID type = UUID.randomUUID();
         jdbc.sql("""
-                        insert into masterdata.vehicle_types (id, company_id, code, name, kind, payload_kg)
-                        values (:id, :company, :code, 'Xe tải 8 tấn', 'TRUCK', 8000)""")
+                        insert into masterdata.vehicle_types (id, company_id, code, name, kind, payload_kg,
+                            gross_weight_kg)
+                        values (:id, :company, :code, 'Xe tải 8 tấn', 'TRUCK', 8000, 15000)""")
                 .param("id", type)
                 .param("company", company())
                 .param("code", "LX-" + type.toString().substring(0, 8))
@@ -113,7 +122,27 @@ public abstract class TripScenario extends IntegrationTestBase {
                 .param("plate", plate)
                 .param("type", type)
                 .update();
+        for (String docType : List.of("INSPECTION", "BADGE", "MANDATORY_INSURANCE")) {
+            document("VEHICLE", id, docType, null, LocalDate.of(2099, 1, 1));
+        }
         return id;
+    }
+
+    protected void document(
+            String ownerType, UUID ownerId, String docType, @Nullable String licenseClass, LocalDate expiresOn) {
+        jdbc.sql("""
+                        insert into fleet.compliance_documents (company_id, owner_type, owner_id, doc_type, expires_on,
+                            license_classes, license_scheme)
+                        values (:company, :ownerType, :ownerId, :docType, :expiresOn,
+                            string_to_array(:classes, ','), :scheme)""")
+                .param("company", company())
+                .param("ownerType", ownerType)
+                .param("ownerId", ownerId)
+                .param("docType", docType)
+                .param("expiresOn", expiresOn)
+                .param("classes", licenseClass == null ? "" : licenseClass)
+                .param("scheme", licenseClass == null ? null : "LAW_2024")
+                .update();
     }
 
     protected UUID customer() {
@@ -175,9 +204,17 @@ public abstract class TripScenario extends IntegrationTestBase {
                 "0901000001");
     }
 
+    /** Mỗi chuyến một khoảng giờ riêng để không vô tình vướng cảnh báo trùng lịch. */
     protected String createTrip(Session dispatcher, String... orderIds) {
+        var start = Instant.now().plus(Duration.ofDays(2L * TRIP_SLOTS.incrementAndGet()));
         return as(dispatcher)
-                .body(Map.of("orderIds", List.of(orderIds)))
+                .body(Map.of(
+                        "orderIds",
+                        List.of(orderIds),
+                        "plannedStartAt",
+                        start.toString(),
+                        "plannedEndAt",
+                        start.plus(Duration.ofHours(8)).toString()))
                 .post("/api/v1/trips")
                 .then()
                 .statusCode(201)

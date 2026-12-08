@@ -1,4 +1,15 @@
 export const FLEET_VI = {
+  expiringTitle: 'Giấy tờ đã và sắp hết hạn',
+  ownerType: 'Đối tượng',
+  ownerVehicle: 'Xe',
+  ownerDriver: 'Tài xế',
+  owner: 'Biển số hoặc tên',
+  documentType: 'Loại giấy tờ',
+  expiresOn: 'Ngày hết hạn',
+  expiryStatus: 'Tình trạng',
+  expired: 'Đã hết hạn',
+  daysLeftPrefix: 'Còn',
+  daysLeftSuffix: 'ngày',
   common: {
     create: 'Thêm mới',
     edit: 'Chỉnh sửa',

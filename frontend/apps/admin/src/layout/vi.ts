@@ -14,6 +14,7 @@ export const LAYOUT_VI = {
   nav: {
     home: 'Trang chủ',
     orders: 'Đơn hàng',
+    dispatch: 'Điều phối',
     users: 'Tài khoản',
     roles: 'Vai trò & Quyền',
     settings: 'Tham số vận hành',
@@ -26,5 +27,6 @@ export const LAYOUT_VI = {
     carriers: 'Nhà xe thuê ngoài',
     vehicles: 'Đội xe & Giấy tờ',
     drivers: 'Tài xế & GPLX',
+    expiringDocuments: 'Giấy tờ sắp hết hạn',
   },
 } as const;

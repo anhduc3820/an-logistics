@@ -86,7 +86,7 @@ class TripNotificationListener {
             return;
         }
         for (UUID userId : identity.userIdsWithPermission(event.companyId(), Permission.TRIP_DISPATCH)) {
-            notifier.notify(new Notifier.Message(
+            notifier.notify(Notifier.Message.aboutTrip(
                     event.companyId(),
                     userId,
                     "TRIP_REJECTED",
@@ -106,6 +106,6 @@ class TripNotificationListener {
         if (driverUserId == null || !processedEvents.firstTime(LISTENER_NAME, event.eventId())) {
             return;
         }
-        notifier.notify(new Notifier.Message(event.companyId(), driverUserId, type, priority, title, tripId));
+        notifier.notify(Notifier.Message.aboutTrip(event.companyId(), driverUserId, type, priority, title, tripId));
     }
 }

@@ -46,8 +46,8 @@
 ### P10-T05 · DSP-03 việc cần xử lý và màn hình điều phối
 
 - `dispatch.work_items` đúng DDL (loại, mức độ, trạng thái); `GET /work-items` (`trip.read`), `POST /work-items/{id}/assign`, `/close` (`workitem.handle`).
-- Việc nền mỗi phút (BR-29): chuyến `DISPATCHED` chưa có `first_seen_at` sau `dispatch.unseen_alert_min` → WorkItem `TRIP_UNSEEN` (một lần mỗi chuyến).
-- `GET /dispatch-board?date=` bằng **một** truy vấn SQL: đơn chờ, chuyến trong ngày, lịch xe.
+- Việc nền mỗi phút (BR-29): chuyến `DISPATCHED` chưa có `first_seen_at` sau `dispatch.unseen_alert_min` → WorkItem `TRIP_UNSEEN` (một việc cho mỗi lần gửi, Đ-38).
+- `GET /dispatch-board?date=`: đơn chờ, chuyến trong ngày, xe. Chuyến đọc bằng một truy vấn trong `dispatch`; đơn chờ và xe qua `OrderApi`, `FleetApi` vì không JOIN xuyên schema (Đ-38).
 - Kiểm thử: `BR29_createsTripUnseenAfterThreshold`, `BR29_noAlertWhenSeen`; `EXPLAIN` của dispatch-board dùng chỉ mục.
 
 ### P10-T06 · Màn hình điều phối
@@ -57,9 +57,9 @@
 
 ## Tiêu chí ra phase
 
-- [ ] Mọi mã lý do của BR-07/08/09 có ca đúng và vi phạm; BR-21, BR-29 xanh.
-- [ ] 422/409 đúng định dạng ví dụ ở tab 4.
-- [ ] Playwright luồng 2 và 10 xanh.
+- [x] Mọi mã lý do của BR-07/08/09 có ca đúng và vi phạm; BR-21, BR-29 xanh.
+- [x] 422/409 đúng định dạng ví dụ ở tab 4.
+- [ ] Playwright luồng 2 và 10 xanh. (Đã viết `e2e/dispatch.spec.ts`, `e2e/expiring-documents.spec.ts`; chưa chạy vì máy chưa có Docker và CI chưa chạy Playwright.)
 
 ## Điểm chặn / câu hỏi
 

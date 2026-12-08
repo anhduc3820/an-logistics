@@ -2,7 +2,9 @@ import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/re
 import { Card, Typography } from 'antd';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { LoginPage } from './features/auth/LoginPage';
+import { DispatchBoardPage } from './features/dispatch/DispatchBoardPage';
 import { DriversPage } from './features/fleet/DriversPage';
+import { ExpiringDocumentsPage } from './features/fleet/ExpiringDocumentsPage';
 import { VehiclesPage } from './features/fleet/VehiclesPage';
 import { CarriersPage } from './features/masterdata/CarriersPage';
 import { ContractsPage } from './features/masterdata/ContractsPage';
@@ -232,10 +234,24 @@ const editOrderRoute = createRoute({
   },
 });
 
+const dispatchRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/dispatch',
+  component: DispatchBoardPage,
+});
+
+const expiringDocumentsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/expiring-documents',
+  component: ExpiringDocumentsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appLayoutRoute.addChildren([
     homeRoute,
+    dispatchRoute,
+    expiringDocumentsRoute,
     ordersRoute,
     newOrderRoute,
     orderDetailRoute,

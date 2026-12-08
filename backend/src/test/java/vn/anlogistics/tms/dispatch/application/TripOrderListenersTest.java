@@ -64,6 +64,8 @@ class TripOrderListenersTest {
                         null,
                         null,
                         null,
+                        null,
+                        null,
                         List.of(point),
                         List.of(),
                         List.of())));

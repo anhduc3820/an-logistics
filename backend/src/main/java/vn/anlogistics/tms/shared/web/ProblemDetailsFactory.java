@@ -27,8 +27,10 @@ final class ProblemDetailsFactory {
         }
         problem.setProperty("code", code.name());
         if (!errors.isEmpty()) {
+            // cảnh báo chưa xác nhận không phải lỗi: trả ở warnings[] (tab 4 § Mã lỗi, Đ-27)
             problem.setProperty(
-                    "errors", errors.stream().map(ProblemDetailsFactory::toMap).toList());
+                    code == ErrorCode.WARNINGS_NOT_ACKNOWLEDGED ? "warnings" : "errors",
+                    errors.stream().map(ProblemDetailsFactory::toMap).toList());
         }
         if (requestId != null) {
             problem.setProperty("requestId", requestId);

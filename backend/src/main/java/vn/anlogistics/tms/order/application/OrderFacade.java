@@ -43,6 +43,25 @@ class OrderFacade implements OrderApi {
                 .toList();
     }
 
+    @Override
+    public List<WaitingOrder> waitingOrders(UUID companyId, int limit) {
+        return store.findWaiting(companyId, limit).stream()
+                .map(w -> new WaitingOrder(
+                        w.id(),
+                        w.code(),
+                        w.status(),
+                        w.customerId(),
+                        w.cargoDescription(),
+                        w.totalWeightKg(),
+                        w.totalVolumeM3(),
+                        w.totalPallets(),
+                        w.pickupAddress(),
+                        w.pickupLocationId(),
+                        w.deliveryAddress(),
+                        w.deliveryLocationId()))
+                .toList();
+    }
+
     private DispatchOrder view(UUID companyId, OrderStore.OrderRow order) {
         var all = store.findPoints(companyId, order.id());
         var latest = OrderSupport.latestAttempts(all);
@@ -56,6 +75,8 @@ class OrderFacade implements OrderApi {
                 order.totalWeightKg(),
                 order.totalVolumeM3(),
                 order.totalPackages(),
+                order.totalPallets(),
+                order.requiredBodyType(),
                 latest.stream().map(OrderFacade::point).toList(),
                 all.stream()
                         .filter(p -> !latest.contains(p))

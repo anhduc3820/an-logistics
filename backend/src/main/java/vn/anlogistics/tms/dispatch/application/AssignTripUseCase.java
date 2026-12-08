@@ -23,22 +23,34 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 
 /**
  * Gán xe, rơ-moóc, tài xế cho chuyến {@code DRAFT} ({@code POST /trips/{id}/assign}); chép {@code driver_user_id}
- * (Đ-27). Kiểm BR-07/08/09 thuộc P10.
+ * (Đ-27). Không đạt BR-07/08 thì 422; cảnh báo BR-09 chưa xác nhận thì 409 và không ghi gì.
  */
 @Component
 public class AssignTripUseCase {
 
     public record Command(
-            UUID tripId, UUID vehicleId, @Nullable UUID trailerId, UUID driverId, long version) {}
+            UUID tripId,
+            UUID vehicleId,
+            @Nullable UUID trailerId,
+            UUID driverId,
+            List<String> acknowledgedWarnings,
+            long version) {}
 
     private final CompanyContext context;
     private final TripStore store;
     private final FleetApi fleet;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final AssignmentCheck check;
 
     AssignTripUseCase(
-            CompanyContext context, TripStore store, FleetApi fleet, Clock clock, ApplicationEventPublisher events) {
+            CompanyContext context,
+            TripStore store,
+            FleetApi fleet,
+            Clock clock,
+            ApplicationEventPublisher events,
+            AssignmentCheck check) {
+        this.check = check;
         this.context = context;
         this.store = store;
         this.fleet = fleet;
@@ -55,34 +67,39 @@ public class AssignTripUseCase {
         if (trip.status() != TripStatus.DRAFT || trip.kind() != TripKind.OWN) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
-        // P10 thêm EligibilityPolicy (BR-07, BR-08, BR-09)
-        requireVehicle(companyId, cmd.vehicleId(), "vehicleId", false);
-        if (cmd.trailerId() != null) {
-            requireVehicle(companyId, cmd.trailerId(), "trailerId", true);
-        }
+        var vehicle = requireVehicle(companyId, cmd.vehicleId(), "vehicleId", false);
+        var trailer = cmd.trailerId() == null ? null : requireVehicle(companyId, cmd.trailerId(), "trailerId", true);
         var driver = fleet.findDriver(companyId, cmd.driverId())
                 .filter(d -> !d.archived())
                 .orElseThrow(() -> invalid("driverId", "DRIVER_NOT_FOUND", "Không tìm thấy tài xế"));
+
+        var warnings = check.require(check.context(trip), vehicle, trailer, driver);
+        if (warnings.stream().anyMatch(w -> !cmd.acknowledgedWarnings().contains(w.code()))) {
+            throw new BusinessRuleViolation(ErrorCode.WARNINGS_NOT_ACKNOWLEDGED, warnings);
+        }
 
         Instant now = Instant.now(clock);
         var before = TripViews.detail(store, trip);
         store.assign(
                 companyId, trip.id(), cmd.vehicleId(), cmd.trailerId(), driver.id(), driver.userId(), now, actorId);
         var after = store.findById(companyId, trip.id()).orElseThrow();
-        store.insertAssignment(companyId, trip.id(), "ASSIGNED", after, null, null, now, actorId);
+        var acknowledged =
+                warnings.stream().map(FieldViolation::code).distinct().toList();
+        store.insertAssignment(companyId, trip.id(), "ASSIGNED", after, null, null, acknowledged, now, actorId);
         var view = TripViews.detail(store, after);
         events.publishEvent(new AuditRecord(companyId, "TRIP_ASSIGNED", "Trip", trip.id(), before, view, null, null));
         return view;
     }
 
     /** Rơ-moóc chỉ gán vào ô rơ-moóc, xe kéo và xe tải chỉ gán vào ô xe. */
-    private void requireVehicle(UUID companyId, UUID vehicleId, String field, boolean trailer) {
+    private FleetApi.VehicleInfo requireVehicle(UUID companyId, UUID vehicleId, String field, boolean trailer) {
         var vehicle = fleet.findVehicle(companyId, vehicleId)
                 .filter(v -> !v.archived())
                 .orElseThrow(() -> invalid(field, "VEHICLE_NOT_FOUND", "Không tìm thấy xe"));
         if (vehicle.kind().equals("TRAILER") != trailer) {
             throw invalid(field, "VEHICLE_KIND_INVALID", "Loại xe không đúng ô gán");
         }
+        return vehicle;
     }
 
     private static BusinessRuleViolation invalid(String field, String code, String message) {

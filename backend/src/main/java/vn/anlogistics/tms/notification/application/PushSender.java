@@ -2,6 +2,7 @@ package vn.anlogistics.tms.notification.application;
 
 import java.time.Duration;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.identity.IdentityApi;
 
 /**
@@ -10,7 +11,7 @@ import vn.anlogistics.tms.identity.IdentityApi;
 public interface PushSender {
 
     /** Nội dung chỉ gồm ba trường này: không dữ liệu cá nhân, không địa chỉ (tab 5 § Thông báo đẩy). */
-    record PushMessage(String type, UUID tripId, String title) {}
+    record PushMessage(String type, @Nullable UUID tripId, String title) {}
 
     /** @param urgent gửi với {@code Urgency: high} */
     record Delivery(boolean urgent, Duration ttl) {}

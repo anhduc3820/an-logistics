@@ -103,6 +103,17 @@ public class DriverStore {
         return new PageResult(items, count);
     }
 
+    /** Mọi tài xế chưa lưu trữ của công ty, để lập chuyến. */
+    public List<Row> listActive(UUID companyId) {
+        return jdbc.query("""
+                select id, company_id, branch_id, user_id, employee_code, status, status_note,
+                       default_vehicle_id, archived_at, created_at, updated_at, version
+                from fleet.drivers
+                where company_id = :companyId and archived_at is null
+                order by employee_code nulls last, created_at
+                """, new MapSqlParameterSource("companyId", companyId), this::mapRow);
+    }
+
     public Optional<Row> findById(UUID companyId, UUID id) {
         var rows = jdbc.query(
                 """

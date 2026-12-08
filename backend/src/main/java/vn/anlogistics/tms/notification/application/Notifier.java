@@ -19,7 +19,14 @@ class Notifier {
     }
 
     /** @param title không được chứa dữ liệu cá nhân hay địa chỉ (tab 5 § Thông báo đẩy) */
-    record Message(UUID companyId, UUID userId, String type, Priority priority, String title, UUID tripId) {}
+    record Message(
+            UUID companyId, UUID userId, String type, Priority priority, String title, String refType, UUID refId) {
+
+        static Message aboutTrip(
+                UUID companyId, UUID userId, String type, Priority priority, String title, UUID tripId) {
+            return new Message(companyId, userId, type, priority, title, "Trip", tripId);
+        }
+    }
 
     private final NotificationStore store;
     private final IdGenerator ids;
@@ -43,15 +50,15 @@ class Notifier {
                 message.type(),
                 message.priority().name(),
                 message.title(),
-                "Trip",
-                message.tripId(),
+                message.refType(),
+                message.refId(),
                 Instant.now(clock));
         events.publishEvent(new PushRequested(
                 id,
                 message.companyId(),
                 message.userId(),
                 message.type(),
-                message.tripId(),
+                message.refType().equals("Trip") ? message.refId() : null,
                 message.title(),
                 message.priority() != Priority.NORMAL));
     }

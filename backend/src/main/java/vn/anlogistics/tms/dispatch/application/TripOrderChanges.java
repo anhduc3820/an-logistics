@@ -73,7 +73,7 @@ class TripOrderChanges {
         }
     }
 
-    private void recomputeStops(UUID companyId, UUID tripId, List<TripStore.TaskRow> cancelled, Instant now) {
+    void recomputeStops(UUID companyId, UUID tripId, List<TripStore.TaskRow> cancelled, Instant now) {
         if (cancelled.isEmpty()) {
             return;
         }

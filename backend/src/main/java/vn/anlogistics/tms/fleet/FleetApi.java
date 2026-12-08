@@ -39,6 +39,15 @@ public interface FleetApi {
 
     Optional<DriverInfo> findDriver(UUID companyId, UUID driverId);
 
+    /** Xe chưa lưu trữ, theo biển số. */
+    List<VehicleInfo> listVehicles(UUID companyId);
+
+    /** Tài xế chưa lưu trữ. */
+    List<DriverInfo> listDrivers(UUID companyId);
+
+    /** Tên các giấy tờ bắt buộc của xe không còn hạn đến {@code lastDay} (BR-07, Đ-38). */
+    List<String> missingAssignmentDocuments(UUID companyId, UUID vehicleId, LocalDate lastDay);
+
     /** Họ tên tài xế (đọc từ {@code identity}, Đ-14): in trên giấy vận tải (Đ-18). Không cache, không ghi log. */
     Optional<String> findDriverName(UUID companyId, UUID driverId);
 

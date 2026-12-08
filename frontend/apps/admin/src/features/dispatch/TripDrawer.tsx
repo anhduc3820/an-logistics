@@ -1,0 +1,395 @@
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { ApiError, unwrapResponse } from '@tms/api-client';
+import {
+  assignmentReasonLabel,
+  fromVietnamInput,
+  getStatusMeta,
+  STOP_STATUS,
+  toVietnamInput,
+  TRIP_STATUS,
+} from '@tms/domain';
+import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { Alert, Button, Drawer, Input, List, Modal, Select, Space, Spin, Tag } from 'antd';
+import { useState } from 'react';
+import { api } from '../../lib/api';
+import { useReasonOptions } from '../orders/useOrderCatalogs';
+import { AssignDialog } from './AssignDialog';
+import { activeOrderIds, moveStop, type TripDetail } from './tripEdit';
+import { DISPATCH_VI } from './vi';
+
+const EDITABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
+const CANCELLABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
+const RECALLABLE = ['DISPATCHED'];
+
+export interface OrderChoice {
+  readonly value: string;
+  readonly label: string;
+}
+
+export interface TripDrawerProps {
+  readonly tripId: string;
+  readonly waitingOrders: readonly OrderChoice[];
+  readonly onClose: () => void;
+  /** Có thay đổi: màn hình điều phối tải lại. */
+  readonly onChanged: () => void;
+}
+
+export function TripDrawer({ tripId, waitingOrders, onClose, onChanged }: TripDrawerProps) {
+  const trip = useQuery({
+    queryKey: ['trip', tripId],
+    queryFn: async () =>
+      unwrapResponse(await api.GET('/api/v1/trips/{id}', { params: { path: { id: tripId } } })),
+  });
+
+  return (
+    <Drawer
+      open
+      size={720}
+      title={`${DISPATCH_VI.tripTitle} ${trip.data?.code ?? ''}`}
+      onClose={onClose}
+    >
+      {trip.error instanceof ApiError ? <FieldErrorsAlert problem={trip.error.problem} /> : null}
+      {trip.data ? (
+        <TripEditor
+          // phiên bản mới thì bỏ bản nháp đang sửa
+          key={trip.data.version}
+          trip={trip.data}
+          waitingOrders={waitingOrders}
+          onChanged={() => {
+            void trip.refetch();
+            onChanged();
+          }}
+        />
+      ) : (
+        <Spin />
+      )}
+    </Drawer>
+  );
+}
+
+interface TripEditorProps {
+  readonly trip: TripDetail;
+  readonly waitingOrders: readonly OrderChoice[];
+  readonly onChanged: () => void;
+}
+
+function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
+  const id = trip.id ?? '';
+  const version = trip.version ?? 0;
+  const status = trip.status ?? 'DRAFT';
+  const stops = trip.stops ?? [];
+  const savedSequence = stops.map((s) => s.id ?? '');
+  const savedOrders = activeOrderIds(trip);
+
+  const [sequence, setSequence] = useState(savedSequence);
+  const [orderIds, setOrderIds] = useState(savedOrders);
+  const [start, setStart] = useState(() => toVietnamInput(trip.plannedStartAt));
+  const [end, setEnd] = useState(() => toVietnamInput(trip.plannedEndAt));
+  const [assigning, setAssigning] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+
+  const save = useMutation({
+    mutationFn: async (acknowledgedWarnings: string[]) =>
+      unwrapResponse(
+        await api.PUT('/api/v1/trips/{id}', {
+          params: { path: { id } },
+          body: {
+            orderIds,
+            ...(sequence.join() === savedSequence.join() ? {} : { stopSequence: sequence }),
+            ...(start ? { plannedStartAt: fromVietnamInput(start) ?? '' } : {}),
+            ...(end ? { plannedEndAt: fromVietnamInput(end) ?? '' } : {}),
+            acknowledgedWarnings,
+            version,
+          },
+        }),
+      ),
+    onSuccess: onChanged,
+  });
+  const send = useMutation({
+    mutationFn: async (action: 'dispatch' | 'recall') =>
+      unwrapResponse(
+        await api.POST(`/api/v1/trips/{id}/${action}`, {
+          params: { path: { id } },
+          body: { version },
+        }),
+      ),
+    onSuccess: onChanged,
+  });
+
+  const failed = save.error ?? send.error;
+  const problem = failed instanceof ApiError ? failed.problem : null;
+  const warnings = problem?.code === 'WARNINGS_NOT_ACKNOWLEDGED' ? (problem.warnings ?? []) : [];
+  const editable = EDITABLE.includes(status);
+  const orderLabel = new Map(waitingOrders.map((o) => [o.value, o.label]));
+
+  return (
+    <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
+      <Tag color={getStatusMeta(TRIP_STATUS, status).color}>
+        {getStatusMeta(TRIP_STATUS, status).label}
+      </Tag>
+      {warnings.length > 0 ? (
+        <Alert
+          type="warning"
+          showIcon
+          title={DISPATCH_VI.warningsTitle}
+          description={warnings.map((w) => assignmentReasonLabel(w.code)).join(', ')}
+          action={
+            <Button
+              onClick={() => {
+                save.mutate(warnings.map((w) => w.code));
+              }}
+            >
+              {DISPATCH_VI.acknowledge}
+            </Button>
+          }
+        />
+      ) : (
+        <FieldErrorsAlert problem={problem} />
+      )}
+
+      <Space wrap>
+        <label>
+          {DISPATCH_VI.plannedStart}
+          <Input
+            type="datetime-local"
+            disabled={!editable}
+            value={start}
+            onChange={(e) => {
+              setStart(e.target.value);
+            }}
+          />
+        </label>
+        <label>
+          {DISPATCH_VI.plannedEnd}
+          <Input
+            type="datetime-local"
+            disabled={!editable}
+            value={end}
+            onChange={(e) => {
+              setEnd(e.target.value);
+            }}
+          />
+        </label>
+      </Space>
+
+      <List
+        header={DISPATCH_VI.stops}
+        bordered
+        dataSource={sequence.flatMap((stopId) => stops.filter((s) => s.id === stopId))}
+        renderItem={(stop, index) => (
+          <List.Item
+            actions={
+              editable
+                ? [
+                    <Button
+                      key="up"
+                      size="small"
+                      disabled={index === 0}
+                      onClick={() => {
+                        setSequence(moveStop(sequence, index, -1));
+                      }}
+                    >
+                      {DISPATCH_VI.moveUp}
+                    </Button>,
+                    <Button
+                      key="down"
+                      size="small"
+                      disabled={index === sequence.length - 1}
+                      onClick={() => {
+                        setSequence(moveStop(sequence, index, 1));
+                      }}
+                    >
+                      {DISPATCH_VI.moveDown}
+                    </Button>,
+                  ]
+                : []
+            }
+          >
+            <Space>
+              <span>{index + 1}.</span>
+              <span>{stop.addressText ?? '—'}</span>
+              <Tag color={getStatusMeta(STOP_STATUS, stop.status).color}>
+                {getStatusMeta(STOP_STATUS, stop.status).label}
+              </Tag>
+            </Space>
+          </List.Item>
+        )}
+      />
+
+      {editable ? (
+        <Select
+          mode="multiple"
+          aria-label={DISPATCH_VI.addOrders}
+          placeholder={DISPATCH_VI.addOrders}
+          style={{ width: '100%' }}
+          value={orderIds}
+          onChange={setOrderIds}
+          options={[
+            ...savedOrders.map((orderId) => ({
+              value: orderId,
+              label: orderLabel.get(orderId) ?? orderId.slice(-8),
+            })),
+            ...waitingOrders.filter((o) => !savedOrders.includes(o.value)),
+          ]}
+        />
+      ) : null}
+
+      <Can permission="trip.dispatch">
+        <Space wrap>
+          {editable ? (
+            <Button
+              disabled={orderIds.length === 0}
+              loading={save.isPending}
+              onClick={() => {
+                save.mutate([]);
+              }}
+            >
+              {DISPATCH_VI.save}
+            </Button>
+          ) : null}
+          {status === 'DRAFT' ? (
+            <>
+              <Button
+                onClick={() => {
+                  setAssigning(true);
+                }}
+              >
+                {DISPATCH_VI.assign}
+              </Button>
+              <Button
+                type="primary"
+                loading={send.isPending}
+                onClick={() => {
+                  send.mutate('dispatch');
+                }}
+              >
+                {DISPATCH_VI.dispatch}
+              </Button>
+            </>
+          ) : null}
+          {RECALLABLE.includes(status) ? (
+            <Button
+              onClick={() => {
+                send.mutate('recall');
+              }}
+            >
+              {DISPATCH_VI.recall}
+            </Button>
+          ) : null}
+          {CANCELLABLE.includes(status) ? (
+            <Button
+              danger
+              onClick={() => {
+                setCancelling(true);
+              }}
+            >
+              {DISPATCH_VI.cancelTrip}
+            </Button>
+          ) : null}
+        </Space>
+      </Can>
+
+      {assigning ? (
+        <AssignDialog
+          tripId={id}
+          version={version}
+          onClose={() => {
+            setAssigning(false);
+          }}
+          onDone={() => {
+            setAssigning(false);
+            onChanged();
+          }}
+          onReload={() => {
+            setAssigning(false);
+            onChanged();
+          }}
+        />
+      ) : null}
+      {cancelling ? (
+        <CancelTripDialog
+          tripId={id}
+          version={version}
+          onClose={() => {
+            setCancelling(false);
+          }}
+          onDone={() => {
+            setCancelling(false);
+            onChanged();
+          }}
+        />
+      ) : null}
+      <VersionConflictModal
+        open={problem?.code === 'VERSION_CONFLICT'}
+        onCancel={() => {
+          save.reset();
+          send.reset();
+        }}
+        onReload={onChanged}
+      />
+    </Space>
+  );
+}
+
+interface CancelTripDialogProps {
+  readonly tripId: string;
+  readonly version: number;
+  readonly onClose: () => void;
+  readonly onDone: () => void;
+}
+
+function CancelTripDialog({ tripId, version, onClose, onDone }: CancelTripDialogProps) {
+  const choices = useReasonOptions('CANCEL');
+  const [reasonCode, setReasonCode] = useState<string>();
+  const [note, setNote] = useState('');
+  const needsNote = choices.some((c) => c.value === reasonCode && c.requiresNote);
+  const cancel = useMutation({
+    mutationFn: async () =>
+      unwrapResponse(
+        await api.POST('/api/v1/trips/{id}/cancel', {
+          params: { path: { id: tripId } },
+          body: {
+            reasonCode: reasonCode ?? '',
+            ...(note.trim() ? { reasonNote: note.trim() } : {}),
+            version,
+          },
+        }),
+      ),
+    onSuccess: onDone,
+  });
+
+  return (
+    <Modal
+      open
+      title={DISPATCH_VI.cancelTrip}
+      okText={DISPATCH_VI.confirm}
+      cancelText={DISPATCH_VI.close}
+      confirmLoading={cancel.isPending}
+      okButtonProps={{ disabled: !reasonCode || (needsNote && !note.trim()) }}
+      onOk={() => {
+        cancel.mutate();
+      }}
+      onCancel={onClose}
+    >
+      <FieldErrorsAlert problem={cancel.error instanceof ApiError ? cancel.error.problem : null} />
+      <Space orientation="vertical" style={{ width: '100%' }}>
+        <Select
+          aria-label={DISPATCH_VI.reason}
+          placeholder={DISPATCH_VI.reason}
+          style={{ width: '100%' }}
+          value={reasonCode ?? null}
+          onChange={setReasonCode}
+          options={choices}
+        />
+        <Input
+          aria-label={DISPATCH_VI.reasonNote}
+          placeholder={DISPATCH_VI.reasonNote}
+          value={note}
+          onChange={(e) => {
+            setNote(e.target.value);
+          }}
+        />
+      </Space>
+    </Modal>
+  );
+}

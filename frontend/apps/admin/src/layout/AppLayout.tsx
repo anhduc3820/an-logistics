@@ -9,11 +9,13 @@ import {
   KeyOutlined,
   LogoutOutlined,
   SafetyOutlined,
+  ScheduleOutlined,
   SettingOutlined,
   ShoppingOutlined,
   TagsOutlined,
   TeamOutlined,
   UserOutlined,
+  WarningOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
@@ -58,6 +60,12 @@ const OPERATION_ITEMS: readonly NavItemDef[] = [
     label: LAYOUT_VI.nav.orders,
     icon: <ShoppingOutlined />,
     permission: 'order.read',
+  },
+  {
+    key: '/dispatch',
+    label: LAYOUT_VI.nav.dispatch,
+    icon: <ScheduleOutlined />,
+    permission: 'trip.read',
   },
 ];
 
@@ -105,6 +113,12 @@ const FLEET_ITEMS: readonly NavItemDef[] = [
     key: '/drivers',
     label: LAYOUT_VI.nav.drivers,
     icon: <IdcardOutlined />,
+    permission: 'fleet.read',
+  },
+  {
+    key: '/expiring-documents',
+    label: LAYOUT_VI.nav.expiringDocuments,
+    icon: <WarningOutlined />,
     permission: 'fleet.read',
   },
 ];
