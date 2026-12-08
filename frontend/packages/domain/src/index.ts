@@ -36,3 +36,10 @@ export {
   type VehicleAvailability,
   type WorkItemStatus,
 } from './statuses.js';
+export {
+  buildWaybill,
+  type Waybill,
+  type WaybillOrder,
+  type WaybillRow,
+  type WaybillTrip,
+} from './waybill.js';

@@ -1,4 +1,5 @@
 import {
+  buildWaybill,
   formatDateTime,
   formatNumber,
   formatVolumeM3,
@@ -9,13 +10,16 @@ import {
   TRIP_STATUS,
 } from '@tms/domain';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { type DriverTripOrder, type DriverTripTask } from '../api/driverApi.js';
 import { type TmsDriverDb } from '../db/driverDb.js';
 import { markTripSeen } from '../trips/tripActions.js';
 import { vi } from '../vi.js';
 import { type SyncStatus, SyncStatusBar } from './SyncStatusBar.js';
 import { type TripActionProps, TripActions } from './TripActions.js';
+import { WaybillView } from './WaybillView.js';
+
+const WITH_WAYBILL = new Set(['ACCEPTED', 'IN_PROGRESS', 'TRANSFERRED', 'COMPLETED']);
 
 interface TripDetailScreenProps extends TripActionProps {
   db: TmsDriverDb;
@@ -86,6 +90,7 @@ function TaskBlock({ task, order }: { task: DriverTripTask; order: DriverTripOrd
 
 export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripDetailScreenProps) {
   const { onQueued } = actions;
+  const [showWaybill, setShowWaybill] = useState(false);
   const detail = useLiveQuery(async () => {
     const trip = await db.trips.get(tripId);
     if (!trip) {
@@ -107,11 +112,35 @@ export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripD
     }
   }, [db, tripId, status, onQueued]);
 
+  // Giấy vận tải có từ khi tài xế đã nhận chuyến (Đ-18)
+  const hasWaybill =
+    detail != null && !detail.trip.rejected && WITH_WAYBILL.has(detail.trip.status);
+  const waybill =
+    showWaybill && hasWaybill
+      ? buildWaybill({
+          ...detail.trip.data,
+          stops: detail.stops.map((stop) => ({
+            ...stop.data,
+            tasks: detail.tasks.filter((t) => t.stopId === stop.id).map((t) => t.data),
+          })),
+        })
+      : null;
+
   return (
     <div className="driver-shell">
       <header className="driver-header">
         <h1>{detail ? detail.trip.data.code : vi.appName}</h1>
-        <button type="button" className="btn-compact" onClick={onBack}>
+        <button
+          type="button"
+          className="btn-compact"
+          onClick={
+            waybill
+              ? () => {
+                  setShowWaybill(false);
+                }
+              : onBack
+          }
+        >
           {vi.trips.back}
         </button>
       </header>
@@ -120,8 +149,20 @@ export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripD
 
       <main className="driver-main">
         {detail === null && <div className="info-box">{vi.trips.gone}</div>}
-        {detail && (
+        {waybill && <WaybillView waybill={waybill} />}
+        {detail && !waybill && (
           <>
+            {hasWaybill && (
+              <button
+                type="button"
+                className="btn-primary"
+                onClick={() => {
+                  setShowWaybill(true);
+                }}
+              >
+                {vi.waybill.open}
+              </button>
+            )}
             <TripActions db={db} trip={detail.trip} {...actions} />
             <section className="card">
               <p>

@@ -294,3 +294,21 @@ body {
   background: #ffffff;
   color: var(--text);
 }
+
+.waybill-rows {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.waybill-rows dt {
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.waybill-rows dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}

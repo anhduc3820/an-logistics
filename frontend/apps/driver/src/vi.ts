@@ -76,7 +76,7 @@ export const vi = {
     current: 'Chuyến hiện tại',
     history: 'Lịch sử',
     empty: 'Chưa có chuyến được giao.',
-    gone: 'Chuyến này không còn được giao cho bạn.',
+    gone: 'Chuyến này không còn được giao cho bạn, hoặc chưa tải về máy.',
     back: 'Quay lại',
     plannedStart: 'Dự kiến đi',
     plannedEnd: 'Dự kiến xong',
@@ -109,6 +109,18 @@ export const vi = {
     acknowledge: 'Đã xem',
     conflict: 'Điều phối sẽ kiểm tra: một thao tác của bạn không khớp thay đổi mới nhất.',
     dismiss: 'Đã hiểu',
+  },
+  waybill: {
+    open: 'Giấy vận tải',
+    title: 'Giấy vận tải',
+    version: (version: number) => `Bản số ${String(version)}`,
+    route: 'Hành trình',
+  },
+  push: {
+    enable: 'Bật thông báo chuyến mới',
+    failed: 'Chưa bật được thông báo. Ứng dụng sẽ thử lại lần sau.',
+    notificationTitle: 'TMS Tài xế',
+    notificationBody: 'Bạn có thông báo mới từ điều phối.',
   },
   upgrade: {
     title: 'Cần cập nhật ứng dụng',

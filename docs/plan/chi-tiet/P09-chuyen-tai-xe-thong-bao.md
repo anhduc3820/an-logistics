@@ -196,9 +196,11 @@ Giới hạn đã biết: so `occurredAt` không phân biệt được hai sự 
 
 **Files:** `screens/WaybillScreen.tsx`, `sw.ts`, `packages/domain` (trường giấy vận tải).
 
-- [ ] Test đỏ: giấy vận tải chỉ mở từ `ACCEPTED`, dựng từ dữ liệu trên máy.
-- [ ] `push` và `notificationclick` mở đúng chuyến; iPhone chỉ xin quyền từ một lần bấm.
-- [ ] Đánh dấu danh sách trường "chờ đối chiếu NĐ 158/2024".
+- [x] Test đỏ: giấy vận tải chỉ mở từ `ACCEPTED`, dựng từ dữ liệu trên máy.
+- [x] `push` và `notificationclick` mở đúng chuyến; iPhone chỉ xin quyền từ một lần bấm.
+- [x] Đánh dấu danh sách trường "chờ đối chiếu NĐ 158/2024".
+
+Còn cho T04c: app chỉ đăng ký đẩy khi có khoá công khai VAPID (`VITE_VAPID_PUBLIC_KEY` lúc build). Ảnh được dựng một lần rồi đưa từ `staging` sang `production`, nên nguồn khoá thật phải chốt cùng ADR-16 (có thể trả qua `/driver/bootstrap`).
 
 ### T06 · Dữ liệu demo và kiểm thử đầu cuối
 

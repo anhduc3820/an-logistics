@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { type DriverBootstrapData, submitConsent } from '../api/driverApi.js';
 import { driverDb } from '../db/driverDb.js';
+import { VAPID_PUBLIC_KEY } from '../pwa/pushRegistration.js';
 import { type SwUpdateHandle } from '../pwa/registerSw.js';
 import { vi } from '../vi.js';
 import { CONSENT_POLICY_VERSION } from './ConsentScreen.js';
+import { PushOptIn } from './PushOptIn.js';
 import { SyncStatusBar } from './SyncStatusBar.js';
 import { TripList } from './TripList.js';
 
@@ -165,6 +167,7 @@ export function DriverHomeScreen({
           )}
         </section>
 
+        <PushOptIn publicKey={VAPID_PUBLIC_KEY} />
         <TripList db={driverDb} onOpen={onOpenTrip} />
       </main>
 

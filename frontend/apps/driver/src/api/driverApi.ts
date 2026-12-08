@@ -200,7 +200,7 @@ type Schema = components['schemas'];
  * trừ các trường liệt kê ở Empty (có thể null). Tên và kiểu trường vẫn lấy từ api-client (tab 9).
  */
 type Filled<T, Empty extends keyof T = never> = Omit<Required<T>, Empty> & {
-  [K in Empty]: NonNullable<T[K]> | null;
+  [K in Empty]-?: NonNullable<T[K]> | null;
 };
 
 export type DriverTripItem = Filled<Schema['DriverTripItem'], 'unit' | 'quantity' | 'weightKg'>;
@@ -261,4 +261,24 @@ export async function fetchDriverTrips(since?: string | null): Promise<DriverTri
     throw new ApiError(parseProblemDetails(parsed, res.status));
   }
   return parsed as DriverTripsPage;
+}
+
+export interface DriverPushSubscription {
+  deviceId: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+}
+
+export async function registerPushSubscription(
+  subscription: DriverPushSubscription,
+): Promise<void> {
+  await requestJson<unknown>('/api/v1/driver/push-subscriptions', 'POST', subscription);
+}
+
+export async function deletePushSubscription(deviceId: string): Promise<void> {
+  await requestJson<unknown>(
+    `/api/v1/driver/push-subscriptions?deviceId=${encodeURIComponent(deviceId)}`,
+    'DELETE',
+  );
 }

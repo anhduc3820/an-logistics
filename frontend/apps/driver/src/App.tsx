@@ -1,9 +1,16 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { type DriverBootstrapData, logoutDriver } from './api/driverApi.js';
-import { driverDb, hasPendingOutbox, isPendingOverdue, recordDriverAction } from './db/driverDb.js';
+import { deletePushSubscription, type DriverBootstrapData, logoutDriver } from './api/driverApi.js';
+import {
+  driverDb,
+  getOrCreateDbDeviceId,
+  hasPendingOutbox,
+  isPendingOverdue,
+  recordDriverAction,
+} from './db/driverDb.js';
 import { captureActionLocation, ShiftLocationWatcher } from './location/locationService.js';
 import { isIosStandaloneBlocked } from './pwa/installDetection.js';
+import { tripIdFromUrl } from './pwa/pushMessage.js';
 import { registerDriverServiceWorker, type SwUpdateHandle } from './pwa/registerSw.js';
 import { ConsentScreen } from './screens/ConsentScreen.js';
 import { DriverHomeScreen } from './screens/DriverHomeScreen.js';
@@ -30,7 +37,10 @@ export function App() {
   );
   const [swUpdate, setSwUpdate] = useState<SwUpdateHandle | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
-  const [openTripId, setOpenTripId] = useState<string | null>(null);
+  // Mở từ thông báo đẩy khi ứng dụng đang đóng: ?trip=<id>
+  const [openTripId, setOpenTripId] = useState<string | null>(() =>
+    tripIdFromUrl(window.location.search),
+  );
   const [hasConflict, setHasConflict] = useState(false);
 
   const pendingCount =
@@ -90,6 +100,13 @@ export function App() {
       void saveCachedSession(driverDb, { driverName, bootstrap });
     }
   }, [screen, driverName, bootstrap]);
+
+  // Đã đọc ?trip= rồi thì bỏ khỏi địa chỉ, để tải lại không mở lại chuyến cũ
+  useEffect(() => {
+    if (tripIdFromUrl(window.location.search)) {
+      window.history.replaceState(null, '', window.location.pathname);
+    }
+  }, []);
 
   useEffect(() => {
     registerDriverServiceWorker(setSwUpdate);
@@ -167,6 +184,21 @@ export function App() {
     }
   }, [syncEngine]);
 
+  useEffect(() => {
+    const container = 'serviceWorker' in navigator ? navigator.serviceWorker : null;
+    const onMessage = (event: MessageEvent) => {
+      const data = event.data as { type?: string; tripId?: string | null } | null;
+      if (data?.type === 'OPEN_TRIP') {
+        setOpenTripId(data.tripId ?? null);
+        trySync();
+      }
+    };
+    container?.addEventListener('message', onMessage);
+    return () => {
+      container?.removeEventListener('message', onMessage);
+    };
+  }, [trySync]);
+
   const inShift = Boolean(bootstrap?.openShift);
   const consented = Boolean(bootstrap?.consent.active);
   const captureLocation = useCallback(
@@ -195,6 +227,8 @@ export function App() {
     }
     syncEngine.stop();
     try {
+      // Người sau dùng máy này không được nhận thông báo của người trước
+      await deletePushSubscription(await getOrCreateDbDeviceId(driverDb)).catch(() => undefined);
       await logoutDriver();
     } finally {
       await forgetSession(driverDb);
@@ -257,6 +291,7 @@ export function App() {
   if (screen === 'home' && bootstrap && openTripId) {
     return (
       <TripDetailScreen
+        key={openTripId}
         db={driverDb}
         tripId={openTripId}
         onBack={() => {

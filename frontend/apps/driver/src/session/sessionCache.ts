@@ -1,5 +1,6 @@
 import { type DriverBootstrapData } from '../api/driverApi.js';
 import { type TmsDriverDb } from '../db/driverDb.js';
+import { dropPushSubscription } from '../pwa/pushRegistration.js';
 import { clearAckedVersions, clearLocalTrips } from '../trips/tripStore.js';
 
 const SESSION_KEY = 'session';
@@ -28,6 +29,7 @@ export async function clearCachedSession(db: TmsDriverDb): Promise<void> {
 export async function forgetSession(db: TmsDriverDb): Promise<void> {
   await clearCachedSession(db);
   await clearLocalTrips(db);
+  await dropPushSubscription();
 }
 
 /** Người khác đăng nhập trên cùng máy: bỏ chuyến và người liên hệ của người trước (BR-19). */
