@@ -56,6 +56,13 @@ public class TripStore {
     public record TaskRow(
             UUID id, UUID stopId, UUID orderId, UUID orderPointId, StopTaskStatus status, ProofRequirements proof) {}
 
+    private static final String LIST_FILTER = """
+             from dispatch.trips
+            where company_id = :companyId
+              and (cast(:status as text) is null or status = :status)
+              and (cast(:from as timestamptz) is null
+                   or (planned_start_at < :to and coalesce(planned_end_at, planned_start_at) >= :from))""";
+
     private static final String TRIP_COLUMNS = """
             id, company_id, branch_id, code, kind, status, vehicle_id, trailer_id, driver_id, driver_user_id,
             planned_start_at, planned_end_at, first_seen_at, completed_at, waybill_version, updated_at, version""";
@@ -208,6 +215,92 @@ public class TripStore {
                                 rs.getBoolean("recipient_name_required"),
                                 rs.getBoolean("paperwork_collect_required"))))
                 .list();
+    }
+
+    /** @param from đầu khoảng giờ dự kiến; null thì không lọc ngày (cả hai đầu cùng null) */
+    public List<TripRow> list(
+            UUID companyId,
+            @Nullable Instant from,
+            @Nullable Instant to,
+            @Nullable TripStatus status,
+            int page,
+            int size) {
+        return jdbc.sql("select " + TRIP_COLUMNS + LIST_FILTER
+                        + " order by planned_start_at nulls last, code limit :limit offset :offset")
+                .param("companyId", companyId)
+                .param("status", status == null ? null : status.name())
+                .param("from", timestamp(from))
+                .param("to", timestamp(to))
+                .param("limit", size)
+                .param("offset", (long) page * size)
+                .query(TripStore::mapTrip)
+                .list();
+    }
+
+    public long count(UUID companyId, @Nullable Instant from, @Nullable Instant to, @Nullable TripStatus status) {
+        return jdbc.sql("select count(*)" + LIST_FILTER)
+                .param("companyId", companyId)
+                .param("status", status == null ? null : status.name())
+                .param("from", timestamp(from))
+                .param("to", timestamp(to))
+                .query(Long.class)
+                .single();
+    }
+
+    /**
+     * Sửa chuyến.
+     *
+     * @param contentChanged điểm hoặc việc đổi: giấy vận tải sang phiên bản mới
+     */
+    public void applyEdit(
+            UUID companyId,
+            UUID tripId,
+            @Nullable Instant plannedStartAt,
+            @Nullable Instant plannedEndAt,
+            boolean contentChanged,
+            Instant now,
+            UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set planned_start_at = :start, planned_end_at = :end,
+                            waybill_version = waybill_version + :bump, updated_at = :now, updated_by = :actorId,
+                            version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("start", timestamp(plannedStartAt))
+                .param("end", timestamp(plannedEndAt))
+                .param("bump", contentChanged ? 1 : 0)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    public void updateStopSeq(UUID companyId, UUID stopId, int seq, Instant now) {
+        jdbc.sql("""
+                        update dispatch.stops
+                        set seq = :seq, updated_at = :now, version = version + 1
+                        where company_id = :companyId and id = :id and seq <> :seq""")
+                .param("companyId", companyId)
+                .param("id", stopId)
+                .param("seq", seq)
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    /** @param late xe đã chạy khi huỷ */
+    public void markCancelled(UUID companyId, UUID tripId, boolean late, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = 'CANCELLED', cancelled_at = :now, late_cancel = :late, updated_at = :now,
+                            updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("late", late)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
     }
 
     /** Điểm đơn đang có việc hiệu lực (cùng điều kiện với chỉ mục {@code uq_stop_tasks_active}). */

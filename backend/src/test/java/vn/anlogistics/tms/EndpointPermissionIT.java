@@ -167,6 +167,10 @@ class EndpointPermissionIT extends IntegrationTestBase {
                             + "\"driverId\":\"00000000-0000-7000-8000-000000000000\",\"version\":0}"),
             Map.entry("POST /api/v1/trips/{id}/dispatch", "{\"version\":0}"),
             Map.entry("POST /api/v1/trips/{id}/recall", "{\"version\":0}"),
+            Map.entry(
+                    "PUT /api/v1/trips/{id}",
+                    "{\"orderIds\":[\"00000000-0000-7000-8000-000000000000\"],\"version\":0}"),
+            Map.entry("POST /api/v1/trips/{id}/cancel", "{\"version\":0}"),
             Map.entry("POST /api/v1/notifications/{id}/read", "{}"),
             Map.entry(
                     "POST /api/v1/driver/push-subscriptions",

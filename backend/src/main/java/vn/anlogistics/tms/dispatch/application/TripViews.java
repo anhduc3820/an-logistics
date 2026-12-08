@@ -41,6 +41,35 @@ public final class TripViews {
             long version,
             List<TripStopView> stops) {}
 
+    /** Một dòng của {@code GET /trips}. */
+    public record TripSummaryView(
+            UUID id,
+            String code,
+            TripKind kind,
+            TripStatus status,
+            @Nullable UUID vehicleId,
+            @Nullable UUID trailerId,
+            @Nullable UUID driverId,
+            @Nullable Instant plannedStartAt,
+            @Nullable Instant plannedEndAt,
+            @Nullable Instant firstSeenAt,
+            long version) {}
+
+    static TripSummaryView summary(TripStore.TripRow trip) {
+        return new TripSummaryView(
+                trip.id(),
+                trip.code(),
+                trip.kind(),
+                trip.status(),
+                trip.vehicleId(),
+                trip.trailerId(),
+                trip.driverId(),
+                trip.plannedStartAt(),
+                trip.plannedEndAt(),
+                trip.firstSeenAt(),
+                trip.version());
+    }
+
     static TripDetailView detail(TripStore store, TripStore.TripRow trip) {
         var tasks = store.findTasks(trip.companyId(), trip.id());
         var stops = store.findStops(trip.companyId(), trip.id()).stream()
