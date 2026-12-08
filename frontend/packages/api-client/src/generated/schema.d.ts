@@ -66,6 +66,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_3"];
+        put: operations["update_3"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings": {
         parameters: {
             query?: never;
@@ -74,7 +90,7 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list"];
-        put: operations["update_3"];
+        put: operations["update_4"];
         post?: never;
         delete?: never;
         options?: never;
@@ -106,22 +122,6 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_4"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/orders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["get_3"];
         put: operations["update_5"];
         post?: never;
         delete?: never;
@@ -130,7 +130,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/locations/{id}": {
+    "/api/v1/orders/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -146,7 +146,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/drivers/{id}": {
+    "/api/v1/locations/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -155,6 +155,22 @@ export interface paths {
         };
         get: operations["get_5"];
         put: operations["update_7"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drivers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_6"];
+        put: operations["update_8"];
         post?: never;
         delete?: never;
         options?: never;
@@ -201,8 +217,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_6"];
-        put: operations["update_8"];
+        get: operations["get_7"];
+        put: operations["update_9"];
         post?: never;
         delete?: never;
         options?: never;
@@ -233,8 +249,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
-        put: operations["update_9"];
+        get: operations["get_8"];
+        put: operations["update_10"];
         post?: never;
         delete?: never;
         options?: never;
@@ -250,7 +266,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_10"];
+        put: operations["update_11"];
         post?: never;
         delete?: never;
         options?: never;
@@ -265,9 +281,41 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_8"];
-        put: operations["update_11"];
+        get: operations["get_9"];
+        put: operations["update_12"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/work-items/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assign"];
         delete?: never;
         options?: never;
         head?: never;
@@ -409,7 +457,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["list_4"];
         put?: never;
         post: operations["create_3"];
         delete?: never;
@@ -450,6 +498,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}/assign": {
         parameters: {
             query?: never;
@@ -459,7 +523,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["assign"];
+        post: operations["assign_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -489,7 +553,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post: operations["create_4"];
         delete?: never;
@@ -587,7 +651,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        post: operations["cancel"];
+        post: operations["cancel_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -633,7 +697,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post: operations["create_6"];
         delete?: never;
@@ -649,7 +713,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post: operations["create_7"];
         delete?: never;
@@ -761,7 +825,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post: operations["create_8"];
         delete?: never;
@@ -793,7 +857,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post: operations["create_9"];
         delete?: never;
@@ -809,7 +873,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post: operations["create_10"];
         delete?: never;
@@ -825,7 +889,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         post: operations["create_11"];
         delete?: never;
@@ -898,6 +962,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_12"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{id}/sessions": {
         parameters: {
             query?: never;
@@ -914,14 +994,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/trips/{id}": {
+    "/api/v1/trips/{id}/eligible-vehicles": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
+        get: operations["eligibleVehicles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}/eligible-drivers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["eligibleDrivers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -937,7 +1033,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -969,7 +1065,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1010,6 +1106,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet/expiring-documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["expiringDocuments"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports/{id}": {
         parameters: {
             query?: never;
@@ -1033,7 +1145,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1066,6 +1178,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["bootstrap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dispatch-board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1232,6 +1360,67 @@ export interface components {
             branchIds?: string[];
             /** Format: int64 */
             version?: number;
+        };
+        UpdateTripRequest: {
+            orderIds: string[];
+            stopSequence?: string[];
+            /** Format: date-time */
+            plannedStartAt?: string;
+            /** Format: date-time */
+            plannedEndAt?: string;
+            acknowledgedWarnings?: string[];
+            /** Format: int64 */
+            version: number;
+        };
+        TripDetailView: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            /** @enum {string} */
+            kind?: "OWN" | "OUTSOURCED";
+            /** @enum {string} */
+            status?: "DRAFT" | "DISPATCHED" | "ACCEPTED" | "IN_PROGRESS" | "TRANSFERRED" | "COMPLETED" | "CANCELLED";
+            /** Format: uuid */
+            vehicleId?: string;
+            /** Format: uuid */
+            trailerId?: string;
+            /** Format: uuid */
+            driverId?: string;
+            /** Format: date-time */
+            plannedStartAt?: string;
+            /** Format: date-time */
+            plannedEndAt?: string;
+            /** Format: int32 */
+            waybillVersion?: number;
+            /** Format: int64 */
+            version?: number;
+            stops?: components["schemas"]["TripStopView"][];
+        };
+        TripStopView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            seq?: number;
+            /** Format: uuid */
+            locationId?: string;
+            addressText?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            /** @enum {string} */
+            status?: "PENDING" | "EN_ROUTE" | "ARRIVED" | "IN_SERVICE" | "DONE" | "DONE_WITH_ISSUES" | "FAILED" | "SKIPPED" | "CANCELLED" | "TRANSFERRED";
+            tasks?: components["schemas"]["TripTaskView"][];
+        };
+        TripTaskView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            orderPointId?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "DONE" | "DONE_WITH_ISSUES" | "FAILED" | "CANCELLED" | "TRANSFERRED";
         };
         UpdateSettingsRequest: {
             values: {
@@ -1749,6 +1938,41 @@ export interface components {
             vehicles?: components["schemas"]["CarrierVehicleView"][];
             drivers?: components["schemas"]["CarrierDriverView"][];
         };
+        CloseWorkItemRequest: {
+            resolutionNote: string;
+            /** Format: int64 */
+            version: number;
+        };
+        WorkItemView: {
+            /** Format: uuid */
+            id?: string;
+            type?: string;
+            severity?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "IN_PROGRESS" | "CLOSED";
+            title?: string;
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: uuid */
+            stopId?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            assigneeUserId?: string;
+            /** Format: date-time */
+            openedAt?: string;
+            /** Format: date-time */
+            closedAt?: string;
+            resolutionNote?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        AssignWorkItemRequest: {
+            /** Format: uuid */
+            assigneeUserId?: string;
+            /** Format: int64 */
+            version: number;
+        };
         CreateVehicleRequest: {
             /** Format: uuid */
             branchId?: string;
@@ -1810,57 +2034,13 @@ export interface components {
             /** Format: date-time */
             plannedEndAt?: string;
         };
-        TripDetailView: {
-            /** Format: uuid */
-            id?: string;
-            code?: string;
-            /** @enum {string} */
-            kind?: "OWN" | "OUTSOURCED";
-            /** @enum {string} */
-            status?: "DRAFT" | "DISPATCHED" | "ACCEPTED" | "IN_PROGRESS" | "TRANSFERRED" | "COMPLETED" | "CANCELLED";
-            /** Format: uuid */
-            vehicleId?: string;
-            /** Format: uuid */
-            trailerId?: string;
-            /** Format: uuid */
-            driverId?: string;
-            /** Format: date-time */
-            plannedStartAt?: string;
-            /** Format: date-time */
-            plannedEndAt?: string;
-            /** Format: int32 */
-            waybillVersion?: number;
-            /** Format: int64 */
-            version?: number;
-            stops?: components["schemas"]["TripStopView"][];
-        };
-        TripStopView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: int32 */
-            seq?: number;
-            /** Format: uuid */
-            locationId?: string;
-            addressText?: string;
-            /** Format: double */
-            lat?: number;
-            /** Format: double */
-            lng?: number;
-            /** @enum {string} */
-            status?: "PENDING" | "EN_ROUTE" | "ARRIVED" | "IN_SERVICE" | "DONE" | "DONE_WITH_ISSUES" | "FAILED" | "SKIPPED" | "CANCELLED" | "TRANSFERRED";
-            tasks?: components["schemas"]["TripTaskView"][];
-        };
-        TripTaskView: {
-            /** Format: uuid */
-            id?: string;
-            /** Format: uuid */
-            orderId?: string;
-            /** Format: uuid */
-            orderPointId?: string;
-            /** @enum {string} */
-            status?: "PENDING" | "DONE" | "DONE_WITH_ISSUES" | "FAILED" | "CANCELLED" | "TRANSFERRED";
-        };
         TripVersionRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        CancelTripRequest: {
+            reasonCode?: string;
+            reasonNote?: string;
             /** Format: int64 */
             version: number;
         };
@@ -1871,6 +2051,7 @@ export interface components {
             trailerId?: string;
             /** Format: uuid */
             driverId: string;
+            acknowledgedWarnings?: string[];
             /** Format: int64 */
             version: number;
         };
@@ -2195,6 +2376,15 @@ export interface components {
             roles?: string[];
             permissions?: string[];
         };
+        PageResultWorkItemView: {
+            items?: components["schemas"]["WorkItemView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         VehiclePageView: {
             items?: components["schemas"]["VehicleDto"][];
             /** Format: int64 */
@@ -2228,6 +2418,53 @@ export interface components {
             lastSeenAt?: string;
             /** Format: date-time */
             revokedAt?: string;
+        };
+        PageResultTripSummaryView: {
+            items?: components["schemas"]["TripSummaryView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        TripSummaryView: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            /** @enum {string} */
+            kind?: "OWN" | "OUTSOURCED";
+            /** @enum {string} */
+            status?: "DRAFT" | "DISPATCHED" | "ACCEPTED" | "IN_PROGRESS" | "TRANSFERRED" | "COMPLETED" | "CANCELLED";
+            /** Format: uuid */
+            vehicleId?: string;
+            /** Format: uuid */
+            trailerId?: string;
+            /** Format: uuid */
+            driverId?: string;
+            /** Format: date-time */
+            plannedStartAt?: string;
+            /** Format: date-time */
+            plannedEndAt?: string;
+            /** Format: date-time */
+            firstSeenAt?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        EligibleVehicleView: {
+            /** Format: uuid */
+            vehicleId?: string;
+            plate?: string;
+            kind?: string;
+            reasons?: string[];
+            warnings?: string[];
+        };
+        EligibleDriverView: {
+            /** Format: uuid */
+            driverId?: string;
+            fullName?: string;
+            reasons?: string[];
+            warnings?: string[];
         };
         RoleView: {
             /** Format: uuid */
@@ -2300,6 +2537,19 @@ export interface components {
             /** Format: double */
             lng?: number;
             provider?: string;
+        };
+        ExpiringDocumentView: {
+            /** Format: uuid */
+            documentId?: string;
+            ownerType?: string;
+            /** Format: uuid */
+            ownerId?: string;
+            ownerLabel?: string;
+            docTypeName?: string;
+            /** Format: date */
+            expiresOn?: string;
+            /** Format: int32 */
+            daysLeft?: number;
         };
         ExportJobView: {
             /** Format: uuid */
@@ -2453,6 +2703,61 @@ export interface components {
             startedAt?: string;
             /** Format: date-time */
             lastActivityAt?: string;
+        };
+        BoardTripView: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            /** @enum {string} */
+            status?: "DRAFT" | "DISPATCHED" | "ACCEPTED" | "IN_PROGRESS" | "TRANSFERRED" | "COMPLETED" | "CANCELLED";
+            /** Format: uuid */
+            vehicleId?: string;
+            /** Format: uuid */
+            trailerId?: string;
+            /** Format: uuid */
+            driverId?: string;
+            driverName?: string;
+            /** Format: date-time */
+            plannedStartAt?: string;
+            /** Format: date-time */
+            plannedEndAt?: string;
+            /** Format: date-time */
+            firstSeenAt?: string;
+            /** Format: int32 */
+            stopCount?: number;
+            /** Format: int32 */
+            finishedStopCount?: number;
+            nextStopAddress?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        BoardVehicleView: {
+            /** Format: uuid */
+            id?: string;
+            plate?: string;
+            kind?: string;
+            availability?: string;
+        };
+        DispatchBoardView: {
+            /** Format: date */
+            date?: string;
+            trips?: components["schemas"]["BoardTripView"][];
+            waitingOrders?: components["schemas"]["WaitingOrderView"][];
+            vehicles?: components["schemas"]["BoardVehicleView"][];
+        };
+        WaitingOrderView: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            status?: string;
+            customerName?: string;
+            cargoDescription?: string;
+            totalWeightKg?: number;
+            totalVolumeM3?: number;
+            /** Format: int32 */
+            totalPallets?: number;
+            pickupAddress?: string;
+            deliveryAddress?: string;
         };
         PageResultCustomerView: {
             items?: components["schemas"]["CustomerView"][];
@@ -2670,6 +2975,54 @@ export interface operations {
             };
         };
     };
+    get_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripDetailView"];
+                };
+            };
+        };
+    };
+    update_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateTripRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripDetailView"];
+                };
+            };
+        };
+    };
     list: {
         parameters: {
             query?: never;
@@ -2690,7 +3043,7 @@ export interface operations {
             };
         };
     };
-    update_3: {
+    update_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2760,7 +3113,7 @@ export interface operations {
             };
         };
     };
-    update_4: {
+    update_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2786,7 +3139,7 @@ export interface operations {
             };
         };
     };
-    get_3: {
+    get_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -2808,7 +3161,7 @@ export interface operations {
             };
         };
     };
-    update_5: {
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2834,7 +3187,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -2856,7 +3209,7 @@ export interface operations {
             };
         };
     };
-    update_6: {
+    update_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -2882,7 +3235,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -2904,7 +3257,7 @@ export interface operations {
             };
         };
     };
-    update_7: {
+    update_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -2984,7 +3337,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3006,7 +3359,7 @@ export interface operations {
             };
         };
     };
-    update_8: {
+    update_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -3059,7 +3412,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -3081,7 +3434,7 @@ export interface operations {
             };
         };
     };
-    update_9: {
+    update_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -3107,7 +3460,7 @@ export interface operations {
             };
         };
     };
-    update_10: {
+    update_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -3133,7 +3486,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -3155,7 +3508,7 @@ export interface operations {
             };
         };
     };
-    update_11: {
+    update_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -3177,6 +3530,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CarrierView"];
+                };
+            };
+        };
+    };
+    close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CloseWorkItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkItemView"];
+                };
+            };
+        };
+    };
+    assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignWorkItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkItemView"];
                 };
             };
         };
@@ -3473,6 +3878,31 @@ export interface operations {
             };
         };
     };
+    list_4: {
+        parameters: {
+            query?: {
+                date?: string;
+                status?: "DRAFT" | "DISPATCHED" | "ACCEPTED" | "IN_PROGRESS" | "TRANSFERRED" | "COMPLETED" | "CANCELLED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultTripSummaryView"];
+                };
+            };
+        };
+    };
     create_3: {
         parameters: {
             query?: never;
@@ -3549,7 +3979,33 @@ export interface operations {
             };
         };
     };
-    assign: {
+    cancel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelTripRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripDetailView"];
+                };
+            };
+        };
+    };
+    assign_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3599,7 +4055,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 group?: string;
@@ -3803,7 +4259,7 @@ export interface operations {
             };
         };
     };
-    cancel: {
+    cancel_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3873,7 +4329,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 partyId?: string;
@@ -3923,7 +4379,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 status?: string;
@@ -4216,7 +4672,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 search?: string;
@@ -4315,7 +4771,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 customerId?: string;
@@ -4362,7 +4818,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 ownerType?: string;
@@ -4409,7 +4865,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: {
                 includeArchived?: boolean;
@@ -4549,6 +5005,30 @@ export interface operations {
             };
         };
     };
+    list_12: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "IN_PROGRESS" | "CLOSED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultWorkItemView"];
+                };
+            };
+        };
+    };
     listSessions: {
         parameters: {
             query?: never;
@@ -4571,9 +5051,11 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    eligibleVehicles: {
         parameters: {
-            query?: never;
+            query?: {
+                trailerId?: string;
+            };
             header?: never;
             path: {
                 id: string;
@@ -4588,12 +5070,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TripDetailView"];
+                    "*/*": components["schemas"]["EligibleVehicleView"][];
                 };
             };
         };
     };
-    list_11: {
+    eligibleDrivers: {
+        parameters: {
+            query?: {
+                vehicleId?: string;
+                trailerId?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["EligibleDriverView"][];
+                };
+            };
+        };
+    };
+    list_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -4640,7 +5147,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_14: {
         parameters: {
             query?: {
                 unreadOnly?: boolean;
@@ -4709,6 +5216,26 @@ export interface operations {
             };
         };
     };
+    expiringDocuments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ExpiringDocumentView"][];
+                };
+            };
+        };
+    };
     get_10: {
         parameters: {
             query?: never;
@@ -4731,7 +5258,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_15: {
         parameters: {
             query?: {
                 since?: string;
@@ -4793,6 +5320,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DriverBootstrapResponse"];
+                };
+            };
+        };
+    };
+    get_12: {
+        parameters: {
+            query?: {
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DispatchBoardView"];
                 };
             };
         };

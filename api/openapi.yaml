@@ -186,6 +186,55 @@ paths:
       x-permission:
         allOf:
         - user.manage
+  /api/v1/trips/{id}:
+    get:
+      tags:
+      - trip-controller
+      operationId: get_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TripDetailView"
+      x-permission:
+        allOf:
+        - trip.read
+    put:
+      tags:
+      - trip-controller
+      operationId: update_3
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateTripRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TripDetailView"
+      x-permission:
+        allOf:
+        - trip.dispatch
   /api/v1/settings:
     get:
       tags:
@@ -204,7 +253,7 @@ paths:
     put:
       tags:
       - settings-controller
-      operationId: update_3
+      operationId: update_4
       requestBody:
         content:
           application/json:
@@ -272,7 +321,7 @@ paths:
     put:
       tags:
       - reason-code-controller
-      operationId: update_4
+      operationId: update_5
       parameters:
       - name: id
         in: path
@@ -300,7 +349,7 @@ paths:
     get:
       tags:
       - order-controller
-      operationId: get_3
+      operationId: get_4
       parameters:
       - name: id
         in: path
@@ -321,7 +370,7 @@ paths:
     put:
       tags:
       - order-controller
-      operationId: update_5
+      operationId: update_6
       parameters:
       - name: id
         in: path
@@ -349,7 +398,7 @@ paths:
     get:
       tags:
       - location-controller
-      operationId: get_4
+      operationId: get_5
       parameters:
       - name: id
         in: path
@@ -370,7 +419,7 @@ paths:
     put:
       tags:
       - location-controller
-      operationId: update_6
+      operationId: update_7
       parameters:
       - name: id
         in: path
@@ -398,7 +447,7 @@ paths:
     get:
       tags:
       - driver-controller
-      operationId: get_5
+      operationId: get_6
       parameters:
       - name: id
         in: path
@@ -419,7 +468,7 @@ paths:
     put:
       tags:
       - driver-controller
-      operationId: update_7
+      operationId: update_8
       parameters:
       - name: id
         in: path
@@ -515,7 +564,7 @@ paths:
     get:
       tags:
       - customer-controller
-      operationId: get_6
+      operationId: get_7
       parameters:
       - name: id
         in: path
@@ -536,7 +585,7 @@ paths:
     put:
       tags:
       - customer-controller
-      operationId: update_8
+      operationId: update_9
       parameters:
       - name: id
         in: path
@@ -598,7 +647,7 @@ paths:
     get:
       tags:
       - contract-controller
-      operationId: get_7
+      operationId: get_8
       parameters:
       - name: id
         in: path
@@ -619,7 +668,7 @@ paths:
     put:
       tags:
       - contract-controller
-      operationId: update_9
+      operationId: update_10
       parameters:
       - name: id
         in: path
@@ -647,7 +696,7 @@ paths:
     put:
       tags:
       - compliance-document-type-controller
-      operationId: update_10
+      operationId: update_11
       parameters:
       - name: id
         in: path
@@ -675,7 +724,7 @@ paths:
     get:
       tags:
       - carrier-controller
-      operationId: get_8
+      operationId: get_9
       parameters:
       - name: id
         in: path
@@ -696,7 +745,7 @@ paths:
     put:
       tags:
       - carrier-controller
-      operationId: update_11
+      operationId: update_12
       parameters:
       - name: id
         in: path
@@ -720,6 +769,62 @@ paths:
       x-permission:
         allOf:
         - carrier.write
+  /api/v1/work-items/{id}/close:
+    post:
+      tags:
+      - work-item-controller
+      operationId: close
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CloseWorkItemRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WorkItemView"
+      x-permission:
+        allOf:
+        - workitem.handle
+  /api/v1/work-items/{id}/assign:
+    post:
+      tags:
+      - work-item-controller
+      operationId: assign
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignWorkItemRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WorkItemView"
+      x-permission:
+        allOf:
+        - workitem.handle
   /api/v1/vehicles:
     get:
       tags:
@@ -1059,6 +1164,57 @@ paths:
         allOf:
         - user.manage
   /api/v1/trips:
+    get:
+      tags:
+      - trip-controller
+      operationId: list_4
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - DRAFT
+          - DISPATCHED
+          - ACCEPTED
+          - IN_PROGRESS
+          - TRANSFERRED
+          - COMPLETED
+          - CANCELLED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 200
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultTripSummaryView"
+      x-permission:
+        allOf:
+        - trip.read
     post:
       tags:
       - trip-controller
@@ -1135,11 +1291,39 @@ paths:
       x-permission:
         allOf:
         - trip.dispatch
+  /api/v1/trips/{id}/cancel:
+    post:
+      tags:
+      - trip-controller
+      operationId: cancel
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CancelTripRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TripDetailView"
+      x-permission:
+        allOf:
+        - trip.dispatch
   /api/v1/trips/{id}/assign:
     post:
       tags:
       - trip-controller
-      operationId: assign
+      operationId: assign_1
       parameters:
       - name: id
         in: path
@@ -1191,7 +1375,7 @@ paths:
     get:
       tags:
       - reason-code-controller
-      operationId: list_4
+      operationId: list_5
       parameters:
       - name: group
         in: query
@@ -1448,7 +1632,7 @@ paths:
     post:
       tags:
       - order-controller
-      operationId: cancel
+      operationId: cancel_1
       parameters:
       - name: id
         in: path
@@ -1511,7 +1695,7 @@ paths:
     get:
       tags:
       - location-controller
-      operationId: list_5
+      operationId: list_6
       parameters:
       - name: partyId
         in: query
@@ -1578,7 +1762,7 @@ paths:
     get:
       tags:
       - driver-controller
-      operationId: list_6
+      operationId: list_7
       parameters:
       - name: status
         in: query
@@ -1877,7 +2061,7 @@ paths:
     get:
       tags:
       - customer-controller
-      operationId: list_7
+      operationId: list_8
       parameters:
       - name: search
         in: query
@@ -1995,7 +2179,7 @@ paths:
     get:
       tags:
       - contract-controller
-      operationId: list_8
+      operationId: list_9
       parameters:
       - name: customerId
         in: query
@@ -2045,7 +2229,7 @@ paths:
     get:
       tags:
       - compliance-document-type-controller
-      operationId: list_9
+      operationId: list_10
       parameters:
       - name: ownerType
         in: query
@@ -2094,7 +2278,7 @@ paths:
     get:
       tags:
       - carrier-controller
-      operationId: list_10
+      operationId: list_11
       parameters:
       - name: includeArchived
         in: query
@@ -2218,6 +2402,48 @@ paths:
               schema:
                 $ref: "#/components/schemas/LoginResponse"
       x-permission: public
+  /api/v1/work-items:
+    get:
+      tags:
+      - work-item-controller
+      operationId: list_12
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - IN_PROGRESS
+          - CLOSED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 200
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultWorkItemView"
+      x-permission:
+        allOf:
+        - trip.read
   /api/v1/users/{id}/sessions:
     get:
       tags:
@@ -2242,15 +2468,21 @@ paths:
       x-permission:
         allOf:
         - user.manage
-  /api/v1/trips/{id}:
+  /api/v1/trips/{id}/eligible-vehicles:
     get:
       tags:
       - trip-controller
-      operationId: get_9
+      operationId: eligibleVehicles
       parameters:
       - name: id
         in: path
         required: true
+        schema:
+          type: string
+          format: uuid
+      - name: trailerId
+        in: query
+        required: false
         schema:
           type: string
           format: uuid
@@ -2260,15 +2492,53 @@ paths:
           content:
             '*/*':
               schema:
-                $ref: "#/components/schemas/TripDetailView"
+                type: array
+                items:
+                  $ref: "#/components/schemas/EligibleVehicleView"
       x-permission:
         allOf:
-        - trip.read
+        - trip.dispatch
+  /api/v1/trips/{id}/eligible-drivers:
+    get:
+      tags:
+      - trip-controller
+      operationId: eligibleDrivers
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: vehicleId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: trailerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/EligibleDriverView"
+      x-permission:
+        allOf:
+        - trip.dispatch
   /api/v1/roles:
     get:
       tags:
       - role-controller
-      operationId: list_11
+      operationId: list_13
       responses:
         "200":
           description: OK
@@ -2346,7 +2616,7 @@ paths:
     get:
       tags:
       - notification-controller
-      operationId: list_12
+      operationId: list_14
       parameters:
       - name: unreadOnly
         in: query
@@ -2429,6 +2699,23 @@ paths:
       x-permission:
         allOf:
         - order.write
+  /api/v1/fleet/expiring-documents:
+    get:
+      tags:
+      - fleet-expiry-controller
+      operationId: expiringDocuments
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ExpiringDocumentView"
+      x-permission:
+        allOf:
+        - fleet.read
   /api/v1/exports/{id}:
     get:
       tags:
@@ -2453,7 +2740,7 @@ paths:
     get:
       tags:
       - driver-trips-controller
-      operationId: list_13
+      operationId: list_15
       parameters:
       - name: since
         in: query
@@ -2513,6 +2800,28 @@ paths:
       x-permission:
         allOf:
         - driver.self
+  /api/v1/dispatch-board:
+    get:
+      tags:
+      - dispatch-board-controller
+      operationId: get_12
+      parameters:
+      - name: date
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DispatchBoardView"
+      x-permission:
+        allOf:
+        - trip.read
   /api/v1/audit-log:
     get:
       tags:
@@ -2882,6 +3191,145 @@ components:
         version:
           type: integer
           format: int64
+    UpdateTripRequest:
+      type: object
+      properties:
+        orderIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 50
+          minItems: 0
+        stopSequence:
+          type: array
+          items:
+            type: string
+            format: uuid
+          maxItems: 100
+          minItems: 0
+        plannedStartAt:
+          type: string
+          format: date-time
+        plannedEndAt:
+          type: string
+          format: date-time
+        acknowledgedWarnings:
+          type: array
+          items:
+            type: string
+        version:
+          type: integer
+          format: int64
+      required:
+      - orderIds
+      - version
+    TripDetailView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        kind:
+          type: string
+          enum:
+          - OWN
+          - OUTSOURCED
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - DISPATCHED
+          - ACCEPTED
+          - IN_PROGRESS
+          - TRANSFERRED
+          - COMPLETED
+          - CANCELLED
+        vehicleId:
+          type: string
+          format: uuid
+        trailerId:
+          type: string
+          format: uuid
+        driverId:
+          type: string
+          format: uuid
+        plannedStartAt:
+          type: string
+          format: date-time
+        plannedEndAt:
+          type: string
+          format: date-time
+        waybillVersion:
+          type: integer
+          format: int32
+        version:
+          type: integer
+          format: int64
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripStopView"
+    TripStopView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        seq:
+          type: integer
+          format: int32
+        locationId:
+          type: string
+          format: uuid
+        addressText:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        status:
+          type: string
+          enum:
+          - PENDING
+          - EN_ROUTE
+          - ARRIVED
+          - IN_SERVICE
+          - DONE
+          - DONE_WITH_ISSUES
+          - FAILED
+          - SKIPPED
+          - CANCELLED
+          - TRANSFERRED
+        tasks:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripTaskView"
+    TripTaskView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        orderPointId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - PENDING
+          - DONE
+          - DONE_WITH_ISSUES
+          - FAILED
+          - CANCELLED
+          - TRANSFERRED
     UpdateSettingsRequest:
       type: object
       properties:
@@ -3925,6 +4373,71 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CarrierDriverView"
+    CloseWorkItemRequest:
+      type: object
+      properties:
+        resolutionNote:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - resolutionNote
+      - version
+    WorkItemView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        type:
+          type: string
+        severity:
+          type: string
+        status:
+          type: string
+          enum:
+          - OPEN
+          - IN_PROGRESS
+          - CLOSED
+        title:
+          type: string
+        tripId:
+          type: string
+          format: uuid
+        stopId:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        assigneeUserId:
+          type: string
+          format: uuid
+        openedAt:
+          type: string
+          format: date-time
+        closedAt:
+          type: string
+          format: date-time
+        resolutionNote:
+          type: string
+        version:
+          type: integer
+          format: int64
+    AssignWorkItemRequest:
+      type: object
+      properties:
+        assigneeUserId:
+          type: string
+          format: uuid
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
     CreateVehicleRequest:
       type: object
       properties:
@@ -4090,115 +4603,23 @@ components:
           format: date-time
       required:
       - orderIds
-    TripDetailView:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        code:
-          type: string
-        kind:
-          type: string
-          enum:
-          - OWN
-          - OUTSOURCED
-        status:
-          type: string
-          enum:
-          - DRAFT
-          - DISPATCHED
-          - ACCEPTED
-          - IN_PROGRESS
-          - TRANSFERRED
-          - COMPLETED
-          - CANCELLED
-        vehicleId:
-          type: string
-          format: uuid
-        trailerId:
-          type: string
-          format: uuid
-        driverId:
-          type: string
-          format: uuid
-        plannedStartAt:
-          type: string
-          format: date-time
-        plannedEndAt:
-          type: string
-          format: date-time
-        waybillVersion:
-          type: integer
-          format: int32
-        version:
-          type: integer
-          format: int64
-        stops:
-          type: array
-          items:
-            $ref: "#/components/schemas/TripStopView"
-    TripStopView:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        seq:
-          type: integer
-          format: int32
-        locationId:
-          type: string
-          format: uuid
-        addressText:
-          type: string
-        lat:
-          type: number
-          format: double
-        lng:
-          type: number
-          format: double
-        status:
-          type: string
-          enum:
-          - PENDING
-          - EN_ROUTE
-          - ARRIVED
-          - IN_SERVICE
-          - DONE
-          - DONE_WITH_ISSUES
-          - FAILED
-          - SKIPPED
-          - CANCELLED
-          - TRANSFERRED
-        tasks:
-          type: array
-          items:
-            $ref: "#/components/schemas/TripTaskView"
-    TripTaskView:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        orderId:
-          type: string
-          format: uuid
-        orderPointId:
-          type: string
-          format: uuid
-        status:
-          type: string
-          enum:
-          - PENDING
-          - DONE
-          - DONE_WITH_ISSUES
-          - FAILED
-          - CANCELLED
-          - TRANSFERRED
     TripVersionRequest:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
+    CancelTripRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+        reasonNote:
+          type: string
+          maxLength: 500
+          minLength: 0
         version:
           type: integer
           format: int64
@@ -4216,6 +4637,10 @@ components:
         driverId:
           type: string
           format: uuid
+        acknowledgedWarnings:
+          type: array
+          items:
+            type: string
         version:
           type: integer
           format: int64
@@ -4975,6 +5400,22 @@ components:
           items:
             type: string
           uniqueItems: true
+    PageResultWorkItemView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkItemView"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
     VehiclePageView:
       type: object
       properties:
@@ -5035,6 +5476,100 @@ components:
         revokedAt:
           type: string
           format: date-time
+    PageResultTripSummaryView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripSummaryView"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    TripSummaryView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        kind:
+          type: string
+          enum:
+          - OWN
+          - OUTSOURCED
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - DISPATCHED
+          - ACCEPTED
+          - IN_PROGRESS
+          - TRANSFERRED
+          - COMPLETED
+          - CANCELLED
+        vehicleId:
+          type: string
+          format: uuid
+        trailerId:
+          type: string
+          format: uuid
+        driverId:
+          type: string
+          format: uuid
+        plannedStartAt:
+          type: string
+          format: date-time
+        plannedEndAt:
+          type: string
+          format: date-time
+        firstSeenAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+    EligibleVehicleView:
+      type: object
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        plate:
+          type: string
+        kind:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
+    EligibleDriverView:
+      type: object
+      properties:
+        driverId:
+          type: string
+          format: uuid
+        fullName:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+        warnings:
+          type: array
+          items:
+            type: string
     RoleView:
       type: object
       properties:
@@ -5167,6 +5702,27 @@ components:
           format: double
         provider:
           type: string
+    ExpiringDocumentView:
+      type: object
+      properties:
+        documentId:
+          type: string
+          format: uuid
+        ownerType:
+          type: string
+        ownerId:
+          type: string
+          format: uuid
+        ownerLabel:
+          type: string
+        docTypeName:
+          type: string
+        expiresOn:
+          type: string
+          format: date
+        daysLeft:
+          type: integer
+          format: int32
     ExportJobView:
       type: object
       properties:
@@ -5441,6 +5997,110 @@ components:
         lastActivityAt:
           type: string
           format: date-time
+    BoardTripView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - DISPATCHED
+          - ACCEPTED
+          - IN_PROGRESS
+          - TRANSFERRED
+          - COMPLETED
+          - CANCELLED
+        vehicleId:
+          type: string
+          format: uuid
+        trailerId:
+          type: string
+          format: uuid
+        driverId:
+          type: string
+          format: uuid
+        driverName:
+          type: string
+        plannedStartAt:
+          type: string
+          format: date-time
+        plannedEndAt:
+          type: string
+          format: date-time
+        firstSeenAt:
+          type: string
+          format: date-time
+        stopCount:
+          type: integer
+          format: int32
+        finishedStopCount:
+          type: integer
+          format: int32
+        nextStopAddress:
+          type: string
+        version:
+          type: integer
+          format: int64
+    BoardVehicleView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        plate:
+          type: string
+        kind:
+          type: string
+        availability:
+          type: string
+    DispatchBoardView:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        trips:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardTripView"
+        waitingOrders:
+          type: array
+          items:
+            $ref: "#/components/schemas/WaitingOrderView"
+        vehicles:
+          type: array
+          items:
+            $ref: "#/components/schemas/BoardVehicleView"
+    WaitingOrderView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        status:
+          type: string
+        customerName:
+          type: string
+        cargoDescription:
+          type: string
+        totalWeightKg:
+          type: number
+        totalVolumeM3:
+          type: number
+        totalPallets:
+          type: integer
+          format: int32
+        pickupAddress:
+          type: string
+        deliveryAddress:
+          type: string
     PageResultCustomerView:
       type: object
       properties:

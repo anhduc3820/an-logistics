@@ -15,6 +15,8 @@ export {
   type SettlementPeriodType,
 } from './format.js';
 export {
+  ASSIGNMENT_REASON,
+  assignmentReasonLabel,
   DRIVER_STATUS,
   getStatusMeta,
   ORDER_POINT_STATUS,
@@ -24,6 +26,7 @@ export {
   STOP_TASK_STATUS,
   TRIP_STATUS,
   VEHICLE_AVAILABILITY,
+  WORK_ITEM_SEVERITY,
   WORK_ITEM_STATUS,
   type DriverStatus,
   type OrderPointStatus,

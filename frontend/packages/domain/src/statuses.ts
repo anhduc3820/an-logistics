@@ -110,3 +110,31 @@ export function getStatusMeta(
   }
   return map[code] ?? { label: code, color: 'default' };
 }
+
+/** Lý do loại và cảnh báo khi gán xe, tài xế (tab 4 § Mã lý do khi gán; BR-07, BR-08, BR-09). */
+export const ASSIGNMENT_REASON = {
+  OVER_CAPACITY: 'Quá tải trọng',
+  OVER_VOLUME: 'Quá thể tích',
+  BODY_TYPE_MISMATCH: 'Sai kiểu thùng',
+  DOCUMENT_EXPIRED: 'Giấy tờ xe thiếu hoặc hết hạn',
+  VEHICLE_UNAVAILABLE: 'Xe đang bảo dưỡng hoặc tạm ngưng',
+  LICENSE_EXPIRED: 'GPLX thiếu hoặc hết hạn',
+  LICENSE_CLASS_MISMATCH: 'Hạng GPLX không phù hợp',
+  MISSING_VEHICLE_WEIGHT: 'Xe thiếu số liệu khối lượng',
+  DRIVER_SUSPENDED: 'Tài xế đang tạm ngưng',
+  SCHEDULE_OVERLAP: 'Trùng lịch với chuyến khác',
+  NO_SHARE_CUSTOMER: 'Khách hàng không cho ghép chung',
+  OVER_PALLET_CAPACITY: 'Vượt sức chứa pallet',
+  DRIVER_ON_LEAVE: 'Tài xế đang nghỉ',
+} as const satisfies Record<string, string>;
+
+export function assignmentReasonLabel(code: string): string {
+  return (ASSIGNMENT_REASON as Readonly<Record<string, string>>)[code] ?? code;
+}
+
+export const WORK_ITEM_SEVERITY = {
+  CRITICAL: { label: 'Khẩn cấp', color: 'magenta' },
+  HIGH: { label: 'Cao', color: 'error' },
+  NORMAL: { label: 'Thường', color: 'processing' },
+  LOW: { label: 'Thấp', color: 'default' },
+} as const satisfies Record<string, StatusMeta>;
