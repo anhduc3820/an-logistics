@@ -167,7 +167,11 @@ class EndpointPermissionIT extends IntegrationTestBase {
                             + "\"driverId\":\"00000000-0000-7000-8000-000000000000\",\"version\":0}"),
             Map.entry("POST /api/v1/trips/{id}/dispatch", "{\"version\":0}"),
             Map.entry("POST /api/v1/trips/{id}/recall", "{\"version\":0}"),
-            Map.entry("POST /api/v1/notifications/{id}/read", "{}"));
+            Map.entry("POST /api/v1/notifications/{id}/read", "{}"),
+            Map.entry(
+                    "POST /api/v1/driver/push-subscriptions",
+                    "{\"deviceId\":\"00000000-0000-7000-8000-000000000000\","
+                            + "\"endpoint\":\"https://push.example.com/x\",\"p256dh\":\"k\",\"auth\":\"a\"}"));
 
     /** Endpoint có tham chiếu ID trong thân hoặc tham số bắt buộc: người đủ quyền có thể nhận 422 (người thiếu quyền vẫn 403). */
     private static final Set<String> ALLOW_422_WHEN_PERMITTED = Set.of(

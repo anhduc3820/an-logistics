@@ -178,6 +178,7 @@ Giới hạn đã biết: so `occurredAt` không phân biệt được hai sự 
 ### T04c · Bản gửi thật
 
 - [ ] Chỉ làm sau khi ADR-16 được duyệt; khoá VAPID từ biến môi trường; ghim phiên bản thư viện trong `pom.xml`.
+- [ ] Bản gửi thật: đặt timeout ngắn hoặc gửi ngoài giao dịch DB (`PushDeliveryListener` đang gửi trong giao dịch của nơi nhận); kiểm địa chỉ IP lúc kết nối, vì tên miền công khai có thể trỏ về mạng nội bộ.
 
 ### T05a · PWA: đồng bộ, danh sách, chi tiết
 

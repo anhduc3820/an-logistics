@@ -1,0 +1,59 @@
+package vn.anlogistics.tms.notification.application;
+
+import java.time.Duration;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.identity.IdentityApi;
+import vn.anlogistics.tms.shared.ProcessedEventRegistry;
+import vn.anlogistics.tms.shared.security.SystemOnly;
+
+/**
+ * Đẩy tới mọi thiết bị của người nhận. Đẩy không đảm bảo tới nơi (BR-29 lo phần chưa mở xem), nên lỗi một thiết bị
+ * chỉ ghi log, không làm sự kiện bị phát lại.
+ */
+@Component
+class PushDeliveryListener {
+
+    private static final Logger log = LoggerFactory.getLogger(PushDeliveryListener.class);
+
+    /** Tab 6 § Web Push: 1 giờ cho thông báo về chuyến. */
+    private static final Duration TRIP_TTL = Duration.ofHours(1);
+
+    static final String LISTENER_NAME = "notification.push-delivery";
+
+    private final ProcessedEventRegistry processedEvents;
+    private final IdentityApi identity;
+    private final PushSender sender;
+
+    PushDeliveryListener(ProcessedEventRegistry processedEvents, IdentityApi identity, PushSender sender) {
+        this.processedEvents = processedEvents;
+        this.identity = identity;
+        this.sender = sender;
+    }
+
+    @SystemOnly
+    @ApplicationModuleListener
+    void on(PushRequested event) {
+        if (!processedEvents.firstTime(LISTENER_NAME, event.eventId())) {
+            return;
+        }
+        var message = new PushSender.PushMessage(event.type(), event.tripId(), event.title());
+        var delivery = new PushSender.Delivery(event.urgent(), TRIP_TTL);
+        for (var subscription : identity.pushSubscriptionsOf(event.companyId(), event.userId())) {
+            try {
+                if (sender.send(subscription, message, delivery) == PushSender.PushResult.GONE) {
+                    identity.removePushSubscription(event.companyId(), subscription.id());
+                }
+            } catch (RuntimeException e) {
+                // không ghi endpoint hay khoá vào log
+                log.warn(
+                        "push_failed subscriptionId={} type={} error={}",
+                        subscription.id(),
+                        event.type(),
+                        e.getClass().getSimpleName());
+            }
+        }
+    }
+}

@@ -3,6 +3,7 @@ package vn.anlogistics.tms.notification.application;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.notification.infrastructure.NotificationStore;
 import vn.anlogistics.tms.shared.IdGenerator;
@@ -24,15 +25,19 @@ class Notifier {
     private final IdGenerator ids;
     private final Clock clock;
 
-    Notifier(NotificationStore store, IdGenerator ids, Clock clock) {
+    private final ApplicationEventPublisher events;
+
+    Notifier(NotificationStore store, IdGenerator ids, Clock clock, ApplicationEventPublisher events) {
+        this.events = events;
         this.store = store;
         this.ids = ids;
         this.clock = clock;
     }
 
     void notify(Message message) {
+        UUID id = ids.newId();
         store.insert(
-                ids.newId(),
+                id,
                 message.companyId(),
                 message.userId(),
                 message.type(),
@@ -41,5 +46,13 @@ class Notifier {
                 "Trip",
                 message.tripId(),
                 Instant.now(clock));
+        events.publishEvent(new PushRequested(
+                id,
+                message.companyId(),
+                message.userId(),
+                message.type(),
+                message.tripId(),
+                message.title(),
+                message.priority() != Priority.NORMAL));
     }
 }

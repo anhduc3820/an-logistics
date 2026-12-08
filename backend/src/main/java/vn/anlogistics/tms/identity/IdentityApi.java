@@ -26,4 +26,12 @@ public interface IdentityApi {
 
     /** Tài khoản đang hoạt động có quyền {@code permission}, để {@code notification} chọn người nhận (PLT-03). */
     List<UUID> userIdsWithPermission(UUID companyId, Permission permission);
+
+    /** Đăng ký đẩy của một thiết bị; {@code endpoint} và khoá không được ghi log. */
+    record PushSubscription(UUID id, String endpoint, String p256dh, String auth) {}
+
+    List<PushSubscription> pushSubscriptionsOf(UUID companyId, UUID userId);
+
+    /** Nhà cung cấp báo đăng ký không còn. Chạy trong giao dịch của người gọi. */
+    void removePushSubscription(UUID companyId, UUID subscriptionId);
 }
