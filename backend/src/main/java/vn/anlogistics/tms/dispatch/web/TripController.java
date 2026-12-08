@@ -14,12 +14,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.anlogistics.tms.dispatch.application.AssignTripUseCase;
 import vn.anlogistics.tms.dispatch.application.CreateTripUseCase;
 import vn.anlogistics.tms.dispatch.application.DispatchTripUseCase;
 import vn.anlogistics.tms.dispatch.application.GetTripUseCase;
+import vn.anlogistics.tms.dispatch.application.ListEligibleDriversUseCase;
+import vn.anlogistics.tms.dispatch.application.ListEligibleVehiclesUseCase;
 import vn.anlogistics.tms.dispatch.application.RecallTripUseCase;
 import vn.anlogistics.tms.dispatch.application.TripViews;
 import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
@@ -38,6 +41,7 @@ class TripController {
             @NotNull UUID vehicleId,
             @Nullable UUID trailerId,
             @NotNull UUID driverId,
+            @Nullable List<@NotNull String> acknowledgedWarnings,
             @NotNull Long version) {}
 
     record TripVersionRequest(@NotNull Long version) {}
@@ -47,13 +51,19 @@ class TripController {
     private final AssignTripUseCase assignTrip;
     private final DispatchTripUseCase dispatchTrip;
     private final RecallTripUseCase recallTrip;
+    private final ListEligibleVehiclesUseCase listEligibleVehicles;
+    private final ListEligibleDriversUseCase listEligibleDrivers;
 
     TripController(
             CreateTripUseCase createTrip,
             GetTripUseCase getTrip,
             AssignTripUseCase assignTrip,
             DispatchTripUseCase dispatchTrip,
-            RecallTripUseCase recallTrip) {
+            RecallTripUseCase recallTrip,
+            ListEligibleVehiclesUseCase listEligibleVehicles,
+            ListEligibleDriversUseCase listEligibleDrivers) {
+        this.listEligibleVehicles = listEligibleVehicles;
+        this.listEligibleDrivers = listEligibleDrivers;
         this.createTrip = createTrip;
         this.getTrip = getTrip;
         this.assignTrip = assignTrip;
@@ -75,11 +85,33 @@ class TripController {
         return getTrip.handle(id);
     }
 
+    @GetMapping("/{id}/eligible-vehicles")
+    @UseCaseEndpoint(ListEligibleVehiclesUseCase.class)
+    List<ListEligibleVehiclesUseCase.EligibleVehicleView> eligibleVehicles(
+            @PathVariable UUID id, @RequestParam(required = false) @Nullable UUID trailerId) {
+        return listEligibleVehicles.handle(id, trailerId);
+    }
+
+    @GetMapping("/{id}/eligible-drivers")
+    @UseCaseEndpoint(ListEligibleDriversUseCase.class)
+    List<ListEligibleDriversUseCase.EligibleDriverView> eligibleDrivers(
+            @PathVariable UUID id,
+            @RequestParam(required = false) @Nullable UUID vehicleId,
+            @RequestParam(required = false) @Nullable UUID trailerId) {
+        return listEligibleDrivers.handle(id, vehicleId, trailerId);
+    }
+
     @PostMapping("/{id}/assign")
     @UseCaseEndpoint(AssignTripUseCase.class)
     TripViews.TripDetailView assign(@PathVariable UUID id, @Valid @RequestBody AssignTripRequest body) {
-        return assignTrip.handle(
-                new AssignTripUseCase.Command(id, body.vehicleId(), body.trailerId(), body.driverId(), body.version()));
+        var acknowledged = body.acknowledgedWarnings();
+        return assignTrip.handle(new AssignTripUseCase.Command(
+                id,
+                body.vehicleId(),
+                body.trailerId(),
+                body.driverId(),
+                acknowledged == null ? List.of() : acknowledged,
+                body.version()));
     }
 
     @PostMapping("/{id}/dispatch")

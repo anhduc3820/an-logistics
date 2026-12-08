@@ -259,12 +259,27 @@ public class TripStore {
             @Nullable String note,
             Instant now,
             @Nullable UUID actorId) {
+        insertAssignment(companyId, tripId, action, resources, reasonCode, note, List.of(), now, actorId);
+    }
+
+    /** @param acknowledgedWarnings cảnh báo BR-09 điều phối đã xác nhận cho lần gán này */
+    public void insertAssignment(
+            UUID companyId,
+            UUID tripId,
+            String action,
+            TripRow resources,
+            @Nullable String reasonCode,
+            @Nullable String note,
+            List<String> acknowledgedWarnings,
+            Instant now,
+            @Nullable UUID actorId) {
         jdbc.sql("""
                         insert into dispatch.trip_assignments (
                             company_id, trip_id, action, vehicle_id, trailer_id, driver_id, reason_code, note,
-                            occurred_at, actor_user_id)
+                            acknowledged_warnings, occurred_at, actor_user_id)
                         values (:companyId, :tripId, :action, :vehicleId, :trailerId, :driverId, :reasonCode, :note,
-                            :now, :actorId)""")
+                            string_to_array(:warnings, ','), :now, :actorId)""")
+                .param("warnings", String.join(",", acknowledgedWarnings))
                 .param("companyId", companyId)
                 .param("tripId", tripId)
                 .param("action", action)
@@ -276,6 +291,42 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+    }
+
+    /** Cảnh báo đã xác nhận ở lần gán gần nhất của chuyến. */
+    public Set<String> acknowledgedWarnings(UUID companyId, UUID tripId) {
+        return Set.copyOf(jdbc.sql("""
+                        select unnest(a.acknowledged_warnings) from (
+                            select acknowledged_warnings from dispatch.trip_assignments
+                            where company_id = :companyId and trip_id = :tripId and action = 'ASSIGNED'
+                            order by occurred_at desc, created_at desc, id desc limit 1) a""")
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .query(String.class)
+                .list());
+    }
+
+    /**
+     * Xe, rơ-moóc, tài xế đang thuộc chuyến khác chưa kết thúc có giờ dự kiến giao với khoảng đã cho (BR-09
+     * {@code SCHEDULE_OVERLAP}).
+     */
+    public Set<UUID> busyResources(UUID companyId, UUID excludeTripId, Instant from, Instant to) {
+        return jdbc
+                .sql("""
+                        select r.resource_id from dispatch.trips t
+                        cross join lateral (values (t.vehicle_id), (t.trailer_id), (t.driver_id)) r(resource_id)
+                        where t.company_id = :companyId and t.id <> :tripId
+                          and t.status not in ('COMPLETED','CANCELLED')
+                          and t.planned_start_at < :to and t.planned_end_at > :from
+                          and r.resource_id is not null""")
+                .param("companyId", companyId)
+                .param("tripId", excludeTripId)
+                .param("from", Timestamp.from(from))
+                .param("to", Timestamp.from(to))
+                .query(UUID.class)
+                .list()
+                .stream()
+                .collect(Collectors.toSet());
     }
 
     public void markDispatched(UUID companyId, UUID tripId, Instant now, UUID actorId) {

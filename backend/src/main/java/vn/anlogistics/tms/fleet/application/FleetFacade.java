@@ -7,10 +7,12 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.fleet.FleetApi;
+import vn.anlogistics.tms.fleet.domain.AssignmentDocuments;
 import vn.anlogistics.tms.fleet.domain.DocumentOwnerType;
 import vn.anlogistics.tms.fleet.domain.LicenseClassMatcher;
 import vn.anlogistics.tms.fleet.domain.LicenseScheme;
 import vn.anlogistics.tms.fleet.infrastructure.ComplianceDocumentStore;
+import vn.anlogistics.tms.fleet.infrastructure.ComplianceDocumentTypeStore;
 import vn.anlogistics.tms.fleet.infrastructure.DriverLeaveStore;
 import vn.anlogistics.tms.fleet.infrastructure.DriverStore;
 import vn.anlogistics.tms.fleet.infrastructure.LicenseClassRuleStore;
@@ -27,6 +29,7 @@ class FleetFacade implements FleetApi {
     private final DriverLeaveStore leaves;
     private final ComplianceDocumentStore documents;
     private final LicenseClassRuleStore licenseRules;
+    private final ComplianceDocumentTypeStore documentTypes;
     private final MasterdataApi masterdata;
     private final IdentityApi identity;
 
@@ -36,6 +39,7 @@ class FleetFacade implements FleetApi {
             DriverLeaveStore leaves,
             ComplianceDocumentStore documents,
             LicenseClassRuleStore licenseRules,
+            ComplianceDocumentTypeStore documentTypes,
             MasterdataApi masterdata,
             IdentityApi identity) {
         this.vehicles = vehicles;
@@ -43,35 +47,75 @@ class FleetFacade implements FleetApi {
         this.leaves = leaves;
         this.documents = documents;
         this.licenseRules = licenseRules;
+        this.documentTypes = documentTypes;
         this.masterdata = masterdata;
         this.identity = identity;
     }
 
     @Override
     public Optional<VehicleInfo> findVehicle(UUID companyId, UUID vehicleId) {
-        return vehicles.findById(companyId, vehicleId).map(v -> {
-            var vt = masterdata.findVehicleType(companyId, v.vehicleTypeId()).orElse(null);
-            var payload = v.payloadKg() != null ? v.payloadKg() : (vt == null ? null : vt.payloadKg());
-            var gross = v.grossWeightKg() != null ? v.grossWeightKg() : (vt == null ? null : vt.grossWeightKg());
-            return new VehicleInfo(
-                    v.id(),
-                    v.branchId(),
-                    v.plate(),
-                    v.plateNormalized(),
-                    v.kind(),
-                    v.vehicleTypeId(),
-                    payload,
-                    gross,
-                    v.availability(),
-                    v.archivedAt() != null);
-        });
+        return vehicles.findById(companyId, vehicleId).map(v -> info(companyId, v));
+    }
+
+    @Override
+    public List<VehicleInfo> listVehicles(UUID companyId) {
+        return vehicles.listActive(companyId).stream()
+                .map(v -> info(companyId, v))
+                .toList();
+    }
+
+    private VehicleInfo info(UUID companyId, VehicleStore.Row v) {
+        var vt = masterdata.findVehicleType(companyId, v.vehicleTypeId()).orElse(null);
+        var payload = v.payloadKg() != null ? v.payloadKg() : (vt == null ? null : vt.payloadKg());
+        var gross = v.grossWeightKg() != null ? v.grossWeightKg() : (vt == null ? null : vt.grossWeightKg());
+        return new VehicleInfo(
+                v.id(),
+                v.branchId(),
+                v.plate(),
+                v.plateNormalized(),
+                v.kind(),
+                v.vehicleTypeId(),
+                payload,
+                gross,
+                v.availability(),
+                v.archivedAt() != null);
     }
 
     @Override
     public Optional<DriverInfo> findDriver(UUID companyId, UUID driverId) {
-        return drivers.findById(companyId, driverId)
-                .map(d -> new DriverInfo(
-                        d.id(), d.branchId(), d.userId(), d.status(), d.defaultVehicleId(), d.archivedAt() != null));
+        return drivers.findById(companyId, driverId).map(FleetFacade::info);
+    }
+
+    @Override
+    public List<DriverInfo> listDrivers(UUID companyId) {
+        return drivers.listActive(companyId).stream().map(FleetFacade::info).toList();
+    }
+
+    private static DriverInfo info(DriverStore.Row d) {
+        return new DriverInfo(
+                d.id(), d.branchId(), d.userId(), d.status(), d.defaultVehicleId(), d.archivedAt() != null);
+    }
+
+    @Override
+    public List<String> missingAssignmentDocuments(UUID companyId, UUID vehicleId, LocalDate lastDay) {
+        var vehicle = vehicles.findById(companyId, vehicleId).orElse(null);
+        if (vehicle == null) {
+            return List.of();
+        }
+        var types = documentTypes.listAll(companyId).stream()
+                .map(t -> new AssignmentDocuments.Type(
+                        t.code(),
+                        t.name(),
+                        t.ownerType(),
+                        t.hasExpiry(),
+                        t.blocksAssignment(),
+                        t.appliesToKinds(),
+                        t.archivedAt() != null))
+                .toList();
+        var docs = documents.listByOwner(companyId, DocumentOwnerType.VEHICLE.name(), vehicleId, false).stream()
+                .map(d -> new AssignmentDocuments.Doc(d.docType(), d.expiresOn()))
+                .toList();
+        return AssignmentDocuments.missing(vehicle.kind(), types, docs, lastDay);
     }
 
     @Override

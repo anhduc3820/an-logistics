@@ -27,6 +27,8 @@ public interface OrderApi {
             @Nullable BigDecimal totalWeightKg,
             @Nullable BigDecimal totalVolumeM3,
             @Nullable Integer totalPackages,
+            @Nullable Integer totalPallets,
+            @Nullable String requiredBodyType,
             List<DispatchPoint> points,
             List<DispatchPoint> earlierPoints,
             List<DispatchItem> items) {}

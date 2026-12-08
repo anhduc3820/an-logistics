@@ -40,6 +40,7 @@ public class DispatchTripUseCase {
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final AssignmentCheck check;
 
     DispatchTripUseCase(
             CompanyContext context,
@@ -48,7 +49,9 @@ public class DispatchTripUseCase {
             MasterdataApi masterdata,
             IdGenerator ids,
             Clock clock,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            AssignmentCheck check) {
+        this.check = check;
         this.context = context;
         this.store = store;
         this.orders = orders;
@@ -75,6 +78,9 @@ public class DispatchTripUseCase {
         if (pending.isEmpty()) {
             throw invalid("stops", "TRIP_HAS_NO_TASK", "Chuyến không còn việc nào");
         }
+
+        // giấy tờ, trạng thái xe và tài xế có thể đã đổi từ lúc gán (Đ-38)
+        check.requireAssigned(trip);
 
         Instant now = Instant.now(clock);
         var before = TripViews.detail(store, trip);

@@ -56,6 +56,8 @@ class OrderFacade implements OrderApi {
                 order.totalWeightKg(),
                 order.totalVolumeM3(),
                 order.totalPackages(),
+                order.totalPallets(),
+                order.requiredBodyType(),
                 latest.stream().map(OrderFacade::point).toList(),
                 all.stream()
                         .filter(p -> !latest.contains(p))

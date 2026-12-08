@@ -127,6 +127,18 @@ public class VehicleStore {
         return new PageResult(items, count);
     }
 
+    /** Mọi xe chưa lưu trữ của công ty, để lập chuyến (đội 20–30 xe nên không phân trang). */
+    public List<Row> listActive(UUID companyId) {
+        return jdbc.query("""
+                select id, company_id, branch_id, plate, plate_normalized, kind, vehicle_type_id, ownership,
+                       payload_kg, gross_weight_kg, default_driver_id, availability, availability_note,
+                       archived_at, created_at, updated_at, version
+                from fleet.vehicles
+                where company_id = :companyId and archived_at is null
+                order by plate_normalized
+                """, new MapSqlParameterSource("companyId", companyId), this::mapRow);
+    }
+
     public Optional<Row> findById(UUID companyId, UUID id) {
         var rows = jdbc.query(
                 """
