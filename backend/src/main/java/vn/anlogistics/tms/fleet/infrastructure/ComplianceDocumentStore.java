@@ -71,6 +71,75 @@ public class ComplianceDocumentStore {
             boolean archived,
             long version) {}
 
+    /**
+     * Một giấy tờ còn theo dõi hạn.
+     *
+     * @param plate biển số, {@code null} với giấy tờ của tài xế
+     * @param driverUserId tài khoản tài xế, {@code null} với giấy tờ của xe
+     */
+    public record Expiring(
+            UUID id,
+            UUID companyId,
+            String ownerType,
+            UUID ownerId,
+            String docTypeName,
+            LocalDate expiresOn,
+            @Nullable Integer lastReminderDays,
+            @Nullable String plate,
+            @Nullable UUID driverUserId) {}
+
+    /**
+     * Giấy tờ hết hạn đến {@code until} của xe và tài xế chưa lưu trữ. Bản đã có bản cùng loại hạn xa hơn thì không
+     * còn theo dõi.
+     *
+     * @param companyId {@code null} để việc nền quét mọi công ty
+     */
+    public List<Expiring> findExpiring(@Nullable UUID companyId, LocalDate until) {
+        return jdbc.query(
+                """
+                select d.id, d.company_id, d.owner_type, d.owner_id, coalesce(t.name, d.doc_type) as type_name,
+                       d.expires_on, d.last_reminder_days, v.plate, dr.user_id
+                from fleet.compliance_documents d
+                left join fleet.compliance_document_types t
+                       on t.company_id = d.company_id and t.code = d.doc_type
+                left join fleet.vehicles v
+                       on d.owner_type = 'VEHICLE' and v.id = d.owner_id and v.company_id = d.company_id
+                          and v.archived_at is null
+                left join fleet.drivers dr
+                       on d.owner_type = 'DRIVER' and dr.id = d.owner_id and dr.company_id = d.company_id
+                          and dr.archived_at is null
+                where d.archived_at is null and d.expires_on <= :until
+                  and (cast(:companyId as uuid) is null or d.company_id = :companyId)
+                  and (v.id is not null or dr.id is not null)
+                  and not exists (
+                      select 1 from fleet.compliance_documents n
+                      where n.company_id = d.company_id and n.owner_type = d.owner_type
+                        and n.owner_id = d.owner_id and n.doc_type = d.doc_type and n.archived_at is null
+                        and n.id <> d.id and (n.expires_on is null or n.expires_on > d.expires_on))
+                order by d.expires_on, d.id
+                """,
+                new MapSqlParameterSource()
+                        .addValue("companyId", companyId, java.sql.Types.OTHER)
+                        .addValue("until", Date.valueOf(until)),
+                (rs, rowNum) -> new Expiring(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("company_id", UUID.class),
+                        rs.getString("owner_type"),
+                        rs.getObject("owner_id", UUID.class),
+                        rs.getString("type_name"),
+                        rs.getDate("expires_on").toLocalDate(),
+                        rs.getObject("last_reminder_days") == null ? null : rs.getInt("last_reminder_days"),
+                        rs.getString("plate"),
+                        rs.getObject("user_id", UUID.class)));
+    }
+
+    /** Ghi mốc đã nhắc; không tăng {@code version} để người đang sửa giấy tờ không bị xung đột. */
+    public void markReminded(UUID id, int days) {
+        jdbc.update(
+                "update fleet.compliance_documents set last_reminder_days = :days where id = :id",
+                new MapSqlParameterSource().addValue("id", id).addValue("days", days));
+    }
+
     public List<Row> listByOwner(UUID companyId, String ownerType, UUID ownerId, boolean includeArchived) {
         var sql = new StringBuilder("""
                 select id, company_id, owner_type, owner_id, doc_type, doc_no, issued_on, expires_on,
@@ -153,6 +222,9 @@ public class ComplianceDocumentStore {
                 set doc_no = :docNo,
                     issued_on = :issuedOn,
                     expires_on = :expiresOn,
+                    -- gia hạn thì nhắc lại từ đầu (BR-21)
+                    last_reminder_days = case when expires_on is distinct from :expiresOn then null
+                                              else last_reminder_days end,
                     license_classes = :licenseClasses,
                     license_scheme = :licenseScheme,
                     photo_keys = :photoKeys,

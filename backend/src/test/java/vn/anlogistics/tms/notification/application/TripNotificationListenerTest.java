@@ -44,7 +44,7 @@ class TripNotificationListenerTest {
         listener.on(new TripDispatched(UUID.randomUUID(), Instant.EPOCH, company, trip, "CX-2612-00001", driver));
 
         verify(notifier)
-                .notify(new Notifier.Message(
+                .notify(Notifier.Message.aboutTrip(
                         company,
                         driver,
                         "TRIP_DISPATCHED",
@@ -60,7 +60,7 @@ class TripNotificationListenerTest {
         listener.on(new TripCancelled(UUID.randomUUID(), Instant.EPOCH, company, trip, "CX-2612-00001", driver));
 
         verify(notifier)
-                .notify(new Notifier.Message(
+                .notify(Notifier.Message.aboutTrip(
                         company,
                         driver,
                         "TRIP_CANCELLED",
@@ -90,7 +90,7 @@ class TripNotificationListenerTest {
 
         for (UUID user : List.of(first, second)) {
             verify(notifier)
-                    .notify(new Notifier.Message(
+                    .notify(Notifier.Message.aboutTrip(
                             company,
                             user,
                             "TRIP_REJECTED",
