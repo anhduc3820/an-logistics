@@ -305,6 +305,58 @@ public class OrderStore {
     }
 
     /** Điểm còn hiệu lực: bỏ điểm đã bị gỡ khi sửa đơn ({@code CANCELLED}, Đ-35). */
+    public record WaitingRow(
+            UUID id,
+            String code,
+            String status,
+            UUID customerId,
+            @Nullable String cargoDescription,
+            @Nullable BigDecimal totalWeightKg,
+            @Nullable BigDecimal totalVolumeM3,
+            @Nullable Integer totalPallets,
+            @Nullable String pickupAddress,
+            @Nullable UUID pickupLocationId,
+            @Nullable String deliveryAddress,
+            @Nullable UUID deliveryLocationId) {}
+
+    /** Đơn chờ điều phối, kèm địa chỉ điểm lấy đầu và điểm giao cuối (lượt mới nhất). */
+    public List<WaitingRow> findWaiting(UUID companyId, int limit) {
+        return jdbc.sql("""
+                        select o.id, o.code, o.status, o.customer_id, o.cargo_description, o.total_weight_kg,
+                               o.total_volume_m3, o.total_pallets, p.address_text as pickup_address,
+                               p.location_id as pickup_location, d.address_text as delivery_address,
+                               d.location_id as delivery_location
+                        from ordering.orders o
+                        left join lateral (
+                            select address_text, location_id from ordering.order_points
+                            where order_id = o.id and type = 'PICKUP' and status <> 'CANCELLED'
+                            order by seq, attempt_no desc limit 1) p on true
+                        left join lateral (
+                            select address_text, location_id from ordering.order_points
+                            where order_id = o.id and type = 'DELIVERY' and status <> 'CANCELLED'
+                            order by seq desc, attempt_no desc limit 1) d on true
+                        where o.company_id = :companyId and o.status in ('UNASSIGNED','RESCHEDULED')
+                          and not exists (select 1 from ordering.orders c where c.parent_order_id = o.id)
+                        order by o.created_at, o.id
+                        limit :limit""")
+                .param("companyId", companyId)
+                .param("limit", limit)
+                .query((rs, rowNum) -> new WaitingRow(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("code"),
+                        rs.getString("status"),
+                        rs.getObject("customer_id", UUID.class),
+                        rs.getString("cargo_description"),
+                        rs.getBigDecimal("total_weight_kg"),
+                        rs.getBigDecimal("total_volume_m3"),
+                        rs.getObject("total_pallets", Integer.class),
+                        rs.getString("pickup_address"),
+                        rs.getObject("pickup_location", UUID.class),
+                        rs.getString("delivery_address"),
+                        rs.getObject("delivery_location", UUID.class)))
+                .list();
+    }
+
     public List<OrderPointRow> findPoints(UUID companyId, UUID orderId) {
         return findAllPoints(companyId, orderId).stream()
                 .filter(p -> p.status() != OrderPointStatus.CANCELLED)

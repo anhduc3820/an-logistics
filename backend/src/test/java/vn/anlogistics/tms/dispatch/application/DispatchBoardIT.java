@@ -1,0 +1,126 @@
+package vn.anlogistics.tms.dispatch.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import vn.anlogistics.tms.TripScenario;
+
+/** Màn hình điều phối và việc cần xử lý (DSP-03, BR-29) trên PostGIS thật. */
+class DispatchBoardIT extends TripScenario {
+
+    @Autowired
+    UnseenTripJob job;
+
+    @Test
+    void boardShowsTripsOfTheVietnamDayAndWaitingOrders() {
+        var dispatcher = login("DISPATCHER");
+        String waiting = order(dispatcher, customer());
+        String trip = createTrip(dispatcher, order(dispatcher, customer()));
+        String start =
+                as(dispatcher).get("/api/v1/trips/" + trip).then().extract().path("plannedStartAt");
+        LocalDate day = LocalDate.ofInstant(Instant.parse(start), ZoneId.of("Asia/Ho_Chi_Minh"));
+
+        as(dispatcher)
+                .get("/api/v1/dispatch-board?date=" + day)
+                .then()
+                .statusCode(200)
+                .body("trips.id", hasItem(trip))
+                .body("trips.find { it.id == '" + trip + "' }.stopCount", equalTo(2))
+                .body("waitingOrders.id", hasItem(waiting))
+                .body("waitingOrders.find { it.id == '" + waiting + "' }.pickupAddress", equalTo("Kho Long Hậu"));
+    }
+
+    @Test
+    void BR29_createsOneWorkItemPerDispatchAndDispatcherClosesIt() {
+        var dispatcher = login("DISPATCHER");
+        String trip = createTrip(dispatcher, order(dispatcher, customer()));
+        assign(dispatcher, trip, driver(), vehicle());
+        as(dispatcher)
+                .body(Map.of("version", tripVersion(dispatcher, trip)))
+                .post("/api/v1/trips/" + trip + "/dispatch")
+                .then()
+                .statusCode(200);
+        jdbc.sql("update dispatch.trips set dispatched_at = :at where id = :id")
+                .param("at", java.sql.Timestamp.from(Instant.now().minus(Duration.ofMinutes(20))))
+                .param("id", UUID.fromString(trip))
+                .update();
+
+        runJob();
+        runJob();
+
+        assertThat(workItems(trip)).hasSize(1);
+        String item = workItems(trip).getFirst().toString();
+
+        as(dispatcher)
+                .body(Map.of("version", 0))
+                .post("/api/v1/work-items/" + item + "/assign")
+                .then()
+                .statusCode(200)
+                .body("status", equalTo("IN_PROGRESS"))
+                .body("assigneeUserId", equalTo(dispatcher.userId().toString()));
+        as(dispatcher)
+                .body(Map.of("resolutionNote", "Đã gọi tài xế", "version", 0))
+                .post("/api/v1/work-items/" + item + "/close")
+                .then()
+                .statusCode(409)
+                .body("code", equalTo("VERSION_CONFLICT"));
+        as(dispatcher)
+                .body(Map.of("resolutionNote", "Đã gọi tài xế", "version", 1))
+                .post("/api/v1/work-items/" + item + "/close")
+                .then()
+                .statusCode(200)
+                .body("status", equalTo("CLOSED"));
+        as(dispatcher)
+                .body(Map.of("version", 2))
+                .post("/api/v1/work-items/" + item + "/assign")
+                .then()
+                .statusCode(409)
+                .body("code", equalTo("INVALID_STATE_TRANSITION"));
+    }
+
+    @Test
+    void BR29_noAlertBeforeThresholdOrAfterSeen() {
+        var dispatcher = login("DISPATCHER");
+        String trip = createTrip(dispatcher, order(dispatcher, customer()));
+        assign(dispatcher, trip, driver(), vehicle());
+        as(dispatcher)
+                .body(Map.of("version", tripVersion(dispatcher, trip)))
+                .post("/api/v1/trips/" + trip + "/dispatch")
+                .then()
+                .statusCode(200);
+
+        runJob();
+        assertThat(workItems(trip)).isEmpty();
+
+        jdbc.sql("update dispatch.trips set dispatched_at = :at, first_seen_at = now() where id = :id")
+                .param("at", java.sql.Timestamp.from(Instant.now().minus(Duration.ofMinutes(20))))
+                .param("id", UUID.fromString(trip))
+                .update();
+        runJob();
+        assertThat(workItems(trip)).isEmpty();
+    }
+
+    /** ShedLock giữ khoá một lúc sau mỗi lần chạy nên xoá khoá trước khi gọi lại. */
+    private void runJob() {
+        jdbc.sql("update shared.shedlock set lock_until = timestamp '2000-01-01' where name = 'dispatch.unseenTrips'")
+                .update();
+        job.alert();
+    }
+
+    private List<UUID> workItems(String trip) {
+        return jdbc.sql("select id from dispatch.work_items where trip_id = :id")
+                .param("id", UUID.fromString(trip))
+                .query(UUID.class)
+                .list();
+    }
+}

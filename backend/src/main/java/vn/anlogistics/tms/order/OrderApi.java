@@ -67,6 +67,26 @@ public interface OrderApi {
     boolean isOrderAssignable(UUID companyId, UUID orderId);
 
     /**
+     * Đơn đang chờ điều phối ({@code UNASSIGNED}, {@code RESCHEDULED}, trừ đơn cha đã tách), cũ trước.
+     * {@code pickup*} là điểm lấy đầu tiên, {@code delivery*} là điểm giao cuối cùng.
+     */
+    List<WaitingOrder> waitingOrders(UUID companyId, int limit);
+
+    record WaitingOrder(
+            UUID id,
+            String code,
+            String status,
+            UUID customerId,
+            @Nullable String cargoDescription,
+            @Nullable BigDecimal totalWeightKg,
+            @Nullable BigDecimal totalVolumeM3,
+            @Nullable Integer totalPallets,
+            @Nullable String pickupAddress,
+            @Nullable UUID pickupLocationId,
+            @Nullable String deliveryAddress,
+            @Nullable UUID deliveryLocationId) {}
+
+    /**
      * Tạo đơn trả hàng cho đơn gốc (ORD-04, BR-06, Đ-17): bắt buộc lý do nhóm {@code FAILED} và ít nhất một ảnh. Chạy
      * trong giao dịch của người gọi; người thực hiện lấy từ ngữ cảnh hiện tại.
      *
