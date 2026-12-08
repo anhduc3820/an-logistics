@@ -104,11 +104,14 @@ export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripD
   const status = detail?.trip.status;
   useEffect(() => {
     if (status === 'DISPATCHED') {
-      void markTripSeen(db, tripId).then((recorded) => {
-        if (recorded) {
-          onQueued();
-        }
-      });
+      markTripSeen(db, tripId)
+        .then((recorded) => {
+          if (recorded) {
+            onQueued();
+          }
+        })
+        // Không ghi được thì lần mở sau ghi lại; không để lỗi trôi ra ngoài
+        .catch(() => undefined);
     }
   }, [db, tripId, status, onQueued]);
 
