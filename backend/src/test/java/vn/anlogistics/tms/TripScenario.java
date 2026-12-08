@@ -144,12 +144,17 @@ public abstract class TripScenario extends IntegrationTestBase {
                         "totalWeightKg",
                         1000,
                         "points",
-                        List.of(point(1, "PICKUP", "Kho Long Hậu"), point(2, "DELIVERY", "Đại lý A"))))
+                        orderPoints()))
                 .post("/api/v1/orders")
                 .then()
                 .statusCode(201)
                 .extract()
                 .path("order.id");
+    }
+
+    /** Hai điểm của đơn do {@link #order} tạo; sửa đơn đã vào chuyến phải gửi lại đúng như vậy (Đ-35). */
+    protected static List<Map<String, Object>> orderPoints() {
+        return List.of(point(1, "PICKUP", "Kho Long Hậu"), point(2, "DELIVERY", "Đại lý A"));
     }
 
     private static Map<String, Object> point(int seq, String type, String address) {

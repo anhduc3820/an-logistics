@@ -79,9 +79,8 @@ class TripDispatchIT extends TripScenario {
         assign(dispatcher, trip, driver(), vehicle());
         act(dispatcher, trip, "dispatch").then().statusCode(200);
         awaitOrderStatus(order, "ASSIGNED");
-        var detail = as(dispatcher).get("/api/v1/orders/" + order).then().extract();
-        Number version = detail.path("order.version");
-        List<Map<String, Object>> points = detail.path("points");
+        Number version =
+                as(dispatcher).get("/api/v1/orders/" + order).then().extract().path("order.version");
 
         as(dispatcher)
                 .body(Map.of(
@@ -89,7 +88,7 @@ class TripDispatchIT extends TripScenario {
                         "cargoDescription", "Gạo bao",
                         "totalWeightKg", 1000,
                         "notes", "Gọi trước khi tới",
-                        "points", points,
+                        "points", orderPoints(),
                         "reasonCode", "DATA_ENTRY_ERROR",
                         "version", version))
                 .put("/api/v1/orders/" + order)
