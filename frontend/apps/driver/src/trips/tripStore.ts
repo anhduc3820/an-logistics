@@ -3,6 +3,24 @@ import { type TmsDriverDb } from '../db/driverDb.js';
 
 export const TRIPS_CURSOR_KEY = 'tripsCursor';
 
+/**
+ * Phiên bản đã xem nằm ở meta để sống qua đăng xuất và hết phiên: không chứa dữ liệu cá nhân, và thay đổi
+ * chưa bấm "Đã xem" không được tự biến mất (tab 5).
+ */
+const ACKED_PREFIX = 'acked:';
+
+export async function saveAckedVersion(
+  db: TmsDriverDb,
+  tripId: string,
+  version: number,
+): Promise<void> {
+  await db.meta.put({ key: `${ACKED_PREFIX}${tripId}`, value: String(version) });
+}
+
+export async function clearAckedVersions(db: TmsDriverDb): Promise<void> {
+  await db.meta.where('key').startsWith(ACKED_PREFIX).delete();
+}
+
 async function removeTripRows(db: TmsDriverDb, tripId: string): Promise<void> {
   await db.stops.where('tripId').equals(tripId).delete();
   await db.tasks.where('tripId').equals(tripId).delete();
@@ -11,8 +29,25 @@ async function removeTripRows(db: TmsDriverDb, tripId: string): Promise<void> {
 /** Ghi đè bản sao của một chuyến bằng dữ liệu máy chủ (tab 5, mục đồng bộ). */
 async function putTrip(db: TmsDriverDb, trip: DriverTrip, nowIso: string): Promise<void> {
   const { stops, ...header } = trip;
+  const stored = await db.meta.get(`${ACKED_PREFIX}${trip.id}`);
+  const acked = stored ? Number(stored.value) : trip.waybillVersion;
+  await saveAckedVersion(db, trip.id, acked);
+  // Thao tác còn trong hàng chờ chưa tới máy chủ: giữ kết quả của nó trên máy
+  const pending = new Set(
+    (await db.outbox.where('status').equals('PENDING').toArray())
+      .filter((event) => event.tripId === trip.id)
+      .map((event) => event.type),
+  );
+  const accepted = trip.status === 'DISPATCHED' && pending.has('TRIP_ACCEPTED');
   await removeTripRows(db, trip.id);
-  await db.trips.put({ id: trip.id, status: trip.status, updatedAt: nowIso, data: header });
+  await db.trips.put({
+    id: trip.id,
+    status: accepted ? 'ACCEPTED' : trip.status,
+    updatedAt: nowIso,
+    data: header,
+    ackedWaybillVersion: acked,
+    rejected: pending.has('TRIP_REJECTED'),
+  });
   for (const { tasks, ...stop } of stops) {
     await db.stops.put({
       id: stop.id,
@@ -42,7 +77,7 @@ export async function applyTripsPage(
   page: DriverTripsPage,
   isStale: () => boolean = () => false,
 ): Promise<boolean> {
-  return db.transaction('rw', [db.trips, db.stops, db.tasks, db.meta], async () => {
+  return db.transaction('rw', [db.trips, db.stops, db.tasks, db.meta, db.outbox], async () => {
     // Kiểm trong giao dịch: trang về sau khi đã đăng xuất thì không được ghi lại (BR-19)
     if (isStale()) {
       return false;
@@ -57,6 +92,7 @@ export async function applyTripsPage(
     for (const id of localIds.filter((id) => !visible.has(id))) {
       await db.trips.delete(id);
       await removeTripRows(db, id);
+      await db.meta.delete(`${ACKED_PREFIX}${id}`);
     }
 
     const local = new Set(localIds);

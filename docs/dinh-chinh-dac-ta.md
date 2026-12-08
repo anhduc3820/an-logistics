@@ -1721,7 +1721,7 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 
 - Việc đã `CANCELLED` hoặc `TRANSFERRED` vẫn hiện trên chuyến của tài xế nhưng không kèm tên và số điện thoại người liên hệ.
 
-- App tài xế: xoá chuyến và người liên hệ trên máy khi đăng xuất, khi gặp `401` và khi đổi người đăng nhập; mở lại lúc mất sóng thì dùng phiên lưu lần gần nhất. Sự kiện bị `CONFLICT` hoặc `REJECTED` thì lần kéo kế tiếp lấy lại toàn bộ chuyến.
+- App tài xế: xoá chuyến và người liên hệ trên máy khi đăng xuất, khi gặp `401` và khi đổi người đăng nhập; mở lại lúc mất sóng thì dùng phiên lưu lần gần nhất. Sự kiện bị `CONFLICT` hoặc `REJECTED` thì lần kéo kế tiếp lấy lại toàn bộ chuyến. `TRIP_SEEN` được ghi mỗi lần mở một chuyến `DISPATCHED` mà hàng chờ chưa có (máy chủ chỉ giữ mốc đầu), để chuyến thu hồi rồi gửi lại vẫn được báo đã xem. Phiên bản giấy vận tải đã xem được giữ qua đăng xuất, chỉ xoá khi người khác đăng nhập.
 
 **Còn mở:** số giấy phép kinh doanh vận tải, địa chỉ, điện thoại công ty (`shared.companies`) chưa có chỗ nhập; cần chốt trước khi phát hành giấy vận tải.
 

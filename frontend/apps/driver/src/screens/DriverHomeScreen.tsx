@@ -21,6 +21,8 @@ interface DriverHomeScreenProps {
   onConsentChanged: (active: boolean) => void;
   onLogout: () => Promise<void>;
   onOpenTrip: (tripId: string) => void;
+  conflict: boolean;
+  onDismissConflict: () => void;
 }
 
 export function DriverHomeScreen({
@@ -37,6 +39,8 @@ export function DriverHomeScreen({
   onConsentChanged,
   onLogout,
   onOpenTrip,
+  conflict,
+  onDismissConflict,
 }: DriverHomeScreenProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -100,6 +104,8 @@ export function DriverHomeScreen({
         pendingCount={pendingCount}
         pendingOverdue={pendingOverdue}
         warnMinutes={bootstrap.settings.syncPendingWarnMin}
+        conflict={conflict}
+        onDismissConflict={onDismissConflict}
       />
 
       {swUpdate && (

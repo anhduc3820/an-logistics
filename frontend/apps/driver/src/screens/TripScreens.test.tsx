@@ -10,6 +10,11 @@ import { TripDetailScreen } from './TripDetailScreen.js';
 import { TripList } from './TripList.js';
 
 const sync = { isOnline: false, pendingCount: 2, pendingOverdue: false, warnMinutes: 30 };
+const actions = {
+  rejectReasons: [],
+  captureLocation: () => Promise.resolve(null),
+  onQueued: () => undefined,
+};
 
 describe('Danh sách và chi tiết chuyến (P09-T05a, DRV-02)', () => {
   let db: TmsDriverDb;
@@ -48,7 +53,9 @@ describe('Danh sách và chi tiết chuyến (P09-T05a, DRV-02)', () => {
   });
 
   it('chi tiết có điểm dừng, người liên hệ gọi được, hàng và yêu cầu bằng chứng', async () => {
-    render(<TripDetailScreen db={db} tripId="trip-1" onBack={vitest.fn()} sync={sync} />);
+    render(
+      <TripDetailScreen db={db} tripId="trip-1" onBack={vitest.fn()} sync={sync} {...actions} />,
+    );
 
     await waitFor(() => {
       expect(screen.getByText(/12 Đường Thử/)).toBeInTheDocument();
@@ -64,7 +71,9 @@ describe('Danh sách và chi tiết chuyến (P09-T05a, DRV-02)', () => {
   });
 
   it('chuyến đã bị gỡ khỏi máy thì báo không còn', async () => {
-    render(<TripDetailScreen db={db} tripId="trip-9" onBack={vitest.fn()} sync={sync} />);
+    render(
+      <TripDetailScreen db={db} tripId="trip-9" onBack={vitest.fn()} sync={sync} {...actions} />,
+    );
 
     await waitFor(() => {
       expect(screen.getByText(vi.trips.gone)).toBeInTheDocument();

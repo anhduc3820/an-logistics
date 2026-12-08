@@ -95,6 +95,21 @@ export const vi = {
     proofRecipient: 'tên người nhận',
     proofPaperwork: 'thu chứng từ',
   },
+  actions: {
+    accept: 'Nhận chuyến',
+    reject: 'Từ chối',
+    reason: 'Lý do từ chối',
+    chooseReason: 'Chọn lý do',
+    note: 'Ghi chú',
+    confirmReject: 'Gửi từ chối',
+    cancel: 'Quay lại chuyến',
+    rejected: 'Bạn đã từ chối chuyến này.',
+    changed: 'Điều phối vừa thay đổi chuyến. Hãy xem lại xe và các điểm dừng.',
+    changedBadge: 'Có thay đổi',
+    acknowledge: 'Đã xem',
+    conflict: 'Điều phối sẽ kiểm tra: một thao tác của bạn không khớp thay đổi mới nhất.',
+    dismiss: 'Đã hiểu',
+  },
   upgrade: {
     title: 'Cần cập nhật ứng dụng',
     description:

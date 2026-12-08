@@ -1,6 +1,6 @@
 import { type DriverBootstrapData } from '../api/driverApi.js';
 import { type TmsDriverDb } from '../db/driverDb.js';
-import { clearLocalTrips } from '../trips/tripStore.js';
+import { clearAckedVersions, clearLocalTrips } from '../trips/tripStore.js';
 
 const SESSION_KEY = 'session';
 const OWNER_KEY = 'tripsOwner';
@@ -35,6 +35,7 @@ export async function claimLocalTrips(db: TmsDriverDb, userId: string): Promise<
   const owner = (await db.meta.get(OWNER_KEY))?.value;
   if (owner !== userId) {
     await clearLocalTrips(db);
+    await clearAckedVersions(db);
     await db.meta.put({ key: OWNER_KEY, value: userId });
   }
 }

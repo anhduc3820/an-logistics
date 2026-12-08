@@ -31,6 +31,7 @@ export function App() {
   const [swUpdate, setSwUpdate] = useState<SwUpdateHandle | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [openTripId, setOpenTripId] = useState<string | null>(null);
+  const [hasConflict, setHasConflict] = useState(false);
 
   const pendingCount =
     useLiveQuery(() => driverDb.outbox.where('status').equals('PENDING').count(), []) ?? 0;
@@ -46,8 +47,12 @@ export function App() {
         onUpgradeRequired: () => {
           setScreen('upgrade-required');
         },
+        onConflict: () => {
+          setHasConflict(true);
+        },
         onUnauthorized: () => {
           setOpenTripId(null);
+          setHasConflict(false);
           setBootstrap(null);
           setScreen('login');
           void forgetSession(driverDb);
@@ -156,6 +161,30 @@ export function App() {
     }
   };
 
+  const trySync = useCallback(() => {
+    if (navigator.onLine) {
+      void syncEngine.syncNow();
+    }
+  }, [syncEngine]);
+
+  const inShift = Boolean(bootstrap?.openShift);
+  const consented = Boolean(bootstrap?.consent.active);
+  const captureLocation = useCallback(
+    () => captureActionLocation({ inActiveShift: inShift, hasActiveConsent: consented }),
+    [inShift, consented],
+  );
+
+  const syncStatus = {
+    isOnline,
+    pendingCount,
+    pendingOverdue,
+    warnMinutes,
+    conflict: hasConflict,
+    onDismissConflict: () => {
+      setHasConflict(false);
+    },
+  };
+
   const handleSyncNow = () => {
     void syncEngine.syncNow();
   };
@@ -170,6 +199,7 @@ export function App() {
     } finally {
       await forgetSession(driverDb);
       setOpenTripId(null);
+      setHasConflict(false);
       setBootstrap(null);
       setDriverName('');
       setScreen('login');
@@ -232,7 +262,10 @@ export function App() {
         onBack={() => {
           setOpenTripId(null);
         }}
-        sync={{ isOnline, pendingCount, pendingOverdue, warnMinutes }}
+        sync={syncStatus}
+        rejectReasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'REJECT')}
+        captureLocation={captureLocation}
+        onQueued={trySync}
       />
     );
   }
@@ -255,6 +288,8 @@ export function App() {
         }}
         onLogout={handleLogout}
         onOpenTrip={setOpenTripId}
+        conflict={syncStatus.conflict}
+        onDismissConflict={syncStatus.onDismissConflict}
       />
     );
   }

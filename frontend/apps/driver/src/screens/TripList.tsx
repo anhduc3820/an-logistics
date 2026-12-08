@@ -15,9 +15,9 @@ export function TripList({ db, onOpen }: TripListProps) {
   if (!trips) {
     return null;
   }
-  const byStart = [...trips].sort((a, b) =>
-    (a.data.plannedStartAt ?? '').localeCompare(b.data.plannedStartAt ?? ''),
-  );
+  const byStart = trips
+    .filter((t) => !t.rejected)
+    .sort((a, b) => (a.data.plannedStartAt ?? '').localeCompare(b.data.plannedStartAt ?? ''));
   const current = byStart.filter((t) => !FINISHED.has(t.status));
   const history = byStart.filter((t) => FINISHED.has(t.status)).reverse();
 
@@ -34,6 +34,9 @@ export function TripList({ db, onOpen }: TripListProps) {
         <strong>{trip.data.code}</strong>
         <span className="badge">{getStatusMeta(TRIP_STATUS, trip.status).label}</span>
       </span>
+      {trip.data.waybillVersion > trip.ackedWaybillVersion && (
+        <span className="badge">{vi.actions.changedBadge}</span>
+      )}
       <span className="muted">
         {vi.trips.plannedStart}: {formatDateTime(trip.data.plannedStartAt)}
       </span>

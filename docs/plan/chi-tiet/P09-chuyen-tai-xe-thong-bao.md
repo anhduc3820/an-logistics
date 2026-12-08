@@ -189,8 +189,8 @@ Giới hạn đã biết: so `occurredAt` không phân biệt được hai sự 
 
 ### T05b · Nhận, từ chối, thay đổi từ điều phối
 
-- [ ] Test đỏ: từ chối bắt buộc chọn lý do; `waybillVersion` tăng thì hiện thông báo, bấm "Đã xem" gửi `CHANGE_ACKNOWLEDGED`; kết quả `CONFLICT` hiện "Điều phối sẽ kiểm tra".
-- [ ] Viết mã, commit.
+- [x] Test đỏ: từ chối bắt buộc chọn lý do; `waybillVersion` tăng thì hiện thông báo, bấm "Đã xem" gửi `CHANGE_ACKNOWLEDGED`; kết quả `CONFLICT` hiện "Điều phối sẽ kiểm tra".
+- [x] Viết mã, commit.
 
 ### T05c · Giấy vận tải và thông báo đẩy
 

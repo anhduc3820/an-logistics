@@ -13,6 +13,10 @@ export interface LocalTrip {
   status: string;
   updatedAt: string;
   data: Omit<DriverTrip, 'stops'>;
+  /** Phiên bản giấy vận tải tài xế đã xem; máy chủ cao hơn thì phải báo thay đổi (Đ-37). */
+  ackedWaybillVersion: number;
+  /** Đã bấm từ chối, chờ máy chủ gỡ chuyến. */
+  rejected: boolean;
 }
 
 export interface LocalStop {
@@ -125,7 +129,7 @@ export async function recordDriverAction(
     lastError: null,
   };
 
-  await db.transaction('rw', [db.outbox, db.trips, db.stops, db.tasks], async () => {
+  await db.transaction('rw', [db.outbox, db.trips, db.stops, db.tasks, db.meta], async () => {
     await db.outbox.add(entry);
     if (localMutation) {
       await localMutation();

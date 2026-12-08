@@ -9,12 +9,15 @@ import {
   TRIP_STATUS,
 } from '@tms/domain';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect } from 'react';
 import { type DriverTripOrder, type DriverTripTask } from '../api/driverApi.js';
 import { type TmsDriverDb } from '../db/driverDb.js';
+import { markTripSeen } from '../trips/tripActions.js';
 import { vi } from '../vi.js';
 import { type SyncStatus, SyncStatusBar } from './SyncStatusBar.js';
+import { type TripActionProps, TripActions } from './TripActions.js';
 
-interface TripDetailScreenProps {
+interface TripDetailScreenProps extends TripActionProps {
   db: TmsDriverDb;
   tripId: string;
   onBack: () => void;
@@ -81,7 +84,8 @@ function TaskBlock({ task, order }: { task: DriverTripTask; order: DriverTripOrd
   );
 }
 
-export function TripDetailScreen({ db, tripId, onBack, sync }: TripDetailScreenProps) {
+export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripDetailScreenProps) {
+  const { onQueued } = actions;
   const detail = useLiveQuery(async () => {
     const trip = await db.trips.get(tripId);
     if (!trip) {
@@ -91,6 +95,17 @@ export function TripDetailScreen({ db, tripId, onBack, sync }: TripDetailScreenP
     const tasks = await db.tasks.where('tripId').equals(tripId).toArray();
     return { trip, stops, tasks };
   }, [db, tripId]);
+
+  const status = detail?.trip.status;
+  useEffect(() => {
+    if (status === 'DISPATCHED') {
+      void markTripSeen(db, tripId).then((recorded) => {
+        if (recorded) {
+          onQueued();
+        }
+      });
+    }
+  }, [db, tripId, status, onQueued]);
 
   return (
     <div className="driver-shell">
@@ -107,6 +122,7 @@ export function TripDetailScreen({ db, tripId, onBack, sync }: TripDetailScreenP
         {detail === null && <div className="info-box">{vi.trips.gone}</div>}
         {detail && (
           <>
+            <TripActions db={db} trip={detail.trip} {...actions} />
             <section className="card">
               <p>
                 <span className="badge">
