@@ -141,7 +141,7 @@ select
   u.id,
   'TX-' || right(u.phone, 3),
   'ACTIVE'
-from c, b
+from c cross join b
 join identity.users u on u.company_id = c.id and u.phone like '+84900001%'
 on conflict (user_id) do nothing;
 
