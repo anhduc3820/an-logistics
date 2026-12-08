@@ -402,6 +402,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["create_3"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["recall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}/dispatch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["dispatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}/assign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["assign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles/{id}/archive": {
         parameters: {
             query?: never;
@@ -427,7 +491,7 @@ export interface paths {
         };
         get: operations["list_4"];
         put?: never;
-        post: operations["create_3"];
+        post: operations["create_4"];
         delete?: never;
         options?: never;
         head?: never;
@@ -443,7 +507,7 @@ export interface paths {
         };
         get: operations["search"];
         put?: never;
-        post: operations["create_4"];
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -530,6 +594,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/notifications/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["read"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/password": {
         parameters: {
             query?: never;
@@ -555,7 +635,7 @@ export interface paths {
         };
         get: operations["list_5"];
         put?: never;
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -571,7 +651,7 @@ export interface paths {
         };
         get: operations["list_6"];
         put?: never;
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -605,6 +685,22 @@ export interface paths {
         put?: never;
         post: operations["createDocument_1"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driver/push-subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["register"];
+        delete: operations["delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -667,7 +763,7 @@ export interface paths {
         };
         get: operations["list_7"];
         put?: never;
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -699,7 +795,7 @@ export interface paths {
         };
         get: operations["list_8"];
         put?: never;
-        post: operations["create_8"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -715,7 +811,7 @@ export interface paths {
         };
         get: operations["list_9"];
         put?: never;
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -731,7 +827,7 @@ export interface paths {
         };
         get: operations["list_10"];
         put?: never;
-        post: operations["create_10"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -818,6 +914,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_9"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -842,6 +954,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -889,7 +1017,39 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
+        get: operations["get_10"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driver/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_13"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/driver/trips/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1643,6 +1803,77 @@ export interface components {
         ResetPasswordRequest: {
             newPassword: string;
         };
+        CreateTripRequest: {
+            orderIds: string[];
+            /** Format: date-time */
+            plannedStartAt?: string;
+            /** Format: date-time */
+            plannedEndAt?: string;
+        };
+        TripDetailView: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            /** @enum {string} */
+            kind?: "OWN" | "OUTSOURCED";
+            /** @enum {string} */
+            status?: "DRAFT" | "DISPATCHED" | "ACCEPTED" | "IN_PROGRESS" | "TRANSFERRED" | "COMPLETED" | "CANCELLED";
+            /** Format: uuid */
+            vehicleId?: string;
+            /** Format: uuid */
+            trailerId?: string;
+            /** Format: uuid */
+            driverId?: string;
+            /** Format: date-time */
+            plannedStartAt?: string;
+            /** Format: date-time */
+            plannedEndAt?: string;
+            /** Format: int32 */
+            waybillVersion?: number;
+            /** Format: int64 */
+            version?: number;
+            stops?: components["schemas"]["TripStopView"][];
+        };
+        TripStopView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            seq?: number;
+            /** Format: uuid */
+            locationId?: string;
+            addressText?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            /** @enum {string} */
+            status?: "PENDING" | "EN_ROUTE" | "ARRIVED" | "IN_SERVICE" | "DONE" | "DONE_WITH_ISSUES" | "FAILED" | "SKIPPED" | "CANCELLED" | "TRANSFERRED";
+            tasks?: components["schemas"]["TripTaskView"][];
+        };
+        TripTaskView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            orderPointId?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "DONE" | "DONE_WITH_ISSUES" | "FAILED" | "CANCELLED" | "TRANSFERRED";
+        };
+        TripVersionRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        AssignTripRequest: {
+            /** Format: uuid */
+            vehicleId: string;
+            /** Format: uuid */
+            trailerId?: string;
+            /** Format: uuid */
+            driverId: string;
+            /** Format: int64 */
+            version: number;
+        };
         ArchiveRoleRequest: {
             /** Format: int64 */
             version: number;
@@ -1734,6 +1965,20 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        NotificationView: {
+            /** Format: uuid */
+            id?: string;
+            type?: string;
+            priority?: string;
+            title?: string;
+            refType?: string;
+            /** Format: uuid */
+            refId?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: date-time */
+            readAt?: string;
+        };
         ChangePasswordRequest: {
             currentPassword: string;
             newPassword: string;
@@ -1782,6 +2027,13 @@ export interface components {
             /** @enum {string} */
             licenseScheme?: "LEGACY_2017" | "LAW_2024";
             photoKeys?: string[];
+        };
+        PushSubscriptionRequest: {
+            /** Format: uuid */
+            deviceId: string;
+            endpoint: string;
+            p256dh: string;
+            auth: string;
         };
         DriverEventItemRequest: {
             /** Format: uuid */
@@ -2011,6 +2263,15 @@ export interface components {
             jobId?: string;
             status?: string;
         };
+        PageResultNotificationView: {
+            items?: components["schemas"]["NotificationView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
         CurrentUser: {
             /** Format: uuid */
             id?: string;
@@ -2062,6 +2323,91 @@ export interface components {
             page?: number;
             /** Format: int32 */
             size?: number;
+        };
+        DriverTrip: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            status?: string;
+            /** Format: int32 */
+            waybillVersion?: number;
+            /** Format: date-time */
+            plannedStartAt?: string;
+            /** Format: date-time */
+            plannedEndAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            operator?: components["schemas"]["DriverTripOperator"];
+            vehiclePlate?: string;
+            trailerPlate?: string;
+            driverName?: string;
+            orders?: components["schemas"]["DriverTripOrder"][];
+            stops?: components["schemas"]["DriverTripStop"][];
+        };
+        DriverTripItem: {
+            name?: string;
+            unit?: string;
+            quantity?: number;
+            weightKg?: number;
+        };
+        DriverTripOperator: {
+            name?: string;
+            transportLicenseNo?: string;
+            addressText?: string;
+            phone?: string;
+        };
+        DriverTripOrder: {
+            /** Format: uuid */
+            id?: string;
+            code?: string;
+            customerName?: string;
+            contractCode?: string;
+            cargoDescription?: string;
+            totalWeightKg?: number;
+            totalVolumeM3?: number;
+            /** Format: int32 */
+            totalPackages?: number;
+            items?: components["schemas"]["DriverTripItem"][];
+        };
+        DriverTripStop: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: int32 */
+            seq?: number;
+            addressText?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            /** Format: int32 */
+            geofenceRadiusM?: number;
+            status?: string;
+            tasks?: components["schemas"]["DriverTripTask"][];
+        };
+        DriverTripTask: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            orderId?: string;
+            type?: string;
+            status?: string;
+            /** Format: int32 */
+            requiredPhotos?: number;
+            signatureRequired?: boolean;
+            documentPhotoRequired?: boolean;
+            recipientNameRequired?: boolean;
+            paperworkCollectRequired?: boolean;
+            contactName?: string;
+            contactPhone?: string;
+            /** Format: date-time */
+            windowFrom?: string;
+            /** Format: date-time */
+            windowTo?: string;
+        };
+        DriverTripsPage: {
+            trips?: components["schemas"]["DriverTrip"][];
+            visibleTripIds?: string[];
+            nextCursor?: string;
         };
         DriverBootstrapConsentView: {
             active?: boolean;
@@ -3127,6 +3473,108 @@ export interface operations {
             };
         };
     };
+    create_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTripRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripDetailView"];
+                };
+            };
+        };
+    };
+    recall: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripDetailView"];
+                };
+            };
+        };
+    };
+    dispatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TripVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripDetailView"];
+                };
+            };
+        };
+    };
+    assign: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssignTripRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripDetailView"];
+                };
+            };
+        };
+    };
     archive: {
         parameters: {
             query?: never;
@@ -3173,7 +3621,7 @@ export interface operations {
             };
         };
     };
-    create_3: {
+    create_4: {
         parameters: {
             query?: never;
             header?: never;
@@ -3227,7 +3675,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -3381,6 +3829,28 @@ export interface operations {
             };
         };
     };
+    read: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["NotificationView"];
+                };
+            };
+        };
+    };
     changePassword: {
         parameters: {
             query?: never;
@@ -3429,7 +3899,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -3479,7 +3949,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -3598,6 +4068,48 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["ComplianceDocumentDto"];
                 };
+            };
+        };
+    };
+    register: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PushSubscriptionRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete: {
+        parameters: {
+            query?: {
+                deviceId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -3729,7 +4241,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -3826,7 +4338,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -3873,7 +4385,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -3919,7 +4431,7 @@ export interface operations {
             };
         };
     };
-    create_10: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -4059,6 +4571,28 @@ export interface operations {
             };
         };
     };
+    get_9: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TripDetailView"];
+                };
+            };
+        };
+    };
     list_11: {
         parameters: {
             query?: never;
@@ -4102,6 +4636,30 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExportOrdersView"];
+                };
+            };
+        };
+    };
+    list_12: {
+        parameters: {
+            query?: {
+                unreadOnly?: boolean;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultNotificationView"];
                 };
             };
         };
@@ -4151,7 +4709,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -4169,6 +4727,50 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExportJobView"];
+                };
+            };
+        };
+    };
+    list_13: {
+        parameters: {
+            query?: {
+                since?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DriverTripsPage"];
+                };
+            };
+        };
+    };
+    get_11: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DriverTrip"];
                 };
             };
         };
