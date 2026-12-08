@@ -1,6 +1,7 @@
 package vn.anlogistics.tms.dispatch.web;
 
 import java.time.LocalDate;
+import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,7 +22,7 @@ class DispatchBoardController {
 
     @GetMapping
     @UseCaseEndpoint(DispatchBoardUseCase.class)
-    DispatchBoardUseCase.DispatchBoardView get(@RequestParam LocalDate date) {
+    DispatchBoardUseCase.DispatchBoardView get(@RequestParam(required = false) @Nullable LocalDate date) {
         return board.handle(date);
     }
 }

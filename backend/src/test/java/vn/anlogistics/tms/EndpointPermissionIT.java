@@ -187,8 +187,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
             "POST /api/v1/contracts",
             "POST /api/v1/vehicles",
             "POST /api/v1/drivers",
-            "GET /api/v1/geocode",
-            "GET /api/v1/dispatch-board");
+            "GET /api/v1/geocode");
 
     @LocalServerPort
     int port;

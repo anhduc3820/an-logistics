@@ -81,7 +81,7 @@ class DocumentReminderIT extends TripScenario {
                 .statusCode(200)
                 .body("ownerId", hasItem(driver.driverId().toString()));
         as(dispatcher)
-                .get("/api/v1/trips/" + trip + "/eligible-drivers")
+                .get("/api/v1/trips/" + trip + "/eligible-drivers?vehicleId=" + vehicle())
                 .then()
                 .statusCode(200)
                 .body("find { it.driverId == '" + driver.driverId() + "' }.reasons", hasItem("LICENSE_EXPIRED"));

@@ -1,6 +1,7 @@
 package vn.anlogistics.tms.dispatch.application;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.HashMap;
@@ -72,13 +73,16 @@ public class DispatchBoardUseCase {
     private final OrderApi orders;
     private final FleetApi fleet;
     private final MasterdataApi masterdata;
+    private final Clock clock;
 
     DispatchBoardUseCase(
             CompanyContext context,
             DispatchBoardQuery query,
             OrderApi orders,
             FleetApi fleet,
-            MasterdataApi masterdata) {
+            MasterdataApi masterdata,
+            Clock clock) {
+        this.clock = clock;
         this.context = context;
         this.query = query;
         this.orders = orders;
@@ -88,8 +92,11 @@ public class DispatchBoardUseCase {
 
     @RequiresPermission(Permission.TRIP_READ)
     @Transactional(readOnly = true)
-    public DispatchBoardView handle(LocalDate date) {
+    public DispatchBoardView handle(@Nullable LocalDate requested) {
         UUID companyId = context.requireCompanyId();
+        // không chỉ ngày thì là hôm nay theo giờ Việt Nam
+        LocalDate date =
+                requested != null ? requested : LocalDate.ofInstant(clock.instant(), BusinessTime.BUSINESS_ZONE);
         var from = date.atStartOfDay(BusinessTime.BUSINESS_ZONE).toInstant();
         var to = date.plusDays(1).atStartOfDay(BusinessTime.BUSINESS_ZONE).toInstant();
 

@@ -75,11 +75,20 @@ class TripEditingIT extends TripScenario {
                 .update();
         assign(dispatcher, trip, driver(), vehicle);
 
-        update(dispatcher, trip, List.of(first, second), null, List.of())
+        // điểm mới nối cuối: giao đơn một xong mới lấy đơn hai nên tải không chồng nhau
+        List<String> stops = update(dispatcher, trip, List.of(first, second), null, List.of())
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("stops.id");
+
+        // lấy cả hai rồi mới giao thì 2 000 kg vượt 1 500 kg
+        var overlapping = List.of(stops.get(0), stops.get(2), stops.get(1), stops.get(3));
+        update(dispatcher, trip, List.of(first, second), overlapping, List.of())
                 .then()
                 .statusCode(422)
                 .body("errors[0].code", equalTo("OVER_CAPACITY"));
-        assertThat(taskStatuses(trip, second)).isEmpty();
+        as(dispatcher).get("/api/v1/trips/" + trip).then().body("stops.id", equalTo(stops));
     }
 
     @Test

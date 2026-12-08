@@ -100,12 +100,20 @@ with c as (select id from shared.companies where code = 'ANL')
 insert into fleet.compliance_documents (company_id, owner_type, owner_id, doc_type, doc_no, issued_on, expires_on)
 select v.company_id, 'VEHICLE', v.id, d.doc_type, d.doc_type || '-' || v.plate_normalized, date '2026-01-15', date '2027-06-30'
 from fleet.vehicles v
-cross join (values ('INSPECTION'), ('MANDATORY_INSURANCE')) as d(doc_type)
+cross join (values ('INSPECTION'), ('MANDATORY_INSURANCE'), ('BADGE')) as d(doc_type)
 where v.company_id = (select id from c)
   and not exists (
     select 1 from fleet.compliance_documents cd
     where cd.company_id = v.company_id and cd.owner_type = 'VEHICLE' and cd.owner_id = v.id and cd.doc_type = d.doc_type
   );
+
+-- Giấy tờ để thử nhắc hạn và chặn gán (P10; BR-07, BR-21): một xe hết hạn đăng kiểm, một xe sắp hết hạn.
+update fleet.compliance_documents cd
+set expires_on = current_date + e.days
+from fleet.vehicles v
+join (values ('51C90005', -3), ('51C90010', 10)) as e(plate, days) on e.plate = v.plate_normalized
+where cd.company_id = v.company_id and cd.owner_type = 'VEHICLE' and cd.owner_id = v.id
+  and cd.doc_type = 'INSPECTION';
 
 -- 5. 60 tài xế giả lập (MDM-03) kèm GPLX
 with c as (select id from shared.companies where code = 'ANL'),
