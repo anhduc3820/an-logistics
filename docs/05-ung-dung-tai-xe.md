@@ -54,10 +54,10 @@ Mọi sự kiện có các trường chung `eventId`, `type`, `tripId`, `stopId?
 
 | `type` | `payload` | Tiền điều kiện | Kết quả ở máy chủ |
 | --- | --- | --- | --- |
-| `TRIP_SEEN` | – | Chuyến `DISPATCHED` | Ghi `first_seen_at` |
+| `TRIP_SEEN` | – | Chuyến `DISPATCHED`; tới muộn khi chính tài xế đã nhận thì `APPLIED`, không đổi gì (Đ-37) | Ghi `first_seen_at` một lần |
 | `TRIP_ACCEPTED` | – | `DISPATCHED` | Chuyến `ACCEPTED` |
 | `TRIP_REJECTED` | `reasonCode`, `note` | `DISPATCHED` | Chuyến về `DRAFT` (BR-29) |
-| `CHANGE_ACKNOWLEDGED` | `tripVersion` | Có thay đổi chưa xem | Ghi đã xem |
+| `CHANGE_ACKNOWLEDGED` | `tripVersion` (bằng `waybillVersion`, Đ-37) | Có thay đổi chưa xem | Ghi đã xem |
 | `TRIP_STARTED` | `odometerKm`, `odometerPhotoKey` | `ACCEPTED` | Chuyến `IN_PROGRESS`; mở ca nếu chưa có (BR-14, BR-27) |
 | `STOP_ARRIVED` | – | Chuyến `IN_PROGRESS` | Điểm `ARRIVED`, so vùng địa lý (BR-10) |
 | `STOP_WORK_STARTED` | `handledBy` | Điểm `ARRIVED` | Điểm `IN_SERVICE` |
@@ -114,6 +114,8 @@ POST /api/v1/driver/events:batch
 | `DUPLICATE` | `eventId` đã nhận trước đó | Xoá khỏi hàng chờ |
 | `CONFLICT` | Đã ghi nhưng xung đột với thay đổi của điều phối; việc cần xử lý đã được tạo (BR-16) | Xoá khỏi hàng chờ, hiện thông báo "Điều phối sẽ kiểm tra" |
 | `REJECTED` | Không hợp lệ vì lỗi của ứng dụng (thiếu trường, ảnh chưa có trên S3). **Không lưu** vào `driver_events`, nên gửi lại cùng `eventId` sau khi sửa vẫn được xử lý (Đ-02) | Giữ lại, đánh dấu lỗi, gửi log qua `POST /driver/client-logs` (Đ-10); không tự xoá để không mất dữ liệu |
+
+Sự kiện tới muộn của người đang hoặc từng được giao chuyến mà tiền điều kiện không còn đúng (thu hồi, đổi tài xế, huỷ) là `CONFLICT`, không phải `REJECTED`; `REJECTED` chỉ khi chuyến không tồn tại, người gửi chưa từng được giao, hoặc thiếu trường (Đ-37).
 
 Chỉ `APPLIED`, `APPLIED_WITH_FLAGS`, `CONFLICT` được lưu trong `driver_events`; `DUPLICATE` và `REJECTED` chỉ có trong phản hồi (Đ-02).
 

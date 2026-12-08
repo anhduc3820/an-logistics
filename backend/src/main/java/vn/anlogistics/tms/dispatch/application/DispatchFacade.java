@@ -7,6 +7,8 @@ import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.dispatch.domain.DriverTripCursor;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
@@ -19,7 +21,10 @@ class DispatchFacade implements DispatchApi {
     private final DriverTripAssembler assembler;
     private final Clock clock;
 
-    DispatchFacade(TripStore store, DriverTripAssembler assembler, Clock clock) {
+    private final DriverTripActions actions;
+
+    DispatchFacade(TripStore store, DriverTripAssembler assembler, DriverTripActions actions, Clock clock) {
+        this.actions = actions;
         this.store = store;
         this.assembler = assembler;
         this.clock = clock;
@@ -45,5 +50,35 @@ class DispatchFacade implements DispatchApi {
                 .filter(t -> t.id().equals(tripId))
                 .toList();
         return assembler.assemble(companyId, List.copyOf(visible)).stream().findFirst();
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverActionResult markSeen(UUID companyId, UUID driverUserId, UUID tripId, Instant at) {
+        return actions.see(companyId, driverUserId, tripId, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverActionResult accept(UUID companyId, UUID driverUserId, UUID tripId, Instant at) {
+        return actions.accept(companyId, driverUserId, tripId, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverActionResult reject(
+            UUID companyId, UUID driverUserId, UUID tripId, String reasonCode, @Nullable String note, Instant at) {
+        return actions.reject(companyId, driverUserId, tripId, reasonCode, note, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverActionResult acknowledgeChange(UUID companyId, UUID driverUserId, UUID tripId) {
+        return actions.acknowledge(companyId, driverUserId, tripId);
+    }
+
+    @Override
+    public boolean hasTripInProgress(UUID companyId, UUID driverUserId) {
+        return store.hasTripInProgress(companyId, driverUserId);
     }
 }

@@ -303,6 +303,70 @@ public class TripStore {
                 .update();
     }
 
+    public void markSeen(UUID companyId, UUID tripId, Instant seenAt, Instant now) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set first_seen_at = :seenAt, updated_at = :now, version = version + 1
+                        where company_id = :companyId and id = :id and first_seen_at is null""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("seenAt", Timestamp.from(seenAt))
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    public void markAccepted(UUID companyId, UUID tripId, Instant acceptedAt, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = 'ACCEPTED', accepted_at = :acceptedAt,
+                            first_seen_at = coalesce(first_seen_at, :acceptedAt),
+                            updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("acceptedAt", Timestamp.from(acceptedAt))
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    /** BR-29: về nháp và bỏ gán tài xế; giấy vận tải đổi người lái nên sang phiên bản mới. */
+    public void markRejected(UUID companyId, UUID tripId, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = 'DRAFT', driver_id = null, driver_user_id = null, dispatched_at = null,
+                            first_seen_at = null, accepted_at = null, waybill_version = waybill_version + 1,
+                            updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    /** Tài xế từng có mặt trong lịch sử gán của chuyến. */
+    public List<UUID> assignedDriverIds(UUID companyId, UUID tripId) {
+        return jdbc.sql("""
+                        select distinct driver_id from dispatch.trip_assignments
+                        where company_id = :companyId and trip_id = :tripId and driver_id is not null""")
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .query(UUID.class)
+                .list();
+    }
+
+    public boolean hasTripInProgress(UUID companyId, UUID driverUserId) {
+        return jdbc.sql("""
+                        select exists (select 1 from dispatch.trips
+                                       where company_id = :companyId and driver_user_id = :userId
+                                         and status in ('IN_PROGRESS','TRANSFERRED'))""")
+                .param("companyId", companyId)
+                .param("userId", driverUserId)
+                .query(Boolean.class)
+                .single();
+    }
+
     public void updateProof(UUID companyId, UUID taskId, ProofRequirements proof, Instant now, UUID actorId) {
         jdbc.sql("""
                         update dispatch.stop_tasks

@@ -1719,5 +1719,7 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 
 - Con trỏ của `/driver/trips?since=` là mốc giờ máy chủ được hỏi; lần sau trả cả thay đổi trong 2 phút trước mốc đó. Con trỏ không đọc được trả `422` (`CURSOR_INVALID`). Chuyến trả không phân trang vì một tài xế chỉ có ít chuyến.
 
+- Việc đã `CANCELLED` hoặc `TRANSFERRED` vẫn hiện trên chuyến của tài xế nhưng không kèm tên và số điện thoại người liên hệ.
+
 **Còn mở:** số giấy phép kinh doanh vận tải, địa chỉ, điện thoại công ty (`shared.companies`) chưa có chỗ nhập; cần chốt trước khi phát hành giấy vận tải.
 

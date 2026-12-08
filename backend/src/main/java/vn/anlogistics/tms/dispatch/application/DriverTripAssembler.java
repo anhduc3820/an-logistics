@@ -13,6 +13,7 @@ import vn.anlogistics.tms.dispatch.DispatchApi.DriverTripOperator;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverTripOrder;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverTripStop;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverTripTask;
+import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
@@ -91,6 +92,8 @@ class DriverTripAssembler {
 
     private static DriverTripTask task(TripStore.TaskRow task, OrderApi.@Nullable DispatchPoint point) {
         var proof = task.proof();
+        // việc đã huỷ hoặc đã chuyển xe: tài xế này không còn cần người liên hệ (tab 7)
+        boolean live = task.status() != StopTaskStatus.CANCELLED && task.status() != StopTaskStatus.TRANSFERRED;
         return new DriverTripTask(
                 task.id(),
                 task.orderId(),
@@ -101,8 +104,8 @@ class DriverTripAssembler {
                 proof.documentPhotoRequired(),
                 proof.recipientNameRequired(),
                 proof.paperworkCollectRequired(),
-                point == null ? null : point.contactName(),
-                point == null ? null : point.contactPhone(),
+                point == null || !live ? null : point.contactName(),
+                point == null || !live ? null : point.contactPhone(),
                 point == null ? null : point.windowFrom(),
                 point == null ? null : point.windowTo());
     }

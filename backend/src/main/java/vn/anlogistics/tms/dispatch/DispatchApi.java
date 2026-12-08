@@ -21,6 +21,33 @@ public interface DispatchApi {
     /** Rỗng khi chuyến không tồn tại hoặc tài xế không được xem (BR-19: không tiết lộ tồn tại). */
     Optional<DriverTrip> driverTrip(UUID companyId, UUID driverUserId, UUID tripId, Instant historyFrom);
 
+    /** Kết quả áp một thao tác của tài xế. */
+    enum DriverActionResult {
+        APPLIED,
+        /** Tiền điều kiện không còn đúng vì điều phối đã đổi (BR-16). */
+        CONFLICT,
+        /** Chuyến không tồn tại hoặc người gửi chưa từng được giao (BR-19). */
+        NOT_ASSIGNED
+    }
+
+    /**
+     * Các thao tác dưới đây chạy trong giao dịch của người gọi.
+     *
+     * @param at giờ trên máy tài xế lúc thao tác
+     */
+    DriverActionResult markSeen(UUID companyId, UUID driverUserId, UUID tripId, Instant at);
+
+    DriverActionResult accept(UUID companyId, UUID driverUserId, UUID tripId, Instant at);
+
+    /** Lý do bắt buộc (BR-29); người gọi kiểm mã thuộc nhóm {@code REJECT}. */
+    DriverActionResult reject(
+            UUID companyId, UUID driverUserId, UUID tripId, String reasonCode, @Nullable String note, Instant at);
+
+    DriverActionResult acknowledgeChange(UUID companyId, UUID driverUserId, UUID tripId);
+
+    /** Tài xế đang có chuyến {@code IN_PROGRESS} hoặc {@code TRANSFERRED} không (BR-27). */
+    boolean hasTripInProgress(UUID companyId, UUID driverUserId);
+
     /**
      * @param trips chuyến thay đổi kể từ {@code since}
      * @param visibleTripIds mọi chuyến đang được xem; máy tài xế bỏ bản sao không còn trong danh sách
