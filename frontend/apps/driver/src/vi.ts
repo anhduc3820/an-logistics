@@ -68,6 +68,8 @@ export const vi = {
     logout: 'Đăng xuất',
     logoutBlockedPending:
       'Không thể đăng xuất khi còn dữ liệu chưa gửi lên máy chủ. Vui lòng chờ đồng bộ xong.',
+    logoutBlockedRejected:
+      'Chưa đăng xuất được vì còn thao tác bị máy chủ từ chối. Vui lòng báo điều phối.',
     hotlineLabel: 'Đường dây nóng SOS',
     rejectedCount: (count: number) =>
       `Có ${String(count)} sự kiện bị máy chủ từ chối và đã gửi log kỹ thuật.`,

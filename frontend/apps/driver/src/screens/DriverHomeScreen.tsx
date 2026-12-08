@@ -78,6 +78,10 @@ export function DriverHomeScreen({
       setError(vi.home.logoutBlockedPending);
       return;
     }
+    if (rejectedCount > 0) {
+      setError(vi.home.logoutBlockedRejected);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
