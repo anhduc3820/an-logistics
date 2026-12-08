@@ -145,7 +145,10 @@ class AssignmentCheck {
         }
         var visits = tasks.stream()
                 .map(t -> new TripLoad.Visit(
-                        seqByStop.getOrDefault(t.stopId(), 0), t.orderId(), pickups.contains(t.orderPointId())))
+                        seqByStop.getOrDefault(t.stopId(), 0),
+                        t.orderId(),
+                        pickups.contains(t.orderPointId()),
+                        t.status() == StopTaskStatus.FAILED))
                 .toList();
         return new EligibilityPolicy.TripFacts(TripLoad.peak(visits, cargo), bodyTypes, noShare);
     }

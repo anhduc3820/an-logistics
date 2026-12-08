@@ -66,6 +66,8 @@ class DocumentReminderJob {
             }
             documents.markReminded(document.id(), milestone.getAsInt());
             int left = (int) ChronoUnit.DAYS.between(today, document.expiresOn());
+            // chỉ GPLX mới nhắc thêm chính tài xế (Đ-38)
+            var licenseHolder = "DRIVER_LICENSE".equals(document.docType()) ? document.driverUserId() : null;
             events.publishEvent(
                     milestone.getAsInt() == ReminderPolicy.EXPIRED
                             ? new DocumentExpired(
@@ -79,7 +81,7 @@ class DocumentReminderJob {
                                     document.docTypeName(),
                                     document.expiresOn(),
                                     left,
-                                    document.driverUserId())
+                                    licenseHolder)
                             : new DocumentExpiring(
                                     ids.newId(),
                                     now,
@@ -91,7 +93,7 @@ class DocumentReminderJob {
                                     document.docTypeName(),
                                     document.expiresOn(),
                                     left,
-                                    document.driverUserId()));
+                                    licenseHolder));
         }
     }
 }

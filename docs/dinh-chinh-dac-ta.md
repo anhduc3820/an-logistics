@@ -1730,7 +1730,7 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 
 **Chủ dự án chốt (2026-12-08).**
 
-1. **Tải cộng dồn tính dư:** cả đơn lên xe tại điểm lấy đầu tiên, xuống sau điểm giao cuối cùng; chuyến không có điểm lấy của đơn thì coi như hàng đã ở trên xe từ đầu; đơn thiếu số liệu tính 0. Số liệu lấy từ tổng của đơn (`total_weight_kg`, `total_volume_m3`, `total_pallets`), không cộng từ dòng hàng.
+1. **Tải cộng dồn tính dư:** cả đơn lên xe tại điểm lấy đầu tiên, xuống sau điểm giao cuối cùng; chuyến không có điểm lấy của đơn thì coi như hàng đã ở trên xe từ đầu; đơn thiếu số liệu tính 0; đơn có điểm giao thất bại thì coi như hàng còn trên xe (BR-06). Số liệu lấy từ tổng của đơn (`total_weight_kg`, `total_volume_m3`, `total_pallets`), không cộng từ dòng hàng.
 2. **Thiếu hồ sơ giấy tờ bắt buộc của xe cũng chặn** (`DOCUMENT_EXPIRED`), không chỉ giấy đã hết hạn.
 3. **Gán xe cần đủ giờ dự kiến:** thiếu `plannedStartAt` hoặc `plannedEndAt` thì `assign` và `eligible-*` trả `422 VALIDATION_FAILED` với `errors[].code = TRIP_TIME_REQUIRED`.
 4. **Sửa chuyến và gửi chuyến kiểm lại BR-07, BR-08.** `PUT` làm phát sinh cảnh báo BR-09 mới chưa xác nhận thì `409 WARNINGS_NOT_ACKNOWLEDGED`.
@@ -1738,7 +1738,7 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 **Đề xuất khi lập kế hoạch, chủ dự án duyệt cùng kế hoạch.**
 
 5. Xe không rõ tải trọng mà chuyến có hàng thì `OVER_CAPACITY`; không rõ thể tích thì không xét thể tích; `required_vehicle_type_id` chỉ để hiển thị.
-6. `PUT /trips/{id}` nhận chuyến `DRAFT`, `DISPATCHED`, `ACCEPTED`, `IN_PROGRESS`. Không bớt được đơn còn việc đã khác `PENDING`; điểm đã đến không đổi chỗ. Thân: `{version, orderIds (đủ mọi đơn), stopSequence?, plannedStartAt, plannedEndAt, acknowledgedWarnings?}`; `stopSequence` sai tập điểm trả `STOP_SEQUENCE_INVALID`.
+6. `PUT /trips/{id}` nhận chuyến `DRAFT`, `DISPATCHED`, `ACCEPTED`, `IN_PROGRESS`. Không bớt được đơn còn việc đã khác `PENDING`; điểm đã khác `PENDING`, `CANCELLED` (đang tới, đã đến, đã xong) không đổi chỗ. Thân: `{version, orderIds (đủ mọi đơn), stopSequence?, plannedStartAt, plannedEndAt, acknowledgedWarnings?}`; `stopSequence` sai tập điểm trả `STOP_SEQUENCE_INVALID`.
 7. `POST /trips/{id}/cancel` bắt buộc `reasonCode` nhóm `CANCEL` (`REASON_REQUIRED`); lý do lưu ở `audit_log` vì `trips` không có cột lý do. Chuyến đang chạy bị huỷ thì `late_cancel = true`.
 8. Nhắc hạn giấy tờ gửi người có `trip.dispatch`; GPLX gửi thêm chính tài xế. Tiêu đề không có họ tên. Bản đã có bản cùng loại hạn xa hơn thì không nhắc; đổi ngày hết hạn thì nhắc lại từ đầu.
 9. `TRIP_UNSEEN` mức `HIGH`, một việc cho mỗi lần gửi, không tự đóng. Việc cần xử lý đóng được cả khi chưa ai nhận.
@@ -1748,7 +1748,7 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 **Chi tiết khi làm.**
 
 - `GET /trips?date=&status=&page=&size=`: `date` là ngày Việt Nam giao với giờ dự kiến.
-- `GET /dispatch-board?date=` trả `trips` (chưa huỷ, giao với ngày chọn, kèm chuyến nháp chưa có giờ), `waitingOrders` (tối đa 200 đơn `UNASSIGNED`, `RESCHEDULED`, cũ trước) và `vehicles`. Vì không JOIN xuyên schema nên chuyến đọc bằng một truy vấn trong `dispatch`, đơn chờ qua `OrderApi`, xe và tên qua `FleetApi`, `MasterdataApi`.
+- `GET /dispatch-board?date=` (bỏ `date` thì là hôm nay theo giờ Việt Nam) trả `trips` (chưa huỷ, giao với ngày chọn, kèm chuyến nháp chưa có giờ), `waitingOrders` (tối đa 200 đơn `UNASSIGNED`, `RESCHEDULED`, cũ trước) và `vehicles`. Vì không JOIN xuyên schema nên chuyến đọc bằng một truy vấn trong `dispatch`, đơn chờ qua `OrderApi`, xe và tên qua `FleetApi`, `MasterdataApi`.
 - `GET /work-items?status=` mặc định chỉ việc chưa đóng; `assign {version, assigneeUserId?}` mặc định là chính mình; `close {version, resolutionNote}`.
 - `GET /fleet/expiring-documents`: đã hết hạn và hết hạn trong mốc nhắc xa nhất.
 - Sự kiện `DocumentExpiring`, `DocumentExpired` mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId`.

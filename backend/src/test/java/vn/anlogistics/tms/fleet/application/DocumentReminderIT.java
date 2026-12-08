@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import vn.anlogistics.tms.TripScenario;
@@ -19,6 +20,13 @@ class DocumentReminderIT extends TripScenario {
 
     @Autowired
     DocumentReminderJob job;
+
+    /** ShedLock giữ khoá một lúc sau mỗi lần chạy nên xoá khoá trước mỗi ca. */
+    @BeforeEach
+    void releaseJobLock() {
+        jdbc.sql("update shared.shedlock set lock_until = timestamp '2000-01-01' where name = 'fleet.documentReminder'")
+                .update();
+    }
 
     @Test
     void BR21_remindsDispatcherAndDriverOnce() {
@@ -85,6 +93,29 @@ class DocumentReminderIT extends TripScenario {
                 .then()
                 .statusCode(200)
                 .body("find { it.driverId == '" + driver.driverId() + "' }.reasons", hasItem("LICENSE_EXPIRED"));
+    }
+
+    @Test
+    void BR21_expiredVehicleInspectionRemovesVehicleAndNotifies() {
+        var dispatcher = login("DISPATCHER");
+        UUID vehicle = vehicle();
+        jdbc.sql("update fleet.compliance_documents set expires_on = :day"
+                        + " where owner_id = :id and doc_type = 'INSPECTION'")
+                .param("day", today().minusDays(1))
+                .param("id", vehicle)
+                .update();
+        String trip = createTrip(dispatcher, order(dispatcher, customer()));
+
+        job.remind();
+
+        as(dispatcher)
+                .get("/api/v1/trips/" + trip + "/eligible-vehicles")
+                .then()
+                .statusCode(200)
+                .body("find { it.vehicleId == '" + vehicle + "' }.reasons", hasItem("DOCUMENT_EXPIRED"));
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() ->
+                        assertThat(notifications(dispatcher.userId(), vehicle)).containsExactly("DOCUMENT_EXPIRED"));
     }
 
     private static LocalDate today() {

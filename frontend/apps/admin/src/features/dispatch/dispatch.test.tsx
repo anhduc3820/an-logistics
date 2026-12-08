@@ -44,6 +44,14 @@ function renderDialog() {
                 reasons: ['OVER_CAPACITY'],
                 warnings: [],
               },
+              {
+                vehicleId: 'v3',
+                plate: '51C-3',
+                kind: 'TRACTOR',
+                reasons: ['OVER_CAPACITY'],
+                warnings: [],
+              },
+              { vehicleId: 'r1', plate: '51R-1', kind: 'TRAILER', reasons: [], warnings: [] },
             ]
           : [{ driverId: 'd1', fullName: 'Tài xế A', reasons: [], warnings: [] }],
       ),
@@ -66,6 +74,15 @@ describe('gán xe và tài xế (BR-07, BR-09)', () => {
     });
     fireEvent.mouseDown(screen.getByLabelText(new RegExp(DISPATCH_VI.vehicle)));
     expect(await screen.findByTitle('51C-2 (Quá tải trọng)')).toBeInTheDocument();
+  });
+
+  it('BR07_đầu kéo chọn được để còn chọn rơ-moóc', async () => {
+    renderDialog();
+    await waitFor(() => {
+      expect(get).toHaveBeenCalled();
+    });
+    await pick(DISPATCH_VI.vehicle, '51C-3');
+    expect(await screen.findByLabelText(new RegExp(DISPATCH_VI.trailer))).toBeInTheDocument();
   });
 
   it('BR09_cảnh báo thì hỏi xác nhận rồi gửi lại kèm acknowledgedWarnings', async () => {

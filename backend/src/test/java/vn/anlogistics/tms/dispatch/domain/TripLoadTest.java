@@ -124,6 +124,25 @@ class TripLoadTest {
         return new TripLoad.Cargo(new BigDecimal(weight), null, null);
     }
 
+    @Test
+    void BR07_failedDeliveryKeepsGoodsOnBoard() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        var cargo = Map.of(
+                first, new TripLoad.Cargo(BigDecimal.valueOf(1000), null, null),
+                second, new TripLoad.Cargo(BigDecimal.valueOf(500), null, null));
+
+        var peak = TripLoad.peak(
+                List.of(
+                        pickup(1, first),
+                        new TripLoad.Visit(2, first, false, true),
+                        pickup(3, second),
+                        delivery(4, second)),
+                cargo);
+
+        assertThat(peak.weightKg()).isEqualByComparingTo("1500");
+    }
+
     private static TripLoad.Visit pickup(int seq, UUID orderId) {
         return new TripLoad.Visit(seq, orderId, true);
     }

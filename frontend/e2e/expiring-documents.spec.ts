@@ -3,7 +3,8 @@ import { expect, type Page, test } from '@playwright/test';
 /**
  * Luồng 10 (tab 9), phần trên màn hình. Cần dữ liệu `ops/seed/seed.sql`: xe 51C-900.05 hết hạn đăng
  * kiểm, xe 51C-900.10 sắp hết hạn. Phần "xe biến khỏi danh sách đủ điều kiện" và "có thông báo" do
- * kiểm thử tích hợp `DocumentReminderIT` kiểm (thông báo do việc chạy nền 06:00 sinh ra).
+ * kiểm thử tích hợp `DocumentReminderIT.BR21_expiredVehicleInspectionRemovesVehicleAndNotifies` kiểm
+ * (thông báo do việc chạy nền 06:00 sinh ra).
  */
 async function login(page: Page) {
   await page.goto('/login');

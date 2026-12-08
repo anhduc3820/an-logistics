@@ -86,7 +86,8 @@ public class ComplianceDocumentStore {
             LocalDate expiresOn,
             @Nullable Integer lastReminderDays,
             @Nullable String plate,
-            @Nullable UUID driverUserId) {}
+            @Nullable UUID driverUserId,
+            String docType) {}
 
     /**
      * Giấy tờ hết hạn đến {@code until} của xe và tài xế chưa lưu trữ. Bản đã có bản cùng loại hạn xa hơn thì không
@@ -98,7 +99,7 @@ public class ComplianceDocumentStore {
         return jdbc.query(
                 """
                 select d.id, d.company_id, d.owner_type, d.owner_id, coalesce(t.name, d.doc_type) as type_name,
-                       d.expires_on, d.last_reminder_days, v.plate, dr.user_id
+                       d.expires_on, d.last_reminder_days, v.plate, dr.user_id, d.doc_type
                 from fleet.compliance_documents d
                 left join fleet.compliance_document_types t
                        on t.company_id = d.company_id and t.code = d.doc_type
@@ -130,7 +131,8 @@ public class ComplianceDocumentStore {
                         rs.getDate("expires_on").toLocalDate(),
                         rs.getObject("last_reminder_days") == null ? null : rs.getInt("last_reminder_days"),
                         rs.getString("plate"),
-                        rs.getObject("user_id", UUID.class)));
+                        rs.getObject("user_id", UUID.class),
+                        rs.getString("doc_type")));
     }
 
     /** Ghi mốc đã nhắc; không tăng {@code version} để người đang sửa giấy tờ không bị xung đột. */

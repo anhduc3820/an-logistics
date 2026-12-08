@@ -130,6 +130,103 @@ class TripEditingIT extends TripScenario {
     }
 
     @Test
+    void BR09_updateAsksToAcknowledgeNewScheduleOverlap() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        UUID vehicle = vehicle();
+        String first = createTrip(dispatcher, order(dispatcher, customer()));
+        assign(dispatcher, first, driver, vehicle);
+        String order = order(dispatcher, customer());
+        String second = createTrip(dispatcher, order);
+        assign(dispatcher, second, driver, vehicle);
+        var taken = as(dispatcher).get("/api/v1/trips/" + first).then().extract();
+        var original = as(dispatcher).get("/api/v1/trips/" + second).then().extract();
+
+        as(dispatcher)
+                .body(Map.of(
+                        "orderIds", List.of(order),
+                        "plannedStartAt", taken.<String>path("plannedStartAt"),
+                        "plannedEndAt", taken.<String>path("plannedEndAt"),
+                        "version", original.<Integer>path("version")))
+                .put("/api/v1/trips/" + second)
+                .then()
+                .statusCode(409)
+                .body("code", equalTo("WARNINGS_NOT_ACKNOWLEDGED"));
+        as(dispatcher)
+                .get("/api/v1/trips/" + second)
+                .then()
+                .body("plannedStartAt", equalTo(original.<String>path("plannedStartAt")));
+    }
+
+    @Test
+    void cancellingARunningTripIsLateAndTellsTheDriver() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        String trip = createTrip(dispatcher, order(dispatcher, customer()));
+        assign(dispatcher, trip, driver, vehicle());
+        as(dispatcher)
+                .body(Map.of("version", tripVersion(dispatcher, trip)))
+                .post("/api/v1/trips/" + trip + "/dispatch")
+                .then()
+                .statusCode(200);
+        setTripStatus(trip, "IN_PROGRESS");
+
+        cancel(dispatcher, trip, "NO_VEHICLE").then().statusCode(200);
+
+        assertThat(jdbc.sql("select late_cancel from dispatch.trips where id = :id")
+                        .param("id", UUID.fromString(trip))
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(jdbc.sql("select count(*) from notification.notifications"
+                                        + " where user_id = :user and ref_id = :trip and type = 'TRIP_CANCELLED'")
+                                .param("user", driver.session().userId())
+                                .param("trip", UUID.fromString(trip))
+                                .query(Long.class)
+                                .single())
+                        .isOne());
+    }
+
+    @Test
+    void transferredTripCannotBeCancelled() {
+        var dispatcher = login("DISPATCHER");
+        String trip = createTrip(dispatcher, order(dispatcher, customer()));
+        setTripStatus(trip, "TRANSFERRED");
+
+        cancel(dispatcher, trip, "NO_VEHICLE").then().statusCode(409);
+    }
+
+    @Test
+    void finishedWorkCannotBeRemovedAndReachedStopsKeepTheirPlace() {
+        var dispatcher = login("DISPATCHER");
+        String first = order(dispatcher, customer());
+        String second = order(dispatcher, customer());
+        String trip = createTrip(dispatcher, first, second);
+        List<String> stops = new ArrayList<>(
+                as(dispatcher).get("/api/v1/trips/" + trip).then().extract().path("stops.id"));
+        jdbc.sql("update dispatch.stop_tasks set status = 'DONE' where order_id = :id")
+                .param("id", UUID.fromString(first))
+                .update();
+        jdbc.sql("update dispatch.stops set status = 'ARRIVED' where id = :id")
+                .param("id", UUID.fromString(stops.getFirst()))
+                .update();
+
+        update(dispatcher, trip, List.of(second), null, List.of()).then().statusCode(409);
+        Collections.reverse(stops);
+        update(dispatcher, trip, List.of(first, second), stops, List.of())
+                .then()
+                .statusCode(409);
+    }
+
+    private void setTripStatus(String trip, String status) {
+        jdbc.sql("update dispatch.trips set status = :status where id = :id")
+                .param("status", status)
+                .param("id", UUID.fromString(trip))
+                .update();
+    }
+
+    @Test
     void listFiltersByVietnamDayAndStatus() {
         var dispatcher = login("DISPATCHER");
         String trip = createTrip(dispatcher, order(dispatcher, customer()));

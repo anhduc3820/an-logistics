@@ -19,7 +19,7 @@ import { DISPATCH_VI } from './vi';
 
 const EDITABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
 const CANCELLABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
-const RECALLABLE = ['DISPATCHED', 'ACCEPTED'];
+const RECALLABLE = ['DISPATCHED'];
 
 export interface OrderChoice {
   readonly value: string;

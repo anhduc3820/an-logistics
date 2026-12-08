@@ -7,12 +7,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
 import vn.anlogistics.tms.settings.SettingKey;
 import vn.anlogistics.tms.settings.SettingsApi;
+import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.security.SystemOnly;
 
@@ -24,12 +26,15 @@ class UnseenTripJob {
     private final SettingsApi settings;
     private final IdGenerator ids;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
 
-    UnseenTripJob(WorkItemStore store, SettingsApi settings, IdGenerator ids, Clock clock) {
+    UnseenTripJob(
+            WorkItemStore store, SettingsApi settings, IdGenerator ids, Clock clock, ApplicationEventPublisher events) {
         this.store = store;
         this.settings = settings;
         this.ids = ids;
         this.clock = clock;
+        this.events = events;
     }
 
     @SystemOnly
@@ -45,7 +50,11 @@ class UnseenTripJob {
             if (trip.dispatchedAt().isAfter(now.minus(Duration.ofMinutes(minutes)))) {
                 continue;
             }
-            store.openTripUnseen(ids.newId(), trip, "Tài xế chưa mở xem chuyến " + trip.tripCode(), now);
+            UUID itemId = ids.newId();
+            String title = "Tài xế chưa mở xem chuyến " + trip.tripCode();
+            store.openTripUnseen(itemId, trip, title, now);
+            events.publishEvent(
+                    new AuditRecord(trip.companyId(), "WORK_ITEM_OPENED", "WorkItem", itemId, null, title, null, null));
         }
     }
 }

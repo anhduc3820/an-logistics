@@ -15,14 +15,19 @@ export interface AssignDialogProps {
   readonly onReload: () => void;
 }
 
+/** Lý do phụ thuộc rơ-moóc: đầu kéo chưa chọn rơ-moóc thì chưa kết luận được (Đ-14). */
+const TRAILER_DEPENDENT = ['OVER_CAPACITY', 'OVER_VOLUME', 'BODY_TYPE_MISMATCH'];
+
 interface Candidate {
   readonly reasons?: readonly string[] | undefined;
   readonly warnings?: readonly string[] | undefined;
 }
 
 /** Xe hoặc tài xế bị loại vẫn hiện, kèm lý do, nhưng không chọn được. */
-function toOption(value: string, name: string, candidate: Candidate) {
-  const reasons = candidate.reasons ?? [];
+function toOption(value: string, name: string, candidate: Candidate, needsTrailer = false) {
+  const reasons = (candidate.reasons ?? []).filter(
+    (reason) => !needsTrailer || !TRAILER_DEPENDENT.includes(reason),
+  );
   const notes = [...reasons, ...(candidate.warnings ?? [])].map(assignmentReasonLabel);
   return {
     value,
@@ -133,7 +138,9 @@ export function AssignDialog({ tripId, version, onClose, onDone, onReload }: Ass
               loading={vehicles.isLoading}
               value={vehicleId ?? null}
               onChange={choose(setVehicleId)}
-              options={carriers.map((v) => toOption(v.vehicleId ?? '', v.plate ?? '', v))}
+              options={carriers.map((v) =>
+                toOption(v.vehicleId ?? '', v.plate ?? '', v, v.kind === 'TRACTOR' && !trailerId),
+              )}
             />
           </Form.Item>
           {isTractor || trailerId ? (

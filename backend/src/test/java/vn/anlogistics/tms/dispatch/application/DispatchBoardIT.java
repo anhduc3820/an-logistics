@@ -13,13 +13,35 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import vn.anlogistics.tms.TripScenario;
+import vn.anlogistics.tms.dispatch.infrastructure.DispatchBoardQuery;
 
 /** Màn hình điều phối và việc cần xử lý (DSP-03, BR-29) trên PostGIS thật. */
 class DispatchBoardIT extends TripScenario {
 
     @Autowired
     UnseenTripJob job;
+
+    @Autowired
+    PlatformTransactionManager transactions;
+
+    /** Cấm quét tuần tự thì kế hoạch chỉ còn quét tuần tự khi thiếu chỉ mục. */
+    @Test
+    void boardQueryUsesIndexes() {
+        var plan = new TransactionTemplate(transactions).execute(status -> {
+            jdbc.sql("set local enable_seqscan = off").update();
+            return jdbc.sql("explain " + DispatchBoardQuery.TRIPS_SQL)
+                    .param("companyId", company())
+                    .param("from", java.sql.Timestamp.from(Instant.now()))
+                    .param("to", java.sql.Timestamp.from(Instant.now().plus(Duration.ofDays(1))))
+                    .query(String.class)
+                    .list();
+        });
+
+        assertThat(String.join("\n", plan)).contains("Index").doesNotContain("Seq Scan");
+    }
 
     @Test
     void boardShowsTripsOfTheVietnamDayAndWaitingOrders() {
@@ -59,6 +81,12 @@ class DispatchBoardIT extends TripScenario {
         runJob();
 
         assertThat(workItems(trip)).hasSize(1);
+        assertThat(jdbc.sql(
+                                "select count(*) from audit.audit_log where action = 'WORK_ITEM_OPENED' and entity_id = :id")
+                        .param("id", workItems(trip).getFirst())
+                        .query(Long.class)
+                        .single())
+                .isOne();
         String item = workItems(trip).getFirst().toString();
 
         as(dispatcher)

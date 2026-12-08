@@ -55,7 +55,7 @@ Mã lý do khi gán (Đ-27):
 | 422 `VEHICLE_NOT_ELIGIBLE` (BR-07) | `OVER_CAPACITY`, `OVER_VOLUME`, `BODY_TYPE_MISMATCH`, `DOCUMENT_EXPIRED`, `VEHICLE_UNAVAILABLE` |
 | 422 `DRIVER_NOT_ELIGIBLE` (BR-08) | `LICENSE_EXPIRED`, `LICENSE_CLASS_MISMATCH`, `MISSING_VEHICLE_WEIGHT`, `DRIVER_SUSPENDED` |
 | 409 `WARNINGS_NOT_ACKNOWLEDGED` (BR-09) | `SCHEDULE_OVERLAP`, `NO_SHARE_CUSTOMER`, `OVER_PALLET_CAPACITY`, `DRIVER_ON_LEAVE`. Không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings` |
-| 422 `VALIDATION_FAILED` (Đ-38) | `TRIP_TIME_REQUIRED` (gán khi chưa có giờ dự kiến), `STOP_SEQUENCE_INVALID` (thứ tự điểm khi sửa chuyến) |
+| 422 `VALIDATION_FAILED` (Đ-38) | `TRIP_TIME_REQUIRED` (gán, xem `eligible-*`, sửa hoặc gửi chuyến đã gán mà chưa có giờ dự kiến), `STOP_SEQUENCE_INVALID` (thứ tự điểm khi sửa chuyến) |
 
 ## Danh mục endpoint
 
@@ -86,7 +86,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, POST, PUT | `/drivers`, `/drivers/{id}/documents` | Hồ sơ tài xế, GPLX | đọc: `fleet.read`; ghi: `fleet.write` | MDM-03 |
 | GET, POST, PUT | `/drivers/{id}/leaves` | Ngày nghỉ của tài xế (Đ-16) | đọc: `fleet.read`; ghi: `fleet.status` | MDM-03 |
 | GET, POST, PUT | `/compliance-document-types` | Loại giấy tờ (Đ-14) | đọc: `fleet.read`; ghi: `fleet.write` | MDM-02 |
-| GET | `/fleet/expiring-documents` | Giấy tờ sắp hết hạn | `fleet.read` | FLM-01 |
+| GET | `/fleet/expiring-documents` | Giấy tờ đã hết hạn và hết hạn trong mốc nhắc xa nhất (Đ-38) | `fleet.read` | FLM-01 |
 | GET, POST, PUT | `/customers`, `/customers/{id}/parties` | Khách hàng, bên gửi/nhận, yêu cầu bằng chứng | đọc: `masterdata.read`; ghi: `masterdata.write` | MDM-04 |
 | GET, POST, PUT | `/contracts` | Hợp đồng, kỳ bảng kê, quy tắc xếp kỳ | đọc: `masterdata.read`; ghi: `contract.write` | MDM-05 |
 | GET, POST, PUT | `/locations` | Địa điểm thường dùng | đọc: `masterdata.read`; ghi: `masterdata.write` | MDM-06 |
@@ -103,8 +103,8 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới; điểm đang trong chuyến trả `409 INVALID_STATE_TRANSITION`, Đ-37) | `order.write` | ORD-03 |
 | POST | `/orders/{id}/uploads` | Xin URL ký sẵn để văn phòng tải ảnh (JPEG, PNG, tối đa 10 MB, hết hạn 15 phút) cho đơn trả hàng (Đ-36) | `order.write` | ORD-04 |
 | POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại | `order.write` | ORD-04 |
-| GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm. Tạo từ `orderIds`: gộp và sắp điểm theo Đ-37; đơn không gán được trả `ORDER_NOT_ASSIGNABLE`. Lọc `?date=&status=`; `PUT` kiểm lại BR-07/08/09 với chuyến đã gán (Đ-38) | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
-| GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27) | `trip.dispatch` | DSP-02 |
+| GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm. Tạo từ `orderIds`: gộp và sắp điểm theo Đ-37; đơn không gán được trả `ORDER_NOT_ASSIGNABLE`. Lọc `?date=&status=`; `PUT` kiểm lại BR-07/08/09 với chuyến đã gán; thân `{version, orderIds, stopSequence?, plannedStartAt, plannedEndAt, acknowledgedWarnings?}` (Đ-38) | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
+| GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27). Tham số `?trailerId=`; `eligible-drivers` thêm `?vehicleId=` (Đ-38) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/assign` | Gán xe, rơ-moóc, tài xế (xác nhận cảnh báo bằng `acknowledgedWarnings`) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế (`TRIP_NOT_ASSIGNED`, `TRIP_HAS_NO_TASK`); thu hồi về Nháp; huỷ (bắt buộc lý do nhóm `CANCEL`, Đ-38). `dispatch` kiểm lại BR-07, BR-08 | `trip.dispatch` | DSP-01 |
 | POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới | `trip.dispatch` | DSP-04 |
@@ -113,7 +113,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/trips/{id}/corrections` | Sửa số liệu sau hoàn thành | `trip.edit_completed` | BR-22 |
 | POST | `/corrections/{id}/approve` · `/reject` | Kế toán xác nhận lần sửa vượt ngưỡng | `edit.approve` | BR-22 |
 | GET | `/dispatch-board?date=` | Dữ liệu màn hình điều phối trong ngày: đơn chờ, chuyến, lịch xe | `trip.read` | DSP-03 |
-| GET, POST | `/work-items`, `/work-items/{id}/assign` · `/close` | Việc cần xử lý | đọc: `trip.read`; xử lý: `workitem.handle` | DSP-03 |
+| GET, POST | `/work-items`, `/work-items/{id}/assign` · `/close` | Việc cần xử lý. `assign {version, assigneeUserId?}`, `close {version, resolutionNote}` (Đ-38) | đọc: `trip.read`; xử lý: `workitem.handle` | DSP-03 |
 | POST | `/work-items/{id}/resolve-return` | Xử lý hàng còn trên xe: `mode = ATTACH_TO_TRIP \| REDELIVER \| MANUAL` (Đ-17) | `workitem.handle` | ORD-04 |
 | GET | `/exports/{id}` | Trạng thái việc xuất file; khi xong trả URL ký sẵn (Đ-26) | `@AuthenticatedOnly`; use case kiểm người gọi là người tạo việc hoặc có quyền xuất tương ứng, sai thì 404 (Đ-29) | ORD-05, RPT-01, RPT-03 |
 
@@ -186,7 +186,7 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `TripDistanceMeasured` | tracking | Đo xong quãng đường cả chuyến và từng chặng (hoặc cờ `distance_unavailable`) (Đ-24) | execution (BR-14, km có hàng / rỗng) |
 | `VehiclePositionStale` | tracking | Xe đang có chuyến mà không có vị trí mới quá `tracking.stale_alert_min` phút (Đ-24) | dispatch (tạo việc cần xử lý `DATA_ANOMALY`) |
 | `PhoneLocationsRecorded` | execution | Tài xế gửi `LOCATION_SAMPLES` khi đang trong ca (Đ-24) | tracking (ghi `location_points` nguồn `PHONE` nếu còn đồng ý) |
-| `DocumentExpiring`, `DocumentExpired` | fleet | Việc nhắc hạn hằng ngày | notification |
+| `DocumentExpiring`, `DocumentExpired` | fleet | Việc nhắc hạn hằng ngày; mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId` (chỉ với GPLX) (Đ-38) | notification |
 | `PaperworkStatusChanged` | documents | Chuyển trạng thái chứng từ gốc | settlement (cập nhật cột trạng thái chứng từ) |
 | `PeriodClosed`, `PeriodReopenRequested`, `PeriodReopened` | settlement | Chốt, đề nghị mở, mở lại kỳ | order, dispatch (khoá/mở sửa dữ liệu thuộc kỳ), notification (báo Ban giám đốc) |
 | `ConsentGranted`, `ConsentWithdrawn` | identity | Tài xế đồng ý hoặc rút đồng ý (Đ-24) | execution và tracking (mỗi bên giữ bảng tra cứu đồng ý; bỏ toạ độ, ngừng nhận vị trí điện thoại khi không còn đồng ý) |

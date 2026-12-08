@@ -30,15 +30,8 @@ public class DispatchBoardQuery {
             @Nullable String nextStopAddress,
             long version) {}
 
-    private final JdbcClient jdbc;
-
-    public DispatchBoardQuery(JdbcClient jdbc) {
-        this.jdbc = jdbc;
-    }
-
-    /** Chuyến chưa huỷ có giờ dự kiến giao với {@code [from, to)}, kèm chuyến nháp chưa có giờ. */
-    public List<BoardTripRow> trips(UUID companyId, Instant from, Instant to) {
-        return jdbc.sql("""
+    /** Công khai để kiểm thử chạy {@code EXPLAIN} đúng câu đang dùng. */
+    public static final String TRIPS_SQL = """
                         select t.id, t.code, t.status, t.vehicle_id, t.trailer_id, t.driver_id, t.planned_start_at,
                                t.planned_end_at, t.first_seen_at, t.version, c.stop_count, c.finished_count,
                                n.address_text as next_address
@@ -56,7 +49,17 @@ public class DispatchBoardQuery {
                           and ((t.planned_start_at < :to
                                 and coalesce(t.planned_end_at, t.planned_start_at) >= :from)
                                or (t.status = 'DRAFT' and t.planned_start_at is null))
-                        order by t.planned_start_at nulls last, t.code""")
+                        order by t.planned_start_at nulls last, t.code""";
+
+    private final JdbcClient jdbc;
+
+    public DispatchBoardQuery(JdbcClient jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    /** Chuyến chưa huỷ có giờ dự kiến giao với {@code [from, to)}, kèm chuyến nháp chưa có giờ. */
+    public List<BoardTripRow> trips(UUID companyId, Instant from, Instant to) {
+        return jdbc.sql(TRIPS_SQL)
                 .param("companyId", companyId)
                 .param("from", Timestamp.from(from))
                 .param("to", Timestamp.from(to))

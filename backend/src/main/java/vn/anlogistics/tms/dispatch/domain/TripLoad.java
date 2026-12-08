@@ -23,7 +23,12 @@ public record TripLoad(BigDecimal weightKg, BigDecimal volumeM3, int pallets) {
             @Nullable Integer pallets) {}
 
     /** Một việc còn hiệu lực của chuyến. */
-    public record Visit(int stopSeq, UUID orderId, boolean pickup) {}
+    public record Visit(int stopSeq, UUID orderId, boolean pickup, boolean failed) {
+
+        public Visit(int stopSeq, UUID orderId, boolean pickup) {
+            this(stopSeq, orderId, pickup, false);
+        }
+    }
 
     /** Đỉnh riêng của từng đại lượng; trong một điểm dỡ trước, bốc sau. */
     public static TripLoad peak(List<Visit> visits, Map<UUID, Cargo> cargo) {
@@ -47,8 +52,12 @@ public record TripLoad(BigDecimal weightKg, BigDecimal volumeM3, int pallets) {
             } else {
                 onBoard = onBoard.plus(load);
             }
+            // giao thất bại thì hàng còn trên xe (BR-06)
+            boolean undelivered = order.getValue().stream().anyMatch(v -> !v.pickup() && v.failed());
             // giao xếp trước hoặc cùng lúc với lấy thì coi như chưa dỡ
-            if (deliveries.getCount() > 0 && (!pickedUpHere || deliveries.getMax() > pickups.getMax())) {
+            if (!undelivered
+                    && deliveries.getCount() > 0
+                    && (!pickedUpHere || deliveries.getMax() > pickups.getMax())) {
                 unloads.merge(deliveries.getMax(), load, TripLoad::plus);
             }
         }

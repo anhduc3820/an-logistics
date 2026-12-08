@@ -162,7 +162,7 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 | BR-18 | Nhập bù chỉ do điều phối, bắt buộc lý do và ít nhất 1 ảnh chứng từ. Dữ liệu nhập bù đi qua cùng luồng sự kiện với tài xế, `source = BACKFILL` | Chặn nếu thiếu; cờ `backfilled` | DSP-06 |
 | BR-19 | Tài xế chỉ đọc được chuyến đang giao cho mình (từ `DISPATCHED`) và các chuyến đã hoàn thành trong [driver.history_days = 7] ngày; chỉ đọc xe gắn với các chuyến đó | 404 (không tiết lộ tồn tại) | PLT-02 |
 | BR-20 | Chứng từ gốc đi theo trạng thái `NOT_COLLECTED → COLLECTED_BY_DRIVER → RECEIVED_BY_OFFICE → RETURNED_TO_CUSTOMER`; bước cuối chỉ khi khách yêu cầu trả. Khách không yêu cầu chứng từ gốc thì đơn mang `NOT_REQUIRED` | Chặn chuyển bỏ bước | DOC-01 |
-| BR-21 | Giấy tờ xe và GPLX được nhắc trước [fleet.reminder_days = 30,15,7] ngày; hết hạn thì không gán được (BR-07, BR-08) | Thông báo; chặn khi gán | FLM-01 |
+| BR-21 | Giấy tờ xe và GPLX được nhắc trước [fleet.reminder_days = 30,15,7] ngày; hết hạn thì không gán được (BR-07, BR-08). Người nhận nhắc là người có `trip.dispatch`, GPLX gửi thêm chính tài xế (Đ-38) | Thông báo; chặn khi gán | FLM-01 |
 | BR-22 | Sau khi chuyến hoàn thành, điều phối được sửa số liệu khi kỳ chưa chốt, bắt buộc lý do. Km hoặc thời gian chờ đổi quá [edit.approval_threshold_pct = 10] thì chờ Kế toán xác nhận mới có hiệu lực. Người duyệt phải khác người đề nghị sửa (Đ-15) | Dòng mang cờ `edited`; trạng thái `PENDING_APPROVAL`; tự duyệt bị chặn (`FORBIDDEN`) | DSP-01, RPT-01 |
 | BR-23 | Xếp đơn vào kỳ theo quy tắc hợp đồng; mặc định theo ngày (giờ Việt Nam) hoàn thành điểm giao cuối. Kỳ đó đã chốt thì vào kỳ kế tiếp, không mở lại kỳ cũ | Cờ `late_entry` | RPT-01 |
 | BR-24 | Chốt kỳ sao chép toàn bộ dòng thành phiên bản N bất biến. Sau khi chốt, mọi thay đổi đơn, chuyến, dữ kiện thuộc kỳ bị chặn | Chặn (`PERIOD_CLOSED`) | RPT-02 |
@@ -170,7 +170,7 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 | BR-26 | Xe hỏng giữa đường: các việc chưa làm chuyển sang chuyến mới (`DRAFT`, liên kết chuyến gốc), chuyến cũ sang `TRANSFERRED`; khi tài xế kết thúc phần đã làm thì chuyến cũ sang `COMPLETED` (Đ-04) | – | DSP-04 |
 | BR-27 | Ca tự mở khi tài xế bắt đầu chuyến đầu tiên, nhắc đóng khi hết chuyến, tự đóng sau [shift.auto_close_idle_h = 2] giờ không có thao tác và không còn chuyến đang chạy | Tự đóng ca | DRV-01 |
 | BR-28 | Vị trí điện thoại chỉ được ghi khi tài xế đang trong ca và có đồng ý còn hiệu lực. Rút đồng ý thì ngừng ghi từ thời điểm đó; ứng dụng vẫn dùng được, sự kiện không có toạ độ. `execution` và `tracking` biết trạng thái đồng ý qua sự kiện `ConsentGranted`/`ConsentWithdrawn` (Đ-24) | Máy chủ bỏ toạ độ nếu không hợp lệ | PLT-06, DRV-01 |
-| BR-29 | Chuyến đã gửi mà tài xế chưa mở xem sau [dispatch.unseen_alert_min = 15] phút thì báo điều phối. Tài xế từ chối phải có lý do; chuyến về `DRAFT`, bỏ gán tài xế | WorkItem `TRIP_UNSEEN` | DSP-03, DRV-02 |
+| BR-29 | Chuyến đã gửi mà tài xế chưa mở xem sau [dispatch.unseen_alert_min = 15] phút thì báo điều phối, mỗi lần gửi một việc (Đ-38). Tài xế từ chối phải có lý do; chuyến về `DRAFT`, bỏ gán tài xế | WorkItem `TRIP_UNSEEN` | DSP-03, DRV-02 |
 | BR-30 | Mọi thay đổi dữ liệu nghiệp vụ ghi nhật ký: ai, khi nào, đối tượng, giá trị trước và sau, lý do. Nhật ký không sửa, không xoá được, kể cả quản trị | Quyền cơ sở dữ liệu chặn UPDATE/DELETE | PLT-04 |
 
 Quy tắc về quy trình không do phần mềm kiểm tra (ví dụ “hệ thống là kênh giao việc duy nhất”) được theo dõi bằng chỉ số ở mục dưới, không có mã BR.
