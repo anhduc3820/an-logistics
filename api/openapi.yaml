@@ -1933,6 +1933,33 @@ paths:
       x-permission:
         allOf:
         - fleet.write
+  /api/v1/driver/uploads:
+    post:
+      tags:
+      - driver-uploads-controller
+      operationId: createDriverUpload
+      parameters:
+      - name: X-App-Version
+        in: header
+        required: false
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DriverUploadRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PresignedUpload"
+      x-permission:
+        allOf:
+        - driver.self
   /api/v1/driver/push-subscriptions:
     post:
       tags:
@@ -4974,6 +5001,39 @@ components:
             type: string
       required:
       - docType
+    DriverUploadRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+        contentType:
+          type: string
+          minLength: 1
+        contentLength:
+          type: integer
+          format: int64
+        sha256:
+          type: string
+          minLength: 1
+      required:
+      - contentType
+      - key
+      - sha256
+    PresignedUpload:
+      type: object
+      properties:
+        key:
+          type: string
+        url:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
     PushSubscriptionRequest:
       type: object
       properties:
@@ -5077,6 +5137,8 @@ components:
           type: array
           items:
             type: string
+        reasonCode:
+          type: string
     DriverEventsBatchResponse:
       type: object
       properties:
@@ -5778,9 +5840,14 @@ components:
         plannedEndAt:
           type: string
           format: date-time
+        startedAt:
+          type: string
+          format: date-time
         completedAt:
           type: string
           format: date-time
+        odometerStartKm:
+          type: number
         operator:
           $ref: "#/components/schemas/DriverTripOperator"
         vehiclePlate:
@@ -5853,6 +5920,9 @@ components:
         seq:
           type: integer
           format: int32
+        actualSeq:
+          type: integer
+          format: int32
         addressText:
           type: string
         lat:
@@ -5865,6 +5935,17 @@ components:
           type: integer
           format: int32
         status:
+          type: string
+        arrivedAt:
+          type: string
+          format: date-time
+        workStartedAt:
+          type: string
+          format: date-time
+        departedAt:
+          type: string
+          format: date-time
+        handledBy:
           type: string
         tasks:
           type: array
@@ -5882,6 +5963,11 @@ components:
         type:
           type: string
         status:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        recipientName:
           type: string
         requiredPhotos:
           type: integer

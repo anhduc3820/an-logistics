@@ -221,24 +221,28 @@ export type DriverTripOrder = Omit<
 > & { items: DriverTripItem[] };
 
 export type DriverTripTask = Omit<
-  Filled<Schema['DriverTripTask'], 'contactName' | 'contactPhone' | 'windowFrom' | 'windowTo'>,
+  Filled<
+    Schema['DriverTripTask'],
+    'contactName' | 'contactPhone' | 'windowFrom' | 'windowTo' | 'completedAt' | 'recipientName'
+  >,
   'type'
 > & { type: 'PICKUP' | 'DELIVERY' | null };
 
-/** Mốc giờ và thứ tự thực tế của điểm dừng (DRV-04, Đ-39); openapi sinh lại trên CI sẽ có đủ các trường này. */
-interface DriverTripStopMilestones {
-  actualSeq?: number | null;
-  arrivedAt?: string | null;
-  workStartedAt?: string | null;
-  departedAt?: string | null;
-  handledBy?: string | null;
-}
-
 export type DriverTripStop = Omit<
-  Filled<Schema['DriverTripStop'], 'addressText' | 'lat' | 'lng' | 'geofenceRadiusM'>,
+  Filled<
+    Schema['DriverTripStop'],
+    | 'addressText'
+    | 'lat'
+    | 'lng'
+    | 'geofenceRadiusM'
+    | 'actualSeq'
+    | 'arrivedAt'
+    | 'workStartedAt'
+    | 'departedAt'
+    | 'handledBy'
+  >,
   'tasks'
-> &
-  DriverTripStopMilestones & { tasks: DriverTripTask[] };
+> & { tasks: DriverTripTask[] };
 
 export type DriverTripOperator = Filled<
   Schema['DriverTripOperator'],
@@ -250,6 +254,8 @@ export type DriverTrip = Omit<
     Schema['DriverTrip'],
     | 'plannedStartAt'
     | 'plannedEndAt'
+    | 'startedAt'
+    | 'odometerStartKm'
     | 'completedAt'
     | 'vehiclePlate'
     | 'trailerPlate'
@@ -300,19 +306,11 @@ export async function deletePushSubscription(deviceId: string): Promise<void> {
   );
 }
 
-export interface DriverUploadRequest {
-  key: string;
+export type DriverUploadRequest = Omit<Required<Schema['DriverUploadRequest']>, 'contentType'> & {
   contentType: 'image/jpeg' | 'image/png';
-  contentLength: number;
-  sha256: string;
-}
+};
 
-export interface DriverPresignedUpload {
-  key: string;
-  url: string;
-  headers: Record<string, string>;
-  expiresAt: string;
-}
+export type DriverPresignedUpload = Required<Schema['PresignedUpload']>;
 
 /** Xin URL PUT ký sẵn cho đúng khoá đã định (DRV-05, Đ-39). */
 export async function requestDriverUpload(
