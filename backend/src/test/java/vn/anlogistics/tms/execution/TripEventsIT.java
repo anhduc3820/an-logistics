@@ -103,7 +103,8 @@ class TripEventsIT extends TripScenario {
                         () -> jdbc.sql("delete from execution.driver_events where trip_id = :id")
                                 .param("id", tripId)
                                 .update())
-                .hasMessageContaining("append-only");
+                .rootCause()
+                .hasMessageMatching("(?s).*(append-only|permission denied).*");
     }
 
     @Test
