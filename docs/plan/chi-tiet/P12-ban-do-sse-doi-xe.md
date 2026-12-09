@@ -62,7 +62,7 @@ Nhánh `feat/TRK-01-tracking-positions`.
 
 1. Migration `V…__tracking_create_location_points.sql`: `location_points` (phân vùng tháng), `vehicle_last_positions`, hàm `ensure_location_partitions`, `drop_location_partition` (`SECURITY DEFINER`, Đ-09), bảng tra cứu đồng ý của `tracking`.
 2. Đỏ: `BR28_trackingDropsPhonePointsAfterWithdraw`, `BR28_trackingStoresPhonePointsWhileConsented`; `LocationPartitionsIT` (tạo trước 2 tháng, chèn vào tháng tương lai không lỗi).
-3. Mã: `ConsentLookupListener` của `tracking`, listener `PhoneLocationsRecorded` ghi nguồn `PHONE` và upsert `vehicle_last_positions` (chỉ khi còn đồng ý), việc nền 02:00 (`@Scheduled` + ShedLock, `@SystemOnly`).
+3. Mã: `TrackingConsentListener` của `tracking` (đặt tên riêng vì trùng tên bean với `ConsentLookupListener` của `execution`), listener `PhoneLocationsRecorded` ghi nguồn `PHONE` và upsert `vehicle_last_positions` (chỉ khi còn đồng ý), việc nền 02:00 (`@Scheduled` + ShedLock, `@SystemOnly`).
 4. `GET /fleet-map` (`map.view`): một truy vấn SQL cho vị trí mới nhất mỗi xe; không cache Redis; phát tin `position`.
 5. Thêm `AuditRecord`/`PERSONAL_DATA_VIEWED` nếu thêm endpoint lịch sử vị trí; nếu chưa có endpoint đó trong phạm vi P12 thì ghi rõ để sau.
 6. Kiểm: `EndpointPermissionIT`; `x-permission`; `api/openapi.yaml`.

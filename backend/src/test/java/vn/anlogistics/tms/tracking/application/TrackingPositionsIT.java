@@ -39,7 +39,7 @@ class TrackingPositionsIT extends IntegrationTestBase {
     PhoneLocationsListener phone;
 
     @Autowired
-    ConsentLookupListener consent;
+    TrackingConsentListener consent;
 
     private UUID company() {
         return jdbc.sql("select id from shared.companies where code = 'ANL'")

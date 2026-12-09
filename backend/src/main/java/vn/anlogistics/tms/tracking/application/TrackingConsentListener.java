@@ -10,14 +10,14 @@ import vn.anlogistics.tms.tracking.infrastructure.ConsentLookupStore;
 
 /** Giữ bảng tra cứu đồng ý vị trí của {@code tracking} từ sự kiện {@code identity}, idempotent (Đ-24, BR-28). */
 @Component
-class ConsentLookupListener {
+class TrackingConsentListener {
 
     private static final String LISTENER_NAME = "tracking.consent-lookup";
 
     private final ProcessedEventRegistry processedEvents;
     private final ConsentLookupStore store;
 
-    ConsentLookupListener(ProcessedEventRegistry processedEvents, ConsentLookupStore store) {
+    TrackingConsentListener(ProcessedEventRegistry processedEvents, ConsentLookupStore store) {
         this.processedEvents = processedEvents;
         this.store = store;
     }
