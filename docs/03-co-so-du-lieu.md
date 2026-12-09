@@ -144,6 +144,7 @@ create table dispatch.stops (
   <cột chung>,
   trip_id uuid not null references dispatch.trips(id),
   seq smallint not null,
+  actual_seq smallint,                                       -- thứ tự thực tế khi tài xế đổi thứ tự, giữ seq kế hoạch (Đ-39)
   location_id uuid, address_text text, geo geography(Point,4326),
   geofence_radius_m int,
   status text not null default 'PENDING' check (status in
@@ -357,7 +358,7 @@ Với 30 xe, thiết bị gửi 15 giây một lần và 10 giờ chạy mỗi n
 | --- | --- | --- | --- |
 | `tracking.location_points` | Phân vùng theo tháng, tạo trước 2 tháng | 12 tháng chi tiết (`retention.location_months`) | Trước khi xoá phân vùng: lưu đường đi rút gọn của từng chuyến vào `tracking.trip_tracks` (`ST_Simplify`, sai số khoảng 20 m), rồi `DROP` cả phân vùng qua hàm `SECURITY DEFINER` (Đ-09) |
 | `execution.event_locations` (toạ độ tại thao tác, gồm cả toạ độ của ảnh) | Phân vùng theo tháng, tạo trước 2 tháng | Cùng hạn với ảnh: 24 tháng (`retention.photo_months`, Đ-29) | Xoá phân vùng quá hạn qua hàm `SECURITY DEFINER`; `driver_events` không bị sửa |
-| Ảnh, chữ ký (S3) | Khoá `proofs/{company}/{yyyy}/{mm}/{proof_id}.jpg` | 24 tháng (`retention.photo_months`; dài hơn nếu hợp đồng yêu cầu) | Quy tắc vòng đời S3: sang Standard-IA sau 90 ngày; việc nền xoá theo danh sách, bỏ qua khách có hạn riêng |
+| Ảnh, chữ ký (S3) | Khoá `proofs/{company}/{yyyy}/{mm}/{proof_id}.{jpg\|png}` | 24 tháng (`retention.photo_months`; dài hơn nếu hợp đồng yêu cầu) | Quy tắc vòng đời S3: sang Standard-IA sau 90 ngày; việc nền xoá theo danh sách, bỏ qua khách có hạn riêng |
 | Đơn, chuyến, bảng kê đã chốt, nhật ký | Bảng thường | Không giới hạn | Không dọn |
 | `shared.event_publication` | Bảng của Modulith | 30 ngày sau khi hoàn tất | Xoá bản ghi đã hoàn tất cũ hơn 30 ngày |
 | `shared.processed_events` | Dấu "đã xử lý" của nơi nhận sự kiện (Đ-31) | 30 ngày, như `event_publication` | Xoá dòng cũ hơn 30 ngày |
