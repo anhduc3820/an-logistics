@@ -466,6 +466,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}/transfer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["transfer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}/recall": {
         parameters: {
             query?: never;
@@ -1042,6 +1058,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles": {
         parameters: {
             query?: never;
@@ -1138,6 +1170,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fleet-map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["fleetMap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports/{id}": {
         parameters: {
             query?: never;
@@ -1226,54 +1274,6 @@ export interface paths {
             cookie?: never;
         };
         get: operations["search_2"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/trips/{id}/transfer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["transfer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["stream"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/fleet-map": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["fleetMap"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2096,16 +2096,6 @@ export interface components {
             /** Format: date-time */
             plannedEndAt?: string;
         };
-        TripVersionRequest: {
-            /** Format: int64 */
-            version: number;
-        };
-        CancelTripRequest: {
-            reasonCode?: string;
-            reasonNote?: string;
-            /** Format: int64 */
-            version: number;
-        };
         TransferTripRequest: {
             reasonCode?: string;
             reasonNote?: string;
@@ -2116,24 +2106,15 @@ export interface components {
             oldTrip?: components["schemas"]["TripDetailView"];
             newTrip?: components["schemas"]["TripDetailView"];
         };
-        SseEmitter: {
+        TripVersionRequest: {
             /** Format: int64 */
-            timeout?: number;
+            version: number;
         };
-        VehiclePosition: {
-            /** Format: uuid */
-            vehicleId?: string;
-            source?: string;
-            /** Format: date-time */
-            recordedAt?: string;
-            /** Format: double */
-            lat?: number;
-            /** Format: double */
-            lon?: number;
-            /** Format: float */
-            speedKmh?: number;
-            /** Format: int32 */
-            headingDeg?: number;
+        CancelTripRequest: {
+            reasonCode?: string;
+            reasonNote?: string;
+            /** Format: int64 */
+            version: number;
         };
         AssignTripRequest: {
             /** Format: uuid */
@@ -2574,6 +2555,10 @@ export interface components {
             reasons?: string[];
             warnings?: string[];
         };
+        SseEmitter: {
+            /** Format: int64 */
+            timeout?: number;
+        };
         RoleView: {
             /** Format: uuid */
             id?: string;
@@ -2658,6 +2643,21 @@ export interface components {
             expiresOn?: string;
             /** Format: int32 */
             daysLeft?: number;
+        };
+        VehiclePosition: {
+            /** Format: uuid */
+            vehicleId?: string;
+            source?: string;
+            /** Format: date-time */
+            recordedAt?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lon?: number;
+            /** Format: float */
+            speedKmh?: number;
+            /** Format: int32 */
+            headingDeg?: number;
         };
         ExportJobView: {
             /** Format: uuid */
@@ -4050,6 +4050,32 @@ export interface operations {
             };
         };
     };
+    transfer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferTripRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["TransferTripResult"];
+                };
+            };
+        };
+    };
     recall: {
         parameters: {
             query?: never;
@@ -5249,6 +5275,26 @@ export interface operations {
             };
         };
     };
+    stream: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": components["schemas"]["SseEmitter"];
+                };
+            };
+        };
+    };
     list_13: {
         parameters: {
             query?: never;
@@ -5381,6 +5427,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ExpiringDocumentView"][];
+                };
+            };
+        };
+    };
+    fleetMap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VehiclePosition"][];
                 };
             };
         };
@@ -5520,72 +5586,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResultAuditEntry"];
-                };
-            };
-        };
-    };
-    transfer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TransferTripRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["TransferTripResult"];
-                };
-            };
-        };
-    };
-    stream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["SseEmitter"];
-                };
-            };
-        };
-    };
-    fleetMap: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["VehiclePosition"][];
                 };
             };
         };
