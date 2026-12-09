@@ -6,7 +6,7 @@ import vn.anlogistics.tms.shared.ProcessedEventRegistry;
 import vn.anlogistics.tms.shared.events.identity.ConsentGranted;
 import vn.anlogistics.tms.shared.events.identity.ConsentWithdrawn;
 import vn.anlogistics.tms.shared.security.SystemOnly;
-import vn.anlogistics.tms.tracking.infrastructure.ConsentLookupStore;
+import vn.anlogistics.tms.tracking.infrastructure.TrackingConsentStore;
 
 /** Giữ bảng tra cứu đồng ý vị trí của {@code tracking} từ sự kiện {@code identity}, idempotent (Đ-24, BR-28). */
 @Component
@@ -15,9 +15,9 @@ class TrackingConsentListener {
     private static final String LISTENER_NAME = "tracking.consent-lookup";
 
     private final ProcessedEventRegistry processedEvents;
-    private final ConsentLookupStore store;
+    private final TrackingConsentStore store;
 
-    TrackingConsentListener(ProcessedEventRegistry processedEvents, ConsentLookupStore store) {
+    TrackingConsentListener(ProcessedEventRegistry processedEvents, TrackingConsentStore store) {
         this.processedEvents = processedEvents;
         this.store = store;
     }

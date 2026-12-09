@@ -18,8 +18,8 @@ import vn.anlogistics.tms.shared.ProcessedEventRegistry;
 import vn.anlogistics.tms.shared.SseMessage;
 import vn.anlogistics.tms.shared.SsePublisher;
 import vn.anlogistics.tms.shared.events.execution.PhoneLocationsRecorded;
-import vn.anlogistics.tms.tracking.infrastructure.ConsentLookupStore;
-import vn.anlogistics.tms.tracking.infrastructure.LocationStore;
+import vn.anlogistics.tms.tracking.infrastructure.TrackingConsentStore;
+import vn.anlogistics.tms.tracking.infrastructure.TrackingLocationStore;
 
 /** BR-28: tracking chỉ ghi vị trí điện thoại khi tài xế còn đồng ý. */
 class PhoneLocationsListenerTest {
@@ -28,8 +28,8 @@ class PhoneLocationsListenerTest {
     private final UUID driver = UUID.randomUUID();
     private final UUID vehicle = UUID.randomUUID();
     private final ProcessedEventRegistry processed = mock(ProcessedEventRegistry.class);
-    private final ConsentLookupStore consent = mock(ConsentLookupStore.class);
-    private final LocationStore store = mock(LocationStore.class);
+    private final TrackingConsentStore consent = mock(TrackingConsentStore.class);
+    private final TrackingLocationStore store = mock(TrackingLocationStore.class);
     private final SsePublisher sse = mock(SsePublisher.class);
     private final Instant now = Instant.parse("2026-12-09T03:00:00Z");
     private final PhoneLocationsListener listener =
@@ -63,7 +63,7 @@ class PhoneLocationsListenerTest {
                         eq(company),
                         eq(vehicle),
                         eq("PHONE"),
-                        eq(new LocationStore.PhonePoint(now.minusSeconds(10), 10.9, 106.8, 15)));
+                        eq(new TrackingLocationStore.PhonePoint(now.minusSeconds(10), 10.9, 106.8, 15)));
         verify(sse).publishAfterCommit(any(SseMessage.class));
     }
 

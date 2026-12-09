@@ -10,9 +10,9 @@ import vn.anlogistics.tms.shared.SseMessage;
 import vn.anlogistics.tms.shared.SsePublisher;
 import vn.anlogistics.tms.shared.events.execution.PhoneLocationsRecorded;
 import vn.anlogistics.tms.shared.security.SystemOnly;
-import vn.anlogistics.tms.tracking.infrastructure.ConsentLookupStore;
-import vn.anlogistics.tms.tracking.infrastructure.LocationStore;
-import vn.anlogistics.tms.tracking.infrastructure.LocationStore.PhonePoint;
+import vn.anlogistics.tms.tracking.infrastructure.TrackingConsentStore;
+import vn.anlogistics.tms.tracking.infrastructure.TrackingLocationStore;
+import vn.anlogistics.tms.tracking.infrastructure.TrackingLocationStore.PhonePoint;
 
 /**
  * Ghi vị trí điện thoại vào {@code location_points} nguồn {@code PHONE} chỉ khi tài xế còn đồng ý (BR-28, Đ-24); điểm
@@ -25,15 +25,15 @@ class PhoneLocationsListener {
     static final String SOURCE = "PHONE";
 
     private final ProcessedEventRegistry processedEvents;
-    private final ConsentLookupStore consent;
-    private final LocationStore store;
+    private final TrackingConsentStore consent;
+    private final TrackingLocationStore store;
     private final SsePublisher sse;
     private final Clock clock;
 
     PhoneLocationsListener(
             ProcessedEventRegistry processedEvents,
-            ConsentLookupStore consent,
-            LocationStore store,
+            TrackingConsentStore consent,
+            TrackingLocationStore store,
             SsePublisher sse,
             Clock clock) {
         this.processedEvents = processedEvents;

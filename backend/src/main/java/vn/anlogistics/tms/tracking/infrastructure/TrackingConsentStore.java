@@ -9,12 +9,12 @@ import org.springframework.stereotype.Repository;
 
 /** Bảng tra cứu đồng ý vị trí của riêng {@code tracking} (Đ-24, BR-28): không gọi {@code identity}. */
 @Repository
-public class ConsentLookupStore {
+public class TrackingConsentStore {
 
     private final JdbcClient jdbc;
     private final Clock clock;
 
-    public ConsentLookupStore(JdbcClient jdbc, Clock clock) {
+    public TrackingConsentStore(JdbcClient jdbc, Clock clock) {
         this.jdbc = jdbc;
         this.clock = clock;
     }

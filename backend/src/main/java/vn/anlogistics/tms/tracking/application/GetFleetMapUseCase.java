@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.shared.CompanyContext;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
-import vn.anlogistics.tms.tracking.infrastructure.LocationStore;
+import vn.anlogistics.tms.tracking.infrastructure.TrackingLocationStore;
 
 /**
  * {@code GET /fleet-map}: vị trí mới nhất của mọi xe của công ty (TRK-01). Trạng thái chuyến và điểm kế tiếp lấy từ
@@ -29,9 +29,9 @@ public class GetFleetMapUseCase {
             @Nullable Short headingDeg) {}
 
     private final CompanyContext context;
-    private final LocationStore store;
+    private final TrackingLocationStore store;
 
-    GetFleetMapUseCase(CompanyContext context, LocationStore store) {
+    GetFleetMapUseCase(CompanyContext context, TrackingLocationStore store) {
         this.context = context;
         this.store = store;
     }

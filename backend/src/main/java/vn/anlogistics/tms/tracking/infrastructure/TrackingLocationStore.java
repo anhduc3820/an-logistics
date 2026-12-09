@@ -10,7 +10,7 @@ import org.springframework.stereotype.Repository;
 
 /** {@code tracking.location_points} và {@code tracking.vehicle_last_positions} (tab 3 § Vị trí). */
 @Repository
-public class LocationStore {
+public class TrackingLocationStore {
 
     public record PhonePoint(
             Instant recordedAt,
@@ -29,7 +29,7 @@ public class LocationStore {
 
     private final JdbcClient jdbc;
 
-    public LocationStore(JdbcClient jdbc) {
+    public TrackingLocationStore(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
