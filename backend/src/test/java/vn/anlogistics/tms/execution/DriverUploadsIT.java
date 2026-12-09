@@ -26,6 +26,8 @@ import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
+import software.amazon.awssdk.services.s3.model.BucketAlreadyExistsException;
+import software.amazon.awssdk.services.s3.model.BucketAlreadyOwnedByYouException;
 import software.amazon.awssdk.services.s3.model.CreateBucketRequest;
 import vn.anlogistics.tms.IntegrationTestBase;
 import vn.anlogistics.tms.execution.domain.ProofKind;
@@ -84,12 +86,26 @@ class DriverUploadsIT extends IntegrationTestBase {
                 .credentialsProvider(
                         StaticCredentialsProvider.create(AwsBasicCredentials.create("test-access", "test-secret-key")))
                 .build()) {
-            try {
-                s3.createBucket(
-                        CreateBucketRequest.builder().bucket(TEST_BUCKET).build());
-            } catch (Exception ignored) {
-                // bucket đã tồn tại
+            // RustFS đã nghe cổng chưa chắc đã nhận S3: thử lại tới khi tạo được hoặc bucket đã có
+            RuntimeException last = null;
+            for (int attempt = 0; attempt < 30; attempt++) {
+                try {
+                    s3.createBucket(
+                            CreateBucketRequest.builder().bucket(TEST_BUCKET).build());
+                    return;
+                } catch (BucketAlreadyOwnedByYouException | BucketAlreadyExistsException exists) {
+                    return;
+                } catch (RuntimeException e) {
+                    last = e;
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new IllegalStateException(interrupted);
+                    }
+                }
             }
+            throw new IllegalStateException("Không tạo được bucket thử nghiệm trên RustFS", last);
         }
     }
 
@@ -144,7 +160,7 @@ class DriverUploadsIT extends IntegrationTestBase {
 
         // Gửi đúng byte JPEG và đúng SHA-256
         var okPut = putToPresignedUrl(uploadUrl, headers, JPEG_BYTES);
-        assertThat(okPut.statusCode()).isBetween(200, 299);
+        assertThat(okPut.statusCode()).as("PUT %s", okPut.body()).isBetween(200, 299);
 
         var verified = verifier.verify(companyId, key, ProofKind.PHOTO);
         assertThat(verified).isInstanceOf(ProofObjectVerifier.VerificationResult.Verified.class);
