@@ -62,6 +62,17 @@ public class ShiftStore {
                 .orElseThrow(() -> new IllegalStateException("Failed to open shift for driver " + driverUserId));
     }
 
+    public void linkTripToShift(UUID shiftId, UUID tripId, UUID companyId) {
+        jdbc.sql("""
+                        insert into execution.shift_trips (shift_id, trip_id, company_id)
+                        values (:shiftId, :tripId, :companyId)
+                        on conflict (shift_id, trip_id) do nothing""")
+                .param("shiftId", shiftId)
+                .param("tripId", tripId)
+                .param("companyId", companyId)
+                .update();
+    }
+
     public void touchLastActivity(UUID shiftId, Instant at, @Nullable UUID actorId) {
         jdbc.sql("""
                         update execution.shifts

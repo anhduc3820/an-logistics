@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.dispatch.application;
 
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,14 +59,22 @@ class DriverTripAssembler {
         views.forEach(o ->
                 Stream.concat(o.points().stream(), o.earlierPoints().stream()).forEach(p -> points.put(p.id(), p)));
         var stops = store.findStops(companyId, trip.id()).stream()
+                .sorted(Comparator.comparingInt(
+                                (TripStore.StopRow s) -> s.actualSeq() != null ? s.actualSeq() : s.seq())
+                        .thenComparingInt(TripStore.StopRow::seq))
                 .map(s -> new DriverTripStop(
                         s.id(),
                         s.seq(),
+                        s.actualSeq(),
                         s.addressText(),
                         s.lat(),
                         s.lng(),
                         s.geofenceRadiusM(),
                         s.status().name(),
+                        s.arrivedAt(),
+                        s.workStartedAt(),
+                        s.departedAt(),
+                        s.handledBy() != null ? s.handledBy().name() : null,
                         tasks.stream()
                                 .filter(t -> t.stopId().equals(s.id()))
                                 .map(t -> task(t, points.get(t.orderPointId())))
@@ -79,7 +88,9 @@ class DriverTripAssembler {
                 trip.waybillVersion(),
                 trip.plannedStartAt(),
                 trip.plannedEndAt(),
+                trip.startedAt(),
                 trip.completedAt(),
+                trip.odometerStartKm(),
                 operator,
                 plate(companyId, trip.vehicleId()),
                 plate(companyId, trip.trailerId()),

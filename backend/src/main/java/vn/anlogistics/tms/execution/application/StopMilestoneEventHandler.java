@@ -1,0 +1,323 @@
+package vn.anlogistics.tms.execution.application;
+
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import org.jspecify.annotations.Nullable;
+import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.dispatch.DispatchApi;
+import vn.anlogistics.tms.dispatch.DispatchApi.DriverMilestoneOutcome;
+import vn.anlogistics.tms.execution.domain.DriverEventBatchEngine.HandlerDecision;
+import vn.anlogistics.tms.execution.domain.ProofKind;
+import vn.anlogistics.tms.execution.infrastructure.ProofObjectVerifier;
+import vn.anlogistics.tms.execution.infrastructure.ProofStore;
+import vn.anlogistics.tms.execution.infrastructure.ShiftStore;
+import vn.anlogistics.tms.settings.SettingKey;
+import vn.anlogistics.tms.settings.SettingsApi;
+
+/**
+ * Xử lý bắt đầu chuyến và các mốc giờ tại điểm dừng: {@code TRIP_STARTED}, {@code STOP_ARRIVED},
+ * {@code STOP_WORK_STARTED}, {@code STOP_DEPARTED}, {@code STOP_SKIPPED}, {@code STOPS_REORDERED} (P11-T01; DRV-04,
+ * BR-10, BR-11, BR-14, BR-27, Đ-29, Đ-39).
+ */
+@Component
+class StopMilestoneEventHandler implements DriverEventHandler {
+
+    private static final String SKIP_GROUP = "SKIP";
+    private static final String FLAG_GEOFENCE_MISMATCH = "geofence_mismatch";
+    private static final String FLAG_OUT_OF_ORDER = "out_of_order";
+    private static final BigDecimal MAX_ODOMETER_KM = new BigDecimal("999999999.9");
+
+    private final DispatchApi dispatch;
+    private final SettingsApi settings;
+    private final ShiftStore shiftStore;
+    private final ProofObjectVerifier proofVerifier;
+    private final ProofStore proofStore;
+
+    StopMilestoneEventHandler(
+            DispatchApi dispatch,
+            SettingsApi settings,
+            ShiftStore shiftStore,
+            ProofObjectVerifier proofVerifier,
+            ProofStore proofStore) {
+        this.dispatch = dispatch;
+        this.settings = settings;
+        this.shiftStore = shiftStore;
+        this.proofVerifier = proofVerifier;
+        this.proofStore = proofStore;
+    }
+
+    @Override
+    public Set<String> supportedTypes() {
+        return Set.of(
+                "TRIP_STARTED",
+                "STOP_ARRIVED",
+                "STOP_WORK_STARTED",
+                "STOP_DEPARTED",
+                "STOP_SKIPPED",
+                "STOPS_REORDERED");
+    }
+
+    @Override
+    public HandlerDecision handle(DriverEventContext ctx) {
+        UUID tripId = ctx.event().tripId();
+        if (tripId == null) {
+            return HandlerDecision.rejected("TRIP_ID_REQUIRED");
+        }
+        return switch (ctx.event().type()) {
+            case "TRIP_STARTED" -> handleTripStarted(ctx, tripId);
+            case "STOP_ARRIVED" -> handleStopArrived(ctx, tripId);
+            case "STOP_WORK_STARTED" -> handleStopWorkStarted(ctx, tripId);
+            case "STOP_DEPARTED" -> handleStopDeparted(ctx, tripId);
+            case "STOP_SKIPPED" -> handleStopSkipped(ctx, tripId);
+            case "STOPS_REORDERED" -> handleStopsReordered(ctx, tripId);
+            default -> HandlerDecision.rejected("UNSUPPORTED_EVENT_TYPE");
+        };
+    }
+
+    private HandlerDecision handleTripStarted(DriverEventContext ctx, UUID tripId) {
+        BigDecimal odometerKm = parseDecimal(ctx.event().payload().get("odometerKm"));
+        if (odometerKm == null) {
+            return HandlerDecision.rejected("ODOMETER_REQUIRED");
+        }
+        if (odometerKm.signum() < 0
+                || odometerKm.stripTrailingZeros().scale() > 1
+                || odometerKm.compareTo(MAX_ODOMETER_KM) > 0) {
+            return HandlerDecision.rejected("ODOMETER_INVALID");
+        }
+        String photoKey = text(ctx, "odometerPhotoKey");
+        if (photoKey == null) {
+            return HandlerDecision.rejected("ODOMETER_PHOTO_REQUIRED");
+        }
+        var verifiedRes = proofVerifier.verify(ctx.companyId(), photoKey, ProofKind.ODOMETER_PHOTO);
+        if (verifiedRes instanceof ProofObjectVerifier.VerificationResult.Invalid inv) {
+            return HandlerDecision.rejected(inv.reasonCode());
+        }
+        var verified = ((ProofObjectVerifier.VerificationResult.Verified) verifiedRes).object();
+        boolean captureFallback = fallbackKeys(ctx).contains(photoKey);
+
+        var outcome = dispatch.startTrip(
+                ctx.companyId(),
+                ctx.driverUserId(),
+                tripId,
+                odometerKm,
+                ctx.event().deviceTime());
+        return switch (outcome.result()) {
+            case NOT_ASSIGNED ->
+                HandlerDecision.rejected(outcome.rejectReason() != null ? outcome.rejectReason() : "TRIP_NOT_ASSIGNED");
+            case CONFLICT -> HandlerDecision.conflict(List.of());
+            case APPLIED -> {
+                // BR-27: tự mở ca nếu chưa có và gắn chuyến vào ca (shift_trips)
+                var shift = shiftStore.ensureOpenShift(
+                        ctx.companyId(), ctx.driverUserId(), ctx.event().deviceTime());
+                shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), ctx.driverUserId());
+                shiftStore.linkTripToShift(shift.id(), tripId, ctx.companyId());
+
+                List<String> flags = outcome.outOfOrder() ? List.of(FLAG_OUT_OF_ORDER) : List.of();
+                Runnable saveProof = () -> proofStore.insert(new ProofStore.ProofRow(
+                        verified.proofId(),
+                        ctx.companyId(),
+                        ctx.event().eventId(),
+                        null,
+                        ProofKind.ODOMETER_PHOTO,
+                        verified.s3Key(),
+                        verified.sha256Hex(),
+                        verified.contentType(),
+                        verified.bytes(),
+                        captureFallback,
+                        ctx.event().deviceTime(),
+                        ctx.serverTime()));
+                yield flags.isEmpty()
+                        ? HandlerDecision.appliedAfterPersist(saveProof)
+                        : HandlerDecision.appliedWithFlags(flags, saveProof);
+            }
+        };
+    }
+
+    private HandlerDecision handleStopArrived(DriverEventContext ctx, UUID tripId) {
+        UUID stopId = ctx.event().stopId();
+        if (stopId == null) {
+            return HandlerDecision.rejected("STOP_ID_REQUIRED");
+        }
+        int defaultRadius = settings.get(ctx.companyId(), SettingKey.GEOFENCE_DEFAULT_RADIUS_M);
+        var loc = ctx.acceptedLocation();
+        var outcome = dispatch.arriveStop(
+                ctx.companyId(),
+                ctx.driverUserId(),
+                tripId,
+                stopId,
+                loc != null ? loc.lat() : null,
+                loc != null ? loc.lon() : null,
+                defaultRadius,
+                ctx.event().deviceTime());
+        return toDecision(outcome);
+    }
+
+    private HandlerDecision handleStopWorkStarted(DriverEventContext ctx, UUID tripId) {
+        UUID stopId = ctx.event().stopId();
+        if (stopId == null) {
+            return HandlerDecision.rejected("STOP_ID_REQUIRED");
+        }
+        String handledBy = text(ctx, "handledBy");
+        if (handledBy == null) {
+            return HandlerDecision.rejected("HANDLED_BY_REQUIRED");
+        }
+        var outcome = dispatch.startStopWork(
+                ctx.companyId(),
+                ctx.driverUserId(),
+                tripId,
+                stopId,
+                handledBy,
+                ctx.event().deviceTime());
+        return toDecision(outcome);
+    }
+
+    private HandlerDecision handleStopDeparted(DriverEventContext ctx, UUID tripId) {
+        UUID stopId = ctx.event().stopId();
+        if (stopId == null) {
+            return HandlerDecision.rejected("STOP_ID_REQUIRED");
+        }
+        var outcome = dispatch.departStop(
+                ctx.companyId(), ctx.driverUserId(), tripId, stopId, ctx.event().deviceTime());
+        return toDecision(outcome);
+    }
+
+    private HandlerDecision handleStopSkipped(DriverEventContext ctx, UUID tripId) {
+        UUID stopId = ctx.event().stopId();
+        if (stopId == null) {
+            return HandlerDecision.rejected("STOP_ID_REQUIRED");
+        }
+        var reasonErr = validateSkipReason(ctx);
+        if (reasonErr != null) {
+            return HandlerDecision.rejected(reasonErr);
+        }
+        String reasonCode = text(ctx, "reasonCode");
+        String note = text(ctx, "note");
+        var outcome = dispatch.skipStop(
+                ctx.companyId(),
+                ctx.driverUserId(),
+                tripId,
+                stopId,
+                java.util.Objects.requireNonNull(reasonCode),
+                note,
+                ctx.event().deviceTime());
+        return toDecision(outcome);
+    }
+
+    private HandlerDecision handleStopsReordered(DriverEventContext ctx, UUID tripId) {
+        var reasonErr = validateSkipReason(ctx);
+        if (reasonErr != null) {
+            return HandlerDecision.rejected(reasonErr);
+        }
+        List<UUID> stopIds = parseUuidList(ctx.event().payload().get("stopIds"));
+        if (stopIds == null || stopIds.isEmpty()) {
+            return HandlerDecision.rejected("STOP_SEQUENCE_INVALID");
+        }
+        String reasonCode = text(ctx, "reasonCode");
+        String note = text(ctx, "note");
+        var outcome = dispatch.reorderStops(
+                ctx.companyId(),
+                ctx.driverUserId(),
+                tripId,
+                stopIds,
+                java.util.Objects.requireNonNull(reasonCode),
+                note,
+                ctx.event().deviceTime());
+        return toDecision(outcome);
+    }
+
+    private @Nullable String validateSkipReason(DriverEventContext ctx) {
+        String reasonCode = text(ctx, "reasonCode");
+        if (reasonCode == null) {
+            return "REASON_REQUIRED";
+        }
+        var reason = settings.listActiveReasonCodes(ctx.companyId()).stream()
+                .filter(r -> r.groupCode().equals(SKIP_GROUP) && r.code().equals(reasonCode))
+                .findFirst();
+        if (reason.isEmpty()) {
+            return "REASON_INVALID";
+        }
+        String note = text(ctx, "note");
+        if (reason.get().requiresNote() && note == null) {
+            return "REASON_NOTE_REQUIRED";
+        }
+        return null;
+    }
+
+    private static HandlerDecision toDecision(DriverMilestoneOutcome outcome) {
+        return switch (outcome.result()) {
+            case NOT_ASSIGNED ->
+                HandlerDecision.rejected(outcome.rejectReason() != null ? outcome.rejectReason() : "TRIP_NOT_ASSIGNED");
+            case CONFLICT -> HandlerDecision.conflict(List.of());
+            case APPLIED -> {
+                List<String> flags = new ArrayList<>(2);
+                if (outcome.geofenceMismatch()) {
+                    flags.add(FLAG_GEOFENCE_MISMATCH);
+                }
+                if (outcome.outOfOrder()) {
+                    flags.add(FLAG_OUT_OF_ORDER);
+                }
+                yield flags.isEmpty() ? HandlerDecision.applied() : HandlerDecision.appliedWithFlags(flags);
+            }
+        };
+    }
+
+    static Set<String> fallbackKeys(DriverEventContext ctx) {
+        Object raw = ctx.event().payload().get("captureFallbackKeys");
+        if (!(raw instanceof List<?> list)) {
+            return Set.of();
+        }
+        Set<String> keys = new HashSet<>();
+        for (Object item : list) {
+            if (item instanceof String s && !s.isBlank()) {
+                keys.add(s);
+            }
+        }
+        return keys;
+    }
+
+    private static @Nullable BigDecimal parseDecimal(@Nullable Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        try {
+            if (raw instanceof BigDecimal bd) {
+                return bd;
+            }
+            if (raw instanceof Number n) {
+                return new BigDecimal(n.toString());
+            }
+            if (raw instanceof String s && !s.isBlank()) {
+                return new BigDecimal(s.trim());
+            }
+            return null;
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
+    private static @Nullable List<UUID> parseUuidList(@Nullable Object raw) {
+        if (!(raw instanceof List<?> list)) {
+            return null;
+        }
+        List<UUID> uuids = new ArrayList<>(list.size());
+        for (Object item : list) {
+            if (!(item instanceof String s)) {
+                return null;
+            }
+            try {
+                uuids.add(UUID.fromString(s.trim()));
+            } catch (IllegalArgumentException ex) {
+                return null;
+            }
+        }
+        return uuids;
+    }
+
+    private static @Nullable String text(DriverEventContext ctx, String key) {
+        return ctx.event().payload().get(key) instanceof String value && !value.isBlank() ? value.trim() : null;
+    }
+}

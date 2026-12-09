@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.dispatch.application;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -22,9 +23,16 @@ class DispatchFacade implements DispatchApi {
     private final Clock clock;
 
     private final DriverTripActions actions;
+    private final DriverStopActions stopActions;
 
-    DispatchFacade(TripStore store, DriverTripAssembler assembler, DriverTripActions actions, Clock clock) {
+    DispatchFacade(
+            TripStore store,
+            DriverTripAssembler assembler,
+            DriverTripActions actions,
+            DriverStopActions stopActions,
+            Clock clock) {
         this.actions = actions;
+        this.stopActions = stopActions;
         this.store = store;
         this.assembler = assembler;
         this.clock = clock;
@@ -75,6 +83,67 @@ class DispatchFacade implements DispatchApi {
     @Transactional(propagation = Propagation.MANDATORY)
     public DriverActionResult acknowledgeChange(UUID companyId, UUID driverUserId, UUID tripId) {
         return actions.acknowledge(companyId, driverUserId, tripId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverMilestoneOutcome startTrip(
+            UUID companyId, UUID driverUserId, UUID tripId, BigDecimal odometerStartKm, Instant at) {
+        return stopActions.startTrip(companyId, driverUserId, tripId, odometerStartKm, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverMilestoneOutcome arriveStop(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            UUID stopId,
+            @Nullable Double eventLat,
+            @Nullable Double eventLon,
+            int defaultGeofenceRadiusM,
+            Instant at) {
+        return stopActions.arriveStop(
+                companyId, driverUserId, tripId, stopId, eventLat, eventLon, defaultGeofenceRadiusM, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverMilestoneOutcome startStopWork(
+            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, String handledBy, Instant at) {
+        return stopActions.startStopWork(companyId, driverUserId, tripId, stopId, handledBy, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverMilestoneOutcome departStop(UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, Instant at) {
+        return stopActions.departStop(companyId, driverUserId, tripId, stopId, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverMilestoneOutcome skipStop(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            UUID stopId,
+            String reasonCode,
+            @Nullable String note,
+            Instant at) {
+        return stopActions.skipStop(companyId, driverUserId, tripId, stopId, reasonCode, note, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverMilestoneOutcome reorderStops(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            List<UUID> stopIds,
+            String reasonCode,
+            @Nullable String note,
+            Instant at) {
+        return stopActions.reorderStops(companyId, driverUserId, tripId, stopIds, reasonCode, note, at);
     }
 
     @Override
