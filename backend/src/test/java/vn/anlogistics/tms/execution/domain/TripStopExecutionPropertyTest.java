@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
+import java.util.Set;
 import java.util.UUID;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
@@ -97,6 +98,36 @@ class TripStopExecutionPropertyTest {
         assertThat(permutedSim.rejectedCount).isZero();
         assertThat(permutedSim.storedEvents).hasSameSizeAs(blueprint.canonicalEvents());
         assertThat(permutedSim.finalState()).isEqualTo(orderedSim.finalState());
+    }
+
+    @Property(tries = 200)
+    void BR16_dispatcherChangeBetweenDriverEventsNeverLosesEventsNorOverwritesTheDecision(
+            @ForAll @IntRange(min = 2, max = 4) int stopCount,
+            @ForAll long scenarioSeed,
+            @ForAll @IntRange(min = 0, max = 100) int cutPercent) {
+        var rng = new Random(scenarioSeed);
+        var blueprint = buildScenario(stopCount, 2, rng);
+        var victim = blueprint.stops().get(rng.nextInt(stopCount)).stopId();
+        int cut = blueprint.canonicalEvents().size() * cutPercent / 100;
+
+        var sim = new InMemoryTripExecution(blueprint);
+        Set<UUID> cancelledByDispatcher = Set.of();
+        for (int i = 0; i < blueprint.canonicalEvents().size(); i++) {
+            if (i == cut) {
+                cancelledByDispatcher = sim.cancelByDispatcher(victim);
+            }
+            sim.deliverBatch(List.of(blueprint.canonicalEvents().get(i)));
+        }
+        if (cut >= blueprint.canonicalEvents().size()) {
+            cancelledByDispatcher = sim.cancelByDispatcher(victim);
+        }
+
+        // không mất sự kiện nào (kể cả sự kiện xung đột), và quyết định của điều phối không bị tài xế ghi đè
+        assertThat(sim.rejectedCount).isZero();
+        assertThat(sim.storedEvents).hasSameSizeAs(blueprint.canonicalEvents());
+        for (UUID taskId : cancelledByDispatcher) {
+            assertThat(sim.finalState().tasks().get(taskId).status()).isEqualTo(StopTaskStatus.CANCELLED);
+        }
     }
 
     private static void deliverInRandomSlices(
@@ -404,6 +435,24 @@ class TripStopExecutionPropertyTest {
                                 s.geofenceMismatch(),
                                 s.skipReasonCode()));
             });
+        }
+
+        /** Điều phối huỷ các việc còn chờ của điểm; trả về mã các việc bị huỷ. */
+        Set<UUID> cancelByDispatcher(UUID stopId) {
+            var bp = stopBlueprints.get(stopId);
+            Set<UUID> cancelled = new java.util.HashSet<>();
+            for (UUID taskId : bp.taskIds()) {
+                if (taskStates.get(taskId).status() == StopTaskStatus.PENDING) {
+                    taskStates.put(taskId, new ConvergedTaskState(StopTaskStatus.CANCELLED, null));
+                    cancelled.add(taskId);
+                }
+            }
+            List<StopTaskStatus> statuses =
+                    bp.taskIds().stream().map(id -> taskStates.get(id).status()).toList();
+            var snap = stopSnapshots.get(stopId);
+            var next = StopStatusCalculator.compute(snap.status(), statuses);
+            stopSnapshots.put(stopId, snap.withStatusAndDoneAt(next, snap.doneAt()));
+            return cancelled;
         }
 
         ConvergedTripState finalState() {

@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import vn.anlogistics.tms.dispatch.domain.WorkItemStatus;
 import vn.anlogistics.tms.shared.SseMessage;
 import vn.anlogistics.tms.shared.SsePublisher;
+import vn.anlogistics.tms.shared.events.execution.SyncConflictDetected;
 
 /** Đọc ghi {@code dispatch.work_items}. Không xoá dòng. */
 @Repository
@@ -163,6 +164,24 @@ public class WorkItemStore {
                 .param("now", Timestamp.from(now))
                 .update();
         announce(trip.companyId(), id);
+    }
+
+    /** BR-16: việc {@code SYNC_CONFLICT}; {@code source_ref_id} là mã sự kiện tài xế gây xung đột. */
+    public void openSyncConflict(UUID id, SyncConflictDetected event, String title, Instant now) {
+        jdbc.sql("""
+                        insert into dispatch.work_items (
+                            id, company_id, created_at, updated_at, type, severity, title, trip_id, source_ref_type,
+                            source_ref_id, opened_at)
+                        values (:id, :companyId, :now, :now, 'SYNC_CONFLICT', 'NORMAL', :title, :tripId,
+                            'DriverEvent', :eventId, :now)""")
+                .param("id", id)
+                .param("companyId", event.companyId())
+                .param("tripId", event.tripId())
+                .param("title", title)
+                .param("eventId", event.sourceEventId())
+                .param("now", Timestamp.from(now))
+                .update();
+        announce(event.companyId(), id);
     }
 
     private static Row map(ResultSet rs, int rowNum) throws SQLException {
