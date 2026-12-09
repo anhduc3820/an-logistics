@@ -297,14 +297,20 @@ class DriverStopActions {
 
             store.completeTask(companyId, stopTaskId, recipientName, backfilled, at, now, driverUserId);
 
-            var updatedStopTasks = store.findTasks(companyId, tripId).stream()
+            var stopTasksAfter = store.findTasks(companyId, tripId).stream()
                     .filter(t -> t.stopId().equals(stopId))
-                    .map(TripStore.TaskRow::status)
                     .toList();
+            var updatedStopTasks =
+                    stopTasksAfter.stream().map(TripStore.TaskRow::status).toList();
             StopStatus baseStopStatus =
                     StopMilestonePolicy.isTerminalWorkStatus(stop.status()) ? stop.status() : StopStatus.IN_SERVICE;
             StopStatus nextStopStatus = StopStatusCalculator.compute(baseStopStatus, updatedStopTasks);
-            Instant nextDoneAt = StopMilestonePolicy.isTerminalWorkStatus(nextStopStatus) ? at : null;
+            Instant latestTaskDoneAt = stopTasksAfter.stream()
+                    .map(TripStore.TaskRow::completedAt)
+                    .filter(java.util.Objects::nonNull)
+                    .max(Instant::compareTo)
+                    .orElse(at);
+            Instant nextDoneAt = StopMilestonePolicy.isTerminalWorkStatus(nextStopStatus) ? latestTaskDoneAt : null;
             var updatedSnap = stop.toSnapshot().withStatusAndDoneAt(nextStopStatus, nextDoneAt);
             store.updateStopSnapshot(companyId, stopId, updatedSnap, now, driverUserId);
             if (updatedSnap.departedAt() != null && StopMilestonePolicy.isTerminalWorkStatus(nextStopStatus)) {

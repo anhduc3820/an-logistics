@@ -37,11 +37,19 @@ public final class StopMilestonePolicy {
         }
 
         public StopSnapshot withStatusAndDoneAt(StopStatus nextStatus, @Nullable Instant nextDoneAt) {
+            Instant mergedDoneAt;
+            if (doneAt == null) {
+                mergedDoneAt = nextDoneAt;
+            } else if (nextDoneAt == null) {
+                mergedDoneAt = doneAt;
+            } else {
+                mergedDoneAt = nextDoneAt.isAfter(doneAt) ? nextDoneAt : doneAt;
+            }
             return new StopSnapshot(
                     nextStatus,
                     arrivedAt,
                     workStartedAt,
-                    doneAt != null ? doneAt : nextDoneAt,
+                    mergedDoneAt,
                     departedAt,
                     handledBy,
                     geofenceMismatch,
