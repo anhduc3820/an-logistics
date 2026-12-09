@@ -71,7 +71,8 @@ class SseStreamIT extends IntegrationTestBase {
                 // đóng luồng khi kết thúc ca kiểm thử
             }
         });
-        return new Stream(lines, reader);
+        // đóng InputStream, không đóng reader: BufferedReader.close() chờ khoá mà readLine() đang giữ nên sẽ treo mãi
+        return new Stream(lines, response.body());
     }
 
     @Test
