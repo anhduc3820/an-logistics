@@ -26,6 +26,7 @@ export interface DriverEventResultItem {
   eventId: string;
   result: DriverEventBatchResult;
   flags: string[];
+  reasonCode?: string | null;
 }
 
 export interface DriverEventsBatchOutcome {
@@ -63,6 +64,7 @@ export interface DriverBootstrapData {
 
 export interface DriverMeData {
   userId: string;
+  companyId: string;
   fullName: string;
   phone: string;
 }
@@ -223,10 +225,20 @@ export type DriverTripTask = Omit<
   'type'
 > & { type: 'PICKUP' | 'DELIVERY' | null };
 
+/** Mốc giờ và thứ tự thực tế của điểm dừng (DRV-04, Đ-39); openapi sinh lại trên CI sẽ có đủ các trường này. */
+interface DriverTripStopMilestones {
+  actualSeq?: number | null;
+  arrivedAt?: string | null;
+  workStartedAt?: string | null;
+  departedAt?: string | null;
+  handledBy?: string | null;
+}
+
 export type DriverTripStop = Omit<
   Filled<Schema['DriverTripStop'], 'addressText' | 'lat' | 'lng' | 'geofenceRadiusM'>,
   'tasks'
-> & { tasks: DriverTripTask[] };
+> &
+  DriverTripStopMilestones & { tasks: DriverTripTask[] };
 
 export type DriverTripOperator = Filled<
   Schema['DriverTripOperator'],
@@ -286,4 +298,33 @@ export async function deletePushSubscription(deviceId: string): Promise<void> {
     `/api/v1/driver/push-subscriptions?deviceId=${encodeURIComponent(deviceId)}`,
     'DELETE',
   );
+}
+
+export interface DriverUploadRequest {
+  key: string;
+  contentType: 'image/jpeg' | 'image/png';
+  contentLength: number;
+  sha256: string;
+}
+
+export interface DriverPresignedUpload {
+  key: string;
+  url: string;
+  headers: Record<string, string>;
+  expiresAt: string;
+}
+
+/** Xin URL PUT ký sẵn cho đúng khoá đã định (DRV-05, Đ-39). */
+export async function requestDriverUpload(
+  req: DriverUploadRequest,
+): Promise<DriverPresignedUpload> {
+  return requestJson<DriverPresignedUpload>('/api/v1/driver/uploads', 'POST', req);
+}
+
+/** PUT thẳng lên S3 bằng URL ký sẵn; không gửi cookie của ứng dụng cho S3. */
+export async function putToPresignedUrl(upload: DriverPresignedUpload, data: Blob): Promise<void> {
+  const res = await fetch(upload.url, { method: 'PUT', headers: upload.headers, body: data });
+  if (!res.ok) {
+    throw new Error(`S3_PUT_FAILED_${String(res.status)}`);
+  }
 }

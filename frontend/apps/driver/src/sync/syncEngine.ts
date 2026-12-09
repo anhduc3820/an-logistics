@@ -5,6 +5,8 @@ import {
   type DriverEventsBatchOutcome,
   type DriverTripsPage,
   fetchDriverTrips,
+  putToPresignedUrl,
+  requestDriverUpload,
   sendClientLogs,
   sendEventsBatch,
 } from '../api/driverApi.js';
@@ -45,10 +47,30 @@ export interface SyncRunSummary {
   upgradeRequired: boolean;
 }
 
+/** Xin URL ký sẵn rồi PUT ảnh lên S3 đúng khoá đã định (tab 5 § Ảnh và chữ ký). */
+export async function uploadBlobToS3(blob: LocalBlob): Promise<string> {
+  if (
+    !blob.s3Key ||
+    !blob.sha256 ||
+    (blob.mimeType !== 'image/jpeg' && blob.mimeType !== 'image/png')
+  ) {
+    throw new Error('BLOB_NOT_UPLOADABLE');
+  }
+  const presigned = await requestDriverUpload({
+    key: blob.s3Key,
+    contentType: blob.mimeType,
+    contentLength: blob.data.size,
+    sha256: blob.sha256,
+  });
+  await putToPresignedUrl(presigned, blob.data);
+  return presigned.key;
+}
+
 const defaultTransport: SyncTransport = {
   sendEventsBatch,
   sendClientLogs,
   fetchDriverTrips,
+  uploadBlob: uploadBlobToS3,
 };
 
 function toPayload(ev: OutboxEvent): DriverEventItemPayload {

@@ -1,0 +1,85 @@
+import { type DriverEventLocationInput } from '../api/driverApi.js';
+import { type LocalBlob, type TmsDriverDb } from '../db/driverDb.js';
+import { PhotoField } from '../media/PhotoField.js';
+import {
+  buildLocalBlob,
+  MAX_UPLOAD_BYTES,
+  type ProofBlobInput,
+  type StampInfo,
+} from '../media/photoCapture.js';
+import { COMPANY_ID_KEY } from '../session/resolveSession.js';
+import { vi } from '../vi.js';
+
+/** Mã công ty lưu ở máy khi đăng nhập, để dựng khoá S3 định sẵn kể cả lúc mất sóng. */
+export async function loadCompanyId(db: TmsDriverDb): Promise<string | null> {
+  return (await db.meta.get(COMPANY_ID_KEY))?.value ?? null;
+}
+
+/**
+ * Dấu in lên ảnh lấy vị trí ngay lúc chụp (không dùng vị trí của lần chụp trước); cùng vị trí đó đi kèm sự kiện.
+ */
+export function stampFor(
+  tripCode: string,
+  captureLocation: () => Promise<DriverEventLocationInput | null>,
+  onLocation: (location: DriverEventLocationInput | null) => void,
+): () => Promise<StampInfo> {
+  return async () => {
+    const location = await captureLocation();
+    onLocation(location);
+    return { at: new Date(), location, tripCode };
+  };
+}
+
+/** Dựng bản ghi `blobs`; ném mã lỗi khi thiếu mã công ty trên máy hoặc tệp quá trần 2 MB (Đ-39). */
+export async function buildChecked(
+  db: TmsDriverDb,
+  input: Omit<ProofBlobInput, 'companyId'>,
+): Promise<LocalBlob> {
+  const companyId = await loadCompanyId(db);
+  if (!companyId) {
+    throw new Error('NO_COMPANY');
+  }
+  if (input.data.size > MAX_UPLOAD_BYTES) {
+    throw new Error('TOO_LARGE');
+  }
+  return buildLocalBlob({ ...input, companyId });
+}
+
+export function captureErrorText(err: unknown): string {
+  return err instanceof Error && err.message === 'TOO_LARGE'
+    ? vi.proof.tooLarge
+    : vi.proof.noCompany;
+}
+
+interface PhotoListProps {
+  label: string;
+  photos: LocalBlob[];
+  stamp: () => Promise<StampInfo>;
+  onCaptured: (jpeg: Blob, captureFallback: boolean) => void;
+  onRemove: (blobId: string) => void;
+}
+
+/** Danh sách ảnh đã chụp (có nút xoá) kèm nút chụp thêm. */
+export function PhotoList({ label, photos, stamp, onCaptured, onRemove }: PhotoListProps) {
+  return (
+    <div className="field">
+      <PhotoField label={label} stamp={stamp} onCaptured={onCaptured} />
+      <ul className="photo-list">
+        {photos.map((photo, index) => (
+          <li key={photo.blobId}>
+            {label} {String(index + 1)}{' '}
+            <button
+              type="button"
+              className="btn-compact"
+              onClick={() => {
+                onRemove(photo.blobId);
+              }}
+            >
+              {vi.proof.remove}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

@@ -3,6 +3,8 @@ import { type DriverBootstrapData, fetchBootstrap, fetchMe } from '../api/driver
 import { type TmsDriverDb } from '../db/driverDb.js';
 import { claimLocalTrips, forgetSession, loadCachedSession } from './sessionCache.js';
 
+export const COMPANY_ID_KEY = 'companyId';
+
 export type SessionOutcome =
   | { screen: 'home' | 'consent'; driverName: string; bootstrap: DriverBootstrapData }
   | { screen: 'login' | 'upgrade-required' };
@@ -16,6 +18,7 @@ export async function resolveSession(db: TmsDriverDb): Promise<SessionOutcome> {
   try {
     const [me, bootstrap] = await Promise.all([fetchMe(), fetchBootstrap()]);
     await claimLocalTrips(db, me.userId);
+    await db.meta.put({ key: COMPANY_ID_KEY, value: me.companyId });
     return { screen: screenFor(bootstrap), driverName: me.fullName, bootstrap };
   } catch (err) {
     if (err instanceof ApiError && err.status === 426) {

@@ -9,18 +9,22 @@ type Location = DriverEventLocationInput | null;
  * nhờ vậy chuyến bị thu hồi rồi gửi lại vẫn được báo đã xem (BR-29).
  */
 export async function markTripSeen(db: TmsDriverDb, tripId: string): Promise<boolean> {
-  return db.transaction('rw', [db.outbox, db.trips, db.stops, db.tasks, db.meta], async () => {
-    const queued = await db.outbox
-      .where('status')
-      .equals('PENDING')
-      .filter((event) => event.type === 'TRIP_SEEN' && event.tripId === tripId)
-      .count();
-    if (queued > 0) {
-      return false;
-    }
-    await recordDriverAction(db, { type: 'TRIP_SEEN', tripId });
-    return true;
-  });
+  return db.transaction(
+    'rw',
+    [db.outbox, db.trips, db.stops, db.tasks, db.meta, db.blobs],
+    async () => {
+      const queued = await db.outbox
+        .where('status')
+        .equals('PENDING')
+        .filter((event) => event.type === 'TRIP_SEEN' && event.tripId === tripId)
+        .count();
+      if (queued > 0) {
+        return false;
+      }
+      await recordDriverAction(db, { type: 'TRIP_SEEN', tripId });
+      return true;
+    },
+  );
 }
 
 export async function acceptTrip(
