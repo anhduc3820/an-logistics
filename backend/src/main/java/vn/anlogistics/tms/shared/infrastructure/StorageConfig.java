@@ -6,6 +6,8 @@ import java.time.Clock;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
+import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
@@ -23,14 +25,28 @@ class StorageConfig {
             var region = Region.of(s3Props.region());
             var s3Builder = S3Client.builder().region(region);
             var presignerBuilder = S3Presigner.builder().region(region);
-            if (s3Props.endpoint() != null && !s3Props.endpoint().isBlank()) {
+            boolean hasCustomEndpoint =
+                    s3Props.endpoint() != null && !s3Props.endpoint().isBlank();
+            boolean pathStyle = hasCustomEndpoint || Boolean.TRUE.equals(s3Props.pathStyleAccess());
+            if (pathStyle) {
+                var s3Config =
+                        S3Configuration.builder().pathStyleAccessEnabled(true).build();
+                s3Builder.serviceConfiguration(s3Config);
+                presignerBuilder.serviceConfiguration(s3Config);
+            }
+            if (hasCustomEndpoint) {
                 var uri = URI.create(s3Props.endpoint().trim());
-                s3Builder
-                        .endpointOverride(uri)
-                        .serviceConfiguration(S3Configuration.builder()
-                                .pathStyleAccessEnabled(true)
-                                .build());
+                s3Builder.endpointOverride(uri);
                 presignerBuilder.endpointOverride(uri);
+            }
+            if (s3Props.accessKey() != null
+                    && !s3Props.accessKey().isBlank()
+                    && s3Props.secretKey() != null
+                    && !s3Props.secretKey().isBlank()) {
+                var creds = StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create(s3Props.accessKey(), s3Props.secretKey()));
+                s3Builder.credentialsProvider(creds);
+                presignerBuilder.credentialsProvider(creds);
             }
             return new S3FileStorage(s3Builder.build(), presignerBuilder.build(), s3Props, clock);
         }

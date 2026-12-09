@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.dispatch.infrastructure;
 
+import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
@@ -13,7 +14,9 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import vn.anlogistics.tms.dispatch.domain.HandledBy;
 import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
+import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
@@ -37,24 +40,124 @@ public class TripStore {
             @Nullable Instant plannedStartAt,
             @Nullable Instant plannedEndAt,
             @Nullable Instant firstSeenAt,
+            @Nullable Instant startedAt,
             @Nullable Instant completedAt,
+            @Nullable BigDecimal odometerStartKm,
             int waybillVersion,
             Instant updatedAt,
-            long version) {}
+            long version) {
+
+        public TripRow(
+                UUID id,
+                UUID companyId,
+                @Nullable UUID branchId,
+                String code,
+                TripKind kind,
+                TripStatus status,
+                @Nullable UUID vehicleId,
+                @Nullable UUID trailerId,
+                @Nullable UUID driverId,
+                @Nullable UUID driverUserId,
+                @Nullable Instant plannedStartAt,
+                @Nullable Instant plannedEndAt,
+                @Nullable Instant firstSeenAt,
+                @Nullable Instant completedAt,
+                int waybillVersion,
+                Instant updatedAt,
+                long version) {
+            this(
+                    id,
+                    companyId,
+                    branchId,
+                    code,
+                    kind,
+                    status,
+                    vehicleId,
+                    trailerId,
+                    driverId,
+                    driverUserId,
+                    plannedStartAt,
+                    plannedEndAt,
+                    firstSeenAt,
+                    null,
+                    completedAt,
+                    null,
+                    waybillVersion,
+                    updatedAt,
+                    version);
+        }
+    }
 
     public record StopRow(
             UUID id,
             UUID tripId,
             int seq,
+            @Nullable Integer actualSeq,
             @Nullable UUID locationId,
             @Nullable String addressText,
             @Nullable Double lat,
             @Nullable Double lng,
             @Nullable Integer geofenceRadiusM,
-            StopStatus status) {}
+            StopStatus status,
+            @Nullable Instant arrivedAt,
+            @Nullable Instant workStartedAt,
+            @Nullable Instant doneAt,
+            @Nullable Instant departedAt,
+            @Nullable HandledBy handledBy,
+            boolean geofenceMismatch,
+            @Nullable String skipReasonCode) {
+
+        public StopRow(
+                UUID id,
+                UUID tripId,
+                int seq,
+                @Nullable UUID locationId,
+                @Nullable String addressText,
+                @Nullable Double lat,
+                @Nullable Double lng,
+                @Nullable Integer geofenceRadiusM,
+                StopStatus status) {
+            this(
+                    id,
+                    tripId,
+                    seq,
+                    null,
+                    locationId,
+                    addressText,
+                    lat,
+                    lng,
+                    geofenceRadiusM,
+                    status,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    false,
+                    null);
+        }
+
+        public StopMilestonePolicy.StopSnapshot toSnapshot() {
+            return new StopMilestonePolicy.StopSnapshot(
+                    status, arrivedAt, workStartedAt, doneAt, departedAt, handledBy, geofenceMismatch, skipReasonCode);
+        }
+    }
 
     public record TaskRow(
-            UUID id, UUID stopId, UUID orderId, UUID orderPointId, StopTaskStatus status, ProofRequirements proof) {}
+            UUID id,
+            UUID stopId,
+            UUID orderId,
+            UUID orderPointId,
+            StopTaskStatus status,
+            @Nullable Instant completedAt,
+            @Nullable String recipientName,
+            ProofRequirements proof) {
+
+        public TaskRow(
+                UUID id, UUID stopId, UUID orderId, UUID orderPointId, StopTaskStatus status, ProofRequirements proof) {
+            this(id, stopId, orderId, orderPointId, status, null, null, proof);
+        }
+    }
 
     private static final String LIST_FILTER = """
              from dispatch.trips
@@ -65,7 +168,8 @@ public class TripStore {
 
     private static final String TRIP_COLUMNS = """
             id, company_id, branch_id, code, kind, status, vehicle_id, trailer_id, driver_id, driver_user_id,
-            planned_start_at, planned_end_at, first_seen_at, completed_at, waybill_version, updated_at, version""";
+            planned_start_at, planned_end_at, first_seen_at, started_at, completed_at, odometer_start_km,
+            waybill_version, updated_at, version""";
 
     private final JdbcClient jdbc;
 
@@ -172,29 +276,36 @@ public class TripStore {
 
     public List<StopRow> findStops(UUID companyId, UUID tripId) {
         return jdbc.sql("""
-                        select id, trip_id, seq, location_id, address_text, ST_Y(geo::geometry) as lat,
-                               ST_X(geo::geometry) as lng, geofence_radius_m, status
+                        select id, trip_id, seq, actual_seq, location_id, address_text, ST_Y(geo::geometry) as lat,
+                               ST_X(geo::geometry) as lng, geofence_radius_m, status, arrived_at, work_started_at,
+                               done_at, departed_at, handled_by, geofence_mismatch, skip_reason_code
                         from dispatch.stops
                         where company_id = :companyId and trip_id = :tripId
                         order by seq""")
                 .param("companyId", companyId)
                 .param("tripId", tripId)
-                .query((rs, rowNum) -> new StopRow(
-                        rs.getObject("id", UUID.class),
-                        rs.getObject("trip_id", UUID.class),
-                        rs.getInt("seq"),
-                        rs.getObject("location_id", UUID.class),
-                        rs.getString("address_text"),
-                        rs.getObject("lat", Double.class),
-                        rs.getObject("lng", Double.class),
-                        rs.getObject("geofence_radius_m", Integer.class),
-                        StopStatus.valueOf(rs.getString("status"))))
+                .query(TripStore::mapStop)
                 .list();
+    }
+
+    public Optional<StopRow> findStop(UUID companyId, UUID tripId, UUID stopId) {
+        return jdbc.sql("""
+                        select id, trip_id, seq, actual_seq, location_id, address_text, ST_Y(geo::geometry) as lat,
+                               ST_X(geo::geometry) as lng, geofence_radius_m, status, arrived_at, work_started_at,
+                               done_at, departed_at, handled_by, geofence_mismatch, skip_reason_code
+                        from dispatch.stops
+                        where company_id = :companyId and trip_id = :tripId and id = :stopId""")
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .param("stopId", stopId)
+                .query(TripStore::mapStop)
+                .optional();
     }
 
     public List<TaskRow> findTasks(UUID companyId, UUID tripId) {
         return jdbc.sql("""
-                        select t.id, t.stop_id, t.order_id, t.order_point_id, t.status, t.required_photos,
+                        select t.id, t.stop_id, t.order_id, t.order_point_id, t.status, t.completed_at,
+                               t.recipient_name, t.required_photos,
                                t.signature_required, t.document_photo_required, t.recipient_name_required,
                                t.paperwork_collect_required
                         from dispatch.stop_tasks t join dispatch.stops s on s.id = t.stop_id
@@ -208,6 +319,8 @@ public class TripStore {
                         rs.getObject("order_id", UUID.class),
                         rs.getObject("order_point_id", UUID.class),
                         StopTaskStatus.valueOf(rs.getString("status")),
+                        instant(rs, "completed_at"),
+                        rs.getString("recipient_name"),
                         new ProofRequirements(
                                 rs.getInt("required_photos"),
                                 rs.getBoolean("signature_required"),
@@ -559,6 +672,34 @@ public class TripStore {
                 .update();
     }
 
+    public void completeTask(
+            UUID companyId,
+            UUID taskId,
+            @Nullable String recipientName,
+            boolean backfilled,
+            Instant completedAt,
+            Instant now,
+            @Nullable UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks
+                        set status = 'DONE',
+                            completed_at = :completedAt,
+                            recipient_name = :recipientName,
+                            backfilled = :backfilled,
+                            updated_at = :now,
+                            updated_by = :actorId,
+                            version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("completedAt", Timestamp.from(completedAt))
+                .param("recipientName", recipientName)
+                .param("backfilled", backfilled)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
     public void updateStopStatus(UUID companyId, UUID stopId, StopStatus status, Instant now) {
         jdbc.sql("""
                         update dispatch.stops
@@ -584,6 +725,85 @@ public class TripStore {
                 .update();
     }
 
+    /** Mốc giờ của tài xế đổi: cập nhật {@code updated_at} để con trỏ đồng bộ thấy, không tăng {@code waybill_version}. */
+    public void touchProgress(UUID companyId, UUID tripId, Instant now, @Nullable UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    public void markStarted(
+            UUID companyId, UUID tripId, BigDecimal odometerStartKm, Instant startedAt, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = 'IN_PROGRESS',
+                            started_at = coalesce(started_at, :startedAt),
+                            accepted_at = coalesce(accepted_at, :startedAt),
+                            first_seen_at = coalesce(first_seen_at, :startedAt),
+                            odometer_start_km = :odometerStartKm,
+                            updated_at = :now,
+                            updated_by = :actorId,
+                            version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("startedAt", Timestamp.from(startedAt))
+                .param("odometerStartKm", odometerStartKm)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    public void updateStopSnapshot(
+            UUID companyId, UUID stopId, StopMilestonePolicy.StopSnapshot snap, Instant now, @Nullable UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.stops
+                        set status = :status,
+                            arrived_at = :arrivedAt,
+                            work_started_at = :workStartedAt,
+                            done_at = :doneAt,
+                            departed_at = :departedAt,
+                            handled_by = :handledBy,
+                            geofence_mismatch = :geofenceMismatch,
+                            skip_reason_code = :skipReasonCode,
+                            updated_at = :now,
+                            updated_by = :actorId,
+                            version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", stopId)
+                .param("status", snap.status().name())
+                .param("arrivedAt", timestamp(snap.arrivedAt()))
+                .param("workStartedAt", timestamp(snap.workStartedAt()))
+                .param("doneAt", timestamp(snap.doneAt()))
+                .param("departedAt", timestamp(snap.departedAt()))
+                .param("handledBy", snap.handledBy() != null ? snap.handledBy().name() : null)
+                .param("geofenceMismatch", snap.geofenceMismatch())
+                .param("skipReasonCode", snap.skipReasonCode())
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
+    public void updateStopActualSeq(UUID companyId, UUID stopId, int actualSeq, Instant now, @Nullable UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.stops
+                        set actual_seq = :actualSeq, updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", stopId)
+                .param("actualSeq", actualSeq)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+    }
+
     private static @Nullable Timestamp timestamp(@Nullable Instant value) {
         return value == null ? null : Timestamp.from(value);
     }
@@ -591,6 +811,27 @@ public class TripStore {
     private static @Nullable Instant instant(ResultSet rs, String column) throws SQLException {
         var value = rs.getTimestamp(column);
         return value == null ? null : value.toInstant();
+    }
+
+    private static StopRow mapStop(ResultSet rs, int rowNum) throws SQLException {
+        return new StopRow(
+                rs.getObject("id", UUID.class),
+                rs.getObject("trip_id", UUID.class),
+                rs.getInt("seq"),
+                rs.getObject("actual_seq", Integer.class),
+                rs.getObject("location_id", UUID.class),
+                rs.getString("address_text"),
+                rs.getObject("lat", Double.class),
+                rs.getObject("lng", Double.class),
+                rs.getObject("geofence_radius_m", Integer.class),
+                StopStatus.valueOf(rs.getString("status")),
+                instant(rs, "arrived_at"),
+                instant(rs, "work_started_at"),
+                instant(rs, "done_at"),
+                instant(rs, "departed_at"),
+                HandledBy.parse(rs.getString("handled_by")),
+                rs.getBoolean("geofence_mismatch"),
+                rs.getString("skip_reason_code"));
     }
 
     private static TripRow mapTrip(ResultSet rs, int rowNum) throws SQLException {
@@ -608,7 +849,9 @@ public class TripStore {
                 instant(rs, "planned_start_at"),
                 instant(rs, "planned_end_at"),
                 instant(rs, "first_seen_at"),
+                instant(rs, "started_at"),
                 instant(rs, "completed_at"),
+                rs.getBigDecimal("odometer_start_km"),
                 rs.getInt("waybill_version"),
                 rs.getTimestamp("updated_at").toInstant(),
                 rs.getLong("version"));

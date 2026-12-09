@@ -26,6 +26,7 @@ export interface DriverEventResultItem {
   eventId: string;
   result: DriverEventBatchResult;
   flags: string[];
+  reasonCode?: string | null;
 }
 
 export interface DriverEventsBatchOutcome {
@@ -63,6 +64,7 @@ export interface DriverBootstrapData {
 
 export interface DriverMeData {
   userId: string;
+  companyId: string;
   fullName: string;
   phone: string;
 }
@@ -219,12 +221,26 @@ export type DriverTripOrder = Omit<
 > & { items: DriverTripItem[] };
 
 export type DriverTripTask = Omit<
-  Filled<Schema['DriverTripTask'], 'contactName' | 'contactPhone' | 'windowFrom' | 'windowTo'>,
+  Filled<
+    Schema['DriverTripTask'],
+    'contactName' | 'contactPhone' | 'windowFrom' | 'windowTo' | 'completedAt' | 'recipientName'
+  >,
   'type'
 > & { type: 'PICKUP' | 'DELIVERY' | null };
 
 export type DriverTripStop = Omit<
-  Filled<Schema['DriverTripStop'], 'addressText' | 'lat' | 'lng' | 'geofenceRadiusM'>,
+  Filled<
+    Schema['DriverTripStop'],
+    | 'addressText'
+    | 'lat'
+    | 'lng'
+    | 'geofenceRadiusM'
+    | 'actualSeq'
+    | 'arrivedAt'
+    | 'workStartedAt'
+    | 'departedAt'
+    | 'handledBy'
+  >,
   'tasks'
 > & { tasks: DriverTripTask[] };
 
@@ -238,6 +254,8 @@ export type DriverTrip = Omit<
     Schema['DriverTrip'],
     | 'plannedStartAt'
     | 'plannedEndAt'
+    | 'startedAt'
+    | 'odometerStartKm'
     | 'completedAt'
     | 'vehiclePlate'
     | 'trailerPlate'
@@ -286,4 +304,25 @@ export async function deletePushSubscription(deviceId: string): Promise<void> {
     `/api/v1/driver/push-subscriptions?deviceId=${encodeURIComponent(deviceId)}`,
     'DELETE',
   );
+}
+
+export type DriverUploadRequest = Omit<Required<Schema['DriverUploadRequest']>, 'contentType'> & {
+  contentType: 'image/jpeg' | 'image/png';
+};
+
+export type DriverPresignedUpload = Required<Schema['PresignedUpload']>;
+
+/** Xin URL PUT ký sẵn cho đúng khoá đã định (DRV-05, Đ-39). */
+export async function requestDriverUpload(
+  req: DriverUploadRequest,
+): Promise<DriverPresignedUpload> {
+  return requestJson<DriverPresignedUpload>('/api/v1/driver/uploads', 'POST', req);
+}
+
+/** PUT thẳng lên S3 bằng URL ký sẵn; không gửi cookie của ứng dụng cho S3. */
+export async function putToPresignedUrl(upload: DriverPresignedUpload, data: Blob): Promise<void> {
+  const res = await fetch(upload.url, { method: 'PUT', headers: upload.headers, body: data });
+  if (!res.ok) {
+    throw new Error(`S3_PUT_FAILED_${String(res.status)}`);
+  }
 }

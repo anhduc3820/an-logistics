@@ -61,7 +61,11 @@ export interface LocalBlob {
   mimeType: string;
   data: Blob;
   status: LocalBlobStatus;
+  /** Khoá S3 định sẵn trên máy; sự kiện tham chiếu khoá này trước khi tải lên. */
   s3Key: string | null;
+  sha256?: string;
+  /** Chụp qua `<input capture>` khi camera không dùng được (Đ-03). */
+  captureFallback?: boolean;
   createdAt: number;
 }
 
@@ -103,6 +107,8 @@ export interface RecordActionInput {
   deviceTime?: string;
   location?: DriverEventLocationInput | null;
   payload?: Record<string, unknown>;
+  /** Ảnh/chữ ký của sự kiện, ghi cùng giao dịch với sự kiện. */
+  blobs?: LocalBlob[];
   nowMs?: number;
 }
 
@@ -129,12 +135,19 @@ export async function recordDriverAction(
     lastError: null,
   };
 
-  await db.transaction('rw', [db.outbox, db.trips, db.stops, db.tasks, db.meta], async () => {
-    await db.outbox.add(entry);
-    if (localMutation) {
-      await localMutation();
-    }
-  });
+  await db.transaction(
+    'rw',
+    [db.outbox, db.trips, db.stops, db.tasks, db.meta, db.blobs],
+    async () => {
+      await db.outbox.add(entry);
+      if (input.blobs && input.blobs.length > 0) {
+        await db.blobs.bulkAdd(input.blobs);
+      }
+      if (localMutation) {
+        await localMutation();
+      }
+    },
+  );
 
   return entry;
 }

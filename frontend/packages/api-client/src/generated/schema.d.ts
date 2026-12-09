@@ -754,6 +754,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/driver/uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createDriverUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/driver/push-subscriptions": {
         parameters: {
             query?: never;
@@ -2207,6 +2223,22 @@ export interface components {
             licenseScheme?: "LEGACY_2017" | "LAW_2024";
             photoKeys?: string[];
         };
+        DriverUploadRequest: {
+            key: string;
+            contentType: string;
+            /** Format: int64 */
+            contentLength?: number;
+            sha256: string;
+        };
+        PresignedUpload: {
+            key?: string;
+            url?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expiresAt?: string;
+        };
         PushSubscriptionRequest: {
             /** Format: uuid */
             deviceId: string;
@@ -2251,6 +2283,7 @@ export interface components {
             /** @enum {string} */
             result?: "APPLIED" | "APPLIED_WITH_FLAGS" | "DUPLICATE" | "CONFLICT" | "REJECTED";
             flags?: string[];
+            reasonCode?: string;
         };
         DriverEventsBatchResponse: {
             results?: components["schemas"]["DriverEventBatchItemResponse"][];
@@ -2584,7 +2617,10 @@ export interface components {
             /** Format: date-time */
             plannedEndAt?: string;
             /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
             completedAt?: string;
+            odometerStartKm?: number;
             operator?: components["schemas"]["DriverTripOperator"];
             vehiclePlate?: string;
             trailerPlate?: string;
@@ -2622,6 +2658,8 @@ export interface components {
             id?: string;
             /** Format: int32 */
             seq?: number;
+            /** Format: int32 */
+            actualSeq?: number;
             addressText?: string;
             /** Format: double */
             lat?: number;
@@ -2630,6 +2668,13 @@ export interface components {
             /** Format: int32 */
             geofenceRadiusM?: number;
             status?: string;
+            /** Format: date-time */
+            arrivedAt?: string;
+            /** Format: date-time */
+            workStartedAt?: string;
+            /** Format: date-time */
+            departedAt?: string;
+            handledBy?: string;
             tasks?: components["schemas"]["DriverTripTask"][];
         };
         DriverTripTask: {
@@ -2639,6 +2684,9 @@ export interface components {
             orderId?: string;
             type?: string;
             status?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            recipientName?: string;
             /** Format: int32 */
             requiredPhotos?: number;
             signatureRequired?: boolean;
@@ -4521,6 +4569,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ComplianceDocumentDto"];
+                };
+            };
+        };
+    };
+    createDriverUpload: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-App-Version"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DriverUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PresignedUpload"];
                 };
             };
         };

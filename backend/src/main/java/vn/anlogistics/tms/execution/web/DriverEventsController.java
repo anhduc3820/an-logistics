@@ -64,7 +64,11 @@ public class DriverEventsController {
             @NotNull @Size(max = DriverEventBatchEngine.MAX_BATCH_SIZE)
             List<@Valid DriverEventItemRequest> events) {}
 
-    public record DriverEventBatchItemResponse(UUID eventId, DriverEventBatchResult result, List<String> flags) {}
+    public record DriverEventBatchItemResponse(
+            UUID eventId,
+            DriverEventBatchResult result,
+            List<String> flags,
+            @Nullable String reasonCode) {}
 
     public record DriverEventsBatchResponse(List<DriverEventBatchItemResponse> results, Instant serverTime) {}
 
@@ -106,7 +110,7 @@ public class DriverEventsController {
                 principal.actor());
 
         var items = batchResult.results().stream()
-                .map(r -> new DriverEventBatchItemResponse(r.eventId(), r.result(), r.flags()))
+                .map(r -> new DriverEventBatchItemResponse(r.eventId(), r.result(), r.flags(), r.reasonCode()))
                 .toList();
 
         if (batchResult.upgradeRequired()) {

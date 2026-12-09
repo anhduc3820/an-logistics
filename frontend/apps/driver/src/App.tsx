@@ -299,6 +299,7 @@ export function App() {
         }}
         sync={syncStatus}
         rejectReasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'REJECT')}
+        skipReasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'SKIP')}
         captureLocation={captureLocation}
         onQueued={trySync}
       />

@@ -3,6 +3,8 @@ package vn.anlogistics.tms.shared;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Giao diện lưu trữ tệp (ảnh bằng chứng, giấy tờ xe/tài xế, file xuất Excel/PDF) theo ADR-11. Bản thật ghi lên S3
@@ -21,7 +23,22 @@ public interface FileStorage {
 
     record PresignedDownload(String key, String url, Instant expiresAt) {}
 
+    record ObjectMetadata(
+            long contentLength,
+            @Nullable String contentType,
+            @Nullable String sha256Base64) {}
+
     PresignedUpload presignUpload(Bucket bucket, String key, String contentType, long contentLength, Duration ttl);
+
+    default PresignedUpload presignUpload(
+            Bucket bucket,
+            String key,
+            String contentType,
+            long contentLength,
+            @Nullable String sha256Base64,
+            Duration ttl) {
+        return presignUpload(bucket, key, contentType, contentLength, ttl);
+    }
 
     PresignedDownload presignDownload(Bucket bucket, String key, Duration ttl);
 
@@ -30,4 +47,6 @@ public interface FileStorage {
     byte[] getObject(Bucket bucket, String key);
 
     boolean exists(Bucket bucket, String key);
+
+    Optional<ObjectMetadata> headObject(Bucket bucket, String key);
 }

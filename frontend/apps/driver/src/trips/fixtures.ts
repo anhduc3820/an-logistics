@@ -15,6 +15,8 @@ export function taskFixture(overrides: Partial<DriverTripTask> = {}): DriverTrip
     contactPhone: '+84900000001',
     windowFrom: '2026-12-09T01:00:00Z',
     windowTo: '2026-12-09T03:00:00Z',
+    completedAt: null,
+    recipientName: null,
     ...overrides,
   };
 }
@@ -28,6 +30,11 @@ export function stopFixture(overrides: Partial<DriverTripStop> = {}): DriverTrip
     lng: 106.7,
     geofenceRadiusM: 200,
     status: 'PENDING',
+    actualSeq: null,
+    arrivedAt: null,
+    workStartedAt: null,
+    departedAt: null,
+    handledBy: null,
     tasks: [taskFixture()],
     ...overrides,
   };
@@ -41,6 +48,8 @@ export function tripFixture(overrides: Partial<DriverTrip> = {}): DriverTrip {
     waybillVersion: 1,
     plannedStartAt: '2026-12-09T00:00:00Z',
     plannedEndAt: '2026-12-09T10:00:00Z',
+    startedAt: null,
+    odometerStartKm: null,
     completedAt: null,
     operator: {
       name: 'Công ty Thử Nghiệm',

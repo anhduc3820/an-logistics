@@ -12,6 +12,8 @@ export interface RejectReason {
 
 export interface TripActionProps {
   rejectReasons: RejectReason[];
+  /** Lý do nhóm SKIP cho bỏ qua / đổi thứ tự điểm (BR-11). */
+  skipReasons?: RejectReason[];
   captureLocation: () => Promise<DriverEventLocationInput | null>;
   /** Gọi sau khi một thao tác đã vào hàng chờ, để thử gửi ngay. */
   onQueued: () => void;

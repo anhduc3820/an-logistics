@@ -13,9 +13,12 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { type DriverTripOrder, type DriverTripTask } from '../api/driverApi.js';
 import { type TmsDriverDb } from '../db/driverDb.js';
+import { sortStopsForRoute } from '../trips/localEffects.js';
+import { directionsUrl } from '../trips/stopActions.js';
 import { markTripSeen } from '../trips/tripActions.js';
 import { vi } from '../vi.js';
 import { type SyncStatus, SyncStatusBar } from './SyncStatusBar.js';
+import { StopExecution } from './StopExecution.js';
 import { type TripActionProps, TripActions } from './TripActions.js';
 import { WaybillView } from './WaybillView.js';
 
@@ -89,14 +92,14 @@ function TaskBlock({ task, order }: { task: DriverTripTask; order: DriverTripOrd
 }
 
 export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripDetailScreenProps) {
-  const { onQueued } = actions;
+  const { onQueued, skipReasons = [], captureLocation } = actions;
   const [showWaybill, setShowWaybill] = useState(false);
   const detail = useLiveQuery(async () => {
     const trip = await db.trips.get(tripId);
     if (!trip) {
       return null;
     }
-    const stops = await db.stops.where('tripId').equals(tripId).sortBy('seq');
+    const stops = sortStopsForRoute(await db.stops.where('tripId').equals(tripId).toArray());
     const tasks = await db.tasks.where('tripId').equals(tripId).toArray();
     return { trip, stops, tasks };
   }, [db, tripId]);
@@ -167,6 +170,15 @@ export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripD
               </button>
             )}
             <TripActions db={db} trip={detail.trip} {...actions} />
+            <StopExecution
+              db={db}
+              trip={detail.trip}
+              stops={detail.stops}
+              tasks={detail.tasks}
+              skipReasons={skipReasons}
+              captureLocation={captureLocation}
+              onQueued={onQueued}
+            />
             <section className="card">
               <p>
                 <span className="badge">
@@ -189,10 +201,25 @@ export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripD
             {detail.stops.map((stop) => (
               <section key={stop.id} className="card">
                 <div className="trip-item-head">
-                  <h2>{vi.trips.stop(stop.seq)}</h2>
+                  <h2>{vi.trips.stop(stop.data.actualSeq ?? stop.seq)}</h2>
                   <span className="badge">{getStatusMeta(STOP_STATUS, stop.status).label}</span>
                 </div>
                 <p>{stop.data.addressText}</p>
+                {stop.data.actualSeq != null && stop.data.actualSeq !== stop.seq && (
+                  <p className="muted">{vi.stops.plannedOrder(stop.seq)}</p>
+                )}
+                {stop.data.lat !== null && stop.data.lng !== null ? (
+                  <a
+                    className="btn-secondary"
+                    href={directionsUrl(stop.data.lat, stop.data.lng)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    {vi.stops.navigate}
+                  </a>
+                ) : (
+                  <p className="muted">{vi.stops.noCoordinates}</p>
+                )}
                 {detail.tasks
                   .filter((task) => task.stopId === stop.id)
                   .map((task) => (

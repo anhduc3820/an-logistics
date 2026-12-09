@@ -91,7 +91,11 @@ public class ProcessDriverEventsBatchUseCase {
 
     public record BatchCommand(UUID deviceId, List<DriverEventBatchEngine.IncomingEvent> events) {}
 
-    public record EventResultItem(UUID eventId, DriverEventBatchResult result, List<String> flags) {
+    public record EventResultItem(
+            UUID eventId,
+            DriverEventBatchResult result,
+            List<String> flags,
+            @Nullable String reasonCode) {
         public EventResultItem {
             flags = List.copyOf(flags);
         }
@@ -141,7 +145,8 @@ public class ProcessDriverEventsBatchUseCase {
                         incoming.appVersion() != null ? incoming.appVersion() : appVersionHeader);
             }
 
-            results.add(new EventResultItem(outcome.eventId(), outcome.result(), outcome.flags()));
+            results.add(
+                    new EventResultItem(outcome.eventId(), outcome.result(), outcome.flags(), outcome.rejectReason()));
         }
 
         return new BatchResult(results, serverTime, upgradeRequired, minAppVersion);
@@ -185,8 +190,12 @@ public class ProcessDriverEventsBatchUseCase {
                             storedResult,
                             flags);
                     if (inserted && acceptedLocation != null) {
-                        driverEventStore.insertEventLocation(
-                                event.eventId(), companyId, event.deviceTime(), acceptedLocation);
+                        var activeShiftNow =
+                                openShift.isPresent() ? openShift : shiftStore.findOpenShift(companyId, driverUserId);
+                        if (activeShiftNow.isPresent()) {
+                            driverEventStore.insertEventLocation(
+                                    event.eventId(), companyId, event.deviceTime(), acceptedLocation);
+                        }
                     }
                     if (inserted && openShift.isPresent() && !"SHIFT_ENDED".equals(event.type())) {
                         shiftStore.touchLastActivity(openShift.get().id(), serverTime, driverUserId);
@@ -195,11 +204,12 @@ public class ProcessDriverEventsBatchUseCase {
                 }
             };
 
+            boolean eligibleForLocation = openShift.isPresent() || "TRIP_STARTED".equals(incoming.type());
             DriverEventBatchEngine.EventOutcome evaluated = DriverEventBatchEngine.processSingle(
                     incoming,
                     serverTime,
                     maxSkewMinutes,
-                    openShift.isPresent(),
+                    eligibleForLocation,
                     hasActiveConsent,
                     storePort,
                     (event, acceptedLocation) -> {

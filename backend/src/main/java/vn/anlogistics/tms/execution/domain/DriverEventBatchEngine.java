@@ -47,32 +47,50 @@ public final class DriverEventBatchEngine {
             DriverEventBatchResult result,
             List<String> flags,
             @Nullable String rejectReason,
-            boolean persistEvent) {
+            boolean persistEvent,
+            @Nullable Runnable afterEventPersisted) {
 
         public HandlerDecision {
             flags = List.copyOf(flags);
         }
 
+        public HandlerDecision(
+                DriverEventBatchResult result,
+                List<String> flags,
+                @Nullable String rejectReason,
+                boolean persistEvent) {
+            this(result, flags, rejectReason, persistEvent, null);
+        }
+
         public static HandlerDecision applied() {
-            return new HandlerDecision(DriverEventBatchResult.APPLIED, List.of(), null, true);
+            return new HandlerDecision(DriverEventBatchResult.APPLIED, List.of(), null, true, null);
+        }
+
+        public static HandlerDecision appliedAfterPersist(Runnable afterEventPersisted) {
+            return new HandlerDecision(DriverEventBatchResult.APPLIED, List.of(), null, true, afterEventPersisted);
         }
 
         public static HandlerDecision appliedWithFlags(List<String> flags) {
-            return new HandlerDecision(DriverEventBatchResult.APPLIED_WITH_FLAGS, flags, null, true);
+            return new HandlerDecision(DriverEventBatchResult.APPLIED_WITH_FLAGS, flags, null, true, null);
+        }
+
+        public static HandlerDecision appliedWithFlags(List<String> flags, @Nullable Runnable afterEventPersisted) {
+            return new HandlerDecision(
+                    DriverEventBatchResult.APPLIED_WITH_FLAGS, flags, null, true, afterEventPersisted);
         }
 
         public static HandlerDecision conflict(List<String> flags) {
-            return new HandlerDecision(DriverEventBatchResult.CONFLICT, flags, null, true);
+            return new HandlerDecision(DriverEventBatchResult.CONFLICT, flags, null, true, null);
         }
 
         public static HandlerDecision rejected(String reason) {
-            return new HandlerDecision(DriverEventBatchResult.REJECTED, List.of(), reason, false);
+            return new HandlerDecision(DriverEventBatchResult.REJECTED, List.of(), reason, false, null);
         }
 
         public static HandlerDecision transientApplied(List<String> flags) {
             DriverEventBatchResult res =
                     flags.isEmpty() ? DriverEventBatchResult.APPLIED : DriverEventBatchResult.APPLIED_WITH_FLAGS;
-            return new HandlerDecision(res, flags, null, false);
+            return new HandlerDecision(res, flags, null, false, null);
         }
     }
 
@@ -150,6 +168,9 @@ public final class DriverEventBatchEngine {
         boolean inserted = store.insertIfAbsent(event, storedResult, finalFlags, acceptedLocation);
         if (!inserted) {
             return new EventOutcome(event.eventId(), DriverEventBatchResult.DUPLICATE, List.of(), null, null);
+        }
+        if (decision.afterEventPersisted() != null) {
+            decision.afterEventPersisted().run();
         }
         return new EventOutcome(event.eventId(), finalResult, finalFlags, null, acceptedLocation);
     }

@@ -30,6 +30,30 @@ public interface DispatchApi {
         NOT_ASSIGNED
     }
 
+    /** Kết quả áp một mốc giờ hoặc hoàn thành việc tại điểm của tài xế (P11). */
+    record DriverMilestoneOutcome(
+            DriverActionResult result,
+            boolean outOfOrder,
+            boolean geofenceMismatch,
+            @Nullable String rejectReason) {
+
+        public static DriverMilestoneOutcome applied(boolean outOfOrder, boolean geofenceMismatch) {
+            return new DriverMilestoneOutcome(DriverActionResult.APPLIED, outOfOrder, geofenceMismatch, null);
+        }
+
+        public static DriverMilestoneOutcome conflict() {
+            return new DriverMilestoneOutcome(DriverActionResult.CONFLICT, false, false, null);
+        }
+
+        public static DriverMilestoneOutcome notAssigned() {
+            return new DriverMilestoneOutcome(DriverActionResult.NOT_ASSIGNED, false, false, null);
+        }
+
+        public static DriverMilestoneOutcome rejected(String reasonCode) {
+            return new DriverMilestoneOutcome(DriverActionResult.NOT_ASSIGNED, false, false, reasonCode);
+        }
+    }
+
     /**
      * Các thao tác dưới đây chạy trong giao dịch của người gọi.
      *
@@ -44,6 +68,65 @@ public interface DispatchApi {
             UUID companyId, UUID driverUserId, UUID tripId, String reasonCode, @Nullable String note, Instant at);
 
     DriverActionResult acknowledgeChange(UUID companyId, UUID driverUserId, UUID tripId);
+
+    DriverMilestoneOutcome startTrip(
+            UUID companyId, UUID driverUserId, UUID tripId, BigDecimal odometerStartKm, Instant at);
+
+    DriverMilestoneOutcome arriveStop(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            UUID stopId,
+            @Nullable Double eventLat,
+            @Nullable Double eventLon,
+            int defaultGeofenceRadiusM,
+            Instant at);
+
+    DriverMilestoneOutcome startStopWork(
+            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, String handledBy, Instant at);
+
+    DriverMilestoneOutcome departStop(UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, Instant at);
+
+    DriverMilestoneOutcome skipStop(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            UUID stopId,
+            String reasonCode,
+            @Nullable String note,
+            Instant at);
+
+    DriverMilestoneOutcome reorderStops(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            List<UUID> stopIds,
+            String reasonCode,
+            @Nullable String note,
+            Instant at);
+
+    record CompletedProofInput(UUID proofId, String kind, String s3Key) {}
+
+    record DriverTaskRequirements(
+            int requiredPhotos,
+            boolean signatureRequired,
+            boolean documentPhotoRequired,
+            boolean recipientNameRequired) {}
+
+    Optional<DriverTaskRequirements> findTaskRequirements(
+            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId);
+
+    DriverMilestoneOutcome completeTask(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            UUID stopId,
+            UUID stopTaskId,
+            @Nullable String recipientName,
+            boolean paperworkCollected,
+            List<CompletedProofInput> proofs,
+            boolean backfilled,
+            Instant at);
 
     /** Tài xế đang có chuyến {@code IN_PROGRESS} hoặc {@code TRANSFERRED} không (BR-27). */
     boolean hasTripInProgress(UUID companyId, UUID driverUserId);
@@ -62,7 +145,9 @@ public interface DispatchApi {
             int waybillVersion,
             @Nullable Instant plannedStartAt,
             @Nullable Instant plannedEndAt,
+            @Nullable Instant startedAt,
             @Nullable Instant completedAt,
+            @Nullable BigDecimal odometerStartKm,
             DriverTripOperator operator,
             @Nullable String vehiclePlate,
             @Nullable String trailerPlate,
@@ -97,11 +182,16 @@ public interface DispatchApi {
     record DriverTripStop(
             UUID id,
             int seq,
+            @Nullable Integer actualSeq,
             @Nullable String addressText,
             @Nullable Double lat,
             @Nullable Double lng,
             @Nullable Integer geofenceRadiusM,
             String status,
+            @Nullable Instant arrivedAt,
+            @Nullable Instant workStartedAt,
+            @Nullable Instant departedAt,
+            @Nullable String handledBy,
             List<DriverTripTask> tasks) {}
 
     /** @param type {@code PICKUP} hoặc {@code DELIVERY}; {@code null} khi điểm đã bị gỡ khỏi đơn */
@@ -110,6 +200,8 @@ public interface DispatchApi {
             UUID orderId,
             @Nullable String type,
             String status,
+            @Nullable Instant completedAt,
+            @Nullable String recipientName,
             int requiredPhotos,
             boolean signatureRequired,
             boolean documentPhotoRequired,

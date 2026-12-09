@@ -1,5 +1,6 @@
 import { type DriverTrip, type DriverTripsPage } from '../api/driverApi.js';
 import { type TmsDriverDb } from '../db/driverDb.js';
+import { replayPendingEffects } from './localEffects.js';
 
 export const TRIPS_CURSOR_KEY = 'tripsCursor';
 
@@ -66,6 +67,8 @@ async function putTrip(db: TmsDriverDb, trip: DriverTrip, nowIso: string): Promi
       });
     }
   }
+  // Thao tác còn chờ gửi (kể cả chờ ảnh lên S3) phải còn hiện trên máy sau khi ghi đè bằng bản máy chủ
+  await replayPendingEffects(db, trip.id);
 }
 
 /**
