@@ -78,8 +78,9 @@ class DriverUploadsIT extends IntegrationTestBase {
     @BeforeAll
     static void ensureBucket() {
         String endpoint = startS3();
+        // RustFS chạy vùng us-east-1: tạo bucket ở vùng khác bị từ chối vì LocationConstraint không khớp
         try (S3Client s3 = S3Client.builder()
-                .region(Region.AP_SOUTHEAST_1)
+                .region(Region.US_EAST_1)
                 .endpointOverride(URI.create(endpoint))
                 .serviceConfiguration(
                         S3Configuration.builder().pathStyleAccessEnabled(true).build())
