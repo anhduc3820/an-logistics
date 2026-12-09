@@ -174,7 +174,8 @@ class TripController {
 
     @PostMapping("/{id}/transfer")
     @UseCaseEndpoint(TransferTripUseCase.class)
-    TransferTripUseCase.Result transfer(@PathVariable UUID id, @Valid @RequestBody TransferTripRequest body) {
+    TransferTripUseCase.TransferTripResult transfer(
+            @PathVariable UUID id, @Valid @RequestBody TransferTripRequest body) {
         return transferTrip.handle(
                 new TransferTripUseCase.Command(id, body.reasonCode(), body.reasonNote(), body.version()));
     }

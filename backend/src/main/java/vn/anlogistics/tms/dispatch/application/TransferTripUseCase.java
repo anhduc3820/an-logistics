@@ -50,7 +50,7 @@ public class TransferTripUseCase {
             long version) {}
 
     /** Chuyến cũ và chuyến mới sau khi chuyển. */
-    public record Result(TripViews.TripDetailView oldTrip, TripViews.TripDetailView newTrip) {}
+    public record TransferTripResult(TripViews.TripDetailView oldTrip, TripViews.TripDetailView newTrip) {}
 
     private static final String REASON_GROUP = "INCIDENT";
 
@@ -81,7 +81,7 @@ public class TransferTripUseCase {
 
     @RequiresPermission(Permission.TRIP_DISPATCH)
     @Transactional
-    public Result handle(Command cmd) {
+    public TransferTripResult handle(Command cmd) {
         UUID companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
         var trip = TripSupport.lock(store, companyId, cmd.tripId(), cmd.version());
@@ -218,7 +218,7 @@ public class TransferTripUseCase {
                 companyId, "TRIP_TRANSFERRED", "Trip", trip.id(), before, oldView, reasonCode, cmd.reasonNote()));
         events.publishEvent(
                 new AuditRecord(companyId, "TRIP_CREATED", "Trip", newTrip.id(), null, newView, null, null));
-        return new Result(oldView, newView);
+        return new TransferTripResult(oldView, newView);
     }
 
     private void recomputeOldStops(UUID companyId, UUID tripId, Instant now) {

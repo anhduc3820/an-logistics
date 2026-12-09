@@ -2920,6 +2920,67 @@ paths:
         anyOf:
         - audit.read
         - audit.read.settlement
+  /api/v1/trips/{id}/transfer:
+    post:
+      tags:
+      - trip-controller
+      operationId: transfer
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TransferTripRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TransferTripResult"
+      x-permission:
+        allOf:
+        - trip.dispatch
+  /api/v1/stream:
+    get:
+      tags:
+      - live-stream-controller
+      operationId: stream
+      responses:
+        "200":
+          description: OK
+          content:
+            text/event-stream:
+              schema:
+                $ref: "#/components/schemas/SseEmitter"
+      x-permission:
+        anyOf:
+        - map.view
+        - trip.read
+  /api/v1/fleet-map:
+    get:
+      tags:
+      - fleet-map-controller
+      operationId: fleetMap
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VehiclePosition"
+      x-permission:
+        allOf:
+        - map.view
 components:
   schemas:
     UpdateVehicleRequest:
@@ -4649,6 +4710,56 @@ components:
           format: int64
       required:
       - version
+    TransferTripRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+        reasonNote:
+          type: string
+          maxLength: 500
+          minLength: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
+    TransferTripResult:
+      type: object
+      properties:
+        oldTrip:
+          $ref: "#/components/schemas/TripDetailView"
+        newTrip:
+          $ref: "#/components/schemas/TripDetailView"
+    SseEmitter:
+      type: object
+      properties:
+        timeout:
+          type: integer
+          format: int64
+    VehiclePosition:
+      type: object
+      properties:
+        vehicleId:
+          type: string
+          format: uuid
+        source:
+          type: string
+        recordedAt:
+          type: string
+          format: date-time
+        lat:
+          type: number
+          format: double
+        lon:
+          type: number
+          format: double
+        speedKmh:
+          type: number
+          format: float
+        headingDeg:
+          type: integer
+          format: int32
     AssignTripRequest:
       type: object
       properties:
