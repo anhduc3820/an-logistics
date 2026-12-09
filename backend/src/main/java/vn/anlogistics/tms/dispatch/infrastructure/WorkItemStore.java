@@ -5,12 +5,15 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import vn.anlogistics.tms.dispatch.domain.WorkItemStatus;
+import vn.anlogistics.tms.shared.SseMessage;
+import vn.anlogistics.tms.shared.SsePublisher;
 
 /** Đọc ghi {@code dispatch.work_items}. Không xoá dòng. */
 @Repository
@@ -45,9 +48,17 @@ public class WorkItemStore {
               and (status = :status or (cast(:status as text) is null and status <> 'CLOSED'))""";
 
     private final JdbcClient jdbc;
+    private final SsePublisher sse;
 
-    public WorkItemStore(JdbcClient jdbc) {
+    public WorkItemStore(JdbcClient jdbc, SsePublisher sse) {
         this.jdbc = jdbc;
+        this.sse = sse;
+    }
+
+    /** Báo màn hình điều phối tải lại việc cần xử lý (tab 4): sau commit, chỉ mang mã. */
+    private void announce(UUID companyId, UUID workItemId) {
+        sse.publishAfterCommit(
+                new SseMessage(companyId, SseMessage.Type.WORK_ITEM, Map.of("workItemId", workItemId.toString())));
     }
 
     public List<Row> list(UUID companyId, @Nullable WorkItemStatus status, int page, int size) {
@@ -80,7 +91,7 @@ public class WorkItemStore {
 
     /** @return {@code false} nếu phiên bản đã đổi */
     public boolean assign(UUID companyId, UUID id, long version, UUID assignee, Instant now, UUID actorId) {
-        return jdbc.sql("""
+        boolean updated = jdbc.sql("""
                                 update dispatch.work_items
                                 set status = 'IN_PROGRESS', assignee_user_id = :assignee, updated_at = :now,
                                     updated_by = :actorId, version = version + 1
@@ -93,11 +104,15 @@ public class WorkItemStore {
                         .param("actorId", actorId)
                         .update()
                 == 1;
+        if (updated) {
+            announce(companyId, id);
+        }
+        return updated;
     }
 
     /** @return {@code false} nếu phiên bản đã đổi */
     public boolean close(UUID companyId, UUID id, long version, String note, Instant now, UUID actorId) {
-        return jdbc.sql("""
+        boolean updated = jdbc.sql("""
                                 update dispatch.work_items
                                 set status = 'CLOSED', closed_at = :now, resolution_note = :note,
                                     assignee_user_id = coalesce(assignee_user_id, :actorId), updated_at = :now,
@@ -111,6 +126,10 @@ public class WorkItemStore {
                         .param("actorId", actorId)
                         .update()
                 == 1;
+        if (updated) {
+            announce(companyId, id);
+        }
+        return updated;
     }
 
     /** Mọi công ty; ngưỡng phút do nơi gọi lọc theo cài đặt từng công ty. */
@@ -143,6 +162,7 @@ public class WorkItemStore {
                 .param("title", title)
                 .param("now", Timestamp.from(now))
                 .update();
+        announce(trip.companyId(), id);
     }
 
     private static Row map(ResultSet rs, int rowNum) throws SQLException {

@@ -200,8 +200,8 @@ Web điều phối mở một kết nối `GET /api/v1/stream` (Server-Sent Even
 | Loại tin | Nội dung | Tần suất |
 | --- | --- | --- |
 | `position` | `vehicleId`, toạ độ, tốc độ, nguồn, thời điểm | Gộp theo lần hỏi API thiết bị (mỗi 30 giây) |
-| `trip` | `tripId`, trạng thái chuyến, điểm hiện tại | Khi có thay đổi |
-| `work-item` | Việc cần xử lý mới hoặc đổi trạng thái | Khi có thay đổi |
+| `trip` | `tripId`, `status` (trạng thái chuyến; điểm hiện tại lấy qua `/dispatch-board`, Đ-40) | Khi có thay đổi |
+| `work-item` | `workItemId` (nội dung lấy qua `/work-items`, Đ-40) | Khi có thay đổi |
 | `heartbeat` | Rỗng | 25 giây, giữ kết nối qua proxy |
 
 Tin trên luồng chỉ là gợi ý làm mới: giao diện nhận tin rồi tải lại dữ liệu qua API thường (TanStack Query `invalidateQueries`), nên mất tin không làm sai dữ liệu. Tin được phát qua Redis pub/sub kênh `tms:{env}:sse`, để máy chủ nào đang giữ kết nối của người dùng cũng gửi được. Cách này dùng ngay từ mức A (một máy, cùng đường mã), nên lên mức C có nhiều máy chủ không phải sửa mã (Đ-22, ADR-20).
