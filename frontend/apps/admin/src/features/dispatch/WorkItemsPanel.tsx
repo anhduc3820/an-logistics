@@ -16,7 +16,6 @@ export function WorkItemsPanel() {
   const [note, setNote] = useState('');
   const query = useQuery({
     queryKey: ['work-items'],
-    refetchInterval: 30_000,
     queryFn: async () =>
       unwrapResponse(await api.GET('/api/v1/work-items', { params: { query: { size: 100 } } })),
   });

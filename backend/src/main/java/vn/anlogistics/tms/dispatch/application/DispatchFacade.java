@@ -182,4 +182,9 @@ class DispatchFacade implements DispatchApi {
     public boolean hasTripInProgress(UUID companyId, UUID driverUserId) {
         return store.hasTripInProgress(companyId, driverUserId);
     }
+
+    @Override
+    public Optional<ActiveVehicle> activeVehicleOf(UUID companyId, UUID driverUserId) {
+        return store.activeVehicleOf(companyId, driverUserId);
+    }
 }

@@ -130,6 +130,19 @@ class StopMilestonePolicyTest {
     }
 
     @Test
+    void BR16_eventForTransferredStopKeepsDriverResult() {
+        var transferred = StopMilestonePolicy.StopSnapshot.initial(StopStatus.TRANSFERRED);
+        assertThat(StopMilestonePolicy.onArrive(TripStatus.IN_PROGRESS, true, transferred, T1, false))
+                .isEqualTo(new StopMilestonePolicy.MilestoneDecision.Conflict());
+        assertThat(StopMilestonePolicy.onSkip(TripStatus.IN_PROGRESS, true, transferred, "GATE_CLOSED", T1))
+                .isEqualTo(new StopMilestonePolicy.MilestoneDecision.Conflict());
+        // chuyến đã chuyển xe thì mốc giờ mới cũng là xung đột: sự kiện vẫn được giữ, điều phối quyết định
+        var pending = StopMilestonePolicy.StopSnapshot.initial(StopStatus.PENDING);
+        assertThat(StopMilestonePolicy.onArrive(TripStatus.TRANSFERRED, true, pending, T1, false))
+                .isEqualTo(new StopMilestonePolicy.MilestoneDecision.Conflict());
+    }
+
+    @Test
     void BR11_decideStartReorderOutOfOrderSkipAndEnRoutePromotion() {
         assertThat(HandledBy.parse("DRIVER")).isEqualTo(HandledBy.DRIVER);
         assertThat(HandledBy.parse("WAREHOUSE")).isEqualTo(HandledBy.WAREHOUSE);

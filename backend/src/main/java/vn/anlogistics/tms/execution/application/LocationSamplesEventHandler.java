@@ -9,6 +9,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.execution.domain.DriverEventBatchEngine;
 import vn.anlogistics.tms.execution.domain.EventLocation;
 import vn.anlogistics.tms.execution.infrastructure.ShiftStore;
@@ -27,8 +28,11 @@ class LocationSamplesEventHandler implements DriverEventHandler {
     private final ApplicationEventPublisher eventPublisher;
     private final ShiftStore shiftStore;
     private final IdGenerator ids;
+    private final DispatchApi dispatch;
 
-    LocationSamplesEventHandler(ApplicationEventPublisher eventPublisher, ShiftStore shiftStore, IdGenerator ids) {
+    LocationSamplesEventHandler(
+            ApplicationEventPublisher eventPublisher, ShiftStore shiftStore, IdGenerator ids, DispatchApi dispatch) {
+        this.dispatch = dispatch;
         this.eventPublisher = eventPublisher;
         this.shiftStore = shiftStore;
         this.ids = ids;
@@ -68,6 +72,7 @@ class LocationSamplesEventHandler implements DriverEventHandler {
         // BR-28: chỉ phát vị trí khi đang trong ca và có đồng ý; nếu không thì bỏ qua êm
         if (ctx.openShift().isPresent() && ctx.hasActiveConsent()) {
             var shift = ctx.openShift().get();
+            var active = dispatch.activeVehicleOf(ctx.companyId(), ctx.driverUserId());
             eventPublisher.publishEvent(new PhoneLocationsRecorded(
                     PhoneLocationsRecorded.CURRENT_SCHEMA_VERSION,
                     ids.newId(),
@@ -75,6 +80,8 @@ class LocationSamplesEventHandler implements DriverEventHandler {
                     ctx.companyId(),
                     ctx.driverUserId(),
                     shift.id(),
+                    active.map(DispatchApi.ActiveVehicle::vehicleId).orElse(null),
+                    active.map(DispatchApi.ActiveVehicle::tripId).orElse(null),
                     parsedPoints));
             shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), ctx.driverUserId());
         }

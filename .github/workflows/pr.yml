@@ -14,9 +14,56 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Chỉ chạy job liên quan tới thư mục đã đổi (tiết kiệm thời gian mỗi lần commit). Job bị bỏ qua tính là đạt khi dùng làm
+  # required check. Sửa chính file này thì chạy hết. `security` luôn chạy vì gitleaks/Trivy quét cả kho.
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      backend: ${{ steps.scope.outputs.backend }}
+      frontend: ${{ steps.scope.outputs.frontend }}
+      terraform: ${{ steps.scope.outputs.terraform }}
+      containers: ${{ steps.scope.outputs.containers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: scope
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          files=$(git diff --name-only "$BASE_SHA...$HEAD_SHA")
+          echo "$files"
+          hit() { echo "$files" | grep -Eq "$1" && echo true || echo false; }
+          all=$(hit '^[.]github/workflows/pr[.]yml$')
+          pick() { if [ "$all" = true ] || [ "$(hit "$1")" = true ]; then echo true; else echo false; fi; }
+          {
+            echo "backend=$(pick '^(backend|api)/')"
+            echo "frontend=$(pick '^(frontend|api)/')"
+            echo "terraform=$(pick '^(infra|[.]github)/')"
+            echo "containers=$(pick '^(infra|backend|[.]github)/|^[.]trivyignore$')"
+          } >> "$GITHUB_OUTPUT"
+
   backend: # bước 1
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # Chia kiểm thử tích hợp làm hai nửa chạy song song (~½ thời gian). `a` chỉ chạy IT của vài phân hệ; `b` chạy thêm
+        # kiểm thử đơn vị, JaCoCo, Spotless, IT cấp gốc (EndpointPermissionIT, OpenApiExportIT) và các bước hợp đồng API.
+        include:
+          - shard: a
+            args: >-
+              -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
+              -Dit.test=vn/anlogistics/tms/execution/**/*IT,vn/anlogistics/tms/dispatch/**/*IT,vn/anlogistics/tms/tracking/**/*IT,vn/anlogistics/tms/fleet/**/*IT,vn/anlogistics/tms/order/**/*IT,vn/anlogistics/tms/notification/**/*IT,vn/anlogistics/tms/settings/**/*IT
+          - shard: b
+            args: >-
+              -Dit.test=vn/anlogistics/tms/shared/**/*IT,vn/anlogistics/tms/identity/**/*IT,vn/anlogistics/tms/audit/**/*IT,vn/anlogistics/tms/*IT
+    name: backend (${{ matrix.shard }})
     defaults:
       run:
         working-directory: backend
@@ -28,10 +75,21 @@ jobs:
           java-version: '25'
           cache: maven
           cache-dependency-path: backend/pom.xml
+      # Chặn việc thêm IT vào phân hệ mới mà không xếp vào nửa nào (sẽ không bao giờ chạy trên CI).
+      - name: mọi IT đều thuộc một nửa
+        if: matrix.shard == 'b'
+        working-directory: .
+        run: |
+          known="execution dispatch tracking fleet order notification settings shared identity audit"
+          for dir in $(find backend/src/test/java/vn/anlogistics/tms -name '*IT.java' | sed -E 's#.*/tms/([^/]+)/.*#\1#; t; s#.*#ROOT#' | sort -u); do
+            [ "$dir" = ROOT ] && continue
+            case " $known " in *" $dir "*) ;; *) echo "::error::IT trong phân hệ '$dir' chưa thuộc nửa nào trong pr.yml"; exit 1;; esac
+          done
       - name: ./mvnw verify (unit, IT trên PostGIS + Redis thật, Spotless, JaCoCo, sinh api/openapi.yaml)
-        run: ./mvnw -B verify
+        run: ./mvnw -B verify ${{ matrix.args }}
       # bước 3: hợp đồng API. OpenApiExportIT vừa sinh lại api/openapi.yaml; khác hoặc chưa commit thì lỗi
       - name: api/openapi.yaml khớp bản trong repo
+        if: matrix.shard == 'b'
         working-directory: .
         run: |
           if [ -n "$(git status --porcelain -- api/openapi.yaml)" ]; then
@@ -41,6 +99,7 @@ jobs:
             exit 1
           fi
       - name: oasdiff – không có thay đổi phá vỡ trong v1
+        if: matrix.shard == 'b'
         working-directory: .
         run: |
           git fetch --depth=1 origin master
@@ -54,6 +113,8 @@ jobs:
           fi
 
   frontend: # bước 2
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -103,6 +164,8 @@ jobs:
           exit-code: '1'
 
   terraform: # P03: hạ tầng, không cần tài khoản AWS (fmt, validate, terraform test với nhà cung cấp giả)
+    needs: changes
+    if: needs.changes.outputs.terraform == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -114,6 +177,8 @@ jobs:
       - run: bash infra/tests/terraform-check.sh
 
   containers: # P03: cấu hình máy chủ và script (cần Docker, chỉ chạy trên CI)
+    needs: changes
+    if: needs.changes.outputs.containers == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

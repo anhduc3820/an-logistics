@@ -19,6 +19,8 @@ import { DISPATCH_VI } from './vi';
 
 const EDITABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
 const CANCELLABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
+/** Chỉ chuyến đang chạy mới chuyển chuyến được (BR-26). */
+const TRANSFERABLE = ['IN_PROGRESS'];
 const RECALLABLE = ['DISPATCHED'];
 
 export interface OrderChoice {
@@ -87,6 +89,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
   const [end, setEnd] = useState(() => toVietnamInput(trip.plannedEndAt));
   const [assigning, setAssigning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [transferring, setTransferring] = useState(false);
 
   const save = useMutation({
     mutationFn: async (acknowledgedWarnings: string[]) =>
@@ -276,6 +279,15 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
               {DISPATCH_VI.recall}
             </Button>
           ) : null}
+          {TRANSFERABLE.includes(status) ? (
+            <Button
+              onClick={() => {
+                setTransferring(true);
+              }}
+            >
+              {DISPATCH_VI.transferTrip}
+            </Button>
+          ) : null}
           {CANCELLABLE.includes(status) ? (
             <Button
               danger
@@ -306,8 +318,23 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
           }}
         />
       ) : null}
+      {transferring ? (
+        <TripReasonDialog
+          mode="transfer"
+          tripId={id}
+          version={version}
+          onClose={() => {
+            setTransferring(false);
+          }}
+          onDone={() => {
+            setTransferring(false);
+            onChanged();
+          }}
+        />
+      ) : null}
       {cancelling ? (
-        <CancelTripDialog
+        <TripReasonDialog
+          mode="cancel"
           tripId={id}
           version={version}
           onClose={() => {
@@ -331,37 +358,40 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
   );
 }
 
-interface CancelTripDialogProps {
+interface TripReasonDialogProps {
+  readonly mode: 'cancel' | 'transfer';
   readonly tripId: string;
   readonly version: number;
   readonly onClose: () => void;
   readonly onDone: () => void;
 }
 
-function CancelTripDialog({ tripId, version, onClose, onDone }: CancelTripDialogProps) {
-  const choices = useReasonOptions('CANCEL');
+/** Huỷ chuyến (nhóm lý do CANCEL) hoặc chuyển chuyến khi xe hỏng (nhóm INCIDENT, BR-26). */
+function TripReasonDialog({ mode, tripId, version, onClose, onDone }: TripReasonDialogProps) {
+  const choices = useReasonOptions(mode === 'cancel' ? 'CANCEL' : 'INCIDENT');
   const [reasonCode, setReasonCode] = useState<string>();
   const [note, setNote] = useState('');
   const needsNote = choices.some((c) => c.value === reasonCode && c.requiresNote);
   const cancel = useMutation({
-    mutationFn: async () =>
-      unwrapResponse(
-        await api.POST('/api/v1/trips/{id}/cancel', {
-          params: { path: { id: tripId } },
-          body: {
-            reasonCode: reasonCode ?? '',
-            ...(note.trim() ? { reasonNote: note.trim() } : {}),
-            version,
-          },
-        }),
-      ),
+    mutationFn: async () => {
+      const body = {
+        reasonCode: reasonCode ?? '',
+        ...(note.trim() ? { reasonNote: note.trim() } : {}),
+        version,
+      };
+      const params = { path: { id: tripId } };
+      if (mode === 'transfer') {
+        return unwrapResponse(await api.POST('/api/v1/trips/{id}/transfer', { params, body }));
+      }
+      return unwrapResponse(await api.POST('/api/v1/trips/{id}/cancel', { params, body }));
+    },
     onSuccess: onDone,
   });
 
   return (
     <Modal
       open
-      title={DISPATCH_VI.cancelTrip}
+      title={mode === 'cancel' ? DISPATCH_VI.cancelTrip : DISPATCH_VI.transferTrip}
       okText={DISPATCH_VI.confirm}
       cancelText={DISPATCH_VI.close}
       confirmLoading={cancel.isPending}

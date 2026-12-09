@@ -8,7 +8,8 @@ import vn.anlogistics.tms.shared.events.CarriedStateEvent;
 
 /**
  * Sự kiện mang các điểm vị trí từ điện thoại tài xế khi đang trong ca và có đồng ý (BR-28, Đ-24). Phân hệ
- * {@code tracking} lắng nghe để ghi vào {@code tracking.location_points} nguồn {@code PHONE}.
+ * {@code tracking} lắng nghe để ghi vào {@code tracking.location_points} nguồn {@code PHONE}. {@code vehicleId} và
+ * {@code tripId} là xe và chuyến đang chạy của tài xế lúc nhận (rỗng nếu không có chuyến; Đ-40).
  */
 public record PhoneLocationsRecorded(
         int schemaVersion,
@@ -17,6 +18,8 @@ public record PhoneLocationsRecorded(
         UUID companyId,
         UUID driverUserId,
         UUID shiftId,
+        @Nullable UUID vehicleId,
+        @Nullable UUID tripId,
         List<Point> points)
         implements CarriedStateEvent {
 

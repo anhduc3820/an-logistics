@@ -107,7 +107,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27). Tham số `?trailerId=`; `eligible-drivers` thêm `?vehicleId=` (Đ-38) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/assign` | Gán xe, rơ-moóc, tài xế (xác nhận cảnh báo bằng `acknowledgedWarnings`) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế (`TRIP_NOT_ASSIGNED`, `TRIP_HAS_NO_TASK`); thu hồi về Nháp; huỷ (bắt buộc lý do nhóm `CANCEL`, Đ-38). `dispatch` kiểm lại BR-07, BR-08 | `trip.dispatch` | DSP-01 |
-| POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới | `trip.dispatch` | DSP-04 |
+| POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới; thân `{version, reasonCode (nhóm INCIDENT), reasonNote?}`, trả `{oldTrip, newTrip}` (Đ-40) | `trip.dispatch` | DSP-04 |
 | GET | `/trips/{id}/waybill.pdf` | Giấy vận tải PDF (Đ-18) | `trip.read` | DSP-01 |
 | POST | `/trips/{id}/backfill-events` | Nhập bù (cùng định dạng sự kiện tài xế, bắt buộc lý do + ảnh). Endpoint thuộc phân hệ `execution` (Đ-24) | `trip.backfill` | DSP-05, DSP-06 |
 | POST | `/trips/{id}/corrections` | Sửa số liệu sau hoàn thành | `trip.edit_completed` | BR-22 |
@@ -185,7 +185,7 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `BillableFactsRecorded` | execution | Tính xong hoặc tính lại dữ kiện của một chuyến; mang toàn bộ dữ kiện và `revision` (Đ-08) | settlement (cập nhật dòng bảng kê; bỏ qua bản có `revision` cũ hơn) |
 | `TripDistanceMeasured` | tracking | Đo xong quãng đường cả chuyến và từng chặng (hoặc cờ `distance_unavailable`) (Đ-24) | execution (BR-14, km có hàng / rỗng) |
 | `VehiclePositionStale` | tracking | Xe đang có chuyến mà không có vị trí mới quá `tracking.stale_alert_min` phút (Đ-24) | dispatch (tạo việc cần xử lý `DATA_ANOMALY`) |
-| `PhoneLocationsRecorded` | execution | Tài xế gửi `LOCATION_SAMPLES` khi đang trong ca (Đ-24) | tracking (ghi `location_points` nguồn `PHONE` nếu còn đồng ý) |
+| `PhoneLocationsRecorded` | execution | Tài xế gửi `LOCATION_SAMPLES` khi đang trong ca (Đ-24), mang thêm `vehicleId`, `tripId` của chuyến đang chạy (Đ-40) | tracking (ghi `location_points` nguồn `PHONE` nếu còn đồng ý) |
 | `DocumentExpiring`, `DocumentExpired` | fleet | Việc nhắc hạn hằng ngày; mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId` (chỉ với GPLX) (Đ-38) | notification |
 | `PaperworkStatusChanged` | documents | Chuyển trạng thái chứng từ gốc | settlement (cập nhật cột trạng thái chứng từ) |
 | `PeriodClosed`, `PeriodReopenRequested`, `PeriodReopened` | settlement | Chốt, đề nghị mở, mở lại kỳ | order, dispatch (khoá/mở sửa dữ liệu thuộc kỳ), notification (báo Ban giám đốc) |
@@ -199,9 +199,9 @@ Web điều phối mở một kết nối `GET /api/v1/stream` (Server-Sent Even
 
 | Loại tin | Nội dung | Tần suất |
 | --- | --- | --- |
-| `position` | `vehicleId`, toạ độ, tốc độ, nguồn, thời điểm | Gộp theo lần hỏi API thiết bị (mỗi 30 giây) |
-| `trip` | `tripId`, trạng thái chuyến, điểm hiện tại | Khi có thay đổi |
-| `work-item` | Việc cần xử lý mới hoặc đổi trạng thái | Khi có thay đổi |
+| `position` | `vehicleId`, nguồn, thời điểm; toạ độ và tốc độ lấy qua `/fleet-map` (Đ-40) | Gộp theo lần hỏi API thiết bị (mỗi 30 giây) |
+| `trip` | `tripId`, `status` (trạng thái chuyến; điểm hiện tại lấy qua `/dispatch-board`, Đ-40) | Khi có thay đổi |
+| `work-item` | `workItemId` (nội dung lấy qua `/work-items`, Đ-40) | Khi có thay đổi |
 | `heartbeat` | Rỗng | 25 giây, giữ kết nối qua proxy |
 
 Tin trên luồng chỉ là gợi ý làm mới: giao diện nhận tin rồi tải lại dữ liệu qua API thường (TanStack Query `invalidateQueries`), nên mất tin không làm sai dữ liệu. Tin được phát qua Redis pub/sub kênh `tms:{env}:sse`, để máy chủ nào đang giữ kết nối của người dùng cũng gửi được. Cách này dùng ngay từ mức A (một máy, cùng đường mã), nên lên mức C có nhiều máy chủ không phải sửa mã (Đ-22, ADR-20).

@@ -33,8 +33,6 @@ export function DispatchBoardPage() {
 
   const board = useQuery({
     queryKey: ['dispatch-board', date],
-    // SSE làm ở P12
-    refetchInterval: 30_000,
     queryFn: async () =>
       unwrapResponse(await api.GET('/api/v1/dispatch-board', { params: { query: { date } } })),
   });

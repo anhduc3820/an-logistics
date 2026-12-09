@@ -7,6 +7,7 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -14,6 +15,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.dispatch.domain.HandledBy;
 import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
 import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
@@ -21,6 +23,8 @@ import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.shared.SseMessage;
+import vn.anlogistics.tms.shared.SsePublisher;
 
 /** Đọc ghi chuyến, điểm dừng, việc và lịch sử gán trong schema {@code dispatch}. Không xoá dòng. */
 @Repository
@@ -172,9 +176,23 @@ public class TripStore {
             waybill_version, updated_at, version""";
 
     private final JdbcClient jdbc;
+    private final SsePublisher sse;
 
-    public TripStore(JdbcClient jdbc) {
+    public TripStore(JdbcClient jdbc, SsePublisher sse) {
         this.jdbc = jdbc;
+        this.sse = sse;
+    }
+
+    /** Báo màn hình điều phối tải lại chuyến (tab 4 § Cập nhật trực tiếp): sau commit, chỉ mang mã và trạng thái. */
+    private void announce(UUID companyId, UUID tripId) {
+        var status = jdbc.sql("select status from dispatch.trips where company_id = :companyId and id = :id")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .query(String.class)
+                .optional()
+                .orElse("UNKNOWN");
+        sse.publishAfterCommit(
+                new SseMessage(companyId, SseMessage.Type.TRIP, Map.of("tripId", tripId.toString(), "status", status)));
     }
 
     public void insertTrip(TripRow trip, UUID actorId) {
@@ -195,6 +213,7 @@ public class TripStore {
                 .param("plannedStartAt", timestamp(trip.plannedStartAt()))
                 .param("plannedEndAt", timestamp(trip.plannedEndAt()))
                 .update();
+        announce(trip.companyId(), trip.id());
     }
 
     public void insertStop(UUID companyId, StopRow stop, Instant now, UUID actorId) {
@@ -387,6 +406,7 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+        announce(companyId, tripId);
     }
 
     public void updateStopSeq(UUID companyId, UUID stopId, int seq, Instant now) {
@@ -414,6 +434,7 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+        announce(companyId, tripId);
     }
 
     /** Điểm đơn đang có việc hiệu lực (cùng điều kiện với chỉ mục {@code uq_stop_tasks_active}). */
@@ -453,6 +474,7 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+        announce(companyId, tripId);
     }
 
     /** @param resources chuyến lúc ghi: xe, rơ-moóc, tài xế được lưu vào lịch sử */
@@ -558,6 +580,7 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+        announce(companyId, tripId);
     }
 
     public void markSeen(UUID companyId, UUID tripId, Instant seenAt, Instant now) {
@@ -570,6 +593,7 @@ public class TripStore {
                 .param("seenAt", Timestamp.from(seenAt))
                 .param("now", Timestamp.from(now))
                 .update();
+        announce(companyId, tripId);
     }
 
     public void markAccepted(UUID companyId, UUID tripId, Instant acceptedAt, Instant now, UUID actorId) {
@@ -585,6 +609,7 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+        announce(companyId, tripId);
     }
 
     /** BR-29: về nháp và bỏ gán tài xế; giấy vận tải đổi người lái nên sang phiên bản mới. */
@@ -600,6 +625,7 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+        announce(companyId, tripId);
     }
 
     /** Tài xế từng có mặt trong lịch sử gán của chuyến. */
@@ -611,6 +637,19 @@ public class TripStore {
                 .param("tripId", tripId)
                 .query(UUID.class)
                 .list();
+    }
+
+    public Optional<DispatchApi.ActiveVehicle> activeVehicleOf(UUID companyId, UUID driverUserId) {
+        return jdbc.sql("""
+                        select id, vehicle_id from dispatch.trips
+                        where company_id = :companyId and driver_user_id = :userId and vehicle_id is not null
+                          and status in ('ACCEPTED', 'IN_PROGRESS')
+                        order by updated_at desc limit 1""")
+                .param("companyId", companyId)
+                .param("userId", driverUserId)
+                .query((rs, rowNum) -> new DispatchApi.ActiveVehicle(
+                        rs.getObject("id", UUID.class), rs.getObject("vehicle_id", UUID.class)))
+                .optional();
     }
 
     public boolean hasTripInProgress(UUID companyId, UUID driverUserId) {
@@ -659,6 +698,43 @@ public class TripStore {
                 .param("orderId", orderId)
                 .query(UUID.class)
                 .list();
+    }
+
+    /** BR-26: việc chưa làm sang chuyến mới; chỉ mục việc hiệu lực không còn tính việc này. */
+    public void transferTask(UUID companyId, UUID taskId, Instant now) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks
+                        set status = 'TRANSFERRED', updated_at = :now, updated_by = null, version = version + 1
+                        where company_id = :companyId and id = :id and status = 'PENDING'""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    /** Chuyến cũ sang {@code TRANSFERRED}; giấy vận tải sang phiên bản mới vì điểm đổi. */
+    public void markTransferred(UUID companyId, UUID tripId, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = 'TRANSFERRED', waybill_version = waybill_version + 1, updated_at = :now,
+                            updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+        announce(companyId, tripId);
+    }
+
+    /** Liên kết chuyến mới với chuyến gốc (BR-26). */
+    public void setTransferredFrom(UUID companyId, UUID newTripId, UUID fromTripId) {
+        jdbc.sql(
+                        "update dispatch.trips set transferred_from_trip_id = :from where company_id = :companyId and id = :id")
+                .param("companyId", companyId)
+                .param("id", newTripId)
+                .param("from", fromTripId)
+                .update();
     }
 
     public void cancelTask(UUID companyId, UUID taskId, Instant now) {
@@ -723,6 +799,7 @@ public class TripStore {
                 .param("id", tripId)
                 .param("now", Timestamp.from(now))
                 .update();
+        announce(companyId, tripId);
     }
 
     /** Mốc giờ của tài xế đổi: cập nhật {@code updated_at} để con trỏ đồng bộ thấy, không tăng {@code waybill_version}. */
@@ -736,6 +813,7 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+        announce(companyId, tripId);
     }
 
     public void markStarted(
@@ -758,6 +836,7 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+        announce(companyId, tripId);
     }
 
     public void updateStopSnapshot(

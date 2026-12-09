@@ -171,6 +171,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "PUT /api/v1/trips/{id}",
                     "{\"orderIds\":[\"00000000-0000-7000-8000-000000000000\"],\"version\":0}"),
             Map.entry("POST /api/v1/trips/{id}/cancel", "{\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/trips/{id}/transfer",
+                    "{\"reasonCode\":\"BREAKDOWN\",\"reasonNote\":\"Hỏng\",\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/assign", "{\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/close", "{\"resolutionNote\":\"x\",\"version\":0}"),
             Map.entry("POST /api/v1/notifications/{id}/read", "{}"),
@@ -277,6 +280,25 @@ class EndpointPermissionIT extends IntegrationTestBase {
         return tests;
     }
 
+    /** SSE không bao giờ kết thúc: chỉ đọc mã trạng thái rồi đóng, không đợi hết thân. */
+    private int streamStatus(String path, SessionCredentials credentials) {
+        try (var client = java.net.http.HttpClient.newHttpClient()) {
+            var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create("http://localhost:" + port + path))
+                    .header("Accept", "text/event-stream");
+            if (credentials != null) {
+                request.header("Cookie", "SESSION=" + credentials.sessionCookie());
+            }
+            var response = client.send(request.build(), java.net.http.HttpResponse.BodyHandlers.ofInputStream());
+            response.body().close();
+            return response.statusCode();
+        } catch (IOException e) {
+            throw new java.io.UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+
     private SessionCredentials login(TestAccounts.CreatedAccount account) {
         var response = given().port(port)
                 .contentType(ContentType.JSON)
@@ -332,7 +354,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
             var uniqueSuffix = UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
             request.contentType(ContentType.JSON).body(body.replace("{{uniq}}", uniqueSuffix));
         }
-        var status = request.request(endpoint.method(), path).statusCode();
+        var status = "/api/v1/stream".equals(endpoint.path())
+                ? streamStatus(path, role == null ? null : sessions.get(role))
+                : request.request(endpoint.method(), path).statusCode();
         if ("POST".equals(endpoint.method()) && "/api/v1/auth/logout".equals(endpoint.path()) && role != null) {
             sessions.put(role, login(accounts.get(role)));
         }

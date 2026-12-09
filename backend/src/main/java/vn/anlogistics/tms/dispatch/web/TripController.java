@@ -30,6 +30,7 @@ import vn.anlogistics.tms.dispatch.application.ListEligibleDriversUseCase;
 import vn.anlogistics.tms.dispatch.application.ListEligibleVehiclesUseCase;
 import vn.anlogistics.tms.dispatch.application.ListTripsUseCase;
 import vn.anlogistics.tms.dispatch.application.RecallTripUseCase;
+import vn.anlogistics.tms.dispatch.application.TransferTripUseCase;
 import vn.anlogistics.tms.dispatch.application.TripViews;
 import vn.anlogistics.tms.dispatch.application.UpdateTripUseCase;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
@@ -51,6 +52,11 @@ class TripController {
             @Nullable UUID trailerId,
             @NotNull UUID driverId,
             @Nullable List<@NotNull String> acknowledgedWarnings,
+            @NotNull Long version) {}
+
+    record TransferTripRequest(
+            @Nullable String reasonCode,
+            @Nullable @Size(max = 500) String reasonNote,
             @NotNull Long version) {}
 
     record TripVersionRequest(@NotNull Long version) {}
@@ -78,6 +84,7 @@ class TripController {
     private final ListTripsUseCase listTrips;
     private final UpdateTripUseCase updateTrip;
     private final CancelTripUseCase cancelTrip;
+    private final TransferTripUseCase transferTrip;
 
     TripController(
             CreateTripUseCase createTrip,
@@ -89,7 +96,9 @@ class TripController {
             ListEligibleDriversUseCase listEligibleDrivers,
             ListTripsUseCase listTrips,
             UpdateTripUseCase updateTrip,
-            CancelTripUseCase cancelTrip) {
+            CancelTripUseCase cancelTrip,
+            TransferTripUseCase transferTrip) {
+        this.transferTrip = transferTrip;
         this.listTrips = listTrips;
         this.updateTrip = updateTrip;
         this.cancelTrip = cancelTrip;
@@ -161,6 +170,14 @@ class TripController {
             @RequestParam(required = false) @Nullable UUID vehicleId,
             @RequestParam(required = false) @Nullable UUID trailerId) {
         return listEligibleDrivers.handle(id, vehicleId, trailerId);
+    }
+
+    @PostMapping("/{id}/transfer")
+    @UseCaseEndpoint(TransferTripUseCase.class)
+    TransferTripUseCase.TransferTripResult transfer(
+            @PathVariable UUID id, @Valid @RequestBody TransferTripRequest body) {
+        return transferTrip.handle(
+                new TransferTripUseCase.Command(id, body.reasonCode(), body.reasonNote(), body.version()));
     }
 
     @PostMapping("/{id}/assign")

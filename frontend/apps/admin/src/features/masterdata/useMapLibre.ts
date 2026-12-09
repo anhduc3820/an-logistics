@@ -11,7 +11,7 @@ import { MASTERDATA_VI } from './vi';
 
 let pmtilesProtocolRegistered = false;
 
-function ensurePmtilesProtocol() {
+export function ensurePmtilesProtocol() {
   if (pmtilesProtocolRegistered) {
     return;
   }
@@ -46,7 +46,7 @@ function circleGeoJson(lat: number, lng: number, radiusM: number) {
   };
 }
 
-function buildMapStyle(): StyleSpecification {
+export function buildMapStyle(): StyleSpecification {
   const pmtilesUrl = import.meta.env.VITE_PMTILES_URL as string | undefined;
   if (pmtilesUrl && pmtilesUrl.trim().length > 0) {
     const sourceUrl = pmtilesUrl.startsWith('pmtiles://') ? pmtilesUrl : `pmtiles://${pmtilesUrl}`;
