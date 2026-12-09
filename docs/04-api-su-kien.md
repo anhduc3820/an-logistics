@@ -107,7 +107,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27). Tham số `?trailerId=`; `eligible-drivers` thêm `?vehicleId=` (Đ-38) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/assign` | Gán xe, rơ-moóc, tài xế (xác nhận cảnh báo bằng `acknowledgedWarnings`) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế (`TRIP_NOT_ASSIGNED`, `TRIP_HAS_NO_TASK`); thu hồi về Nháp; huỷ (bắt buộc lý do nhóm `CANCEL`, Đ-38). `dispatch` kiểm lại BR-07, BR-08 | `trip.dispatch` | DSP-01 |
-| POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới | `trip.dispatch` | DSP-04 |
+| POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới; thân `{version, reasonCode (nhóm INCIDENT), reasonNote?}`, trả `{oldTrip, newTrip}` (Đ-40) | `trip.dispatch` | DSP-04 |
 | GET | `/trips/{id}/waybill.pdf` | Giấy vận tải PDF (Đ-18) | `trip.read` | DSP-01 |
 | POST | `/trips/{id}/backfill-events` | Nhập bù (cùng định dạng sự kiện tài xế, bắt buộc lý do + ảnh). Endpoint thuộc phân hệ `execution` (Đ-24) | `trip.backfill` | DSP-05, DSP-06 |
 | POST | `/trips/{id}/corrections` | Sửa số liệu sau hoàn thành | `trip.edit_completed` | BR-22 |

@@ -138,4 +138,28 @@ class TripStateMachineTest {
                         BusinessRuleViolation.class,
                         e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_STATE_TRANSITION));
     }
+
+    @Test
+    void BR26_oldTripTransferredThenCompleted() {
+        var transferred = Trip.apply(IN_PROGRESS, TripKind.OWN, new TripTransition.Transfer());
+        assertThat(transferred).isEqualTo(TRANSFERRED);
+        assertThat(Trip.apply(transferred, TripKind.OWN, new TripTransition.Complete()))
+                .isEqualTo(COMPLETED);
+    }
+
+    @Test
+    void BR26_transferredTripCannotBeCancelled() {
+        assertThatThrownBy(() -> Trip.apply(TRANSFERRED, TripKind.OWN, new TripTransition.Cancel()))
+                .isInstanceOfSatisfying(
+                        BusinessRuleViolation.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_STATE_TRANSITION));
+    }
+
+    @Test
+    void BR26_cannotTransferTripThatIsNotRunning() {
+        for (var status : List.of(DRAFT, DISPATCHED, ACCEPTED, TRANSFERRED, COMPLETED, CANCELLED)) {
+            assertThatThrownBy(() -> Trip.apply(status, TripKind.OWN, new TripTransition.Transfer()))
+                    .isInstanceOf(BusinessRuleViolation.class);
+        }
+    }
 }

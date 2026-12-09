@@ -171,6 +171,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "PUT /api/v1/trips/{id}",
                     "{\"orderIds\":[\"00000000-0000-7000-8000-000000000000\"],\"version\":0}"),
             Map.entry("POST /api/v1/trips/{id}/cancel", "{\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/trips/{id}/transfer",
+                    "{\"reasonCode\":\"BREAKDOWN\",\"reasonNote\":\"Hỏng\",\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/assign", "{\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/close", "{\"resolutionNote\":\"x\",\"version\":0}"),
             Map.entry("POST /api/v1/notifications/{id}/read", "{}"),

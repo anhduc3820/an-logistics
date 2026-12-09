@@ -700,6 +700,43 @@ public class TripStore {
                 .list();
     }
 
+    /** BR-26: việc chưa làm sang chuyến mới; chỉ mục việc hiệu lực không còn tính việc này. */
+    public void transferTask(UUID companyId, UUID taskId, Instant now) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks
+                        set status = 'TRANSFERRED', updated_at = :now, updated_by = null, version = version + 1
+                        where company_id = :companyId and id = :id and status = 'PENDING'""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    /** Chuyến cũ sang {@code TRANSFERRED}; giấy vận tải sang phiên bản mới vì điểm đổi. */
+    public void markTransferred(UUID companyId, UUID tripId, Instant now, UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = 'TRANSFERRED', waybill_version = waybill_version + 1, updated_at = :now,
+                            updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+        announce(companyId, tripId);
+    }
+
+    /** Liên kết chuyến mới với chuyến gốc (BR-26). */
+    public void setTransferredFrom(UUID companyId, UUID newTripId, UUID fromTripId) {
+        jdbc.sql(
+                        "update dispatch.trips set transferred_from_trip_id = :from where company_id = :companyId and id = :id")
+                .param("companyId", companyId)
+                .param("id", newTripId)
+                .param("from", fromTripId)
+                .update();
+    }
+
     public void cancelTask(UUID companyId, UUID taskId, Instant now) {
         jdbc.sql("""
                         update dispatch.stop_tasks
