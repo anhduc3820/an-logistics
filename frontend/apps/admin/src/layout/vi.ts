@@ -15,6 +15,7 @@ export const LAYOUT_VI = {
     home: 'Trang chủ',
     orders: 'Đơn hàng',
     dispatch: 'Điều phối',
+    fleetMap: 'Bản đồ đội xe',
     users: 'Tài khoản',
     roles: 'Vai trò & Quyền',
     settings: 'Tham số vận hành',

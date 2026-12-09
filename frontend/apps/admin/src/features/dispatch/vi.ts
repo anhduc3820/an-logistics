@@ -35,6 +35,7 @@ export const DISPATCH_VI = {
   dispatch: 'Gửi tài xế',
   recall: 'Thu hồi',
   cancelTrip: 'Huỷ chuyến',
+  transferTrip: 'Chuyển chuyến (xe hỏng)',
   reason: 'Lý do',
   reasonNote: 'Ghi chú',
   confirm: 'Xác nhận',

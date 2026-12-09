@@ -3,6 +3,7 @@ import { Card, Typography } from 'antd';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { DispatchBoardPage } from './features/dispatch/DispatchBoardPage';
+import { FleetMapPage } from './features/map/FleetMapPage';
 import { DriversPage } from './features/fleet/DriversPage';
 import { ExpiringDocumentsPage } from './features/fleet/ExpiringDocumentsPage';
 import { VehiclesPage } from './features/fleet/VehiclesPage';
@@ -240,6 +241,12 @@ const dispatchRoute = createRoute({
   component: DispatchBoardPage,
 });
 
+const fleetMapRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/fleet-map',
+  component: FleetMapPage,
+});
+
 const expiringDocumentsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/expiring-documents',
@@ -251,6 +258,7 @@ const routeTree = rootRoute.addChildren([
   appLayoutRoute.addChildren([
     homeRoute,
     dispatchRoute,
+    fleetMapRoute,
     expiringDocumentsRoute,
     ordersRoute,
     newOrderRoute,

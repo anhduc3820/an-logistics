@@ -23,6 +23,7 @@ import { PermissionsProvider } from '@tms/ui';
 import { Button, Layout, Menu, Space, Spin, Typography, type MenuProps } from 'antd';
 import { useEffect, useMemo } from 'react';
 import { useMe } from '../features/auth/useMe';
+import { useLiveStream } from '../lib/liveStream';
 import { api } from '../lib/api';
 import { LAYOUT_VI } from './vi';
 
@@ -66,6 +67,12 @@ const OPERATION_ITEMS: readonly NavItemDef[] = [
     label: LAYOUT_VI.nav.dispatch,
     icon: <ScheduleOutlined />,
     permission: 'trip.read',
+  },
+  {
+    key: '/fleet-map',
+    label: LAYOUT_VI.nav.fleetMap,
+    icon: <EnvironmentOutlined />,
+    permission: 'map.view',
   },
 ];
 
@@ -159,6 +166,8 @@ export function AppLayout() {
   }, [isLoading, me, pathname, navigate]);
 
   const permissions = useMemo(() => me?.permissions ?? [], [me?.permissions]);
+  // một kết nối SSE cho cả ứng dụng (ADR-12); người không có quyền xem thì không mở, tránh nối lại liên tục
+  useLiveStream(permissions.includes('map.view') || permissions.includes('trip.read'));
 
   const menuItems = useMemo<NonNullable<MenuProps['items']>>(() => {
     const permSet = new Set(permissions);
