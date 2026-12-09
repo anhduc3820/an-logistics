@@ -96,7 +96,8 @@ class TripEventsIT extends TripScenario {
                         () -> jdbc.sql("update execution.driver_events set result = 'APPLIED' where trip_id = :id")
                                 .param("id", tripId)
                                 .update())
-                .hasMessageContaining("append-only");
+                // tms_app đã bị thu hồi quyền UPDATE (V202612060900), nên chặn ngay ở quyền chứ chưa tới trigger
+                .hasMessageMatching("(?s).*(append-only|permission denied).*");
         org.assertj.core.api.Assertions.assertThatThrownBy(
                         () -> jdbc.sql("delete from execution.driver_events where trip_id = :id")
                                 .param("id", tripId)

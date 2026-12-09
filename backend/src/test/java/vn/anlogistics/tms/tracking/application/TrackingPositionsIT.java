@@ -2,10 +2,12 @@ package vn.anlogistics.tms.tracking.application;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
@@ -60,6 +62,14 @@ class TrackingPositionsIT extends IntegrationTestBase {
                 List.of(new PhoneLocationsRecorded.Point(at, 10.8, 106.7, 12)));
     }
 
+    private boolean consentActive(UUID user) {
+        return jdbc.sql(
+                        "select exists (select 1 from tracking.consent_lookup where user_id = :u and withdrawn_at is null)")
+                .param("u", user)
+                .query(Boolean.class)
+                .single();
+    }
+
     private long points(UUID driver) {
         return jdbc.sql("select count(*) from tracking.location_points where driver_id = :d and source = 'PHONE'")
                 .param("d", driver)
@@ -90,8 +100,12 @@ class TrackingPositionsIT extends IntegrationTestBase {
         var now = Instant.now();
         consent.onConsentGranted(new ConsentGranted(UUID.randomUUID(), now, company, 1, driver, "1.0", now));
 
+        // listener có @ApplicationModuleListener nên chạy bất đồng bộ: chờ thay vì khẳng định ngay
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(consentActive(driver)).isTrue());
         phone.onPhoneLocationsRecorded(locations(company, driver, vehicle, now));
-        assertThat(points(driver)).isEqualTo(1);
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(points(driver)).isEqualTo(1));
         assertThat(jdbc.sql("select count(*) from tracking.vehicle_last_positions where vehicle_id = :v")
                         .param("v", vehicle)
                         .query(Long.class)
@@ -99,8 +113,12 @@ class TrackingPositionsIT extends IntegrationTestBase {
                 .isEqualTo(1);
 
         consent.onConsentWithdrawn(new ConsentWithdrawn(UUID.randomUUID(), now, company, 1, driver, "1.0", now));
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(consentActive(driver)).isFalse());
         phone.onPhoneLocationsRecorded(locations(company, driver, vehicle, now.plusSeconds(30)));
-        assertThat(points(driver)).isEqualTo(1); // điểm sau khi rút đồng ý không được ghi
+        await().during(Duration.ofSeconds(1))
+                .atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> assertThat(points(driver)).isEqualTo(1)); // điểm sau khi rút đồng ý không được ghi
     }
 
     @Test
