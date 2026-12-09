@@ -177,7 +177,12 @@ class EndpointPermissionIT extends IntegrationTestBase {
             Map.entry(
                     "POST /api/v1/driver/push-subscriptions",
                     "{\"deviceId\":\"00000000-0000-7000-8000-000000000000\","
-                            + "\"endpoint\":\"https://push.example.com/x\",\"p256dh\":\"k\",\"auth\":\"a\"}"));
+                            + "\"endpoint\":\"https://push.example.com/x\",\"p256dh\":\"k\",\"auth\":\"a\"}"),
+            Map.entry(
+                    "POST /api/v1/driver/uploads",
+                    "{\"key\":\"proofs/00000000-0000-7000-8000-000000000000/2026/12/0193a6d2-19f0-7c41-8a55-3e9d2f0b7a11.jpg\","
+                            + "\"contentType\":\"image/jpeg\",\"contentLength\":1024,"
+                            + "\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}"));
 
     /** Endpoint có tham chiếu ID trong thân hoặc tham số bắt buộc: người đủ quyền có thể nhận 422 (người thiếu quyền vẫn 403). */
     private static final Set<String> ALLOW_422_WHEN_PERMITTED = Set.of(
@@ -187,6 +192,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
             "POST /api/v1/contracts",
             "POST /api/v1/vehicles",
             "POST /api/v1/drivers",
+            "POST /api/v1/driver/uploads",
             "GET /api/v1/geocode");
 
     @LocalServerPort

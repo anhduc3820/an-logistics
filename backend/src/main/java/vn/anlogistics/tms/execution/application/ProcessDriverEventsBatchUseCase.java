@@ -91,7 +91,11 @@ public class ProcessDriverEventsBatchUseCase {
 
     public record BatchCommand(UUID deviceId, List<DriverEventBatchEngine.IncomingEvent> events) {}
 
-    public record EventResultItem(UUID eventId, DriverEventBatchResult result, List<String> flags) {
+    public record EventResultItem(
+            UUID eventId,
+            DriverEventBatchResult result,
+            List<String> flags,
+            @Nullable String reasonCode) {
         public EventResultItem {
             flags = List.copyOf(flags);
         }
@@ -141,7 +145,8 @@ public class ProcessDriverEventsBatchUseCase {
                         incoming.appVersion() != null ? incoming.appVersion() : appVersionHeader);
             }
 
-            results.add(new EventResultItem(outcome.eventId(), outcome.result(), outcome.flags()));
+            results.add(
+                    new EventResultItem(outcome.eventId(), outcome.result(), outcome.flags(), outcome.rejectReason()));
         }
 
         return new BatchResult(results, serverTime, upgradeRequired, minAppVersion);
