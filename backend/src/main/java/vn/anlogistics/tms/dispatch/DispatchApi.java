@@ -105,6 +105,29 @@ public interface DispatchApi {
             @Nullable String note,
             Instant at);
 
+    record CompletedProofInput(UUID proofId, String kind, String s3Key) {}
+
+    record DriverTaskRequirements(
+            int requiredPhotos,
+            boolean signatureRequired,
+            boolean documentPhotoRequired,
+            boolean recipientNameRequired) {}
+
+    Optional<DriverTaskRequirements> findTaskRequirements(
+            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId);
+
+    DriverMilestoneOutcome completeTask(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            UUID stopId,
+            UUID stopTaskId,
+            @Nullable String recipientName,
+            boolean paperworkCollected,
+            List<CompletedProofInput> proofs,
+            boolean backfilled,
+            Instant at);
+
     /** Tài xế đang có chuyến {@code IN_PROGRESS} hoặc {@code TRANSFERRED} không (BR-27). */
     boolean hasTripInProgress(UUID companyId, UUID driverUserId);
 
@@ -177,6 +200,8 @@ public interface DispatchApi {
             UUID orderId,
             @Nullable String type,
             String status,
+            @Nullable Instant completedAt,
+            @Nullable String recipientName,
             int requiredPhotos,
             boolean signatureRequired,
             boolean documentPhotoRequired,

@@ -144,7 +144,20 @@ public class TripStore {
     }
 
     public record TaskRow(
-            UUID id, UUID stopId, UUID orderId, UUID orderPointId, StopTaskStatus status, ProofRequirements proof) {}
+            UUID id,
+            UUID stopId,
+            UUID orderId,
+            UUID orderPointId,
+            StopTaskStatus status,
+            @Nullable Instant completedAt,
+            @Nullable String recipientName,
+            ProofRequirements proof) {
+
+        public TaskRow(
+                UUID id, UUID stopId, UUID orderId, UUID orderPointId, StopTaskStatus status, ProofRequirements proof) {
+            this(id, stopId, orderId, orderPointId, status, null, null, proof);
+        }
+    }
 
     private static final String LIST_FILTER = """
              from dispatch.trips
@@ -291,7 +304,8 @@ public class TripStore {
 
     public List<TaskRow> findTasks(UUID companyId, UUID tripId) {
         return jdbc.sql("""
-                        select t.id, t.stop_id, t.order_id, t.order_point_id, t.status, t.required_photos,
+                        select t.id, t.stop_id, t.order_id, t.order_point_id, t.status, t.completed_at,
+                               t.recipient_name, t.required_photos,
                                t.signature_required, t.document_photo_required, t.recipient_name_required,
                                t.paperwork_collect_required
                         from dispatch.stop_tasks t join dispatch.stops s on s.id = t.stop_id
@@ -305,6 +319,8 @@ public class TripStore {
                         rs.getObject("order_id", UUID.class),
                         rs.getObject("order_point_id", UUID.class),
                         StopTaskStatus.valueOf(rs.getString("status")),
+                        instant(rs, "completed_at"),
+                        rs.getString("recipient_name"),
                         new ProofRequirements(
                                 rs.getInt("required_photos"),
                                 rs.getBoolean("signature_required"),
@@ -653,6 +669,34 @@ public class TripStore {
                 .param("companyId", companyId)
                 .param("id", taskId)
                 .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    public void completeTask(
+            UUID companyId,
+            UUID taskId,
+            @Nullable String recipientName,
+            boolean backfilled,
+            Instant completedAt,
+            Instant now,
+            @Nullable UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks
+                        set status = 'DONE',
+                            completed_at = :completedAt,
+                            recipient_name = :recipientName,
+                            backfilled = :backfilled,
+                            updated_at = :now,
+                            updated_by = :actorId,
+                            version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("completedAt", Timestamp.from(completedAt))
+                .param("recipientName", recipientName)
+                .param("backfilled", backfilled)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
                 .update();
     }
 

@@ -110,6 +110,8 @@ class DriverTripAssembler {
                 task.orderId(),
                 point == null ? null : point.type(),
                 task.status().name(),
+                task.completedAt(),
+                task.recipientName(),
                 proof.requiredPhotos(),
                 proof.signatureRequired(),
                 proof.documentPhotoRequired(),
