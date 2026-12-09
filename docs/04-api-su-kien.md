@@ -185,7 +185,7 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `BillableFactsRecorded` | execution | Tính xong hoặc tính lại dữ kiện của một chuyến; mang toàn bộ dữ kiện và `revision` (Đ-08) | settlement (cập nhật dòng bảng kê; bỏ qua bản có `revision` cũ hơn) |
 | `TripDistanceMeasured` | tracking | Đo xong quãng đường cả chuyến và từng chặng (hoặc cờ `distance_unavailable`) (Đ-24) | execution (BR-14, km có hàng / rỗng) |
 | `VehiclePositionStale` | tracking | Xe đang có chuyến mà không có vị trí mới quá `tracking.stale_alert_min` phút (Đ-24) | dispatch (tạo việc cần xử lý `DATA_ANOMALY`) |
-| `PhoneLocationsRecorded` | execution | Tài xế gửi `LOCATION_SAMPLES` khi đang trong ca (Đ-24) | tracking (ghi `location_points` nguồn `PHONE` nếu còn đồng ý) |
+| `PhoneLocationsRecorded` | execution | Tài xế gửi `LOCATION_SAMPLES` khi đang trong ca (Đ-24), mang thêm `vehicleId`, `tripId` của chuyến đang chạy (Đ-40) | tracking (ghi `location_points` nguồn `PHONE` nếu còn đồng ý) |
 | `DocumentExpiring`, `DocumentExpired` | fleet | Việc nhắc hạn hằng ngày; mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId` (chỉ với GPLX) (Đ-38) | notification |
 | `PaperworkStatusChanged` | documents | Chuyển trạng thái chứng từ gốc | settlement (cập nhật cột trạng thái chứng từ) |
 | `PeriodClosed`, `PeriodReopenRequested`, `PeriodReopened` | settlement | Chốt, đề nghị mở, mở lại kỳ | order, dispatch (khoá/mở sửa dữ liệu thuộc kỳ), notification (báo Ban giám đốc) |
@@ -199,7 +199,7 @@ Web điều phối mở một kết nối `GET /api/v1/stream` (Server-Sent Even
 
 | Loại tin | Nội dung | Tần suất |
 | --- | --- | --- |
-| `position` | `vehicleId`, toạ độ, tốc độ, nguồn, thời điểm | Gộp theo lần hỏi API thiết bị (mỗi 30 giây) |
+| `position` | `vehicleId`, nguồn, thời điểm; toạ độ và tốc độ lấy qua `/fleet-map` (Đ-40) | Gộp theo lần hỏi API thiết bị (mỗi 30 giây) |
 | `trip` | `tripId`, `status` (trạng thái chuyến; điểm hiện tại lấy qua `/dispatch-board`, Đ-40) | Khi có thay đổi |
 | `work-item` | `workItemId` (nội dung lấy qua `/work-items`, Đ-40) | Khi có thay đổi |
 | `heartbeat` | Rỗng | 25 giây, giữ kết nối qua proxy |

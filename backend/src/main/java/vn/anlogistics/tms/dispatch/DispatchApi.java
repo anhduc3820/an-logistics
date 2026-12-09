@@ -131,6 +131,11 @@ public interface DispatchApi {
     /** Tài xế đang có chuyến {@code IN_PROGRESS} hoặc {@code TRANSFERRED} không (BR-27). */
     boolean hasTripInProgress(UUID companyId, UUID driverUserId);
 
+    /** Xe và chuyến đang chạy của tài xế (chuyến {@code ACCEPTED}, {@code IN_PROGRESS}); rỗng nếu không có (Đ-40). */
+    Optional<ActiveVehicle> activeVehicleOf(UUID companyId, UUID driverUserId);
+
+    record ActiveVehicle(UUID tripId, UUID vehicleId) {}
+
     /**
      * @param trips chuyến thay đổi kể từ {@code since}
      * @param visibleTripIds mọi chuyến đang được xem; máy tài xế bỏ bản sao không còn trong danh sách

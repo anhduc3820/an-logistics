@@ -15,6 +15,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.dispatch.domain.HandledBy;
 import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
 import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
@@ -636,6 +637,19 @@ public class TripStore {
                 .param("tripId", tripId)
                 .query(UUID.class)
                 .list();
+    }
+
+    public Optional<DispatchApi.ActiveVehicle> activeVehicleOf(UUID companyId, UUID driverUserId) {
+        return jdbc.sql("""
+                        select id, vehicle_id from dispatch.trips
+                        where company_id = :companyId and driver_user_id = :userId and vehicle_id is not null
+                          and status in ('ACCEPTED', 'IN_PROGRESS')
+                        order by updated_at desc limit 1""")
+                .param("companyId", companyId)
+                .param("userId", driverUserId)
+                .query((rs, rowNum) -> new DispatchApi.ActiveVehicle(
+                        rs.getObject("id", UUID.class), rs.getObject("vehicle_id", UUID.class)))
+                .optional();
     }
 
     public boolean hasTripInProgress(UUID companyId, UUID driverUserId) {
