@@ -1,6 +1,7 @@
 import {
   AccountBookOutlined,
   AuditOutlined,
+  BarChartOutlined,
   CarOutlined,
   ContactsOutlined,
   EditOutlined,
@@ -87,6 +88,12 @@ const OPERATION_ITEMS: readonly NavItemDef[] = [
     label: LAYOUT_VI.nav.settlement,
     icon: <AccountBookOutlined />,
     permission: 'statement.read',
+  },
+  {
+    key: '/reports',
+    label: LAYOUT_VI.nav.reports,
+    icon: <BarChartOutlined />,
+    permission: 'report.read',
   },
   {
     key: '/corrections',

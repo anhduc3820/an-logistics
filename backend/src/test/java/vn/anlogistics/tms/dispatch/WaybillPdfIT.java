@@ -23,7 +23,8 @@ class WaybillPdfIT extends TripScenario {
                 .extract()
                 .asByteArray();
         try (var pdf = Loader.loadPDF(file)) {
-            return new PDFTextStripper().getText(pdf);
+            // nhãn dài xuống dòng trong ô: gộp khoảng trắng trước khi so
+            return new PDFTextStripper().getText(pdf).replaceAll("\\s+", " ");
         }
     }
 
