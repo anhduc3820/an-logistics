@@ -6,12 +6,15 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.dispatch.DispatchApi.CompletedProofInput;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverMilestoneOutcome;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverTaskRequirements;
+import vn.anlogistics.tms.dispatch.DispatchApi.IssueTarget;
+import vn.anlogistics.tms.dispatch.DispatchApi.TaskResultInput;
 import vn.anlogistics.tms.dispatch.domain.GeoDistance;
 import vn.anlogistics.tms.dispatch.domain.HandledBy;
 import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
@@ -22,6 +25,7 @@ import vn.anlogistics.tms.dispatch.domain.TaskProofPolicy;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
+import vn.anlogistics.tms.order.OrderApi;
 import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.events.dispatch.StopTaskChanged;
@@ -37,11 +41,19 @@ class DriverStopActions {
 
     private final TripStore store;
     private final FleetApi fleet;
+    private final OrderApi orders;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
-    DriverStopActions(TripStore store, FleetApi fleet, IdGenerator ids, Clock clock, ApplicationEventPublisher events) {
+    DriverStopActions(
+            TripStore store,
+            FleetApi fleet,
+            OrderApi orders,
+            IdGenerator ids,
+            Clock clock,
+            ApplicationEventPublisher events) {
+        this.orders = orders;
         this.store = store;
         this.fleet = fleet;
         this.ids = ids;
@@ -88,7 +100,8 @@ class DriverStopActions {
                                     task.id(),
                                     tripId,
                                     task.status().name(),
-                                    TripStatus.IN_PROGRESS.name()));
+                                    TripStatus.IN_PROGRESS.name(),
+                                    null));
                         }
                     }
 
@@ -292,73 +305,200 @@ class DriverStopActions {
             }
 
             boolean outOfOrder = trip.status() != TripStatus.IN_PROGRESS || stop.status() != StopStatus.IN_SERVICE;
-            Instant now = now();
-            var before = TripViews.detail(store, trip);
-
-            store.completeTask(companyId, stopTaskId, recipientName, backfilled, at, now, driverUserId);
-
-            var stopTasksAfter = store.findTasks(companyId, tripId).stream()
-                    .filter(t -> t.stopId().equals(stopId))
-                    .toList();
-            var updatedStopTasks =
-                    stopTasksAfter.stream().map(TripStore.TaskRow::status).toList();
-            StopStatus baseStopStatus =
-                    StopMilestonePolicy.isTerminalWorkStatus(stop.status()) ? stop.status() : StopStatus.IN_SERVICE;
-            StopStatus nextStopStatus = StopStatusCalculator.compute(baseStopStatus, updatedStopTasks);
-            Instant latestTaskDoneAt = stopTasksAfter.stream()
-                    .map(TripStore.TaskRow::completedAt)
-                    .filter(java.util.Objects::nonNull)
-                    .max(Instant::compareTo)
-                    .orElse(at);
-            Instant nextDoneAt = StopMilestonePolicy.isTerminalWorkStatus(nextStopStatus) ? latestTaskDoneAt : null;
-            var updatedSnap = stop.toSnapshot().withStatusAndDoneAt(nextStopStatus, nextDoneAt);
-            store.updateStopSnapshot(companyId, stopId, updatedSnap, now, driverUserId);
-            if (updatedSnap.departedAt() != null && StopMilestonePolicy.isTerminalWorkStatus(nextStopStatus)) {
-                promoteEnRouteIfNeeded(companyId, tripId, trip.status(), now);
-            }
-            store.touchProgress(companyId, tripId, now, driverUserId);
-
-            events.publishEvent(new StopTaskChanged(
-                    ids.newId(),
-                    now,
-                    companyId,
-                    task.orderId(),
-                    task.orderPointId(),
-                    task.id(),
-                    tripId,
-                    StopTaskStatus.DONE.name(),
-                    trip.status().name()));
-
-            var eventProofs = proofs.stream()
-                    .map(p -> new StopTaskCompleted.ProofItem(p.proofId(), p.kind(), p.s3Key()))
-                    .toList();
-            events.publishEvent(new StopTaskCompleted(
-                    ids.newId(),
-                    now,
-                    companyId,
-                    StopTaskCompleted.SCHEMA_VERSION,
-                    tripId,
-                    stopId,
-                    stopTaskId,
-                    task.orderId(),
-                    task.orderPointId(),
-                    trip.driverId(),
-                    StopTaskStatus.DONE.name(),
-                    updatedSnap.arrivedAt(),
-                    updatedSnap.workStartedAt(),
-                    at,
-                    updatedSnap.departedAt(),
-                    recipientName,
-                    eventProofs,
-                    paperworkCollected,
-                    backfilled));
-
-            var after =
-                    TripViews.detail(store, store.findById(companyId, tripId).orElseThrow());
-            events.publishEvent(
-                    new AuditRecord(companyId, "TASK_COMPLETED", "Trip", tripId, before, after, null, null));
+            finishTask(
+                    new Finish(
+                            companyId,
+                            driverUserId,
+                            trip,
+                            stop,
+                            task,
+                            StopTaskStatus.DONE,
+                            null,
+                            recipientName,
+                            paperworkCollected,
+                            proofs,
+                            backfilled,
+                            at),
+                    "TASK_COMPLETED");
             return DriverMilestoneOutcome.applied(outOfOrder, false);
         });
+    }
+
+    Optional<IssueTarget> findIssueTarget(
+            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId) {
+        var tripOpt = store.findById(companyId, tripId);
+        if (tripOpt.isEmpty()
+                || (!driverUserId.equals(tripOpt.get().driverUserId())
+                        && !wasAssigned(companyId, tripId, driverUserId))) {
+            return Optional.empty();
+        }
+        return store.findTasks(companyId, tripId).stream()
+                .filter(t -> t.id().equals(stopTaskId) && t.stopId().equals(stopId))
+                .findFirst()
+                .map(t -> new IssueTarget(
+                        t.orderId(),
+                        taskType(companyId, t),
+                        t.status().name(),
+                        new DriverTaskRequirements(
+                                t.proof().requiredPhotos(),
+                                t.proof().signatureRequired(),
+                                t.proof().documentPhotoRequired(),
+                                t.proof().recipientNameRequired())));
+    }
+
+    private @Nullable String taskType(UUID companyId, TripStore.TaskRow task) {
+        return orders.dispatchViews(companyId, List.of(task.orderId())).stream()
+                .flatMap(o -> Stream.concat(o.points().stream(), o.earlierPoints().stream()))
+                .filter(p -> p.id().equals(task.orderPointId()))
+                .map(OrderApi.DispatchPoint::type)
+                .findFirst()
+                .orElse(null);
+    }
+
+    DriverMilestoneOutcome closeTaskWithResult(TaskResultInput input) {
+        UUID companyId = input.companyId();
+        UUID tripId = input.tripId();
+        return withLockedTrip(companyId, input.driverUserId(), tripId, (trip, current) -> {
+            var stopOpt = store.findStop(companyId, tripId, input.stopId());
+            if (stopOpt.isEmpty()) {
+                return DriverMilestoneOutcome.rejected("STOP_NOT_FOUND");
+            }
+            var taskOpt = store.findTasks(companyId, tripId).stream()
+                    .filter(t -> t.id().equals(input.stopTaskId()) && t.stopId().equals(input.stopId()))
+                    .findFirst();
+            if (taskOpt.isEmpty()) {
+                return DriverMilestoneOutcome.rejected("STOP_TASK_NOT_FOUND");
+            }
+            var stop = stopOpt.get();
+            var task = taskOpt.get();
+            var result = StopTaskStatus.valueOf(input.status());
+
+            if (!current
+                    || (trip.status() != TripStatus.IN_PROGRESS && trip.status() != TripStatus.ACCEPTED)
+                    || stop.status() == StopStatus.CANCELLED
+                    || stop.status() == StopStatus.TRANSFERRED) {
+                return DriverMilestoneOutcome.conflict();
+            }
+            // ngoại lệ thứ hai trên cùng việc: chỉ ghi nhận, việc đã đóng
+            if (result == StopTaskStatus.DONE_WITH_ISSUES
+                    && task.status() == StopTaskStatus.DONE_WITH_ISSUES
+                    && stop.departedAt() == null) {
+                return DriverMilestoneOutcome.applied(false, false);
+            }
+            if (task.status() != StopTaskStatus.PENDING) {
+                return DriverMilestoneOutcome.conflict();
+            }
+
+            boolean expectedStop = stop.status() == StopStatus.IN_SERVICE
+                    || (result == StopTaskStatus.FAILED && stop.status() == StopStatus.ARRIVED);
+            boolean outOfOrder = trip.status() != TripStatus.IN_PROGRESS || !expectedStop;
+            finishTask(
+                    new Finish(
+                            companyId,
+                            input.driverUserId(),
+                            trip,
+                            stop,
+                            task,
+                            result,
+                            input.failureParty(),
+                            input.recipientName(),
+                            input.paperworkCollected(),
+                            input.proofs(),
+                            false,
+                            input.at()),
+                    result == StopTaskStatus.FAILED ? "TASK_FAILED" : "TASK_ISSUE_REPORTED");
+            return DriverMilestoneOutcome.applied(outOfOrder, false);
+        });
+    }
+
+    private record Finish(
+            UUID companyId,
+            UUID driverUserId,
+            TripStore.TripRow trip,
+            TripStore.StopRow stop,
+            TripStore.TaskRow task,
+            StopTaskStatus status,
+            @Nullable String failureParty,
+            @Nullable String recipientName,
+            boolean paperworkCollected,
+            List<CompletedProofInput> proofs,
+            boolean backfilled,
+            Instant at) {}
+
+    /** Đóng một việc đang chờ: trạng thái điểm, điểm kế tiếp, sự kiện cho nơi nhận và nhật ký. */
+    private void finishTask(Finish f, String auditAction) {
+        UUID companyId = f.companyId();
+        var trip = f.trip();
+        UUID tripId = trip.id();
+        var stop = f.stop();
+        var task = f.task();
+        Instant now = now();
+        var before = TripViews.detail(store, trip);
+
+        store.completeTask(
+                companyId, task.id(), f.status(), f.recipientName(), f.backfilled(), f.at(), now, f.driverUserId());
+
+        var stopTasksAfter = store.findTasks(companyId, tripId).stream()
+                .filter(t -> t.stopId().equals(stop.id()))
+                .toList();
+        var updatedStopTasks =
+                stopTasksAfter.stream().map(TripStore.TaskRow::status).toList();
+        // giao thất bại khi mới đến: không tự đẩy điểm sang IN_SERVICE, tài xế còn bấm bắt đầu làm việc khác
+        boolean keepStatus = StopMilestonePolicy.isTerminalWorkStatus(stop.status())
+                || (f.status() == StopTaskStatus.FAILED && stop.status() == StopStatus.ARRIVED);
+        StopStatus baseStopStatus = keepStatus ? stop.status() : StopStatus.IN_SERVICE;
+        StopStatus nextStopStatus = StopStatusCalculator.compute(baseStopStatus, updatedStopTasks);
+        Instant latestTaskDoneAt = stopTasksAfter.stream()
+                .map(TripStore.TaskRow::completedAt)
+                .filter(java.util.Objects::nonNull)
+                .max(Instant::compareTo)
+                .orElse(f.at());
+        Instant nextDoneAt = StopMilestonePolicy.isTerminalWorkStatus(nextStopStatus) ? latestTaskDoneAt : null;
+        var updatedSnap = stop.toSnapshot().withStatusAndDoneAt(nextStopStatus, nextDoneAt);
+        store.updateStopSnapshot(companyId, stop.id(), updatedSnap, now, f.driverUserId());
+        if (updatedSnap.departedAt() != null && StopMilestonePolicy.isTerminalWorkStatus(nextStopStatus)) {
+            promoteEnRouteIfNeeded(companyId, tripId, trip.status(), now);
+        }
+        store.touchProgress(companyId, tripId, now, f.driverUserId());
+
+        events.publishEvent(new StopTaskChanged(
+                ids.newId(),
+                now,
+                companyId,
+                task.orderId(),
+                task.orderPointId(),
+                task.id(),
+                tripId,
+                f.status().name(),
+                trip.status().name(),
+                f.failureParty()));
+
+        var eventProofs = f.proofs().stream()
+                .map(p -> new StopTaskCompleted.ProofItem(p.proofId(), p.kind(), p.s3Key()))
+                .toList();
+        events.publishEvent(new StopTaskCompleted(
+                ids.newId(),
+                now,
+                companyId,
+                StopTaskCompleted.SCHEMA_VERSION,
+                tripId,
+                stop.id(),
+                task.id(),
+                task.orderId(),
+                task.orderPointId(),
+                trip.driverId(),
+                f.status().name(),
+                updatedSnap.arrivedAt(),
+                updatedSnap.workStartedAt(),
+                f.at(),
+                updatedSnap.departedAt(),
+                f.recipientName(),
+                eventProofs,
+                f.paperworkCollected(),
+                f.backfilled()));
+
+        var after = TripViews.detail(store, store.findById(companyId, tripId).orElseThrow());
+        events.publishEvent(new AuditRecord(companyId, auditAction, "Trip", tripId, before, after, null, null));
     }
 
     private DriverMilestoneOutcome applyMilestone(

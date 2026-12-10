@@ -12,6 +12,7 @@ import vn.anlogistics.tms.shared.events.dispatch.TripChanged;
 import vn.anlogistics.tms.shared.events.dispatch.TripDispatched;
 import vn.anlogistics.tms.shared.events.dispatch.TripRecalled;
 import vn.anlogistics.tms.shared.events.dispatch.TripRejected;
+import vn.anlogistics.tms.shared.events.execution.StopIssueReported;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.SystemOnly;
 
@@ -93,6 +94,26 @@ class TripNotificationListener {
                     Notifier.Priority.NORMAL,
                     "Tài xế từ chối chuyến " + event.tripCode(),
                     event.tripId()));
+        }
+    }
+
+    @SystemOnly
+    @ApplicationModuleListener
+    void on(StopIssueReported event) {
+        toHandlers(
+                event,
+                "STOP_ISSUE",
+                event.issueType() == null ? "Tài xế báo giao thất bại" : "Tài xế báo ngoại lệ tại điểm",
+                event.tripId());
+    }
+
+    private void toHandlers(DomainEvent event, String type, String title, UUID tripId) {
+        if (!processedEvents.firstTime(LISTENER_NAME, event.eventId())) {
+            return;
+        }
+        for (UUID userId : identity.userIdsWithPermission(event.companyId(), Permission.WORKITEM_HANDLE)) {
+            notifier.notify(Notifier.Message.aboutTrip(
+                    event.companyId(), userId, type, Notifier.Priority.NORMAL, title, tripId));
         }
     }
 

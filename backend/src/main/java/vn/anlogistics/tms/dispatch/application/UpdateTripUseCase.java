@@ -139,7 +139,8 @@ public class UpdateTripUseCase {
                     task.id(),
                     trip.id(),
                     StopTaskStatus.CANCELLED.name(),
-                    trip.status().name()));
+                    trip.status().name(),
+                    null));
         }
         changes.recomputeStops(trip.companyId(), trip.id(), dropped, now);
         return !dropped.isEmpty();

@@ -751,6 +751,7 @@ public class TripStore {
     public void completeTask(
             UUID companyId,
             UUID taskId,
+            StopTaskStatus status,
             @Nullable String recipientName,
             boolean backfilled,
             Instant completedAt,
@@ -758,7 +759,7 @@ public class TripStore {
             @Nullable UUID actorId) {
         jdbc.sql("""
                         update dispatch.stop_tasks
-                        set status = 'DONE',
+                        set status = :status,
                             completed_at = :completedAt,
                             recipient_name = :recipientName,
                             backfilled = :backfilled,
@@ -768,6 +769,7 @@ public class TripStore {
                         where company_id = :companyId and id = :id""")
                 .param("companyId", companyId)
                 .param("id", taskId)
+                .param("status", status.name())
                 .param("completedAt", Timestamp.from(completedAt))
                 .param("recipientName", recipientName)
                 .param("backfilled", backfilled)

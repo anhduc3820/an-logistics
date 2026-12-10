@@ -63,8 +63,8 @@ Mọi sự kiện có các trường chung `eventId`, `type`, `tripId`, `stopId?
 | `STOP_ARRIVED` | – | Chuyến `IN_PROGRESS` | Điểm `ARRIVED`, so vùng địa lý (BR-10) |
 | `STOP_WORK_STARTED` | `handledBy` | Điểm `ARRIVED` | Điểm `IN_SERVICE` |
 | `TASK_COMPLETED` | `recipientName`, `photoKeys[]`, `signatureKey?`, `documentPhotoKeys[]`, `paperworkCollected`, `captureFallbackKeys?` (Đ-03, Đ-39) | Điểm `IN_SERVICE`; đủ bằng chứng theo yêu cầu đã chép vào việc (BR-12, Đ-24) | Việc `DONE`; tạo Proof |
-| `TASK_ISSUE_REPORTED` | `issueType`, `reasonCode`, `items[{orderItemId?, expectedQty, actualQty}]`, `photoKeys[]`, `note` | Điểm `IN_SERVICE`; `issueType` hợp lệ với loại điểm (Đ-12) | Việc `DONE_WITH_ISSUES`; StopIssue + việc cần xử lý |
-| `TASK_FAILED` | `reasonCode`, `failureParty`, `photoKeys[]` | Điểm `ARRIVED` hoặc `IN_SERVICE` | Việc `FAILED`; việc cần xử lý về hàng còn trên xe (Đ-17) |
+| `TASK_ISSUE_REPORTED` | `issueType`, `reasonCode`, `items[{orderItemId?, expectedQty, actualQty}]`, `photoKeys[]`, `note`, `recipientName?`, `signatureKey?`, `documentPhotoKeys[]?`, `paperworkCollected?`, `captureFallbackKeys?` | Điểm `IN_SERVICE`, hoặc việc đã `DONE_WITH_ISSUES` và xe chưa rời điểm (Đ-41); `issueType` hợp lệ với loại điểm (Đ-12); đủ bằng chứng như `TASK_COMPLETED` (BR-12); ảnh, ghi chú theo cờ của mã lý do | Việc `DONE_WITH_ISSUES`; StopIssue + việc cần xử lý |
+| `TASK_FAILED` | `reasonCode`, `failureParty` (`COMPANY`, `CUSTOMER`, `OTHER`), `photoKeys[]`, `note?` | Điểm `ARRIVED` hoặc `IN_SERVICE` | Việc `FAILED`; việc cần xử lý về hàng còn trên xe (Đ-17) |
 | `STOP_SKIPPED` | `reasonCode`, `note?` | Điểm chưa xong | Điểm `SKIPPED` |
 | `STOPS_REORDERED` | `stopIds[]`, `reasonCode`, `note?` (Đ-39) | Chuyến `IN_PROGRESS` | Ghi thứ tự thực tế `actual_seq` (thứ tự kế hoạch `seq` giữ nguyên) |
 | `STOP_DEPARTED` | – | Điểm đã kết thúc | Ghi `departed_at` |

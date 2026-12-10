@@ -56,7 +56,8 @@ class TripOrderChanges {
                         task.id(),
                         tripId,
                         StopTaskStatus.CANCELLED.name(),
-                        trip.status().name()));
+                        trip.status().name(),
+                        null));
             }
             recomputeStops(companyId, tripId, cancelled, now);
             store.touch(companyId, tripId, now);

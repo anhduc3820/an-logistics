@@ -3,6 +3,7 @@ package vn.anlogistics.tms.order.application;
 import org.jspecify.annotations.Nullable;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.order.domain.FailureParty;
 import vn.anlogistics.tms.order.domain.OrderPointStatus;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.shared.ProcessedEventRegistry;
@@ -45,8 +46,15 @@ class StopTaskChangedListener {
         store.findByIdForUpdate(companyId, event.orderId()).ifPresent(order -> {
             var status = mapStatus(event.taskStatus(), event.tripStatus());
             var tripId = status == OrderPointStatus.UNPLANNED ? null : event.tripId();
+            var failureParty = event.failureParty() == null ? null : FailureParty.valueOf(event.failureParty());
             store.updatePointFromStopTask(
-                    companyId, event.orderPointId(), status, tripId, event.occurredAt(), java.time.Instant.now(clock));
+                    companyId,
+                    event.orderPointId(),
+                    status,
+                    tripId,
+                    failureParty,
+                    event.occurredAt(),
+                    java.time.Instant.now(clock));
             recalculator.recalculate(companyId, event.orderId());
         });
     }

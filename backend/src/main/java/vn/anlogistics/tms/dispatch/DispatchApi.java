@@ -113,6 +113,40 @@ public interface DispatchApi {
             boolean documentPhotoRequired,
             boolean recipientNameRequired) {}
 
+    /**
+     * Việc tại điểm mà tài xế báo ngoại lệ hoặc giao thất bại.
+     *
+     * @param taskType {@code PICKUP} hoặc {@code DELIVERY}; {@code null} khi điểm đã bị gỡ khỏi đơn
+     */
+    record IssueTarget(
+            UUID orderId, @Nullable String taskType, String taskStatus, DriverTaskRequirements requirements) {}
+
+    /** Rỗng khi chuyến, điểm, việc không tồn tại hoặc người gửi chưa từng được giao chuyến (BR-19). */
+    Optional<IssueTarget> findIssueTarget(UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId);
+
+    /**
+     * @param status {@code DONE_WITH_ISSUES} hoặc {@code FAILED}
+     * @param failureParty bắt buộc khi {@code FAILED}
+     */
+    record TaskResultInput(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            UUID stopId,
+            UUID stopTaskId,
+            String status,
+            @Nullable String failureParty,
+            @Nullable String recipientName,
+            boolean paperworkCollected,
+            List<CompletedProofInput> proofs,
+            Instant at) {}
+
+    /**
+     * Kết thúc việc với ngoại lệ hoặc thất bại. Việc đã {@code DONE_WITH_ISSUES} và xe chưa rời điểm thì nhận thêm
+     * ngoại lệ, không đổi trạng thái (BR-13: mỗi ngoại lệ một việc cần xử lý).
+     */
+    DriverMilestoneOutcome closeTaskWithResult(TaskResultInput input);
+
     Optional<DriverTaskRequirements> findTaskRequirements(
             UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId);
 

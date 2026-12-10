@@ -125,7 +125,8 @@ class TripPlanning {
                         task.id(),
                         tripId,
                         StopTaskStatus.PENDING.name(),
-                        tripStatus.name()));
+                        tripStatus.name(),
+                        null));
             }
         }
         return added;

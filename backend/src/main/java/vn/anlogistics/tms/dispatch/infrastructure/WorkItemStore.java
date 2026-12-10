@@ -14,6 +14,7 @@ import org.springframework.stereotype.Repository;
 import vn.anlogistics.tms.dispatch.domain.WorkItemStatus;
 import vn.anlogistics.tms.shared.SseMessage;
 import vn.anlogistics.tms.shared.SsePublisher;
+import vn.anlogistics.tms.shared.events.execution.StopIssueReported;
 import vn.anlogistics.tms.shared.events.execution.SyncConflictDetected;
 
 /** Đọc ghi {@code dispatch.work_items}. Không xoá dòng. */
@@ -177,6 +178,26 @@ public class WorkItemStore {
                 .param("id", id)
                 .param("companyId", event.companyId())
                 .param("tripId", event.tripId())
+                .param("title", title)
+                .param("eventId", event.sourceEventId())
+                .param("now", Timestamp.from(now))
+                .update();
+        announce(event.companyId(), id);
+    }
+
+    /** BR-13, BR-06: việc {@code STOP_ISSUE}; {@code source_ref_id} là mã sự kiện tài xế (Đ-41). */
+    public void openStopIssue(UUID id, StopIssueReported event, String title, Instant now) {
+        jdbc.sql("""
+                        insert into dispatch.work_items (
+                            id, company_id, created_at, updated_at, type, severity, title, trip_id, stop_id, order_id,
+                            source_ref_type, source_ref_id, opened_at)
+                        values (:id, :companyId, :now, :now, 'STOP_ISSUE', 'NORMAL', :title, :tripId, :stopId,
+                            :orderId, 'DriverEvent', :eventId, :now)""")
+                .param("id", id)
+                .param("companyId", event.companyId())
+                .param("tripId", event.tripId())
+                .param("stopId", event.stopId())
+                .param("orderId", event.orderId())
                 .param("title", title)
                 .param("eventId", event.sourceEventId())
                 .param("now", Timestamp.from(now))

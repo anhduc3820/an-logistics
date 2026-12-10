@@ -345,13 +345,14 @@ class OrderRulesGapTest {
                 UUID.randomUUID(),
                 UUID.randomUUID(),
                 "DONE",
-                "IN_PROGRESS");
+                "IN_PROGRESS",
+                null);
         when(registry.firstTime(StopTaskChangedListener.LISTENER_NAME, event.eventId()))
                 .thenReturn(false);
 
         listener.on(event);
 
-        verify(store, never()).updatePointFromStopTask(any(), any(), any(), any(), any(), any());
+        verify(store, never()).updatePointFromStopTask(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
@@ -371,7 +372,8 @@ class OrderRulesGapTest {
                 UUID.randomUUID(),
                 tripId,
                 "PENDING",
-                "DISPATCHED");
+                "DISPATCHED",
+                null);
         when(registry.firstTime(StopTaskChangedListener.LISTENER_NAME, event.eventId()))
                 .thenReturn(true);
         when(store.findByIdForUpdate(COMPANY, orderId))
@@ -379,6 +381,7 @@ class OrderRulesGapTest {
 
         listener.on(event);
 
-        verify(store).updatePointFromStopTask(COMPANY, pointId, OrderPointStatus.PLANNED, tripId, occurredAt, NOW);
+        verify(store)
+                .updatePointFromStopTask(COMPANY, pointId, OrderPointStatus.PLANNED, tripId, null, occurredAt, NOW);
     }
 }

@@ -99,4 +99,37 @@ class TripNotificationListenerTest {
                             trip));
         }
     }
+
+    @Test
+    void BR13_issueTellsEveryoneWhoHandlesWorkItemsAndOnlyOnce() {
+        UUID handler = UUID.randomUUID();
+        when(processed.firstTime(any(), any())).thenReturn(true, false);
+        when(identity.userIdsWithPermission(company, Permission.WORKITEM_HANDLE))
+                .thenReturn(List.of(handler));
+        var event = new vn.anlogistics.tms.shared.events.execution.StopIssueReported(
+                UUID.randomUUID(),
+                Instant.EPOCH,
+                company,
+                driver,
+                trip,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "SHORT",
+                "OTHER",
+                List.of());
+
+        listener.on(event);
+        listener.on(event);
+
+        verify(notifier)
+                .notify(Notifier.Message.aboutTrip(
+                        company,
+                        handler,
+                        "STOP_ISSUE",
+                        Notifier.Priority.NORMAL,
+                        "Tài xế báo ngoại lệ tại điểm",
+                        trip));
+    }
 }

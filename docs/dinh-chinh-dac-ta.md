@@ -338,7 +338,7 @@ create table execution.billable_facts (
      'OVERNIGHT_COUNT','REDELIVERY_COUNT','LATE_CANCEL','RETURN','WEIGHT_KG','VOLUME_M3',
      'PACKAGES','PALLETS','VEHICLE_TYPE_USED')),
   value_numeric numeric(14,3), value_text text,
-  flags text[] not null default '{}',  -- distance_unavailable, odometer_from_device, backfilled, edited
+  flags text[] not null default '{}',  -- distance_unavailable, odometer_from_device, odometer_anomaly (dòng TOTAL_KM, Đ-41), backfilled, edited
   revision int not null default 1,
   source_event_id uuid,                -- TRIP_COMPLETED hoặc lần sửa gây ra lần tính này
   unique nulls not distinct (trip_id, order_id, stop_id, fact_type)
@@ -1775,3 +1775,20 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 5. **`POST /trips/{id}/assign` trên chuyến đã gửi, đã nhận, đang chạy (P12-T04):** đổi xe và rơ-moóc được ở `DISPATCHED`, `ACCEPTED`, `IN_PROGRESS`, vẫn qua `EligibilityPolicy`, tăng `waybill_version`, phát `TripChanged`. Đổi **người lái** chỉ được khi `DISPATCHED` (chuyến về lại chờ người lái mới xem và nhận; người lái cũ nhận `TripRecalled`, người mới `TripDispatched`); `ACCEPTED` và `IN_PROGRESS` đổi người lái thì `409 INVALID_STATE_TRANSITION`, dùng chuyển chuyến.
 6. **Việc cần xử lý `SYNC_CONFLICT` (P12-T05, BR-16):** `dispatch` nghe `SyncConflictDetected` (idempotent theo `eventId`), tạo `work_items` loại `SYNC_CONFLICT`, mức `NORMAL`, `trip_id` của sự kiện, `source_ref_type = 'DriverEvent'`, `source_ref_id` = mã sự kiện tài xế gây xung đột; tiêu đề nêu loại thao tác. `execution` vốn đã ghi sự kiện và giữ kết quả của tài xế (`driver_events` bất biến bằng trigger); ứng dụng tài xế đã hiện "Điều phối sẽ kiểm tra" khi nhận `CONFLICT` từ P09.
 7. **Bảng của `tracking` (P12-T02):** `tracking.consent_lookup` là bản sao nguồn đồng ý (từ `ConsentGranted`/`ConsentWithdrawn`, Đ-24) để `tracking` quyết định có ghi vị trí PHONE hay không (BR-28); `vehicle_last_positions.source` có thêm CHECK `('DEVICE','PHONE')` theo quy ước text + CHECK.
+
+## Đ-41. P13 · Ngoại lệ, hàng còn trên xe, km, sự cố/SOS (2026-12-09)
+
+Chủ dự án chốt bốn chỗ tài liệu im lặng khi chuẩn bị P13 (plan chi tiết `docs/plan/chi-tiet/P13-ngoai-le-km-sos-mat-song.md`):
+
+1. **Cờ `odometer_anomaly` (BR-14)** lưu trong `billable_facts.flags` của dòng `TOTAL_KM`; chỉ số "Km hợp lệ" đọc từ đó. Không thêm cột hay bảng.
+2. **Hàng còn trên xe (Đ-17)** dùng WorkItem loại `STOP_ISSUE`, không thêm loại `RETURN_CARGO`. `TASK_FAILED` và huỷ muộn sau khi đã lấy hàng cũng tạo `STOP_ISSUE`.
+3. **WorkItem mới:** `STOP_ISSUE` mức `NORMAL`, `INCIDENT` mức `HIGH`, `SOS` mức `CRITICAL`; chưa gán người phụ trách, điều phối tự nhận qua `assign` (Đ-38).
+4. **Loại điểm cho Đ-12:** `execution` hỏi `DispatchApi` loại việc (lấy/giao) của `stop_task`, không đọc `ordering.order_points` và không bắt app gửi kèm.
+
+Chốt thêm ngày 2026-12-10, trước khi viết mã:
+
+5. **Dữ kiện `REDELIVERY_COUNT`** ghi một dòng cho mỗi điểm giao lại, `value_text` = bên gây ra; **`LATE_CANCEL`** ghi `value_numeric` = km đã chạy.
+6. **Số lượng "đã lấy"** khi giao thất bại hoặc huỷ muộn (Đ-17) = số lượng kế hoạch của việc lấy đã xong, trừ phần thiếu (cộng phần thừa) đã ghi ở ngoại lệ lúc lấy hàng.
+7. **Khối lượng thực giao** trong `OrderCompleted` (Đ-07, để lại từ P08) làm ở P13-T03.
+8. **Bằng chứng khi có ngoại lệ (BR-12):** `TASK_ISSUE_REPORTED` đóng việc thành `DONE_WITH_ISSUES` vẫn phải đủ bằng chứng đã chép vào việc (ảnh, chữ ký, ảnh biên bản, tên người nhận). `TASK_FAILED` chỉ cần lý do và ảnh (BR-06).
+9. **Nhiều ngoại lệ trên một việc:** việc đã `DONE_WITH_ISSUES` mà xe chưa rời điểm vẫn nhận thêm `TASK_ISSUE_REPORTED`; mỗi lần một `stop_issues` và một việc cần xử lý, trạng thái việc không đổi.

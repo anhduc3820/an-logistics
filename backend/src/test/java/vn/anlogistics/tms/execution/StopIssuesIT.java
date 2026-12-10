@@ -1,0 +1,188 @@
+package vn.anlogistics.tms.execution;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.equalTo;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import vn.anlogistics.tms.TripScenario;
+import vn.anlogistics.tms.shared.FileStorage;
+
+/**
+ * Kiểm thử tích hợp ngoại lệ tại điểm và giao thất bại (P13-T01; DRV-06, BR-06, BR-13): sự kiện đi qua
+ * {@code events:batch}, ghi {@code execution.stop_issues}, tạo việc cần xử lý {@code STOP_ISSUE} và cập nhật đơn.
+ */
+class StopIssuesIT extends TripScenario {
+
+    private static final byte[] JPEG_BYTES =
+            new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3, 4};
+
+    @Autowired
+    FileStorage storage;
+
+    @Test
+    void BR13_recordsShortageAndBR06_recordsFailedDelivery() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        UUID vehicleId = vehicle();
+        String orderId = order(dispatcher, customer());
+        String tripId = createTrip(dispatcher, orderId);
+        assign(dispatcher, tripId, driver, vehicleId);
+        as(dispatcher)
+                .body(Map.of("version", tripVersion(dispatcher, tripId)))
+                .post("/api/v1/trips/" + tripId + "/dispatch")
+                .then()
+                .statusCode(200);
+
+        var view = as(driver.session())
+                .get("/api/v1/driver/trips/" + tripId)
+                .then()
+                .statusCode(200)
+                .extract();
+        String pickupStopId = view.path("stops[0].id");
+        String pickupTaskId = view.path("stops[0].tasks[0].id");
+        String deliveryStopId = view.path("stops[1].id");
+        String deliveryTaskId = view.path("stops[1].tasks[0].id");
+
+        UUID deviceId = UUID.randomUUID();
+        Instant t0 = Instant.now();
+        var events = new ArrayList<Map<String, Object>>();
+        events.add(event("TRIP_ACCEPTED", tripId, null, null, t0, Map.of()));
+        events.add(event(
+                "TRIP_STARTED",
+                tripId,
+                null,
+                null,
+                t0.plusSeconds(5),
+                Map.of("odometerKm", 1000, "odometerPhotoKey", putJpeg())));
+        events.add(event("STOP_ARRIVED", tripId, pickupStopId, null, t0.plusSeconds(10), Map.of()));
+        events.add(event(
+                "STOP_WORK_STARTED", tripId, pickupStopId, null, t0.plusSeconds(15), Map.of("handledBy", "WAREHOUSE")));
+        events.add(event(
+                "TASK_ISSUE_REPORTED",
+                tripId,
+                pickupStopId,
+                pickupTaskId,
+                t0.plusSeconds(20),
+                Map.of(
+                        "issueType",
+                        "SHORT",
+                        "reasonCode",
+                        "COUNT_MISMATCH",
+                        "note",
+                        "Thiếu hai kiện",
+                        "photoKeys",
+                        List.of(putJpeg()),
+                        "items",
+                        List.of(Map.of("expectedQty", 10, "actualQty", 8)))));
+        // Đ-41: việc đã DONE_WITH_ISSUES, xe chưa rời điểm vẫn nhận thêm ngoại lệ
+        events.add(event(
+                "TASK_ISSUE_REPORTED",
+                tripId,
+                pickupStopId,
+                pickupTaskId,
+                t0.plusSeconds(22),
+                Map.of("issueType", "WRONG_GOODS", "reasonCode", "OTHER", "note", "Sai mã hàng")));
+        events.add(event("STOP_DEPARTED", tripId, pickupStopId, null, t0.plusSeconds(25), Map.of()));
+        events.add(event("STOP_ARRIVED", tripId, deliveryStopId, null, t0.plusSeconds(30), Map.of()));
+        events.add(event(
+                "TASK_FAILED",
+                tripId,
+                deliveryStopId,
+                deliveryTaskId,
+                t0.plusSeconds(35),
+                Map.of(
+                        "reasonCode",
+                        "WRONG_ADDRESS",
+                        "failureParty",
+                        "CUSTOMER",
+                        "note",
+                        "Sai địa chỉ",
+                        "photoKeys",
+                        List.of(putJpeg()))));
+
+        var response = as(driver.session())
+                .body(Map.of("deviceId", deviceId, "events", events))
+                .post("/api/v1/driver/events:batch")
+                .then()
+                .statusCode(200)
+                .extract();
+        List<String> results = response.path("results.result");
+        assertThat(results).containsOnly("APPLIED");
+
+        // sau khi rời điểm thì là xung đột đồng bộ (BR-16)
+        as(driver.session())
+                .body(Map.of(
+                        "deviceId",
+                        deviceId,
+                        "events",
+                        List.of(event(
+                                "TASK_ISSUE_REPORTED",
+                                tripId,
+                                pickupStopId,
+                                pickupTaskId,
+                                t0.plusSeconds(60),
+                                Map.of("issueType", "OVER", "reasonCode", "OTHER", "note", "Thừa")))))
+                .post("/api/v1/driver/events:batch")
+                .then()
+                .statusCode(200)
+                .body("results[0].result", equalTo("CONFLICT"));
+
+        as(driver.session())
+                .get("/api/v1/driver/trips/" + tripId)
+                .then()
+                .statusCode(200)
+                .body("stops[0].status", equalTo("DONE_WITH_ISSUES"))
+                .body("stops[1].status", equalTo("FAILED"));
+
+        assertThat(count("select count(*) from execution.stop_issues where trip_id = cast(:id as uuid)", tripId))
+                .isEqualTo(2);
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(count(
+                                "select count(*) from dispatch.work_items where trip_id = cast(:id as uuid)"
+                                        + " and type = 'STOP_ISSUE'",
+                                tripId))
+                        .isEqualTo(3));
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> as(dispatcher)
+                        .get("/api/v1/orders/" + orderId)
+                        .then()
+                        .statusCode(200)
+                        .body("order.status", equalTo("FAILED")));
+        assertThat(count(
+                        "select count(*) from ordering.order_points where order_id = cast(:id as uuid)"
+                                + " and failure_party = 'CUSTOMER'",
+                        orderId))
+                .isEqualTo(1);
+    }
+
+    private int count(String sql, String id) {
+        return jdbc.sql(sql).param("id", id).query(Integer.class).single();
+    }
+
+    private static Map<String, Object> event(
+            String type, String tripId, String stopId, String stopTaskId, Instant at, Map<String, Object> payload) {
+        var event = new java.util.HashMap<String, Object>();
+        event.put("eventId", UUID.randomUUID());
+        event.put("type", type);
+        event.put("tripId", tripId);
+        event.put("stopId", stopId);
+        event.put("stopTaskId", stopTaskId);
+        event.put("deviceTime", at.toString());
+        event.put("payload", payload);
+        return event;
+    }
+
+    private String putJpeg() {
+        String key = "proofs/" + company() + "/2026/12/" + UUID.randomUUID() + ".jpg";
+        storage.putObject(FileStorage.Bucket.PROOFS, key, JPEG_BYTES, "image/jpeg");
+        return key;
+    }
+}

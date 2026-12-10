@@ -595,12 +595,14 @@ public class OrderStore {
             UUID pointId,
             OrderPointStatus status,
             @Nullable UUID tripId,
+            @Nullable FailureParty failureParty,
             Instant eventAt,
             Instant now) {
         jdbc.sql("""
                         update ordering.order_points
                         set status = :status,
                             trip_id = :tripId,
+                            failure_party = coalesce(:failureParty, failure_party),
                             stop_task_changed_at = :eventAt,
                             updated_at = :now,
                             version = version + 1
@@ -612,6 +614,7 @@ public class OrderStore {
                 .param("id", pointId)
                 .param("status", status.name())
                 .param("tripId", tripId)
+                .param("failureParty", failureParty == null ? null : failureParty.name())
                 .param("eventAt", Timestamp.from(eventAt))
                 .param("now", Timestamp.from(now))
                 .update();

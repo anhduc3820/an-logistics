@@ -179,6 +179,17 @@ class DispatchFacade implements DispatchApi {
     }
 
     @Override
+    public Optional<IssueTarget> findIssueTarget(
+            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId) {
+        return stopActions.findIssueTarget(companyId, driverUserId, tripId, stopId, stopTaskId);
+    }
+
+    @Override
+    public DriverMilestoneOutcome closeTaskWithResult(TaskResultInput input) {
+        return stopActions.closeTaskWithResult(input);
+    }
+
+    @Override
     public boolean hasTripInProgress(UUID companyId, UUID driverUserId) {
         return store.hasTripInProgress(companyId, driverUserId);
     }
