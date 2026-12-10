@@ -1,9 +1,12 @@
 package vn.anlogistics.tms.masterdata.application;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
+import vn.anlogistics.tms.masterdata.domain.PeriodCalculator;
+import vn.anlogistics.tms.masterdata.domain.PeriodType;
 import vn.anlogistics.tms.masterdata.infrastructure.CarrierStore;
 import vn.anlogistics.tms.masterdata.infrastructure.ContractStore;
 import vn.anlogistics.tms.masterdata.infrastructure.CustomerStore;
@@ -100,5 +103,34 @@ class MasterdataFacade implements MasterdataApi {
                 .findById(companyId, carrierId)
                 .filter(c -> c.archivedAt() == null)
                 .isPresent();
+    }
+
+    @Override
+    public Optional<ContractPeriodRule> findPeriodRule(UUID companyId, UUID contractId) {
+        return contractStore
+                .findById(companyId, contractId)
+                .map(c -> new ContractPeriodRule(
+                        c.id(),
+                        c.customerId(),
+                        c.periodType(),
+                        c.periodAnchorDay(),
+                        c.assignmentRule(),
+                        c.statementTemplate()));
+    }
+
+    @Override
+    public PeriodBounds calculatePeriod(LocalDate businessDate, String periodType, int anchorDay) {
+        var bounds = PeriodCalculator.periodContaining(businessDate, PeriodType.parse(periodType), anchorDay);
+        return new PeriodBounds(bounds.start(), bounds.end());
+    }
+
+    @Override
+    public Optional<String> findLocationName(UUID companyId, UUID locationId) {
+        return locationStore.findById(companyId, locationId).map(LocationStore.LocationRow::name);
+    }
+
+    @Override
+    public Optional<String> findCarrierName(UUID companyId, UUID carrierId) {
+        return carrierStore.findById(companyId, carrierId).map(CarrierStore.CarrierRow::name);
     }
 }

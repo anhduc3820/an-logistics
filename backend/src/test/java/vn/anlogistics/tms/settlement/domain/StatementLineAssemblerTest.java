@@ -1,0 +1,250 @@
+package vn.anlogistics.tms.settlement.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import vn.anlogistics.tms.shared.events.dispatch.StopTaskCompleted;
+import vn.anlogistics.tms.shared.events.dispatch.TripCompleted;
+import vn.anlogistics.tms.shared.events.execution.BillableFactsRecorded;
+import vn.anlogistics.tms.shared.events.order.OrderCompleted;
+
+class StatementLineAssemblerTest {
+
+    @Test
+    void assemblesLineWithOutsourcedBackfilledEditedAndLateEntryFlagsAndMultiTripOrder() {
+        UUID companyId = UUID.randomUUID();
+        UUID orderId = UUID.randomUUID();
+        UUID customerId = UUID.randomUUID();
+        UUID pickupPointId = UUID.randomUUID();
+        UUID deliveryPointId = UUID.randomUUID();
+        UUID pickupLocId = UUID.randomUUID();
+        UUID deliveryLocId = UUID.randomUUID();
+        UUID trip1Id = UUID.randomUUID();
+        UUID trip2Id = UUID.randomUUID();
+        UUID stop1Id = UUID.randomUUID();
+        UUID stop2Id = UUID.randomUUID();
+        UUID proofId = UUID.randomUUID();
+
+        var order = new OrderCompleted(
+                UUID.randomUUID(),
+                Instant.parse("2026-11-10T10:05:00Z"),
+                companyId,
+                OrderCompleted.SCHEMA_VERSION,
+                orderId,
+                "DH-2611-00012",
+                "DELIVERY",
+                "DONE",
+                customerId,
+                null,
+                "PO-7781",
+                null,
+                null,
+                new BigDecimal("4850"),
+                new BigDecimal("18.5"),
+                220,
+                8,
+                false,
+                List.of(
+                        new OrderCompleted.PointResult(
+                                pickupPointId, "PICKUP", 1, 1, pickupLocId, null, null, null, null, "DONE", null),
+                        new OrderCompleted.PointResult(
+                                deliveryPointId,
+                                "DELIVERY",
+                                2,
+                                2,
+                                deliveryLocId,
+                                null,
+                                null,
+                                null,
+                                null,
+                                "DONE",
+                                "CUSTOMER")),
+                List.of());
+
+        var task1 = new StopTaskCompleted(
+                UUID.randomUUID(),
+                Instant.parse("2026-11-10T02:00:00Z"),
+                companyId,
+                StopTaskCompleted.SCHEMA_VERSION,
+                trip1Id,
+                stop1Id,
+                UUID.randomUUID(),
+                orderId,
+                pickupPointId,
+                null,
+                "DONE",
+                Instant.parse("2026-11-10T01:00:00Z"),
+                Instant.parse("2026-11-10T01:20:00Z"),
+                Instant.parse("2026-11-10T01:50:00Z"),
+                Instant.parse("2026-11-10T02:00:00Z"),
+                null,
+                List.of(),
+                false,
+                false);
+
+        var task2 = new StopTaskCompleted(
+                UUID.randomUUID(),
+                Instant.parse("2026-11-10T10:00:00Z"),
+                companyId,
+                StopTaskCompleted.SCHEMA_VERSION,
+                trip2Id,
+                stop2Id,
+                UUID.randomUUID(),
+                orderId,
+                deliveryPointId,
+                null,
+                "DONE",
+                Instant.parse("2026-11-10T09:00:00Z"),
+                Instant.parse("2026-11-10T09:30:00Z"),
+                Instant.parse("2026-11-10T09:55:00Z"),
+                Instant.parse("2026-11-10T10:00:00Z"),
+                "Người nhận A",
+                List.of(new StopTaskCompleted.ProofItem(proofId, "PHOTO", "proofs/c/2026/11/p.jpg")),
+                true,
+                true);
+
+        var trip1 = new TripCompleted(
+                UUID.randomUUID(),
+                Instant.parse("2026-11-10T03:00:00Z"),
+                companyId,
+                TripCompleted.SCHEMA_VERSION,
+                trip1Id,
+                "CX-2611-00001",
+                "OWN",
+                UUID.randomUUID(),
+                "51C-000.01",
+                null,
+                null,
+                null,
+                null,
+                null,
+                UUID.randomUUID(),
+                Instant.parse("2026-11-10T00:30:00Z"),
+                Instant.parse("2026-11-10T03:00:00Z"),
+                new BigDecimal("1000"),
+                new BigDecimal("1050"),
+                false,
+                false,
+                List.of(new TripCompleted.Stop(
+                        stop1Id,
+                        Instant.parse("2026-11-10T01:00:00Z"),
+                        Instant.parse("2026-11-10T02:00:00Z"),
+                        true,
+                        new BigDecimal("4850"))));
+
+        var trip2 = new TripCompleted(
+                UUID.randomUUID(),
+                Instant.parse("2026-11-10T10:10:00Z"),
+                companyId,
+                TripCompleted.SCHEMA_VERSION,
+                trip2Id,
+                "CX-2611-00002",
+                "OUTSOURCED",
+                null,
+                null,
+                null,
+                null,
+                null,
+                UUID.randomUUID(),
+                "51D-999.88",
+                null,
+                Instant.parse("2026-11-10T04:00:00Z"),
+                Instant.parse("2026-11-10T10:10:00Z"),
+                null,
+                null,
+                true,
+                true,
+                List.of(new TripCompleted.Stop(
+                        stop2Id,
+                        Instant.parse("2026-11-10T09:00:00Z"),
+                        Instant.parse("2026-11-10T10:00:00Z"),
+                        false,
+                        BigDecimal.ZERO)));
+
+        var facts2 = List.of(
+                new BillableFactsRecorded.Fact(
+                        null, null, "TOTAL_KM", new BigDecimal("78.5"), null, List.of("odometer_from_device")),
+                new BillableFactsRecorded.Fact(null, null, "LOADED_KM", new BigDecimal("60.0"), null, List.of()),
+                new BillableFactsRecorded.Fact(null, null, "EMPTY_KM", new BigDecimal("18.5"), null, List.of()),
+                new BillableFactsRecorded.Fact(null, null, "OVERNIGHT_COUNT", BigDecimal.ONE, null, List.of()),
+                new BillableFactsRecorded.Fact(null, stop2Id, "WAIT_MIN", new BigDecimal("30"), null, List.of()),
+                new BillableFactsRecorded.Fact(null, stop2Id, "HANDLING_MIN", new BigDecimal("25"), null, List.of()),
+                new BillableFactsRecorded.Fact(null, stop2Id, "HANDLED_BY", null, "DRIVER", List.of()),
+                new BillableFactsRecorded.Fact(orderId, null, "STOP_COUNT", new BigDecimal("2"), null, List.of()));
+
+        var assembled = StatementLineAssembler.assemble(
+                new StatementLineAssembler.OrderSnapshotInput(
+                        order,
+                        null,
+                        null,
+                        List.of(task1, task2),
+                        "RECEIVED_BY_OFFICE",
+                        Instant.parse("2026-11-12T02:00:00Z"),
+                        Map.of(pickupLocId, "Kho Long Hậu", deliveryLocId, "Đại lý Bình Dương")),
+                List.of(
+                        new StatementLineAssembler.TripSnapshotInput(
+                                trip1Id,
+                                trip1,
+                                1,
+                                List.of(new BillableFactsRecorded.Fact(
+                                        null, null, "TOTAL_KM", new BigDecimal("50.0"), null, List.of())),
+                                false,
+                                "Thùng kín 5 tấn"),
+                        new StatementLineAssembler.TripSnapshotInput(trip2Id, trip2, 2, facts2, true, "Xe thuê ngoài")),
+                true);
+
+        // Đ-43f: trip_id trên dòng là chuyến cuối; data.trips giữ đủ danh sách chuyến
+        assertThat(assembled.latestTripId()).isEqualTo(trip2Id);
+        assertThat(assembled.data().trips()).hasSize(2);
+        assertThat(assembled.data().outsourced()).isTrue();
+        assertThat(assembled.data().vehiclePlate()).isEqualTo("51D-999.88");
+        assertThat(assembled.data().totalKm()).isEqualByComparingTo("128.5");
+        assertThat(assembled.data().pickupPlaces()).containsExactly("Kho Long Hậu");
+        assertThat(assembled.data().deliveryPlaces()).containsExactly("Đại lý Bình Dương");
+        assertThat(assembled.data().redeliveryCustomer()).isEqualTo(1);
+        assertThat(assembled.data().stops()).hasSize(2);
+        assertThat(assembled.data().stops().get(1).waitMin()).isEqualTo(30);
+        assertThat(assembled.data().stops().get(1).proofs()).hasSize(1);
+        assertThat(assembled.flags())
+                .containsExactlyInAnyOrder(LineFlags.EDITED, LineFlags.BACKFILLED, LineFlags.LATE_ENTRY);
+        assertThat(assembled.assignmentDates().lastDeliveryDoneAt()).isEqualTo(Instant.parse("2026-11-10T09:55:00Z"));
+        assertThat(assembled.assignmentDates().firstPickupDoneAt()).isEqualTo(Instant.parse("2026-11-10T01:50:00Z"));
+    }
+
+    @Test
+    void earlyCancelledOrderDoesNotMaterializeUnlessLateCancelOrExistingLine() {
+        var earlyCancelled = new OrderCompleted(
+                UUID.randomUUID(),
+                Instant.parse("2026-11-10T10:00:00Z"),
+                UUID.randomUUID(),
+                OrderCompleted.SCHEMA_VERSION,
+                UUID.randomUUID(),
+                "DH-2611-00099",
+                "DELIVERY",
+                "CANCELLED",
+                UUID.randomUUID(),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false,
+                List.of(),
+                List.of());
+
+        assertThat(StatementLineAssembler.shouldMaterialize(earlyCancelled, null, false))
+                .isFalse();
+        assertThat(StatementLineAssembler.shouldMaterialize(earlyCancelled, true, false))
+                .isTrue();
+        assertThat(StatementLineAssembler.shouldMaterialize(earlyCancelled, false, true))
+                .isTrue();
+    }
+}
