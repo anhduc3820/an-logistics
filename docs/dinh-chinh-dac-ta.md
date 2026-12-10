@@ -1800,3 +1800,8 @@ Chốt khi làm P13-T02 (cách hiện thực, trong phạm vi Đ-17):
 12. `work_items` thêm `stop_task_id`, `issue_type`, `issue_items`, `return_order_id` (tab 3). `DriverTripItem` thêm `id` để app ghi số lượng ngoại lệ theo dòng hàng.
 13. **Không đoán được số lượng** (ngoại lệ không ghi dòng hàng; giao thất bại hoặc huỷ muộn trên đơn nhiều điểm giao) thì không tạo đơn trả tự động và không gắn được; điều phối chọn giao lại hoặc tạo đơn trả thủ công.
 14. Đơn trả đã giao thì không đổi cách xử lý; giao lại chỉ cho điểm `FAILED` hoặc `DONE_WITH_ISSUES` (BR-05).
+
+Chốt khi làm P13-T03 (2026-12-10):
+
+15. **Có hàng hay rỗng** xét theo việc lấy và giao đã xong, không theo số kg: còn đơn đã lấy mà chưa giao hết thì chặng sau là có hàng, kể cả đơn không ghi khối lượng. `TripCompleted.stops[]` mang `loadedAfter` cạnh `loadAfterKg` (trống khi không đủ số liệu).
+16. **Giao thất bại hoặc huỷ muộn trên đơn nhiều điểm giao:** chủ dự án chốt không tự tạo đơn trả; điều phối giao lại hoặc tạo đơn trả thủ công.

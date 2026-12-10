@@ -164,6 +164,74 @@ class StopIssuesIT extends TripScenario {
     }
 
     @Test
+    void BR14_completesTripWithEndOdometer() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        UUID vehicleId = vehicle();
+        String orderId = order(dispatcher, customer());
+        String tripId = createTrip(dispatcher, orderId);
+        assign(dispatcher, tripId, driver, vehicleId);
+        as(dispatcher)
+                .body(Map.of("version", tripVersion(dispatcher, tripId)))
+                .post("/api/v1/trips/" + tripId + "/dispatch")
+                .then()
+                .statusCode(200);
+        var view = as(driver.session())
+                .get("/api/v1/driver/trips/" + tripId)
+                .then()
+                .statusCode(200)
+                .extract();
+        String pickupStopId = view.path("stops[0].id");
+        String deliveryStopId = view.path("stops[1].id");
+
+        Instant t0 = Instant.now();
+        var events = List.of(
+                event("TRIP_ACCEPTED", tripId, null, null, t0, Map.of()),
+                event(
+                        "TRIP_STARTED",
+                        tripId,
+                        null,
+                        null,
+                        t0.plusSeconds(5),
+                        Map.of("odometerKm", 1000, "odometerPhotoKey", putJpeg())),
+                event(
+                        "STOP_SKIPPED",
+                        tripId,
+                        pickupStopId,
+                        null,
+                        t0.plusSeconds(10),
+                        Map.of("reasonCode", "OTHER", "note", "Bỏ")),
+                event(
+                        "STOP_SKIPPED",
+                        tripId,
+                        deliveryStopId,
+                        null,
+                        t0.plusSeconds(15),
+                        Map.of("reasonCode", "OTHER", "note", "Bỏ")),
+                event(
+                        "TRIP_COMPLETED",
+                        tripId,
+                        null,
+                        null,
+                        t0.plusSeconds(20),
+                        Map.of("odometerKm", 1120, "odometerPhotoKey", putJpeg())));
+        List<String> results = as(driver.session())
+                .body(Map.of("deviceId", UUID.randomUUID(), "events", events))
+                .post("/api/v1/driver/events:batch")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("results.result");
+
+        assertThat(results).containsOnly("APPLIED");
+        assertThat(count(
+                        "select count(*) from dispatch.trips where id = cast(:id as uuid) and status = 'COMPLETED'"
+                                + " and odometer_end_km = 1120",
+                        tripId))
+                .isEqualTo(1);
+    }
+
+    @Test
     void BR06_attachReturnCreatesDonePickupAtSameStop() {
         var dispatcher = login("DISPATCHER");
         var driver = driver();

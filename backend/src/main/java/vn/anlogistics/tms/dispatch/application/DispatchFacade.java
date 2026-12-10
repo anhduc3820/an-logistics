@@ -24,15 +24,18 @@ class DispatchFacade implements DispatchApi {
 
     private final DriverTripActions actions;
     private final DriverStopActions stopActions;
+    private final TripCompletion completion;
 
     DispatchFacade(
             TripStore store,
             DriverTripAssembler assembler,
             DriverTripActions actions,
             DriverStopActions stopActions,
+            TripCompletion completion,
             Clock clock) {
         this.actions = actions;
         this.stopActions = stopActions;
+        this.completion = completion;
         this.store = store;
         this.assembler = assembler;
         this.clock = clock;
@@ -90,6 +93,13 @@ class DispatchFacade implements DispatchApi {
     public DriverMilestoneOutcome startTrip(
             UUID companyId, UUID driverUserId, UUID tripId, BigDecimal odometerStartKm, Instant at) {
         return stopActions.startTrip(companyId, driverUserId, tripId, odometerStartKm, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverMilestoneOutcome completeTrip(
+            UUID companyId, UUID driverUserId, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at) {
+        return completion.complete(companyId, driverUserId, tripId, odometerEndKm, at);
     }
 
     @Override

@@ -49,7 +49,7 @@ Mỗi đợt ở tab 10 được chia thành 1–4 phase cho vừa sức một a
 | [P10](P10-dieu-phoi.md) | Lập chuyến, gán xe có ràng buộc, màn hình điều phối, nhắc hạn giấy tờ | 3 | | DSP-01, DSP-02, DSP-03, FLM-01 | P09 | ĐANG LÀM (T01–T06 CI xanh, PR #66 merge vào `master` 2026-12-09; còn chạy Playwright luồng 2, 10) |
 | [P11](P11-moc-gio-bang-chung.md) | Mốc giờ tại điểm, bằng chứng, dẫn đường | 3 | M4 | DRV-03, DRV-04, DRV-05 | P09 (P10 cho luồng đầu cuối) | ĐANG LÀM (mã T01…T05 xong, PR #67 merge vào `master` 2026-12-09, CI xanh gồm `*IT` và `api/openapi.yaml`; còn: chụp 20 ảnh trên máy thật (<2 giây/ảnh), Playwright luồng 3 `e2e/driver-trip-execution.spec.ts` cần stack chạy thật, demo M4) |
 | [P12](P12-ban-do-sse-doi-xe.md) | Luồng SSE, bản đồ đội xe, đổi xe, xung đột đồng bộ | 4 | | TRK-01, DSP-04 | P10, P11 | ĐANG LÀM (code T01–T05 xong 2026-12-09, chờ CI IT + Playwright flow 5, 7 + PMTiles staging) |
-| [P13](P13-ngoai-le-km-sos-mat-song.md) | Ngoại lệ, hàng còn trên xe, km, sự cố/SOS, mất sóng hoàn chỉnh | 4 | M5 | DRV-06, DRV-07, DRV-08, DRV-09 | P11, P12-T01 | ĐANG LÀM (P13-T02) |
+| [P13](P13-ngoai-le-km-sos-mat-song.md) | Ngoại lệ, hàng còn trên xe, km, sự cố/SOS, mất sóng hoàn chỉnh | 4 | M5 | DRV-06, DRV-07, DRV-08, DRV-09 | P11, P12-T01 | ĐANG LÀM (P13-T03) |
 | [P14](P14-gsht-thue-ngoai-nhap-bu-chung-tu.md) | Thiết bị GSHT, xe thuê ngoài, nhập bù, chứng từ gốc | 5 | | TRK-02, DSP-05, DSP-06, DOC-01 | P13 | TODO |
 | [P15](P15-doi-soat-chot-ky.md) | Bảng kê, sửa số liệu, chốt kỳ có phiên bản | 6 | | RPT-01, RPT-02 | P14 | TODO |
 | [P16](P16-bao-cao-giay-van-tai-pdf.md) | Báo cáo vận hành, giấy vận tải PDF | 6 | | RPT-03 (+ PDF của DSP-01) | P15-T04 (thư viện PDF) | TODO |

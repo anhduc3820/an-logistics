@@ -123,6 +123,16 @@ public final class StopMilestonePolicy {
         };
     }
 
+    /** Chuyến kết thúc được khi mọi điểm đã xong, bỏ qua, huỷ hoặc chuyển xe (tab 5, Đ-04). */
+    public static boolean canComplete(TripStatus tripStatus, boolean currentDriver, List<StopStatus> stops) {
+        return currentDriver
+                && (tripStatus == TripStatus.IN_PROGRESS || tripStatus == TripStatus.TRANSFERRED)
+                && stops.stream().allMatch(s -> switch (s) {
+                    case DONE, DONE_WITH_ISSUES, FAILED, SKIPPED, CANCELLED, TRANSFERRED -> true;
+                    case PENDING, EN_ROUTE, ARRIVED, IN_SERVICE -> false;
+                });
+    }
+
     public static MilestoneDecision onArrive(
             TripStatus tripStatus,
             boolean currentDriver,

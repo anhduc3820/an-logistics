@@ -72,6 +72,14 @@ public interface DispatchApi {
     DriverMilestoneOutcome startTrip(
             UUID companyId, UUID driverUserId, UUID tripId, BigDecimal odometerStartKm, Instant at);
 
+    /**
+     * Kết thúc chuyến (DRV-07, BR-14).
+     *
+     * @param odometerEndKm {@code null} khi đồng hồ hỏng
+     */
+    DriverMilestoneOutcome completeTrip(
+            UUID companyId, UUID driverUserId, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at);
+
     DriverMilestoneOutcome arriveStop(
             UUID companyId,
             UUID driverUserId,

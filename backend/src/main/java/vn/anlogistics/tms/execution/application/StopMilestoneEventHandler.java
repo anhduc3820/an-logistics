@@ -54,6 +54,7 @@ class StopMilestoneEventHandler implements DriverEventHandler {
     public Set<String> supportedTypes() {
         return Set.of(
                 "TRIP_STARTED",
+                "TRIP_COMPLETED",
                 "STOP_ARRIVED",
                 "STOP_WORK_STARTED",
                 "STOP_DEPARTED",
@@ -69,6 +70,7 @@ class StopMilestoneEventHandler implements DriverEventHandler {
         }
         return switch (ctx.event().type()) {
             case "TRIP_STARTED" -> handleTripStarted(ctx, tripId);
+            case "TRIP_COMPLETED" -> handleTripCompleted(ctx, tripId);
             case "STOP_ARRIVED" -> handleStopArrived(ctx, tripId);
             case "STOP_WORK_STARTED" -> handleStopWorkStarted(ctx, tripId);
             case "STOP_DEPARTED" -> handleStopDeparted(ctx, tripId);
@@ -135,6 +137,65 @@ class StopMilestoneEventHandler implements DriverEventHandler {
                         : HandlerDecision.appliedWithFlags(flags, saveProof);
             }
         };
+    }
+
+    /** BR-14: km cuối và ảnh đồng hồ; đồng hồ hỏng ({@code odometerBroken}) thì bỏ trống km, ảnh không bắt buộc. */
+    private HandlerDecision handleTripCompleted(DriverEventContext ctx, UUID tripId) {
+        boolean broken = Boolean.TRUE.equals(ctx.event().payload().get("odometerBroken"));
+        BigDecimal odometerKm =
+                broken ? null : parseDecimal(ctx.event().payload().get("odometerKm"));
+        if (!broken && odometerKm == null) {
+            return HandlerDecision.rejected("ODOMETER_REQUIRED");
+        }
+        if (odometerKm != null
+                && (odometerKm.signum() < 0
+                        || odometerKm.stripTrailingZeros().scale() > 1
+                        || odometerKm.compareTo(MAX_ODOMETER_KM) > 0)) {
+            return HandlerDecision.rejected("ODOMETER_INVALID");
+        }
+        String photoKey = text(ctx, "odometerPhotoKey");
+        if (!broken && photoKey == null) {
+            return HandlerDecision.rejected("ODOMETER_PHOTO_REQUIRED");
+        }
+        ProofObjectVerifier.VerificationResult.Verified photo = null;
+        if (photoKey != null) {
+            var result = proofVerifier.verify(ctx.companyId(), photoKey, ProofKind.ODOMETER_PHOTO);
+            if (result instanceof ProofObjectVerifier.VerificationResult.Invalid invalid) {
+                return HandlerDecision.rejected(invalid.reasonCode());
+            }
+            photo = (ProofObjectVerifier.VerificationResult.Verified) result;
+        }
+
+        var outcome = dispatch.completeTrip(
+                ctx.companyId(),
+                ctx.driverUserId(),
+                tripId,
+                odometerKm,
+                ctx.event().deviceTime());
+        if (outcome.result() != DispatchApi.DriverActionResult.APPLIED) {
+            return toDecision(outcome);
+        }
+        shiftStore
+                .findOpenShift(ctx.companyId(), ctx.driverUserId())
+                .ifPresent(shift -> shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), ctx.driverUserId()));
+        if (photo == null) {
+            return HandlerDecision.applied();
+        }
+        var verified = photo.object();
+        boolean captureFallback = fallbackKeys(ctx).contains(photoKey);
+        return HandlerDecision.appliedAfterPersist(() -> proofStore.insert(new ProofStore.ProofRow(
+                verified.proofId(),
+                ctx.companyId(),
+                ctx.event().eventId(),
+                null,
+                ProofKind.ODOMETER_PHOTO,
+                verified.s3Key(),
+                verified.sha256Hex(),
+                verified.contentType(),
+                verified.bytes(),
+                captureFallback,
+                ctx.event().deviceTime(),
+                ctx.serverTime())));
     }
 
     private HandlerDecision handleStopArrived(DriverEventContext ctx, UUID tripId) {

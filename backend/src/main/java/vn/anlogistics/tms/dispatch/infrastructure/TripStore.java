@@ -861,6 +861,42 @@ public class TripStore {
         announce(companyId, tripId);
     }
 
+    /** Nhà xe và biển số của chuyến thuê ngoài; trống với chuyến xe công ty. */
+    public record Carrier(
+            @Nullable UUID carrierId, @Nullable String plate) {}
+
+    public Carrier findCarrier(UUID companyId, UUID tripId) {
+        return jdbc.sql(
+                        "select carrier_id, carrier_plate from dispatch.trips where company_id = :companyId and id = :id")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .query((rs, rowNum) ->
+                        new Carrier(rs.getObject("carrier_id", UUID.class), rs.getString("carrier_plate")))
+                .single();
+    }
+
+    public void markCompleted(
+            UUID companyId,
+            UUID tripId,
+            @Nullable BigDecimal odometerEndKm,
+            Instant completedAt,
+            Instant now,
+            UUID actorId) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = 'COMPLETED', completed_at = :completedAt, odometer_end_km = :odometerEndKm,
+                            updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("completedAt", Timestamp.from(completedAt))
+                .param("odometerEndKm", odometerEndKm, java.sql.Types.NUMERIC)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .update();
+        announce(companyId, tripId);
+    }
+
     public void updateStopSnapshot(
             UUID companyId, UUID stopId, StopMilestonePolicy.StopSnapshot snap, Instant now, @Nullable UUID actorId) {
         jdbc.sql("""
