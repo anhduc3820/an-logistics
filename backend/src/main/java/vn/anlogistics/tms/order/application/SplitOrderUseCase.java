@@ -73,6 +73,9 @@ public class SplitOrderUseCase {
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
         var parent = store.findByIdForUpdate(companyId, cmd.orderId())
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        if (store.isPeriodLocked(companyId, parent.id())) {
+            throw new BusinessRuleViolation(ErrorCode.PERIOD_CLOSED);
+        }
         if (cmd.children().isEmpty()) {
             throw new BusinessRuleViolation(
                     ErrorCode.VALIDATION_FAILED,

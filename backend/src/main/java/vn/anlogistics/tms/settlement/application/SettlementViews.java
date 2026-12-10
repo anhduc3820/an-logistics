@@ -6,9 +6,11 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
+import vn.anlogistics.tms.settlement.domain.ReopenRequestStatus;
 import vn.anlogistics.tms.settlement.domain.SettlementPeriodStatus;
 import vn.anlogistics.tms.settlement.domain.StatementLineData;
 import vn.anlogistics.tms.settlement.infrastructure.StatementStore;
+import vn.anlogistics.tms.settlement.infrastructure.StatementVersionStore;
 
 /** DTO hiển thị kỳ đối soát và dòng bảng kê (RPT-01, RPT-02). */
 public final class SettlementViews {
@@ -45,6 +47,50 @@ public final class SettlementViews {
             long version) {}
 
     public record PeriodLinesView(PeriodView period, List<LineView> lines) {}
+
+    public record VersionSummaryView(
+            UUID id, UUID periodId, int versionNo, Instant closedAt, UUID closedBy, int lineCount, String checksum) {
+
+        static VersionSummaryView of(StatementVersionStore.VersionSummaryRow row) {
+            return new VersionSummaryView(
+                    row.id(),
+                    row.periodId(),
+                    row.versionNo(),
+                    row.closedAt(),
+                    row.closedBy(),
+                    row.lineCount(),
+                    row.checksum());
+        }
+    }
+
+    public record ReopenRequestView(
+            UUID id,
+            UUID periodId,
+            String reasonCode,
+            @Nullable String reasonText,
+            ReopenRequestStatus status,
+            UUID createdBy,
+            Instant createdAt,
+            @Nullable UUID decidedBy,
+            @Nullable Instant decidedAt,
+            @Nullable String decisionNote,
+            long version) {
+
+        static ReopenRequestView of(StatementVersionStore.ReopenRequestRow row) {
+            return new ReopenRequestView(
+                    row.id(),
+                    row.periodId(),
+                    row.reasonCode(),
+                    row.reasonText(),
+                    row.status(),
+                    row.createdBy(),
+                    row.createdAt(),
+                    row.decidedBy(),
+                    row.decidedAt(),
+                    row.decisionNote(),
+                    row.version());
+        }
+    }
 
     private SettlementViews() {}
 

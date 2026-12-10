@@ -14,10 +14,13 @@ final class TripSupport {
 
     private TripSupport() {}
 
-    /** Khoá dòng chuyến và kiểm phiên bản đã đọc (tab 4 § Sửa đồng thời). */
+    /** Khoá dòng chuyến, kiểm kỳ đã chốt (BR-24) và kiểm phiên bản đã đọc (tab 4 § Sửa đồng thời). */
     static TripStore.TripRow lock(TripStore store, UUID companyId, UUID tripId, long version) {
         var trip = store.findByIdForUpdate(companyId, tripId)
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        if (store.isPeriodLocked(companyId, tripId)) {
+            throw new BusinessRuleViolation(ErrorCode.PERIOD_CLOSED);
+        }
         if (trip.version() != version) {
             throw new BusinessRuleViolation(ErrorCode.VERSION_CONFLICT);
         }

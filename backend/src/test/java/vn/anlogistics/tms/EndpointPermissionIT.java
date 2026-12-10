@@ -202,7 +202,15 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "POST /api/v1/trips/{id}/corrections",
                     "{\"field\":\"ODOMETER_END\",\"newValue\":\"120.0\",\"reasonCode\":\"ODOMETER_MISREAD\"}"),
             Map.entry("POST /api/v1/corrections/{id}/approve", "{\"version\":0}"),
-            Map.entry("POST /api/v1/corrections/{id}/reject", "{\"version\":0,\"decisionNote\":\"Không khớp\"}"));
+            Map.entry("POST /api/v1/corrections/{id}/reject", "{\"version\":0,\"decisionNote\":\"Không khớp\"}"),
+            Map.entry("POST /api/v1/settlement/periods/{id}/close", "{\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/settlement/periods/{id}/reopen-requests",
+                    "{\"version\":0,\"reasonCode\":\"DATA_ERROR\"}"),
+            Map.entry("POST /api/v1/settlement/reopen-requests/{id}/approve", "{\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/settlement/reopen-requests/{id}/reject",
+                    "{\"version\":0,\"decisionNote\":\"Chưa đủ căn cứ\"}"));
 
     /** Endpoint có tham chiếu ID trong thân hoặc tham số bắt buộc: người đủ quyền có thể nhận 422 (người thiếu quyền vẫn 403). */
     private static final Set<String> ALLOW_422_WHEN_PERMITTED = Set.of(

@@ -70,6 +70,9 @@ class OrderReturnService {
             @Nullable List<String> photoKeys) {
         var original =
                 store.findById(companyId, originalId).orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        if (store.isPeriodLocked(companyId, originalId)) {
+            throw new BusinessRuleViolation(ErrorCode.PERIOD_CLOSED);
+        }
         String reason = OrderSupport.requireReason(settingsApi, companyId, "FAILED", reasonCode, reasonNote)
                 .code();
         if (photoKeys == null || photoKeys.stream().noneMatch(k -> k != null && !k.isBlank())) {
