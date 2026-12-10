@@ -59,7 +59,7 @@ jobs:
           - shard: a
             args: >-
               -Dtest=NoUnitTests -Dsurefire.failIfNoSpecifiedTests=false -Djacoco.skip=true
-              -Dit.test=vn/anlogistics/tms/execution/**/*IT,vn/anlogistics/tms/dispatch/**/*IT,vn/anlogistics/tms/tracking/**/*IT,vn/anlogistics/tms/fleet/**/*IT,vn/anlogistics/tms/order/**/*IT,vn/anlogistics/tms/notification/**/*IT,vn/anlogistics/tms/settings/**/*IT
+              -Dit.test=vn/anlogistics/tms/execution/**/*IT,vn/anlogistics/tms/dispatch/**/*IT,vn/anlogistics/tms/tracking/**/*IT,vn/anlogistics/tms/fleet/**/*IT,vn/anlogistics/tms/order/**/*IT,vn/anlogistics/tms/notification/**/*IT,vn/anlogistics/tms/settings/**/*IT,vn/anlogistics/tms/documents/**/*IT
           - shard: b
             args: >-
               -Dit.test=vn/anlogistics/tms/shared/**/*IT,vn/anlogistics/tms/identity/**/*IT,vn/anlogistics/tms/audit/**/*IT,vn/anlogistics/tms/*IT
@@ -80,7 +80,7 @@ jobs:
         if: matrix.shard == 'b'
         working-directory: .
         run: |
-          known="execution dispatch tracking fleet order notification settings shared identity audit"
+          known="execution dispatch tracking fleet order notification settings documents shared identity audit"
           for dir in $(find backend/src/test/java/vn/anlogistics/tms -name '*IT.java' | sed -E 's#.*/tms/([^/]+)/.*#\1#; t; s#.*#ROOT#' | sort -u); do
             [ "$dir" = ROOT ] && continue
             case " $known " in *" $dir "*) ;; *) echo "::error::IT trong phân hệ '$dir' chưa thuộc nửa nào trong pr.yml"; exit 1;; esac

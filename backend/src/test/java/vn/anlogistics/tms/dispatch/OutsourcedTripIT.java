@@ -53,7 +53,7 @@ class OutsourcedTripIT extends TripScenario {
                         .param("id", UUID.fromString(order))
                         .query(String.class)
                         .single()
-                        .equals("IN_PROGRESS"));
+                        .equals("PICKING_UP"));
     }
 
     @Test
