@@ -45,34 +45,74 @@ describe('Ảnh lên S3 trước, sự kiện gửi sau (tab 5 § đồng bộ, 
     return { t, send };
   }
 
-  it('ảnh lỗi mạng thì sự kiện chờ, ảnh lên xong thì sự kiện đi ở lượt kế', async () => {
-    await recordDriverAction(db, {
-      eventId: 'ev-photo',
-      type: 'TASK_COMPLETED',
-      tripId: 't',
-      payload: { photoKeys: ['k1'] },
-      blobs: [blob('ev-photo', 'k1')],
-    });
-    await recordDriverAction(db, { eventId: 'ev-plain', type: 'STOP_ARRIVED', tripId: 't' });
-
-    const upload = vitest
+  const at = (minute: number) => `2026-12-09T00:0${String(minute)}:00Z`;
+  const withPhoto = (eventId: string, minute: number) => ({
+    eventId,
+    type: 'TASK_COMPLETED',
+    tripId: 't',
+    deviceTime: at(minute),
+    payload: { photoKeys: ['k1'] },
+    blobs: [blob(eventId, 'k1')],
+  });
+  const plain = (eventId: string, minute: number, type = 'STOP_DEPARTED') => ({
+    eventId,
+    type,
+    tripId: 't',
+    deviceTime: at(minute),
+  });
+  const failingOnce = () =>
+    vitest
       .fn<NonNullable<SyncTransport['uploadBlob']>>()
       .mockRejectedValueOnce(new Error('offline'))
       .mockResolvedValue('k1');
-    const { t, send } = transport(upload);
+  const sentIds = (send: ReturnType<typeof transport>['send']) =>
+    send.mock.calls.flatMap(([, evs]) => evs.map((e) => e.eventId));
+
+  it('BR15_anhChuaLen_chanSuKienPhiaSau_deGiuDungThuTu', async () => {
+    await recordDriverAction(db, plain('ev-before', 1, 'STOP_ARRIVED'));
+    await recordDriverAction(db, withPhoto('ev-photo', 2));
+    await recordDriverAction(db, plain('ev-after', 3));
+    const { t, send } = transport(failingOnce());
     const engine = new DriverSyncEngine(db, t);
 
     await engine.syncNow();
-    const firstBatch = send.mock.calls.flatMap(([, evs]) => evs.map((e) => e.eventId));
-    expect(firstBatch).toEqual(['ev-plain']);
-    expect((await db.blobs.get('k1'))?.status).toBe('PENDING');
-    expect(await db.outbox.get('ev-photo')).toBeDefined();
+    expect(sentIds(send)).toEqual(['ev-before']);
+    expect(await db.outbox.count()).toBe(2);
 
     await engine.syncNow();
-    const all = send.mock.calls.flatMap(([, evs]) => evs.map((e) => e.eventId));
-    expect(all).toContain('ev-photo');
-    expect(await db.outbox.get('ev-photo')).toBeUndefined();
+    expect(sentIds(send)).toEqual(['ev-before', 'ev-photo', 'ev-after']);
+    expect(await db.outbox.count()).toBe(0);
     expect(await db.blobs.get('k1')).toBeUndefined();
+  });
+
+  it('DRV08_sosVuotHangChoDangKet', async () => {
+    await recordDriverAction(db, withPhoto('ev-photo', 1));
+    await recordDriverAction(db, plain('ev-after', 2));
+    await recordDriverAction(db, plain('ev-sos', 3, 'SOS_RAISED'));
+    const { t, send } = transport(failingOnce());
+
+    await new DriverSyncEngine(db, t).syncNow();
+
+    expect(sentIds(send)).toEqual(['ev-sos']);
+    expect(await db.outbox.get('ev-sos')).toBeUndefined();
+  });
+
+  it('DRV08_sosVuotHangBiTuChoi_thiGiuLaiDeGuiSau', async () => {
+    await recordDriverAction(db, withPhoto('ev-photo', 1));
+    await recordDriverAction(db, plain('ev-sos', 2, 'SOS_RAISED'));
+    const { t, send } = transport(failingOnce());
+    // ca chưa mở ở máy chủ vì thao tác bắt đầu chuyến còn kẹt phía trước
+    send.mockResolvedValueOnce({
+      ...ok([]),
+      results: [{ eventId: 'ev-sos', result: 'REJECTED', flags: [] }],
+    });
+    const engine = new DriverSyncEngine(db, t);
+
+    await engine.syncNow();
+    expect((await db.outbox.get('ev-sos'))?.status).toBe('PENDING');
+
+    await engine.syncNow();
+    expect(await db.outbox.count()).toBe(0);
   });
 
   it('sự kiện không có ảnh vẫn gửi khi chưa có bộ tải ảnh nào', async () => {

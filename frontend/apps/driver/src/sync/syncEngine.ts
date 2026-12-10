@@ -90,7 +90,7 @@ function toPayload(ev: OutboxEvent): DriverEventItemPayload {
 /**
  * Bộ đồng bộ offline-first của ứng dụng tài xế (tab 5):
  * - Khóa Web Locks API để tránh chạy song song giữa nhiều tab.
- * - Gửi từng lô ≤ 50 sự kiện đúng thứ tự deviceTime.
+ * - Gửi từng lô ≤ 50 sự kiện đúng thứ tự deviceTime; sự kiện còn chờ ảnh chặn mọi sự kiện sau nó, trừ SOS.
  * - Xoá APPLIED / APPLIED_WITH_FLAGS / DUPLICATE / CONFLICT; giữ REJECTED và gửi client-logs.
  * - Khi gặp 426 vẫn dọn hàng chờ theo results[] trước khi báo cần cập nhật (Đ-03).
  */
@@ -202,9 +202,14 @@ export class DriverSyncEngine {
           return timeCmp !== 0 ? timeCmp : a.eventId.localeCompare(b.eventId);
         });
 
-        const readyBatch = pendingAll
-          .filter((ev) => !blockedEventIds.has(ev.eventId))
-          .slice(0, SYNC_BATCH_SIZE);
+        // Giữ đúng thứ tự: dừng ở sự kiện đầu tiên còn chờ ảnh. Riêng SOS được vượt hàng (Đ-19, Đ-41)
+        const firstBlocked = pendingAll.findIndex((ev) => blockedEventIds.has(ev.eventId));
+        const inOrder = firstBlocked < 0 ? pendingAll : pendingAll.slice(0, firstBlocked);
+        const overtaking = pendingAll
+          .slice(inOrder.length)
+          .filter((ev) => ev.type === 'SOS_RAISED' && !blockedEventIds.has(ev.eventId));
+        const readyBatch = [...inOrder, ...overtaking].slice(0, SYNC_BATCH_SIZE);
+        const overtakingIds = new Set(overtaking.map((ev) => ev.eventId));
 
         if (readyBatch.length === 0) {
           break;
@@ -235,6 +240,10 @@ export class DriverSyncEngine {
             await this.db.meta.delete(TRIPS_CURSOR_KEY);
           }
           for (const item of outcome.results) {
+            // SOS vượt hàng mà bị từ chối (ví dụ ca chưa mở vì thao tác trước còn kẹt): giữ để gửi lại
+            if (item.result === 'REJECTED' && overtakingIds.has(item.eventId)) {
+              continue;
+            }
             if (item.result === 'REJECTED') {
               summary.rejectedCount += 1;
               await this.db.outbox.update(item.eventId, {
