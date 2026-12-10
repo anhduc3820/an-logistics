@@ -81,4 +81,12 @@ export const FLEET_VI = {
     toDate: 'Đến ngày',
     addLeave: 'Thêm ngày nghỉ',
   },
+  devices: {
+    title: 'Thiết bị giám sát hành trình',
+    deviceId: 'Mã thiết bị',
+    vehicle: 'Xe',
+    since: 'Gắn từ',
+    link: 'Gắn thiết bị',
+    unlink: 'Gỡ',
+  },
 } as const;

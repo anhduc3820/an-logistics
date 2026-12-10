@@ -1298,10 +1298,194 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}/backfill-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}/backfill-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["backfill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paperwork/{orderId}/return-to-customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["returnToCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paperwork/{orderId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paperwork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_16"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tracking/device-mappings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_17"];
+        put: operations["replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        Outsource: {
+            /** Format: uuid */
+            carrierId?: string;
+            carrierPlate?: string;
+            driverName?: string;
+            driverPhone?: string;
+        };
+        BackfillUploadRequest: {
+            key: string;
+            contentType: string;
+            /** Format: int64 */
+            contentLength?: number;
+            sha256: string;
+        };
+        BackfillEventRequest: {
+            /** Format: uuid */
+            eventId: string;
+            type: string;
+            /** Format: uuid */
+            stopId?: string;
+            /** Format: uuid */
+            stopTaskId?: string;
+            /** Format: date-time */
+            deviceTime: string;
+            payload?: {
+                [key: string]: unknown;
+            };
+        };
+        BackfillEventsRequest: {
+            reasonCode?: string;
+            note?: string;
+            documentPhotoKeys: string[];
+            events: components["schemas"]["BackfillEventRequest"][];
+        };
+        BackfillEventsResponse: {
+            results?: components["schemas"]["DriverEventBatchItemResponse"][];
+        };
+        PaperworkActionRequest: {
+            /** Format: int64 */
+            version: number;
+            note?: string;
+        };
+        PaperworkView: {
+            /** Format: uuid */
+            orderId?: string;
+            orderCode?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
+            driverId?: string;
+            /** @enum {string} */
+            status?: "NOT_REQUIRED" | "NOT_COLLECTED" | "COLLECTED_BY_DRIVER" | "RECEIVED_BY_OFFICE" | "RETURNED_TO_CUSTOMER";
+            returnRequired?: boolean;
+            /** Format: date-time */
+            collectedAt?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date-time */
+            returnedAt?: string;
+            note?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        PageResultPaperworkView: {
+            items?: components["schemas"]["PaperworkView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        DeviceMappingRequest: {
+            deviceId: string;
+            /** Format: uuid */
+            vehicleId: string;
+        };
+        DeviceMappingsRequest: {
+            mappings: components["schemas"]["DeviceMappingRequest"][];
+        };
+        DeviceMappingView: {
+            deviceId?: string;
+            /** Format: uuid */
+            vehicleId?: string;
+            plate?: string;
+            /** Format: date-time */
+            activeFrom?: string;
+        };
         UpdateVehicleRequest: {
             /** Format: uuid */
             branchId?: string;
@@ -1449,6 +1633,7 @@ export interface components {
             /** Format: date-time */
             plannedEndAt?: string;
             acknowledgedWarnings?: string[];
+            outsource?: components["schemas"]["Outsource"];
             /** Format: int64 */
             version: number;
         };
@@ -1474,6 +1659,7 @@ export interface components {
             waybillVersion?: number;
             /** Format: int64 */
             version?: number;
+            outsource?: components["schemas"]["Outsource"];
             stops?: components["schemas"]["TripStopView"][];
         };
         TripStopView: {
@@ -2119,6 +2305,9 @@ export interface components {
             plannedStartAt?: string;
             /** Format: date-time */
             plannedEndAt?: string;
+            /** @enum {string} */
+            kind?: "OWN" | "OUTSOURCED";
+            outsource?: components["schemas"]["Outsource"];
         };
         TransferTripRequest: {
             reasonCode?: string;
@@ -5639,6 +5828,178 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PageResultAuditEntry"];
                 };
+            };
+        };
+    };
+    createUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackfillUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PresignedUpload"];
+                };
+            };
+        };
+    };
+    backfill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackfillEventsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BackfillEventsResponse"];
+                };
+            };
+        };
+    };
+    returnToCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperworkActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaperworkView"];
+                };
+            };
+        };
+    };
+    receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperworkActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaperworkView"];
+                };
+            };
+        };
+    };
+    list_16: {
+        parameters: {
+            query?: {
+                status?: "NOT_REQUIRED" | "NOT_COLLECTED" | "COLLECTED_BY_DRIVER" | "RECEIVED_BY_OFFICE" | "RETURNED_TO_CUSTOMER";
+                driverId?: string;
+                customerId?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultPaperworkView"];
+                };
+            };
+        };
+    };
+    list_17: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeviceMappingView"][];
+                };
+            };
+        };
+    };
+    replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceMappingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

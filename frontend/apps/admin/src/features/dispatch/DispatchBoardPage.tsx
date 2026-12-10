@@ -10,9 +10,15 @@ import {
   VEHICLE_AVAILABILITY,
 } from '@tms/domain';
 import { Can, FieldErrorsAlert } from '@tms/ui';
-import { Button, Card, Col, Input, Row, Space, Table, Tag } from 'antd';
+import { Button, Card, Col, Input, Row, Segmented, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import {
+  EMPTY_OUTSOURCE,
+  OutsourceFields,
+  outsourceBody,
+  outsourceComplete,
+} from './OutsourceFields';
 import { TripDrawer } from './TripDrawer';
 import { DISPATCH_VI } from './vi';
 import { WorkItemsPanel } from './WorkItemsPanel';
@@ -30,6 +36,8 @@ export function DispatchBoardPage() {
   const [start, setStart] = useState('');
   const [end, setEnd] = useState('');
   const [openTrip, setOpenTrip] = useState<string>();
+  const [outsourced, setOutsourced] = useState(false);
+  const [outsource, setOutsource] = useState(EMPTY_OUTSOURCE);
 
   const board = useQuery({
     queryKey: ['dispatch-board', date],
@@ -47,6 +55,9 @@ export function DispatchBoardPage() {
         await api.POST('/api/v1/trips', {
           body: {
             orderIds: selected,
+            ...(outsourced
+              ? { kind: 'OUTSOURCED' as const, outsource: outsourceBody(outsource) }
+              : {}),
             ...(start ? { plannedStartAt: fromVietnamInput(start) ?? '' } : {}),
             ...(end ? { plannedEndAt: fromVietnamInput(end) ?? '' } : {}),
           },
@@ -54,6 +65,7 @@ export function DispatchBoardPage() {
       ),
     onSuccess: (trip) => {
       setSelected([]);
+      setOutsource(EMPTY_OUTSOURCE);
       setOpenTrip(trip.id);
       void board.refetch();
     },
@@ -83,6 +95,20 @@ export function DispatchBoardPage() {
             <Card type="inner" title={DISPATCH_VI.waitingTitle}>
               <Can permission="trip.dispatch">
                 <Space wrap style={{ marginBottom: 12 }}>
+                  <Segmented
+                    aria-label={DISPATCH_VI.tripKind}
+                    value={outsourced ? 'OUTSOURCED' : 'OWN'}
+                    options={[
+                      { value: 'OWN', label: DISPATCH_VI.ownTrip },
+                      { value: 'OUTSOURCED', label: DISPATCH_VI.outsourcedTrip },
+                    ]}
+                    onChange={(kind) => {
+                      setOutsourced(kind === 'OUTSOURCED');
+                    }}
+                  />
+                  {outsourced ? (
+                    <OutsourceFields value={outsource} onChange={setOutsource} />
+                  ) : null}
                   <Input
                     type="datetime-local"
                     aria-label={DISPATCH_VI.plannedStart}
@@ -101,7 +127,9 @@ export function DispatchBoardPage() {
                   />
                   <Button
                     type="primary"
-                    disabled={selected.length === 0}
+                    disabled={
+                      selected.length === 0 || (outsourced && !outsourceComplete(outsource))
+                    }
                     loading={create.isPending}
                     onClick={() => {
                       create.mutate();

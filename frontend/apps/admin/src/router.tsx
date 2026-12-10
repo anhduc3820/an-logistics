@@ -4,6 +4,8 @@ import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { DispatchBoardPage } from './features/dispatch/DispatchBoardPage';
 import { FleetMapPage } from './features/map/FleetMapPage';
+import { PaperworkPage } from './features/documents/PaperworkPage';
+import { DeviceMappingsPage } from './features/fleet/DeviceMappingsPage';
 import { DriversPage } from './features/fleet/DriversPage';
 import { ExpiringDocumentsPage } from './features/fleet/ExpiringDocumentsPage';
 import { VehiclesPage } from './features/fleet/VehiclesPage';
@@ -253,6 +255,18 @@ const expiringDocumentsRoute = createRoute({
   component: ExpiringDocumentsPage,
 });
 
+const paperworkRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/paperwork',
+  component: PaperworkPage,
+});
+
+const deviceMappingsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/device-mappings',
+  component: DeviceMappingsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appLayoutRoute.addChildren([
@@ -277,6 +291,8 @@ const routeTree = rootRoute.addChildren([
     carriersRoute,
     vehiclesRoute,
     driversRoute,
+    paperworkRoute,
+    deviceMappingsRoute,
   ]),
 ]);
 
