@@ -1,10 +1,15 @@
 import { useState } from 'react';
-import { type DriverBootstrapData, submitConsent } from '../api/driverApi.js';
+import {
+  type DriverBootstrapData,
+  type DriverEventLocationInput,
+  submitConsent,
+} from '../api/driverApi.js';
 import { driverDb } from '../db/driverDb.js';
 import { VAPID_PUBLIC_KEY } from '../pwa/pushRegistration.js';
 import { type SwUpdateHandle } from '../pwa/registerSw.js';
 import { vi } from '../vi.js';
 import { CONSENT_POLICY_VERSION } from './ConsentScreen.js';
+import { EmergencyBar } from './EmergencyBar.js';
 import { PushOptIn } from './PushOptIn.js';
 import { SyncStatusBar } from './SyncStatusBar.js';
 import { TripList } from './TripList.js';
@@ -25,6 +30,8 @@ interface DriverHomeScreenProps {
   onOpenTrip: (tripId: string) => void;
   conflict: boolean;
   onDismissConflict: () => void;
+  captureLocation: () => Promise<DriverEventLocationInput | null>;
+  onQueued: () => void;
 }
 
 export function DriverHomeScreen({
@@ -43,6 +50,8 @@ export function DriverHomeScreen({
   onOpenTrip,
   conflict,
   onDismissConflict,
+  captureLocation,
+  onQueued,
 }: DriverHomeScreenProps) {
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -129,6 +138,15 @@ export function DriverHomeScreen({
       )}
 
       <main className="driver-main">
+        <EmergencyBar
+          db={driverDb}
+          hasOpenShift={Boolean(bootstrap.openShift)}
+          hotline={bootstrap.settings.sosHotline}
+          isOnline={isOnline}
+          reasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'INCIDENT')}
+          captureLocation={captureLocation}
+          onQueued={onQueued}
+        />
         {error && (
           <div className="error-box" role="alert">
             {error}

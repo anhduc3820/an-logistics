@@ -17,6 +17,7 @@ import { sortStopsForRoute } from '../trips/localEffects.js';
 import { directionsUrl } from '../trips/stopActions.js';
 import { markTripSeen } from '../trips/tripActions.js';
 import { vi } from '../vi.js';
+import { EmergencyBar } from './EmergencyBar.js';
 import { type SyncStatus, SyncStatusBar } from './SyncStatusBar.js';
 import { StopExecution } from './StopExecution.js';
 import { type TripActionProps, TripActions } from './TripActions.js';
@@ -29,6 +30,11 @@ interface TripDetailScreenProps extends TripActionProps {
   tripId: string;
   onBack: () => void;
   sync: SyncStatus;
+  issueReasons?: TripActionProps['rejectReasons'];
+  failReasons?: TripActionProps['rejectReasons'];
+  incidentReasons?: TripActionProps['rejectReasons'];
+  hotline?: string;
+  hasOpenShift?: boolean;
 }
 
 function cargoLine(order: DriverTripOrder): string {
@@ -91,7 +97,18 @@ function TaskBlock({ task, order }: { task: DriverTripTask; order: DriverTripOrd
   );
 }
 
-export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripDetailScreenProps) {
+export function TripDetailScreen({
+  db,
+  tripId,
+  onBack,
+  sync,
+  issueReasons = [],
+  failReasons = [],
+  incidentReasons = [],
+  hotline = '',
+  hasOpenShift = false,
+  ...actions
+}: TripDetailScreenProps) {
   const { onQueued, skipReasons = [], captureLocation } = actions;
   const [showWaybill, setShowWaybill] = useState(false);
   const detail = useLiveQuery(async () => {
@@ -154,6 +171,15 @@ export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripD
       <SyncStatusBar {...sync} />
 
       <main className="driver-main">
+        <EmergencyBar
+          db={db}
+          hasOpenShift={hasOpenShift}
+          hotline={hotline}
+          isOnline={sync.isOnline}
+          reasons={incidentReasons}
+          captureLocation={captureLocation}
+          onQueued={onQueued}
+        />
         {detail === null && <div className="info-box">{vi.trips.gone}</div>}
         {waybill && <WaybillView waybill={waybill} />}
         {detail && !waybill && (
@@ -176,6 +202,8 @@ export function TripDetailScreen({ db, tripId, onBack, sync, ...actions }: TripD
               stops={detail.stops}
               tasks={detail.tasks}
               skipReasons={skipReasons}
+              issueReasons={issueReasons}
+              failReasons={failReasons}
               captureLocation={captureLocation}
               onQueued={onQueued}
             />

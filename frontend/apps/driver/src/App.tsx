@@ -13,6 +13,8 @@ import { isIosStandaloneBlocked } from './pwa/installDetection.js';
 import { tripIdFromUrl } from './pwa/pushMessage.js';
 import { registerDriverServiceWorker, type SwUpdateHandle } from './pwa/registerSw.js';
 import { ConsentScreen } from './screens/ConsentScreen.js';
+import { LOCAL_SHIFT_KEY } from './trips/localEffects.js';
+import { useInShift } from './trips/useInShift.js';
 import { DriverHomeScreen } from './screens/DriverHomeScreen.js';
 import { DriverLoginScreen } from './screens/DriverLoginScreen.js';
 import { InstallGuideScreen } from './screens/InstallGuideScreen.js';
@@ -172,6 +174,7 @@ export function App() {
     });
     await locationWatcher.stopAndFlush(hasActiveConsent);
     await recordDriverAction(driverDb, { type: 'SHIFT_ENDED', location, payload: {} });
+    await driverDb.meta.delete(LOCAL_SHIFT_KEY);
     setBootstrap((prev) => (prev ? { ...prev, openShift: null } : prev));
     if (navigator.onLine) {
       await syncEngine.syncNow();
@@ -199,7 +202,8 @@ export function App() {
     };
   }, [trySync]);
 
-  const inShift = Boolean(bootstrap?.openShift);
+  // Bắt đầu chuyến xong chưa tải lại phiên thì vẫn phải ghi được vị trí
+  const inShift = useInShift(driverDb, Boolean(bootstrap?.openShift));
   const consented = Boolean(bootstrap?.consent.active);
   const captureLocation = useCallback(
     () => captureActionLocation({ inActiveShift: inShift, hasActiveConsent: consented }),
@@ -300,6 +304,11 @@ export function App() {
         sync={syncStatus}
         rejectReasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'REJECT')}
         skipReasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'SKIP')}
+        issueReasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'ISSUE')}
+        failReasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'FAILED')}
+        incidentReasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'INCIDENT')}
+        hotline={bootstrap.settings.sosHotline}
+        hasOpenShift={Boolean(bootstrap.openShift)}
         captureLocation={captureLocation}
         onQueued={trySync}
       />
@@ -309,6 +318,8 @@ export function App() {
   if (screen === 'home' && bootstrap) {
     return (
       <DriverHomeScreen
+        captureLocation={captureLocation}
+        onQueued={trySync}
         driverName={driverName}
         bootstrap={bootstrap}
         isOnline={isOnline}

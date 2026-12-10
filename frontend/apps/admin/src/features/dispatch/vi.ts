@@ -4,6 +4,14 @@ export const DISPATCH_VI = {
   waitingTitle: 'Đơn chờ xếp chuyến',
   tripsTitle: 'Chuyến trong ngày',
   scheduleTitle: 'Lịch xe trong ngày',
+  returnModes: {
+    ATTACH_TO_TRIP: 'Trả hàng trên chuyến',
+    REDELIVER: 'Giao lại',
+    MANUAL: 'Tự xử lý đơn trả',
+  },
+  returnManualConfirm: {
+    text: 'Đóng việc và huỷ đơn trả tạo tự động (nếu có)?',
+  },
   workItemsTitle: 'Việc cần xử lý',
   plannedStart: 'Giờ đi dự kiến',
   plannedEnd: 'Giờ về dự kiến',
