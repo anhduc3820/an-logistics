@@ -119,7 +119,7 @@ class SettlementController {
 
     @GetMapping("/periods/{id}/export")
     @UseCaseEndpoint(ExportStatementUseCase.class)
-    ExportStatementUseCase.Result exportPeriod(
+    ExportStatementUseCase.StatementExportJob exportPeriod(
             @PathVariable UUID id,
             @RequestParam(required = false) @Nullable String template,
             @RequestParam(defaultValue = "xlsx") @Pattern(regexp = "xlsx|pdf") String format) {
@@ -185,7 +185,8 @@ class SettlementController {
 
     @GetMapping("/periods/{id}/versions/{a}/diff/{b}")
     @UseCaseEndpoint(DiffVersionsUseCase.class)
-    VersionDiff.Result diffVersions(@PathVariable UUID id, @PathVariable String a, @PathVariable String b) {
+    VersionDiff.StatementVersionDiff diffVersions(
+            @PathVariable UUID id, @PathVariable String a, @PathVariable String b) {
         return diffVersions.handle(id, a, b);
     }
 }

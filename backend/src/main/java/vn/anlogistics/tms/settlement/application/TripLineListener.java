@@ -41,6 +41,7 @@ class TripLineListener {
         if (!processedEvents.firstTime(STOP_TASK_COMPLETED, event.eventId())) {
             return;
         }
+        store.lockCompany(event.companyId());
         store.addStopTaskCompleted(event, Instant.now(clock));
         materializer.materializeOrder(event.companyId(), event.orderId());
     }
@@ -51,6 +52,7 @@ class TripLineListener {
         if (!processedEvents.firstTime(TRIP_COMPLETED, event.eventId())) {
             return;
         }
+        store.lockCompany(event.companyId());
         store.saveTripCompleted(event, Instant.now(clock));
         materializer.materializeOrdersOfTrip(event.companyId(), event.tripId());
     }
@@ -61,6 +63,7 @@ class TripLineListener {
         if (!processedEvents.firstTime(CORRECTION_APPLIED, event.eventId())) {
             return;
         }
+        store.lockCompany(event.companyId());
         Instant now = Instant.now(clock);
         store.markTripEdited(event.companyId(), event.tripId(), now);
         if (event.stopId() != null && !"HANDLED_BY".equals(event.field())) {

@@ -35,6 +35,7 @@ public class ApproveReopenUseCase {
     private final CompanyContext context;
     private final StatementStore store;
     private final StatementVersionStore versions;
+    private final SettlementLineMaterializer materializer;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
@@ -43,12 +44,14 @@ public class ApproveReopenUseCase {
             CompanyContext context,
             StatementStore store,
             StatementVersionStore versions,
+            SettlementLineMaterializer materializer,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
         this.versions = versions;
+        this.materializer = materializer;
         this.ids = ids;
         this.clock = clock;
         this.events = events;
@@ -59,6 +62,7 @@ public class ApproveReopenUseCase {
     public SettlementViews.ReopenRequestView handle(Command cmd) {
         UUID companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
+        store.lockCompany(companyId);
         var req = versions.findReopenRequestForUpdate(companyId, cmd.requestId())
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
         var period = store.findPeriodByIdForUpdate(companyId, req.periodId())
@@ -72,6 +76,10 @@ public class ApproveReopenUseCase {
             throw new BusinessRuleViolation(ErrorCode.VERSION_CONFLICT);
         }
         versions.updatePeriodStatus(companyId, period.id(), SettlementPeriodStatus.OPEN, now, actorId);
+
+        // Dữ liệu đến trong lúc kỳ đã chốt nằm sẵn ở bảng chiếu: dựng lại để phiên bản sau không thiếu.
+        store.listLinesByPeriod(companyId, period.id())
+                .forEach(line -> materializer.materializeOrder(companyId, line.orderId()));
 
         var lines = store.listLinesByPeriod(companyId, period.id()).stream()
                 .map(l -> new StatementVersionLine(l.orderId(), l.tripId(), l.flags(), l.data()))

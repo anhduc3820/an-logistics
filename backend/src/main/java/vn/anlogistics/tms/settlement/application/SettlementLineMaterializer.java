@@ -67,6 +67,8 @@ class SettlementLineMaterializer {
             return;
         }
 
+        // Kỳ giữ nguyên khi dòng đã vào kỳ muộn hoặc kỳ từng được chốt; còn lại thì xếp lại theo mốc mới nhất (BR-23).
+        UUID pinnedPeriodId = null;
         if (existingOpt.isPresent() && existingOpt.get().periodId() != null) {
             UUID assignedPeriodId = existingOpt.get().periodId();
             var existingPeriod = store.findPeriodById(companyId, assignedPeriodId);
@@ -77,6 +79,10 @@ class SettlementLineMaterializer {
                         assignedPeriodId,
                         orderId);
                 return;
+            }
+            if (existingOpt.get().flags().contains(LineFlags.LATE_ENTRY)
+                    || existingPeriod.map(p -> p.currentVersion() > 0).orElse(false)) {
+                pinnedPeriodId = assignedPeriodId;
             }
         }
 
@@ -117,8 +123,8 @@ class SettlementLineMaterializer {
 
         UUID periodId;
         boolean lateEntry;
-        if (existingOpt.isPresent() && existingOpt.get().periodId() != null) {
-            periodId = existingOpt.get().periodId();
+        if (pinnedPeriodId != null) {
+            periodId = pinnedPeriodId;
             lateEntry = existingOpt.get().flags().contains(LineFlags.LATE_ENTRY);
         } else {
             var rule = resolveRule(companyId, order.contractId());

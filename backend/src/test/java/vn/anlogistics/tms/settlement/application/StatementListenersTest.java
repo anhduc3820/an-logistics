@@ -415,7 +415,8 @@ class StatementListenersTest {
                 false,
                 List.of(new OrderCompleted.PointResult(
                         pointId, "DELIVERY", 1, 1, null, null, "Kho Quận 7", null, null, "DONE", null)),
-                List.of());
+                List.of(),
+                true);
 
         orderListener.on(orderCompleted);
         // Phát lại cùng eventId không ghi lần hai
@@ -499,7 +500,8 @@ class StatementListenersTest {
                 null,
                 false,
                 List.of(),
-                List.of()));
+                List.of(),
+                true));
 
         // Chưa nhận chứng từ -> period_id để trống (Đ-43 Q2)
         assertThat(linesByOrder.get(orderId).periodId()).isNull();

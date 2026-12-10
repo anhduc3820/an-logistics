@@ -67,7 +67,13 @@ class TripDistanceListener {
                 new BillableFactsCalculator.Distance(event.totalKm(), km(event, true), km(event, false)),
                 settings.get(event.companyId(), SettingKey.ODOMETER_DEVIATION_PCT));
         Instant now = Instant.now(clock);
-        facts.forEach(f -> store.insert(
+        // có thể chạy sau một lần sửa số liệu: revision phải tăng để settlement không bỏ qua (Đ-08)
+        int revision = store.findByTrip(event.companyId(), event.tripId()).stream()
+                        .mapToInt(BillableFactStore.StoredFact::revision)
+                        .max()
+                        .orElse(0)
+                + 1;
+        facts.forEach(f -> store.upsert(
                 new BillableFactStore.Row(
                         ids.newId(),
                         event.companyId(),
@@ -79,13 +85,14 @@ class TripDistanceListener {
                         f.text(),
                         f.flags(),
                         event.eventId()),
+                revision,
                 now));
         events.publishEvent(new BillableFactsRecorded(
                 ids.newId(),
                 now,
                 event.companyId(),
                 event.tripId(),
-                1,
+                revision,
                 facts.stream()
                         .map(f -> new BillableFactsRecorded.Fact(
                                 f.orderId(), f.stopId(), f.type(), f.number(), f.text(), f.flags()))

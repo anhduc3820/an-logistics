@@ -36,7 +36,7 @@ public final class VersionDiff {
         }
     }
 
-    public record Result(
+    public record StatementVersionDiff(
             int fromVersion,
             int toVersion,
             int addedCount,
@@ -45,14 +45,14 @@ public final class VersionDiff {
             int unchangedCount,
             List<OrderDiff> diffs) {
 
-        public Result {
+        public StatementVersionDiff {
             diffs = diffs == null ? List.of() : List.copyOf(diffs);
         }
     }
 
     private VersionDiff() {}
 
-    public static Result compare(
+    public static StatementVersionDiff compare(
             int fromVersion, List<StatementVersionLine> linesA, int toVersion, List<StatementVersionLine> linesB) {
         Map<UUID, StatementVersionLine> mapA = new LinkedHashMap<>();
         linesA.forEach(l -> mapA.put(l.orderId(), l));
@@ -89,7 +89,7 @@ public final class VersionDiff {
             }
         }
 
-        return new Result(fromVersion, toVersion, added, removed, changed, unchanged, diffs);
+        return new StatementVersionDiff(fromVersion, toVersion, added, removed, changed, unchanged, diffs);
     }
 
     private static List<FieldChange> diffFields(StatementVersionLine a, StatementVersionLine b) {
@@ -114,6 +114,12 @@ public final class VersionDiff {
         checkInt(changes, "redeliveryCompany", da.redeliveryCompany(), db.redeliveryCompany());
         checkStr(changes, "lateCancel", Boolean.toString(da.lateCancel()), Boolean.toString(db.lateCancel()));
         checkStr(changes, "paperworkStatus", da.paperworkStatus(), db.paperworkStatus());
+        checkStr(changes, "customerRef", da.customerRef(), db.customerRef());
+        checkStr(
+                changes,
+                "paperworkReceivedAt",
+                Objects.toString(da.paperworkReceivedAt(), null),
+                Objects.toString(db.paperworkReceivedAt(), null));
 
         String flagsA = a.flags().stream().sorted().collect(Collectors.joining(","));
         String flagsB = b.flags().stream().sorted().collect(Collectors.joining(","));
@@ -130,8 +136,14 @@ public final class VersionDiff {
 
     private static String summarizeStops(List<StatementLineData.StopDetail> stops) {
         return stops.stream()
-                .map(s ->
-                        s.placeName() + ":wait=" + s.waitMin() + ",handle=" + s.handlingMin() + ",by=" + s.handledBy())
+                .map(s -> s.placeName()
+                        + ":arrived=" + s.arrivedAt()
+                        + ",workStarted=" + s.workStartedAt()
+                        + ",done=" + s.completedAt()
+                        + ",departed=" + s.departedAt()
+                        + ",wait=" + s.waitMin()
+                        + ",handle=" + s.handlingMin()
+                        + ",by=" + s.handledBy())
                 .collect(Collectors.joining("; "));
     }
 

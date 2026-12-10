@@ -122,6 +122,7 @@ class OrderStatusRecalculator {
                 order.totalPallets(),
                 order.lateCancel(),
                 results,
-                store.findReturnOrderIds(order.companyId(), order.id()));
+                store.findReturnOrderIds(order.companyId(), order.id()),
+                order.paperworkRequired());
     }
 }

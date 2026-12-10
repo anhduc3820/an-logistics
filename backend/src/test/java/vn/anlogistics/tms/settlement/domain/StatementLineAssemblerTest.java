@@ -64,7 +64,8 @@ class StatementLineAssemblerTest {
                                 null,
                                 "DONE",
                                 "CUSTOMER")),
-                List.of());
+                List.of(),
+                true);
 
         var task1 = new StopTaskCompleted(
                 UUID.randomUUID(),
@@ -238,7 +239,8 @@ class StatementLineAssemblerTest {
                 null,
                 false,
                 List.of(),
-                List.of());
+                List.of(),
+                true);
 
         assertThat(StatementLineAssembler.shouldMaterialize(earlyCancelled, null, false))
                 .isFalse();
@@ -246,5 +248,88 @@ class StatementLineAssemblerTest {
                 .isTrue();
         assertThat(StatementLineAssembler.shouldMaterialize(earlyCancelled, false, true))
                 .isTrue();
+    }
+
+    @Test
+    void BR23_orderWithoutPaperworkDoesNotWaitForIt() {
+        var none = assembleSimple("PO-1", false, "2026-11-10T03:00:00Z");
+        var required = assembleSimple("PO-1", true, "2026-11-10T03:00:00Z");
+
+        assertThat(none.data().paperworkStatus()).isEqualTo("NOT_REQUIRED");
+        assertThat(none.assignmentDates().paperworkNotRequired()).isTrue();
+        assertThat(required.assignmentDates().paperworkNotRequired()).isFalse();
+    }
+
+    @Test
+    void BR25_diffShowsReferenceAndStopTimeChanges() {
+        var before = assembleSimple("PO-1", true, "2026-11-10T03:00:00Z").data();
+        var after = assembleSimple("PO-2", true, "2026-11-10T04:00:00Z").data();
+
+        var diff = VersionDiff.compare(
+                1,
+                List.of(new StatementVersionLine(before.orderId(), null, List.of(), before)),
+                2,
+                List.of(new StatementVersionLine(before.orderId(), null, List.of(), after)));
+
+        var changes = diff.diffs().getFirst().changes();
+        assertThat(changes).extracting(VersionDiff.FieldChange::field).contains("customerRef", "stops");
+        assertThat(changes)
+                .filteredOn(c -> c.field().equals("stops"))
+                .allSatisfy(c -> assertThat(c.before()).isNotEqualTo(c.after()));
+    }
+
+    private static StatementLineAssembler.AssembledLine assembleSimple(
+            String customerRef, boolean paperworkRequired, String deliveredAt) {
+        UUID companyId = new UUID(0, 1);
+        UUID orderId = new UUID(0, 2);
+        UUID pointId = new UUID(0, 3);
+        var order = new OrderCompleted(
+                UUID.randomUUID(),
+                Instant.parse("2026-11-10T10:00:00Z"),
+                companyId,
+                OrderCompleted.SCHEMA_VERSION,
+                orderId,
+                "DH-1",
+                "DELIVERY",
+                "DONE",
+                new UUID(0, 4),
+                null,
+                customerRef,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false,
+                List.of(new OrderCompleted.PointResult(
+                        pointId, "DELIVERY", 1, 1, null, null, "Kho A", null, null, "DONE", null)),
+                List.of(),
+                paperworkRequired);
+        var task = new StopTaskCompleted(
+                UUID.randomUUID(),
+                Instant.parse(deliveredAt),
+                companyId,
+                StopTaskCompleted.SCHEMA_VERSION,
+                new UUID(0, 5),
+                new UUID(0, 6),
+                new UUID(0, 7),
+                orderId,
+                pointId,
+                null,
+                "DONE",
+                null,
+                null,
+                Instant.parse(deliveredAt),
+                null,
+                null,
+                List.of(),
+                false,
+                false);
+        return StatementLineAssembler.assemble(
+                new StatementLineAssembler.OrderSnapshotInput(
+                        order, null, false, List.of(task), null, null, java.util.Map.of()),
+                List.of(),
+                false);
     }
 }

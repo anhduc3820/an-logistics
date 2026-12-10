@@ -2,6 +2,7 @@ package vn.anlogistics.tms.dispatch.application;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -60,11 +61,13 @@ public class ApproveCorrectionUseCase {
         var row = corrections
                 .findByIdForUpdate(companyId, cmd.correctionId())
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
-        trips.findByIdForUpdate(companyId, row.tripId())
+        var trip = trips.findByIdForUpdate(companyId, row.tripId())
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
 
         CorrectionPolicy.assertCanDecide(
                 row.status(), row.createdBy(), actorId, trips.isPeriodLocked(companyId, row.tripId()));
+
+        assertStillCurrent(companyId, row, trip);
 
         Instant now = Instant.now(clock);
         if (!corrections.decide(
@@ -103,5 +106,25 @@ public class ApproveCorrectionUseCase {
                 row.reasonCode(),
                 cmd.decisionNote()));
         return after;
+    }
+
+    /** Giá trị đã đổi từ lúc đề nghị thì không áp: người duyệt đã xem một chênh lệch khác (BR-22). */
+    private void assertStillCurrent(UUID companyId, CorrectionStore.Row row, TripStore.TripRow trip) {
+        CorrectionPolicy.StopSnapshot stop = null;
+        if (row.stopId() != null) {
+            stop = trips.findStops(companyId, trip.id()).stream()
+                    .filter(s -> s.id().equals(row.stopId()))
+                    .findFirst()
+                    .map(s -> new CorrectionPolicy.StopSnapshot(
+                            s.id(), s.arrivedAt(), s.workStartedAt(), s.doneAt(), s.departedAt(), s.handledBy()))
+                    .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.VERSION_CONFLICT));
+        }
+        var current = new CorrectionPolicy.TripSnapshot(
+                trip.status(), false, trip.odometerStartKm(), trips.findOdometerEndKm(companyId, trip.id()));
+        // ngưỡng không dùng ở đây: chỉ cần kiểm hợp lệ và giá trị cũ
+        var evaluation = CorrectionPolicy.evaluate(current, stop, row.field(), row.newValue(), 100);
+        if (!Objects.equals(evaluation.oldValue(), row.oldValue())) {
+            throw new BusinessRuleViolation(ErrorCode.VERSION_CONFLICT);
+        }
     }
 }

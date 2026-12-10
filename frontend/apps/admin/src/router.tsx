@@ -1,6 +1,8 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
 import { Card, Typography } from 'antd';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
+import { CorrectionsPage } from './features/corrections/CorrectionsPage';
+import { SettlementPage } from './features/settlement/SettlementPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { DispatchBoardPage } from './features/dispatch/DispatchBoardPage';
 import { FleetMapPage } from './features/map/FleetMapPage';
@@ -267,6 +269,18 @@ const deviceMappingsRoute = createRoute({
   component: DeviceMappingsPage,
 });
 
+const settlementRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/settlement',
+  component: SettlementPage,
+});
+
+const correctionsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/corrections',
+  component: CorrectionsPage,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appLayoutRoute.addChildren([
@@ -292,6 +306,8 @@ const routeTree = rootRoute.addChildren([
     vehiclesRoute,
     driversRoute,
     paperworkRoute,
+    settlementRoute,
+    correctionsRoute,
     deviceMappingsRoute,
   ]),
 ]);

@@ -1,7 +1,9 @@
 import {
+  AccountBookOutlined,
   AuditOutlined,
   CarOutlined,
   ContactsOutlined,
+  EditOutlined,
   EnvironmentOutlined,
   FileTextOutlined,
   HomeOutlined,
@@ -79,6 +81,18 @@ const OPERATION_ITEMS: readonly NavItemDef[] = [
     label: LAYOUT_VI.nav.paperwork,
     icon: <FileTextOutlined />,
     permission: 'paperwork.read',
+  },
+  {
+    key: '/settlement',
+    label: LAYOUT_VI.nav.settlement,
+    icon: <AccountBookOutlined />,
+    permission: 'statement.read',
+  },
+  {
+    key: '/corrections',
+    label: LAYOUT_VI.nav.corrections,
+    icon: <EditOutlined />,
+    anyOf: ['trip.edit_completed', 'edit.approve'],
   },
 ];
 

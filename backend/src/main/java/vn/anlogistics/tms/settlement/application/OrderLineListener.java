@@ -39,6 +39,7 @@ class OrderLineListener {
         if (!processedEvents.firstTime(ORDER_COMPLETED, event.eventId())) {
             return;
         }
+        store.lockCompany(event.companyId());
         store.saveOrderCompleted(event, Instant.now(clock));
         materializer.materializeOrder(event.companyId(), event.orderId());
     }
@@ -49,6 +50,7 @@ class OrderLineListener {
         if (!processedEvents.firstTime(ORDER_CANCELLED, event.eventId())) {
             return;
         }
+        store.lockCompany(event.companyId());
         store.saveOrderCancelled(
                 event.companyId(), event.orderId(), event.reasonCode(), event.lateCancel(), Instant.now(clock));
         materializer.materializeOrder(event.companyId(), event.orderId());

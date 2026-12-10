@@ -1834,3 +1834,29 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 10. Nguồn thiết bị chọn bằng biến môi trường `TMS_TRACKING_PROVIDER` (`none` mặc định, `simulated`). Adapter thật, retry và circuit breaker làm khi chốt ADR-08.
 11. Màn hình nhập bù chưa có ngoại lệ một phần (`TASK_ISSUE_REPORTED`, cần số lượng theo dòng hàng); API đã nhận.
 
+
+## Đ-43. P15 · Dòng bảng kê, sửa số liệu, chốt kỳ, xuất bảng kê (2026-12-10)
+
+Chủ dự án chốt (plan chi tiết `docs/plan/chi-tiet/P15-doi-soat-chot-ky.md`):
+
+1. **Khoá kỳ (BR-24):** `PeriodClosed`, `PeriodReopened` mang `periodId`, `orderIds`, `tripIds`; `ordering.orders` và `dispatch.trips` thêm `locked_period_ids`. Mở lại một kỳ chỉ bỏ đúng kỳ đó.
+2. **Hợp đồng `PAPERWORK_RECEIVED` (BR-23):** dòng chưa có kỳ (`period_id` trống, mục "Chờ chứng từ"); khi văn phòng nhận chứng từ thì xếp kỳ theo ngày nhận, giờ Việt Nam.
+3. **Mẫu bảng kê:** có cả `STANDARD` (theo đơn) và `BY_STOP` (theo điểm, thêm cột "Ghi chú dữ liệu"), Excel và PDF; PDF dùng openhtmltopdf (ADR-17).
+4. Duyệt các mục bổ sung: `vehiclePlate` trên `TripCompleted`; `unique nulls not distinct` cho kỳ; `MasterdataApi.findPeriodRule`; `GET /corrections?status=`; `POST /reopen-requests/{id}/reject`; `trip_id` của dòng là chuyến cuối; sự kiện đến muộn cho đơn thuộc kỳ đã chốt chỉ ghi cảnh báo, không sửa dòng.
+
+Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại):
+
+5. Thêm `GET /settlement/awaiting-paperwork` và `GET /settlement/reopen-requests` (`statement.read`) cho màn hình đối soát.
+6. Xuất bảng kê qua `export_jobs` như ORD-05. Kỳ đã chốt (kể cả đang chờ mở lại) xuất từ phiên bản hiện hành; kỳ đang mở xuất dòng đang làm việc, ghi "BẢN NHÁP".
+7. Ghi ngày khách xác nhận được ở mọi trạng thái kỳ, kiểm `version`, có nhật ký.
+8. Đường dẫn ảnh dựng từ biến môi trường `TMS_PUBLIC_URL` (cấu hình `tms.public-url`). PDF dùng phông DejaVu (gói `jasperreports-fonts`) để hiện đúng tiếng Việt.
+9. Màn "Sửa số liệu" liệt kê chuyến đã hoàn thành theo ngày chạy (bảng điều phối không mở chuyến đã xong).
+10. `OrderCompleted` thêm `paperworkRequired` (`schemaVersion` 2): đơn không cần chứng từ gốc xếp kỳ ngay, không chờ ở hợp đồng `PAPERWORK_RECEIVED` (BR-20, BR-23).
+11. Mọi thao tác ghi bảng chiếu, dòng và kỳ của một công ty xếp hàng bằng khoá tư vấn trong giao dịch, để listener chạy song song không ghi đè nhau và không chèn dòng vào kỳ đang chốt.
+12. Khi kỳ còn mở, chưa từng chốt và dòng không phải vào muộn, dòng được xếp lại kỳ theo mốc mới nhất (sự kiện có thể đến lệch thứ tự). Duyệt mở lại kỳ thì dựng lại các dòng của kỳ để phiên bản sau không thiếu dữ liệu đến muộn.
+13. Duyệt lần sửa số liệu mà giá trị hiện tại đã khác lúc đề nghị thì trả 409 `VERSION_CONFLICT`; Kế toán từ chối và điều phối đề nghị lại.
+
+Chờ chủ dự án quyết (đặc tả chưa nói, mã đang cho phép):
+
+- Ngưỡng `edit.approval_threshold_pct` tính theo từng lần sửa, nên nhiều lần sửa nhỏ liên tiếp không cần Kế toán duyệt.
+- Được chốt kỳ chưa hết ngày, hoặc còn đơn có chuyến chưa hoàn thành.

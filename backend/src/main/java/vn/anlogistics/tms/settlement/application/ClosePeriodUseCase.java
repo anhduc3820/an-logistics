@@ -63,6 +63,7 @@ public class ClosePeriodUseCase {
     public CloseResult handle(Command cmd) {
         UUID companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
+        store.lockCompany(companyId);
         var period = store.findPeriodByIdForUpdate(companyId, cmd.periodId())
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
         if (period.version() != cmd.version()) {

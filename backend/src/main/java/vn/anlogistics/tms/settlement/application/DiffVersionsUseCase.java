@@ -29,7 +29,7 @@ public class DiffVersionsUseCase {
 
     @RequiresPermission(Permission.STATEMENT_READ)
     @Transactional(readOnly = true)
-    public VersionDiff.Result handle(UUID periodId, String versionRefA, String versionRefB) {
+    public VersionDiff.StatementVersionDiff handle(UUID periodId, String versionRefA, String versionRefB) {
         UUID companyId = context.requireCompanyId();
         store.findPeriodById(companyId, periodId).orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
         var verA = resolve(companyId, periodId, versionRefA)

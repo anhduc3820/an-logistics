@@ -322,6 +322,11 @@ public final class StatementLineAssembler {
         Instant effectiveCompletedAt = lastDeliveryDoneAt != null ? lastDeliveryDoneAt : order.occurredAt();
         boolean outsourced = latestSummary != null && "OUTSOURCED".equals(latestSummary.kind());
 
+        // Đơn không cần chứng từ gốc thì documents không phát PaperworkStatusChanged (BR-20, BR-23).
+        String paperworkStatus = orderSnap.paperworkStatus() == null && Boolean.FALSE.equals(order.paperworkRequired())
+                ? "NOT_REQUIRED"
+                : orderSnap.paperworkStatus();
+
         var lineData = new StatementLineData(
                 order.orderId(),
                 order.code(),
@@ -355,7 +360,7 @@ public final class StatementLineAssembler {
                 redeliveryCustomer,
                 redeliveryCompany,
                 List.copyOf(factFlags),
-                orderSnap.paperworkStatus(),
+                paperworkStatus,
                 orderSnap.paperworkReceivedAt(),
                 stopDetails);
 
@@ -363,7 +368,7 @@ public final class StatementLineAssembler {
                 lastDeliveryDoneAt,
                 firstPickupDoneAt,
                 orderSnap.paperworkReceivedAt(),
-                "NOT_REQUIRED".equals(orderSnap.paperworkStatus()),
+                "NOT_REQUIRED".equals(paperworkStatus),
                 order.occurredAt());
 
         return new AssembledLine(latestTripId, lineData, flags, dates);

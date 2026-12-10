@@ -11,11 +11,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
 import vn.anlogistics.tms.TripScenario;
+import vn.anlogistics.tms.shared.FileStorage;
 
 /** P15-T03: chốt kỳ có phiên bản bất biến, khoá đơn/chuyến, mở lại kỳ và so sánh phiên bản (RPT-02, BR-24, BR-25). */
 class SettlementCloseReopenIT extends TripScenario {
+
+    @Autowired
+    FileStorage storage;
 
     @Test
     void BR24_BR25_closeBlocksOrderAndTripEdits_versionIsImmutable_reopenByDirectorCreatesVersion2AndDiffWorks() {
@@ -33,7 +38,8 @@ class SettlementCloseReopenIT extends TripScenario {
                 .update();
 
         await().atMost(Duration.ofSeconds(15))
-                .until(() -> jdbc.sql("select count(*) from settlement.statement_lines where order_id = :orderId")
+                .until(() -> jdbc.sql("select count(*) from settlement.statement_lines where order_id = :orderId"
+                                        + " and data->>'vehiclePlate' is not null and 'backfilled' = any(flags)")
                                 .param("orderId", UUID.fromString(orderId))
                                 .query(Long.class)
                                 .single()
@@ -125,7 +131,15 @@ class SettlementCloseReopenIT extends TripScenario {
 
         // BR24_closedPeriodBlocksTripCorrection: sửa số liệu chuyến thuộc kỳ đã chốt -> 422 PERIOD_CLOSED
         as(dispatcher)
-                .body(Map.of("field", "ODOMETER_END", "newValue", "205.0", "reasonCode", "ODOMETER_MISREAD"))
+                .body(Map.of(
+                        "field",
+                        "ODOMETER_END",
+                        "newValue",
+                        "205.0",
+                        "reasonCode",
+                        "ODOMETER_MISREAD",
+                        "reasonText",
+                        "Đọc nhầm đồng hồ"))
                 .post("/api/v1/trips/" + tripId + "/corrections")
                 .then()
                 .statusCode(422)
@@ -171,7 +185,15 @@ class SettlementCloseReopenIT extends TripScenario {
 
         // Sửa số liệu chuyến dưới ngưỡng (200 -> 208) -> dòng bảng kê mang cờ edited
         as(dispatcher)
-                .body(Map.of("field", "ODOMETER_END", "newValue", "208.0", "reasonCode", "ODOMETER_MISREAD"))
+                .body(Map.of(
+                        "field",
+                        "ODOMETER_END",
+                        "newValue",
+                        "208.0",
+                        "reasonCode",
+                        "ODOMETER_MISREAD",
+                        "reasonText",
+                        "Đọc nhầm đồng hồ"))
                 .post("/api/v1/trips/" + tripId + "/corrections")
                 .then()
                 .statusCode(201);
@@ -232,23 +254,7 @@ class SettlementCloseReopenIT extends TripScenario {
                 .extract()
                 .path("stops");
 
-        byte[] jpeg = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9};
-        var upload = as(dispatcher)
-                .body(Map.of("contentType", "image/jpeg", "contentLength", jpeg.length))
-                .post("/api/v1/trips/" + tripId + "/backfill-uploads")
-                .then()
-                .statusCode(200)
-                .extract();
-        String key = upload.path("key");
-        String url = upload.path("url");
-        Map<String, String> headers = upload.path("headers");
-        io.restassured.RestAssured.given()
-                .headers(headers)
-                .contentType("image/jpeg")
-                .body(jpeg)
-                .put(url)
-                .then()
-                .statusCode(200);
+        String key = uploadPhoto();
 
         Instant t0 = Instant.now().minus(Duration.ofHours(2));
         var t1 = ((List<Map<String, Object>>) stops.get(0).get("tasks")).get(0);
@@ -281,5 +287,15 @@ class SettlementCloseReopenIT extends TripScenario {
                 .post("/api/v1/trips/" + tripId + "/backfill-events")
                 .then()
                 .statusCode(200);
+    }
+
+    private String uploadPhoto() {
+        String key = "proofs/" + company() + "/2026/12/" + UUID.randomUUID() + ".jpg";
+        storage.putObject(
+                FileStorage.Bucket.PROOFS,
+                key,
+                new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9},
+                "image/jpeg");
+        return key;
     }
 }

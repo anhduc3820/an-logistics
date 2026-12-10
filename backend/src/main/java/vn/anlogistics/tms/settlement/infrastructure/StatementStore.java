@@ -88,6 +88,17 @@ public class StatementStore {
         this.json = json;
     }
 
+    /**
+     * Xếp hàng mọi thao tác ghi bảng chiếu, dòng và kỳ của một công ty đến hết giao dịch: các listener đọc rồi ghi đè
+     * JSON, và không được chèn dòng vào kỳ đang chốt (ADR-13, BR-24).
+     */
+    public void lockCompany(UUID companyId) {
+        jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", "settlement:" + companyId)
+                .query((rs, rowNum) -> Boolean.TRUE)
+                .single();
+    }
+
     public Optional<PeriodRow> findPeriod(
             UUID companyId, UUID customerId, @Nullable UUID contractId, LocalDate periodStart) {
         var sql = contractId == null ? """

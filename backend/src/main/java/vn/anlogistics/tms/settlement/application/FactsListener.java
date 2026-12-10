@@ -37,6 +37,7 @@ class FactsListener {
         if (!processedEvents.firstTime(BILLABLE_FACTS, event.eventId())) {
             return;
         }
+        store.lockCompany(event.companyId());
         Instant now = Instant.now(clock);
         if (!store.saveBillableFactsIfNewer(event, now)) {
             return;

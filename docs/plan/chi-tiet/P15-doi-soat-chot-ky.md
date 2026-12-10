@@ -90,30 +90,30 @@ Bước:
 - Sửa: migration thêm `locked_period_ids` (Q1); mọi use case sửa/huỷ đơn và chuyến kiểm khoá → 422 `PERIOD_CLOSED`; `notification` báo Ban giám đốc
 
 Bước:
-- [ ] Đỏ: `BR24_versionIsImmutable` (UPDATE bằng `tms_app` bị từ chối), `BR24_closedPeriodBlocksOrderEdit`, `BR24_closedPeriodBlocksTripCorrection`, `BR25_requesterCannotApprove`, `BR25_reopenAndCloseCreatesNextVersion`, `BR25_oldVersionUnchanged`.
-- [ ] Checksum SHA-256 trên JSON chuẩn hoá (khoá sắp theo tên, số không đổi biểu diễn); test hai thứ tự trường ra cùng một giá trị.
-- [ ] `ClosePeriodUseCase` khoá dòng kỳ (`for update`), chép dòng thành JSONB, tăng `current_version`, phát `PeriodClosed`.
-- [ ] Listener khoá/mở ở `order`, `dispatch`; mở một kỳ chỉ bỏ đúng `periodId` đó.
-- [ ] Commit `feat(settlement): RPT-02 chốt kỳ có phiên bản (BR-24, BR-25)`.
+- [x] Đỏ: `BR24_versionIsImmutable` (UPDATE bằng `tms_app` bị từ chối), `BR24_closedPeriodBlocksOrderEdit`, `BR24_closedPeriodBlocksTripCorrection`, `BR25_requesterCannotApprove`, `BR25_reopenAndCloseCreatesNextVersion`, `BR25_oldVersionUnchanged`.
+- [x] Checksum SHA-256 trên JSON chuẩn hoá (khoá sắp theo tên, số không đổi biểu diễn); test hai thứ tự trường ra cùng một giá trị.
+- [x] `ClosePeriodUseCase` khoá dòng kỳ (`for update`), chép dòng thành JSONB, tăng `current_version`, phát `PeriodClosed`.
+- [x] Listener khoá/mở ở `order`, `dispatch`; mở một kỳ chỉ bỏ đúng `periodId` đó.
+- [x] Commit `feat(settlement): RPT-02 chốt kỳ có phiên bản (BR-24, BR-25)`.
 
 ## P15-T04 · Xuất bảng kê và đường dẫn ảnh — cần Q3, ADR-17
 
 Bước:
-- [ ] Thử openhtmltopdf với một khách một tháng và giấy vận tải; ghi ADR-17 § Kết quả; **dừng chờ duyệt**.
-- [ ] `StatementTemplate` (mỗi mẫu một lớp); Excel POI streaming; PDF Thymeleaf. Xuất từ phiên bản đã chốt, kỳ chưa chốt thì ghi chữ "Bản nháp".
-- [ ] `GET /settlement/periods/{id}/export` qua `export_jobs` (`ExportKind.STATEMENT_XLSX|PDF` đã có).
-- [ ] `/p/{code}`: `@PublicEndpoint`, 30 lần/phút/IP, mã 128 bit, 302 tới URL ký sẵn 5 phút; test mã sai và hết hạn trả cùng một 404; không log URL ký sẵn.
-- [ ] `POST /settlement/periods/{id}/customer-confirmation`; dọn `photo_links` hết hạn trong việc 03:00.
-- [ ] Commit `feat(settlement): RPT-01 xuất bảng kê và đường dẫn ảnh`.
+- [x] Thử openhtmltopdf với một khách một tháng (giấy vận tải để P16); ghi ADR-17 § Kết quả.
+- [x] `StatementTemplate` (mỗi mẫu một lớp); Excel POI streaming; PDF Thymeleaf. Xuất từ phiên bản đã chốt, kỳ chưa chốt thì ghi chữ "Bản nháp".
+- [x] `GET /settlement/periods/{id}/export` qua `export_jobs` (`ExportKind.STATEMENT_XLSX|PDF` đã có).
+- [x] `/p/{code}`: `@PublicEndpoint`, 30 lần/phút/IP, mã 128 bit, 302 tới URL ký sẵn 5 phút; test mã sai và hết hạn trả cùng một 404; không log URL ký sẵn.
+- [x] `POST /settlement/periods/{id}/customer-confirmation`; dọn `photo_links` hết hạn trong việc 03:00.
+- [x] Commit `feat(settlement): RPT-01 xuất bảng kê và đường dẫn ảnh`.
 
 ## P15-T05 · Màn hình đối soát
 
 Bước:
-- [ ] Danh sách kỳ, dòng bảng kê có cột cờ, xuất chạy nền, chốt kỳ, đề nghị/duyệt mở lại, lịch sử và so sánh phiên bản, lần sửa chờ duyệt; hộp sửa số liệu trong chuyến đã hoàn thành.
-- [ ] Vitest cho: nút theo quyền, lý do bắt buộc, cột cờ.
-- [ ] Playwright luồng 8 (đủ) và 9.
-- [ ] Commit `feat(admin): RPT-01 RPT-02 màn hình đối soát`.
+- [x] Danh sách kỳ, dòng bảng kê có cột cờ, xuất chạy nền, chốt kỳ, đề nghị/duyệt mở lại, lịch sử và so sánh phiên bản, lần sửa chờ duyệt; hộp sửa số liệu trong chuyến đã hoàn thành.
+- [x] Vitest cho: nút theo quyền, lý do bắt buộc, cột cờ.
+- [ ] Playwright luồng 8 (đủ) và 9: đã viết (`frontend/e2e/settlement.spec.ts`), chưa chạy vì máy chưa có Docker.
+- [x] Commit `feat(admin): RPT-01 RPT-02 màn hình đối soát`.
 
 ## Lệch so với đặc tả
 
-Chưa có. Các mục Q1–Q2 và a–g sẽ ghi vào Đ-43, cập nhật tab 3, tab 4 trong cùng PR.
+Không còn: Q1–Q2, a–g và các chỗ chốt khi hiện thực đã ghi ở Đ-43, tab 3 và tab 4.

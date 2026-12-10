@@ -37,6 +37,7 @@ class PaperworkStatusListener {
         if (!processedEvents.firstTime(PAPERWORK_STATUS, event.eventId())) {
             return;
         }
+        store.lockCompany(event.companyId());
         store.savePaperworkStatus(
                 event.companyId(), event.orderId(), event.status(), event.occurredAt(), Instant.now(clock));
         materializer.materializeOrder(event.companyId(), event.orderId());

@@ -112,6 +112,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/trips/{id}/backfill-events` | Nhập bù (cùng định dạng sự kiện tài xế, bắt buộc lý do + ảnh). Thân `{reasonCode, note?, documentPhotoKeys, events}` (tối đa 10 ảnh, 50 sự kiện), trả `results` như `/driver/events:batch`. Endpoint thuộc phân hệ `execution` (Đ-24, Đ-42) | `trip.backfill` | DSP-05, DSP-06 |
 | POST | `/trips/{id}/backfill-uploads` | URL ký sẵn để điều phối tải ảnh chứng từ nhập bù; thân và quy tắc khoá như `/driver/uploads` (Đ-42) | `trip.backfill` | DSP-06 |
 | POST | `/trips/{id}/corrections` | Sửa số liệu sau hoàn thành | `trip.edit_completed` | BR-22 |
+| GET | `/corrections?status=` | Danh sách lần sửa, lọc theo trạng thái (Đ-43) | `edit.approve` | BR-22 |
 | POST | `/corrections/{id}/approve` · `/reject` | Kế toán xác nhận lần sửa vượt ngưỡng | `edit.approve` | BR-22 |
 | GET | `/dispatch-board?date=` | Dữ liệu màn hình điều phối trong ngày: đơn chờ, chuyến, lịch xe | `trip.read` | DSP-03 |
 | GET, POST | `/work-items`, `/work-items/{id}/assign` · `/close` | Việc cần xử lý. `assign {version}` (chỉ tự nhận việc), `close {version, resolutionNote}` (Đ-38) | đọc: `trip.read`; xử lý: `workitem.handle` | DSP-03 |
@@ -129,9 +130,11 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/paperwork/{orderId}/receive` · `/return-to-customer` | Văn phòng đã nhận; đã trả khách. Thân `{version, note?}` (Đ-42) | `paperwork.office` | DOC-01 |
 | GET | `/settlement/periods`, `/settlement/periods/{id}/lines` | Kỳ và dòng bảng kê | `statement.read` | RPT-01 |
 | GET | `/settlement/periods/{id}/export?template=&format=xlsx\|pdf` | Xuất bảng kê theo mẫu | `statement.export` | RPT-01 |
+| GET | `/settlement/awaiting-paperwork` | Dòng chờ chứng từ gốc, chưa vào kỳ (Đ-43) | `statement.read` | RPT-01, BR-23 |
 | POST | `/settlement/periods/{id}/customer-confirmation` | Ghi ngày khách xác nhận | `statement.manage` | RPT-01 |
 | POST | `/settlement/periods/{id}/close` | Chốt kỳ, tạo phiên bản | `period.close` | RPT-02 |
-| POST | `/settlement/periods/{id}/reopen-requests` · `/reopen-requests/{id}/approve` | Đề nghị mở lại; duyệt | `period.reopen.request` / `period.reopen.approve` | RPT-02 |
+| POST | `/settlement/periods/{id}/reopen-requests` · `/reopen-requests/{id}/approve` · `/reject` | Đề nghị mở lại; duyệt hoặc từ chối (Đ-43) | `period.reopen.request` / `period.reopen.approve` | RPT-02 |
+| GET | `/settlement/reopen-requests` | Danh sách đề nghị mở lại (Đ-43) | `statement.read` | RPT-02 |
 | GET | `/settlement/periods/{id}/versions`, `/versions/{a}/diff/{b}` | Xem và so sánh phiên bản | `statement.read` | RPT-02 |
 | GET | `/reports/operations?from=&to=&groupBy=` · `/reports/kpis` | Báo cáo vận hành, bảng chỉ số; xuất Excel cần `report.export` | `report.read`; xuất: `report.export` | RPT-03 |
 | GET | `/p/{code}` (ngoài `/api`) | Ảnh trong bảng kê: trả 302 tới URL S3 ký sẵn 5 phút; mã hết hạn hoặc không tồn tại đều trả 404 (Đ-25) | công khai, giới hạn 30 lần/phút/IP | RPT-01 |
@@ -171,10 +174,10 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `OrderCreated`, `OrderUpdated`, `OrderSplit` | order | Tạo, sửa, tách đơn | documents (tạo bản ghi chứng từ gốc nếu cần); dispatch nhận `OrderSplit` (huỷ việc còn trỏ tới đơn cha, BR-03); dispatch nhận `OrderUpdated` (đơn đã vào chuyến: sang phiên bản giấy vận tải mới, báo tài xế, huỷ việc trỏ tới điểm đã hẹn lại, Đ-37) |
 | `OrderCancelled` | order | Huỷ đơn | dispatch (huỷ việc tại điểm, báo tài xế), settlement |
 | `OrderStatusChanged` | order | Trạng thái tính lại thay đổi | (chưa có; giai đoạn 2 gửi thông báo cho khách) |
-| `OrderCompleted` | order | Đơn kết thúc (mọi trạng thái cuối); mang mã đơn, khách hàng, hợp đồng, mã tham chiếu, loại đơn, các điểm (địa điểm, khung giờ, kết quả, `attempt_no`, bên gây ra), khối lượng thực giao, cờ huỷ muộn, đơn trả hàng liên kết (Đ-07), đơn cha và đơn gốc nếu có, địa chỉ nhập tay của điểm; đơn cha đã tách không phát (Đ-35) | settlement (tạo, cập nhật dòng bảng kê, xếp kỳ) |
+| `OrderCompleted` | order | Đơn kết thúc (mọi trạng thái cuối); mang mã đơn, khách hàng, hợp đồng, mã tham chiếu, loại đơn, các điểm (địa điểm, khung giờ, kết quả, `attempt_no`, bên gây ra), khối lượng thực giao, cờ huỷ muộn, đơn trả hàng liên kết (Đ-07), đơn cha và đơn gốc nếu có, địa chỉ nhập tay của điểm; `paperworkRequired` (Đ-43); đơn cha đã tách không phát (Đ-35) | settlement (tạo, cập nhật dòng bảng kê, xếp kỳ) |
 | `TripDispatched`, `TripChanged`, `TripRecalled` | dispatch | Gửi, đổi, thu hồi chuyến; mang `tripId`, `tripCode`, `driverUserId` (Đ-27, Đ-37) | notification (đẩy tới tài xế) |
 | `TripAccepted`, `TripRejected` | dispatch | Tài xế nhận hoặc từ chối; mang `tripId`, `tripCode`, `driverUserId`, `TripRejected` thêm `reasonCode` | notification (báo điều phối khi từ chối) |
-| `TripStarted`, `TripCompleted`, `TripTransferred`, `TripCancelled` | dispatch | Thay đổi vòng đời chuyến. `TripCompleted` mang xe (hoặc nhà xe, biển số thuê ngoài), tài xế, loại xe thực dùng, km đầu và cuối, mốc đến và rời của từng điểm (Đ-07, Đ-24) | execution (tính dữ kiện phát sinh), tracking (gắn vị trí vào chuyến, đo quãng đường), settlement; notification nhận `TripCancelled` để đẩy tới tài xế (mang `driverUserId`, `Urgency: high`, Đ-27) |
+| `TripStarted`, `TripCompleted`, `TripTransferred`, `TripCancelled` | dispatch | Thay đổi vòng đời chuyến. `TripCompleted` mang xe (hoặc nhà xe, biển số thuê ngoài), tài xế, loại xe thực dùng, biển số xe công ty (`vehiclePlate`, Đ-43), km đầu và cuối, mốc đến và rời của từng điểm (Đ-07, Đ-24) | execution (tính dữ kiện phát sinh), tracking (gắn vị trí vào chuyến, đo quãng đường), settlement; notification nhận `TripCancelled` để đẩy tới tài xế (mang `driverUserId`, `Urgency: high`, Đ-27) |
 | `StopTaskChanged` | dispatch | Việc tại điểm được tạo, bỏ khỏi chuyến, chuyển chuyến, huỷ, kết thúc, hoặc chuyến của nó bắt đầu, bị huỷ; mang `orderId`, `orderPointId`, `stopTaskId`, `tripId`, `taskStatus`, `tripStatus` (Đ-29) | order (cập nhật `order_points.status`, tính lại trạng thái đơn) |
 | `StopTaskCompleted` | dispatch | Một việc tại điểm kết thúc; mang kết quả (`status`), mốc giờ, người nhận thực tế, bằng chứng `[{proofId, kind, s3Key}]`, `paperworkCollected`, cờ `backfilled` (Đ-07, Đ-24) | documents (tài xế đã thu chứng từ), settlement. `order` dùng `StopTaskChanged` (Đ-29) |
 | `StopIssueReported` | execution | Tài xế ghi ngoại lệ hoặc việc thất bại (`issueType` trống); mang số lượng theo dòng hàng (Đ-17) | dispatch (tạo việc cần xử lý; xử lý hàng còn trên xe theo Đ-17), notification |
@@ -189,7 +192,7 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `PhoneLocationsRecorded` | execution | Tài xế gửi `LOCATION_SAMPLES` khi đang trong ca (Đ-24), mang thêm `vehicleId`, `tripId` của chuyến đang chạy (Đ-40) | tracking (ghi `location_points` nguồn `PHONE` nếu còn đồng ý) |
 | `DocumentExpiring`, `DocumentExpired` | fleet | Việc nhắc hạn hằng ngày; mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId` (chỉ với GPLX) (Đ-38) | notification |
 | `PaperworkStatusChanged` | documents | Chuyển trạng thái chứng từ gốc | settlement (cập nhật cột trạng thái chứng từ) |
-| `PeriodClosed`, `PeriodReopenRequested`, `PeriodReopened` | settlement | Chốt, đề nghị mở, mở lại kỳ | order, dispatch (khoá/mở sửa dữ liệu thuộc kỳ), notification (báo Ban giám đốc) |
+| `PeriodClosed`, `PeriodReopenRequested`, `PeriodReopened` | settlement | Chốt, đề nghị mở, mở lại kỳ. `PeriodClosed` và `PeriodReopened` mang `periodId`, `orderIds`, `tripIds` (Đ-43) | order, dispatch (khoá/mở sửa dữ liệu thuộc kỳ), notification (báo Ban giám đốc) |
 | `ConsentGranted`, `ConsentWithdrawn` | identity | Tài xế đồng ý hoặc rút đồng ý (Đ-24) | execution và tracking (mỗi bên giữ bảng tra cứu đồng ý; bỏ toạ độ, ngừng nhận vị trí điện thoại khi không còn đồng ý) |
 
 Vị trí từ thiết bị giám sát hành trình (khoảng 2 dòng mỗi giây) **không** đi qua outbox: ghi thẳng vào `location_points` và đẩy ra luồng cập nhật trực tiếp bên dưới.

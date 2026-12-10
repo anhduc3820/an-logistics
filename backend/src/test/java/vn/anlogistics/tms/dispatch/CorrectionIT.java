@@ -12,11 +12,16 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
 import vn.anlogistics.tms.TripScenario;
+import vn.anlogistics.tms.shared.FileStorage;
 
 /** P15-T02: sửa số liệu sau hoàn thành chuyến và duyệt vượt ngưỡng (DSP-01, RPT-01, BR-22, Đ-05, Đ-15). */
 class CorrectionIT extends TripScenario {
+
+    @Autowired
+    FileStorage storage;
 
     @Test
     void BR22_underThresholdAppliesImmediatelyAndOverThresholdNeedsAccountantApproval_selfApprovalForbidden() {
@@ -49,7 +54,15 @@ class CorrectionIT extends TripScenario {
 
         // 2. BR22_underThresholdAppliesImmediately: đổi từ 200 -> 208 (lệch 8% <= 10%) -> APPLIED ngay
         as(dispatcher)
-                .body(Map.of("field", "ODOMETER_END", "newValue", "208.0", "reasonCode", "ODOMETER_MISREAD"))
+                .body(Map.of(
+                        "field",
+                        "ODOMETER_END",
+                        "newValue",
+                        "208.0",
+                        "reasonCode",
+                        "ODOMETER_MISREAD",
+                        "reasonText",
+                        "Đọc nhầm đồng hồ"))
                 .post("/api/v1/trips/" + tripId + "/corrections")
                 .then()
                 .statusCode(201)
@@ -64,7 +77,15 @@ class CorrectionIT extends TripScenario {
 
         // 3. BR22_overThresholdNeedsApproval: đổi 208 -> 250 (> 10%) -> PENDING_APPROVAL + WorkItem EDIT_APPROVAL
         String correctionId = as(dispatcher)
-                .body(Map.of("field", "ODOMETER_END", "newValue", "250.0", "reasonCode", "ODOMETER_MISREAD"))
+                .body(Map.of(
+                        "field",
+                        "ODOMETER_END",
+                        "newValue",
+                        "250.0",
+                        "reasonCode",
+                        "ODOMETER_MISREAD",
+                        "reasonText",
+                        "Đọc nhầm đồng hồ"))
                 .post("/api/v1/trips/" + tripId + "/corrections")
                 .then()
                 .statusCode(201)
@@ -132,7 +153,15 @@ class CorrectionIT extends TripScenario {
                 .update();
 
         as(dispatcher)
-                .body(Map.of("field", "ODOMETER_END", "newValue", "150.0", "reasonCode", "ODOMETER_MISREAD"))
+                .body(Map.of(
+                        "field",
+                        "ODOMETER_END",
+                        "newValue",
+                        "150.0",
+                        "reasonCode",
+                        "ODOMETER_MISREAD",
+                        "reasonText",
+                        "Đọc nhầm đồng hồ"))
                 .post("/api/v1/trips/" + tripId + "/corrections")
                 .then()
                 .statusCode(422)
@@ -153,23 +182,7 @@ class CorrectionIT extends TripScenario {
                 .extract()
                 .path("stops");
 
-        byte[] jpeg = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9};
-        var upload = as(dispatcher)
-                .body(Map.of("contentType", "image/jpeg", "contentLength", jpeg.length))
-                .post("/api/v1/trips/" + tripId + "/backfill-uploads")
-                .then()
-                .statusCode(200)
-                .extract();
-        String key = upload.path("key");
-        String url = upload.path("url");
-        Map<String, String> headers = upload.path("headers");
-        io.restassured.RestAssured.given()
-                .headers(headers)
-                .contentType("image/jpeg")
-                .body(jpeg)
-                .put(url)
-                .then()
-                .statusCode(200);
+        String key = uploadPhoto();
 
         Instant t0 = Instant.now().minus(Duration.ofHours(2));
         var t1 = ((List<Map<String, Object>>) stops.get(0).get("tasks")).get(0);
@@ -202,5 +215,15 @@ class CorrectionIT extends TripScenario {
                 .post("/api/v1/trips/" + tripId + "/backfill-events")
                 .then()
                 .statusCode(200);
+    }
+
+    private String uploadPhoto() {
+        String key = "proofs/" + company() + "/2026/12/" + UUID.randomUUID() + ".jpg";
+        storage.putObject(
+                FileStorage.Bucket.PROOFS,
+                key,
+                new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9},
+                "image/jpeg");
+        return key;
     }
 }

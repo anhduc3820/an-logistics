@@ -12,10 +12,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 import vn.anlogistics.tms.TripScenario;
+import vn.anlogistics.tms.shared.FileStorage;
 
 /** P15-T01: dòng bảng kê từ sự kiện và xếp kỳ (RPT-01, BR-23). */
 class StatementLineIT extends TripScenario {
+
+    @Autowired
+    FileStorage storage;
 
     @Test
     void BR23_outsourcedBackfilledTripMaterializesStatementLineAndPeriod() {
@@ -39,7 +44,7 @@ class StatementLineIT extends TripScenario {
                 .extract()
                 .path("stops");
 
-        String docKey = uploadBackfillPhoto(dispatcher, tripId);
+        String docKey = uploadPhoto();
         Instant t0 = Instant.now().minus(Duration.ofHours(3));
         var events = List.of(
                 backfillEvent("STOP_ARRIVED", tripId, stops.get(0), t0, Map.of()),
@@ -64,7 +69,8 @@ class StatementLineIT extends TripScenario {
                 .statusCode(200);
 
         await().atMost(Duration.ofSeconds(15))
-                .until(() -> jdbc.sql("select count(*) from settlement.statement_lines where order_id = :orderId")
+                .until(() -> jdbc.sql("select count(*) from settlement.statement_lines where order_id = :orderId"
+                                        + " and data->>'vehiclePlate' is not null and 'backfilled' = any(flags)")
                                 .param("orderId", UUID.fromString(orderId))
                                 .query(Long.class)
                                 .single()
@@ -127,7 +133,7 @@ class StatementLineIT extends TripScenario {
                 .extract()
                 .path("stops");
 
-        String docKey = uploadBackfillPhoto(dispatcher, tripId);
+        String docKey = uploadPhoto();
         Instant t0 = Instant.now().minus(Duration.ofHours(2));
         as(dispatcher)
                 .body(Map.of(
@@ -198,24 +204,13 @@ class StatementLineIT extends TripScenario {
                 payload);
     }
 
-    private String uploadBackfillPhoto(Session dispatcher, String tripId) {
-        byte[] jpeg = new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9};
-        var upload = as(dispatcher)
-                .body(Map.of("contentType", "image/jpeg", "contentLength", jpeg.length))
-                .post("/api/v1/trips/" + tripId + "/backfill-uploads")
-                .then()
-                .statusCode(200)
-                .extract();
-        String key = upload.path("key");
-        String url = upload.path("url");
-        Map<String, String> headers = upload.path("headers");
-        io.restassured.RestAssured.given()
-                .headers(headers)
-                .contentType("image/jpeg")
-                .body(jpeg)
-                .put(url)
-                .then()
-                .statusCode(200);
+    private String uploadPhoto() {
+        String key = "proofs/" + company() + "/2026/12/" + UUID.randomUUID() + ".jpg";
+        storage.putObject(
+                FileStorage.Bucket.PROOFS,
+                key,
+                new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9},
+                "image/jpeg");
         return key;
     }
 }

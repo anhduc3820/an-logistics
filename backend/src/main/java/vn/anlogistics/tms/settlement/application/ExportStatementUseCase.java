@@ -52,7 +52,7 @@ public class ExportStatementUseCase {
         PDF
     }
 
-    public record Result(UUID jobId, String status) {}
+    public record StatementExportJob(UUID jobId, String status) {}
 
     private static final Logger log = LoggerFactory.getLogger(ExportStatementUseCase.class);
 
@@ -117,7 +117,7 @@ public class ExportStatementUseCase {
     private record Link(String code, UUID proofId, String s3Key) {}
 
     @RequiresPermission(Permission.STATEMENT_EXPORT)
-    public Result handle(UUID periodId, @Nullable String templateCode, Format format) {
+    public StatementExportJob handle(UUID periodId, @Nullable String templateCode, Format format) {
         var companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
         if (templateCode != null && !StatementTemplate.isKnown(templateCode)) {
@@ -155,11 +155,11 @@ public class ExportStatementUseCase {
                     + format.name().toLowerCase(java.util.Locale.ROOT);
             storage.putObject(FileStorage.Bucket.EXPORTS, key, file, contentType(format));
             write.executeWithoutResult(tx -> jobs.markDone(companyId, jobId, key, Instant.now(clock)));
-            return new Result(jobId, ExportJobs.Status.DONE.name());
+            return new StatementExportJob(jobId, ExportJobs.Status.DONE.name());
         } catch (RuntimeException e) {
             log.error("Statement export job {} failed", jobId, e);
             write.executeWithoutResult(tx -> jobs.markFailed(companyId, jobId, "EXPORT_FAILED", Instant.now(clock)));
-            return new Result(jobId, ExportJobs.Status.FAILED.name());
+            return new StatementExportJob(jobId, ExportJobs.Status.FAILED.name());
         }
     }
 
