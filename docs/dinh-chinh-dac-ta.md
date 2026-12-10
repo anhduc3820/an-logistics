@@ -1808,3 +1808,8 @@ Chốt khi làm P13-T03 (2026-12-10):
 17. **Quãng đường** chỉ đo từ điểm của thiết bị GSHT (`source = DEVICE`); chưa có thiết bị thì `distance_unavailable`, điểm điện thoại không dùng để đo (tab 6 § Không có API).
 18. Việc `DATA_ANOMALY` từ `DataAnomalyDetected` mức `NORMAL`.
 19. Dữ kiện `WEIGHT_KG`, `VOLUME_M3`, `PACKAGES`, `PALLETS` tạm lấy theo đơn. Khối lượng thực giao (mục 7) còn nợ: dòng hàng không gắn theo điểm giao và `order` không nhận số lượng ngoại lệ.
+
+Chốt khi làm P13-T04 (cần chủ dự án xác nhận):
+
+20. **`incidents.trip_id` để trống được** (DDL Đ-05 ghi `not null`): tab 5 chỉ đòi "đang trong ca", SOS không được từ chối vì tài xế chưa có chuyến chạy. Chuyến lấy từ chuyến đang chạy của tài xế, không tin mã chuyến trên máy; `driver_id` để trống, người gửi đã có ở `driver_events`.
+21. `work_items` thêm `escalated_at` để leo thang SOS đúng một lần.

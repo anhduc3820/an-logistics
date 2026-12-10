@@ -204,6 +204,64 @@ public class WorkItemStore {
         announce(event.companyId(), id);
     }
 
+    /** {@code source_ref_id} là mã bản ghi sự cố. */
+    public void openIncident(
+            UUID id,
+            UUID companyId,
+            String type,
+            String severity,
+            String title,
+            @Nullable UUID tripId,
+            UUID incidentId,
+            Instant now) {
+        jdbc.sql("""
+                        insert into dispatch.work_items (
+                            id, company_id, created_at, updated_at, type, severity, title, trip_id, source_ref_type,
+                            source_ref_id, opened_at)
+                        values (:id, :companyId, :now, :now, :type, :severity, :title, :tripId, 'Incident',
+                            :incidentId, :now)""")
+                .param("id", id)
+                .param("companyId", companyId)
+                .param("type", type)
+                .param("severity", severity)
+                .param("title", title)
+                .param("tripId", tripId)
+                .param("incidentId", incidentId)
+                .param("now", Timestamp.from(now))
+                .update();
+        announce(companyId, id);
+    }
+
+    public record WaitingSos(
+            UUID companyId, UUID id, @Nullable UUID tripId, Instant openedAt) {}
+
+    public List<WaitingSos> findWaitingSos() {
+        return jdbc.sql("""
+                        select company_id, id, trip_id, opened_at
+                        from dispatch.work_items
+                        where type = 'SOS' and status = 'OPEN' and assignee_user_id is null and escalated_at is null""")
+                .query((rs, rowNum) -> new WaitingSos(
+                        rs.getObject("company_id", UUID.class),
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("trip_id", UUID.class),
+                        rs.getTimestamp("opened_at").toInstant()))
+                .list();
+    }
+
+    /** @return {@code false} khi đã có người nhận hoặc đã leo thang */
+    public boolean markEscalated(UUID companyId, UUID id, Instant now) {
+        return jdbc.sql("""
+                        update dispatch.work_items
+                        set escalated_at = :now, updated_at = :now
+                        where company_id = :companyId and id = :id and status = 'OPEN'
+                          and assignee_user_id is null and escalated_at is null""")
+                        .param("companyId", companyId)
+                        .param("id", id)
+                        .param("now", Timestamp.from(now))
+                        .update()
+                == 1;
+    }
+
     /** Dữ liệu để xử lý hàng còn trên xe (Đ-17). */
     public record ReturnContext(
             UUID id,

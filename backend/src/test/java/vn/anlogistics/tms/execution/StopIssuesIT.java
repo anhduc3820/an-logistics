@@ -164,6 +164,45 @@ class StopIssuesIT extends TripScenario {
     }
 
     @Test
+    void SOS_createsCriticalWorkItemForRunningTrip() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        UUID vehicleId = vehicle();
+        String tripId = createTrip(dispatcher, order(dispatcher, customer()));
+        assign(dispatcher, tripId, driver, vehicleId);
+        as(dispatcher)
+                .body(Map.of("version", tripVersion(dispatcher, tripId)))
+                .post("/api/v1/trips/" + tripId + "/dispatch")
+                .then()
+                .statusCode(200);
+
+        Instant t0 = Instant.now();
+        var events = List.of(
+                event("TRIP_ACCEPTED", tripId, null, null, t0, Map.of()),
+                event(
+                        "TRIP_STARTED",
+                        tripId,
+                        null,
+                        null,
+                        t0.plusSeconds(5),
+                        Map.of("odometerKm", 1000, "odometerPhotoKey", putJpeg())),
+                event("SOS_RAISED", tripId, null, null, t0.plusSeconds(10), Map.of()));
+        as(driver.session())
+                .body(Map.of("deviceId", UUID.randomUUID(), "events", events))
+                .post("/api/v1/driver/events:batch")
+                .then()
+                .statusCode(200)
+                .body("results[2].result", equalTo("APPLIED"));
+
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(count(
+                                "select count(*) from dispatch.work_items where trip_id = cast(:id as uuid)"
+                                        + " and type = 'SOS' and severity = 'CRITICAL'",
+                                tripId))
+                        .isEqualTo(1));
+    }
+
+    @Test
     void BR14_completesTripWithEndOdometer() {
         var dispatcher = login("DISPATCHER");
         var driver = driver();

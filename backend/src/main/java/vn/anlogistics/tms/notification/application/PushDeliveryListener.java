@@ -20,6 +20,8 @@ class PushDeliveryListener {
 
     /** Tab 6 § Web Push: 1 giờ cho thông báo về chuyến. */
     private static final Duration TRIP_TTL = Duration.ofHours(1);
+    /** Đ-19: tin SOS quá cũ thì bỏ, đã có leo thang. */
+    private static final Duration SOS_TTL = Duration.ofMinutes(5);
 
     static final String LISTENER_NAME = "notification.push-delivery";
 
@@ -40,7 +42,7 @@ class PushDeliveryListener {
             return;
         }
         var message = new PushSender.PushMessage(event.type(), event.tripId(), event.title());
-        var delivery = new PushSender.Delivery(event.urgent(), TRIP_TTL);
+        var delivery = new PushSender.Delivery(event.urgent(), event.type().startsWith("SOS") ? SOS_TTL : TRIP_TTL);
         for (var subscription : identity.pushSubscriptionsOf(event.companyId(), event.userId())) {
             try {
                 if (sender.send(subscription, message, delivery) == PushSender.PushResult.GONE) {
