@@ -147,14 +147,23 @@ select s.id as stop_id,
        s.arrived_at,
        w.window_from,
        w.window_to,
-       (select f.value_numeric
-        from execution.billable_facts f
-        where f.trip_id = d.trip_id and f.stop_id = s.id and f.order_id is null and f.fact_type = 'WAIT_MIN')
-           as wait_min,
-       (select f.value_numeric
-        from execution.billable_facts f
-        where f.trip_id = d.trip_id and f.stop_id = s.id and f.order_id is null and f.fact_type = 'HANDLING_MIN')
-           as handling_min
+       -- chuyến đã chuyển xe không có BillableFact: tính từ mốc của điểm, cùng công thức với execution
+       case when d.status = 'TRANSFERRED'
+                then round(floor(extract(epoch from s.work_started_at - s.arrived_at)) / 60, 3)
+            else (select f.value_numeric
+                  from execution.billable_facts f
+                  where f.trip_id = d.trip_id and f.stop_id = s.id and f.order_id is null
+                    and f.fact_type = 'WAIT_MIN') end as wait_min,
+       case when d.status = 'TRANSFERRED'
+                then round(floor(extract(epoch from
+                         (select max(t3.completed_at)
+                          from dispatch.stop_tasks t3
+                          where t3.stop_id = s.id and t3.status not in ('CANCELLED', 'TRANSFERRED'))
+                         - s.work_started_at)) / 60, 3)
+            else (select f.value_numeric
+                  from execution.billable_facts f
+                  where f.trip_id = d.trip_id and f.stop_id = s.id and f.order_id is null
+                    and f.fact_type = 'HANDLING_MIN') end as handling_min
 from reporting.v_trip_dims d
 join dispatch.stops s on s.trip_id = d.trip_id and s.arrived_at is not null
     and s.status not in ('CANCELLED', 'TRANSFERRED')
@@ -167,7 +176,7 @@ cross join lateral (select max(op.window_from) as window_from, min(op.window_to)
                     join ordering.order_points op on op.id = t2.order_point_id
                     where t2.stop_id = s.id and t2.status not in ('CANCELLED', 'TRANSFERRED')) w
 where d.status in ('COMPLETED', 'TRANSFERRED')
-group by s.id, d.trip_id, d.company_id, d.completed_date, d.vehicle_key, d.vehicle_plate, d.driver_key,
+group by s.id, d.status, d.trip_id, d.company_id, d.completed_date, d.vehicle_key, d.vehicle_plate, d.driver_key,
          d.driver_name, o.customer_id, c.name, s.location_id, l.name, s.arrived_at, w.window_from, w.window_to;
 
 -- Đơn đã kết thúc (đơn cha đã tách không tính, các đơn con tính)
@@ -199,7 +208,8 @@ left join documents.paperwork pw on pw.order_id = o.id
 where o.status in ('DONE', 'DONE_WITH_ISSUES', 'FAILED')
   and not exists (select 1 from ordering.orders child where child.parent_order_id = o.id);
 
--- Thời gian điều phối: lần gửi chuyến đầu tiên của đơn trừ lúc tạo đơn
+-- Thời gian điều phối: lần gửi chuyến đầu tiên của đơn trừ lúc tạo đơn. Lấy từ lịch sử gán vì thu hồi, từ chối
+-- xoá dispatched_at; việc xếp thêm vào chuyến đã gửi tính từ lúc xếp; xe thuê ngoài tính từ lúc xuất phát.
 create view reporting.v_dispatch_times as
 select o.id as order_id,
        o.company_id,
@@ -207,11 +217,19 @@ select o.id as order_id,
        (first.dispatched_at at time zone 'Asia/Ho_Chi_Minh')::date as business_date,
        round((extract(epoch from first.dispatched_at - o.created_at) / 60)::numeric, 1) as dispatch_minutes
 from ordering.orders o
-cross join lateral (select min(t.dispatched_at) as dispatched_at
+cross join lateral (select min(coalesce(
+                               (select min(a.occurred_at)
+                                from dispatch.trip_assignments a
+                                where a.trip_id = t.id and a.action = 'DISPATCHED'
+                                  and a.occurred_at >= st.created_at),
+                               case when t.dispatched_at is not null
+                                        then greatest(t.dispatched_at, st.created_at)
+                                    when t.kind = 'OUTSOURCED' and t.started_at is not null
+                                        then greatest(t.started_at, st.created_at) end)) as dispatched_at
                     from dispatch.stop_tasks st
                     join dispatch.stops s on s.id = st.stop_id
                     join dispatch.trips t on t.id = s.trip_id
-                    where st.order_id = o.id and t.status <> 'CANCELLED') first
+                    where st.order_id = o.id and st.status <> 'CANCELLED' and t.status <> 'CANCELLED') first
 where o.status <> 'CANCELLED'
   and first.dispatched_at is not null;
 

@@ -250,6 +250,95 @@ class ReportingViewsIT extends IntegrationTestBase {
                 .isZero();
     }
 
+    /** Đơn có một việc giao trên chuyến, tạo ở phút 0; việc được xếp lên chuyến ở phút {@code addedAt}. */
+    private UUID orderOnTrip(UUID tripId, long addedAt) {
+        UUID customer = data.customer("Khách A");
+        UUID stop = data.stop(tripId, null, false);
+        UUID order = data.order(customer, "DONE", false, start);
+        UUID task = data.task(stop, order, data.point(order, "DELIVERY", 1, null, null, null), null, 0, false, null);
+        jdbc.sql("update dispatch.stop_tasks set created_at = ? where id = ?")
+                .params(java.sql.Timestamp.from(after(addedAt)), task)
+                .update();
+        return order;
+    }
+
+    private List<java.math.BigDecimal> dispatchMinutes(UUID orderId) {
+        return jdbc.sql("select dispatch_minutes from reporting.v_dispatch_times where order_id = ?")
+                .params(orderId)
+                .query(java.math.BigDecimal.class)
+                .list();
+    }
+
+    @Test
+    void rpt03_dispatchTimeIsFirstDispatchEvenAfterRecall() {
+        // thu hồi xoá dispatched_at của chuyến, lịch sử gán vẫn giữ lần gửi đầu
+        UUID trip = data.ownTrip(data.vehicle("51C-100.00"), null, "DRAFT", after(1), null, null, null);
+        jdbc.sql("update dispatch.trips set dispatched_at = null where id = ?")
+                .params(trip)
+                .update();
+        UUID order = orderOnTrip(trip, 5);
+        data.assignment(trip, "DISPATCHED", after(30));
+        data.assignment(trip, "RECALLED", after(40));
+        data.assignment(trip, "DISPATCHED", after(90));
+
+        assertThat(dispatchMinutes(order))
+                .singleElement()
+                .satisfies(m -> assertThat(m).isEqualByComparingTo("30"));
+    }
+
+    @Test
+    void rpt03_dispatchTimeOfTaskAddedLaterAndOutsourcedTrip() {
+        UUID dispatched = data.ownTrip(data.vehicle("51C-100.00"), null, "DISPATCHED", after(10), null, null, null);
+        data.assignment(dispatched, "DISPATCHED", after(10));
+        UUID addedLater = orderOnTrip(dispatched, 45);
+        UUID outsourced = UUID.randomUUID();
+        jdbc.sql("insert into dispatch.trips (id, company_id, code, kind, status, carrier_plate,"
+                        + " carrier_driver_name, started_at)"
+                        + " values (?, ?, 'TRP-Y', 'OUTSOURCED', 'IN_PROGRESS', '50H-2', 'Tài xế ngoài', ?)")
+                .params(outsourced, data.companyId, java.sql.Timestamp.from(after(20)))
+                .update();
+        UUID byCarrier = orderOnTrip(outsourced, 5);
+
+        assertThat(dispatchMinutes(addedLater))
+                .singleElement()
+                .satisfies(m -> assertThat(m).isEqualByComparingTo("45"));
+        assertThat(dispatchMinutes(byCarrier))
+                .singleElement()
+                .satisfies(m -> assertThat(m).isEqualByComparingTo("20"));
+    }
+
+    @Test
+    void rpt03_removedTaskDoesNotCountAsDispatched() {
+        UUID trip = data.ownTrip(data.vehicle("51C-100.00"), null, "DISPATCHED", after(10), null, null, null);
+        UUID order = orderOnTrip(trip, 5);
+        jdbc.sql("update dispatch.stop_tasks set status = 'CANCELLED' where order_id = ?")
+                .params(order)
+                .update();
+        data.assignment(trip, "DISPATCHED", after(10));
+
+        assertThat(dispatchMinutes(order)).isEmpty();
+    }
+
+    @Test
+    void rpt03_transferredTripWaitAndHandlingComeFromStopTimes() {
+        UUID trip = data.ownTrip(data.vehicle("51C-100.00"), null, "TRANSFERRED", start, null, null, null);
+        UUID stop = data.stop(trip, after(10), false);
+        jdbc.sql("update dispatch.stops set work_started_at = ? where id = ?")
+                .params(java.sql.Timestamp.from(after(25)), stop)
+                .update();
+        deliveryTask(data.customer("Khách A"), stop, 0, false, "A");
+        jdbc.sql("update dispatch.stop_tasks set completed_at = ? where stop_id = ?")
+                .params(java.sql.Timestamp.from(after(65)), stop)
+                .update();
+
+        var row = jdbc.sql("select wait_min, handling_min from reporting.v_stop_times where stop_id = ?")
+                .params(stop)
+                .query()
+                .singleRow();
+        assertThat(row.get("wait_min")).hasToString("15.000");
+        assertThat(row.get("handling_min")).hasToString("40.000");
+    }
+
     private long count(String view) {
         return jdbc.sql("select count(*) from reporting." + view + " where company_id = ?")
                 .params(data.companyId)

@@ -1878,5 +1878,6 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 8. **Km hợp lệ** đòi ảnh đồng hồ ở cả lúc xuất phát và lúc kết thúc. **Ngoại lệ** gồm StopIssue, Incident, cờ `odometer_anomaly` và `geofence_mismatch`.
 9. **Sử dụng xe** của cả đội = số cặp (xe công ty, ngày có chuyến đã hoàn thành) ÷ (số đầu xe đang dùng × số ngày trong kỳ).
 10. **Giao thành công lần đầu:** đơn khách hẹn lại vẫn nằm trong mẫu số và được đếm thêm một cột riêng. **Chứng từ gốc đúng hạn:** đơn chưa đủ 7 ngày mà chưa nhận cũng tính là chưa đúng hạn.
-11. Việc và điểm đã làm xong trên chuyến `TRANSFERRED` vẫn tính cho chỉ số bằng chứng, đúng giờ, thời gian chờ.
+11. Việc và điểm đã làm xong trên chuyến `TRANSFERRED` vẫn tính cho chỉ số bằng chứng, đúng giờ, thời gian chờ. Chuyến này không có `BillableFact` nên thời gian chờ, bốc dỡ tính từ mốc của điểm, cùng công thức với `execution`.
 12. Giấy vận tải của chuyến thuê ngoài lấy biển số và tên tài xế của nhà vận tải. Danh sách trường nằm ở `frontend/packages/domain/src/waybill-fields.json`, phía máy chủ có kiểm thử so khớp.
+13. **Thời gian điều phối:** lấy lần gửi đầu tiên trong lịch sử gán (thu hồi, từ chối xoá `dispatched_at`). Việc xếp thêm vào chuyến đã gửi tính từ lúc xếp. Xe thuê ngoài tính từ lúc xuất phát. Việc đã gỡ khỏi chuyến không tính.

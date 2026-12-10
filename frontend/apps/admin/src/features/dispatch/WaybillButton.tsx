@@ -14,18 +14,22 @@ export function WaybillButton({
   readonly tripCode: string;
 }) {
   const print = useMutation({
-    mutationFn: async () =>
-      unwrapResponse(
-        await api.GET('/api/v1/trips/{id}/waybill.pdf', {
-          params: { path: { id: tripId } },
-          parseAs: 'blob',
-        }),
-      ),
-    onSuccess: (file) => {
+    mutationFn: async () => {
+      const result = await api.GET('/api/v1/trips/{id}/waybill.pdf', {
+        params: { path: { id: tripId } },
+        parseAs: 'blob',
+      });
+      const file = unwrapResponse(result);
+      // máy chủ đặt tên có số phiên bản giấy
+      const disposition = result.response.headers.get('content-disposition') ?? '';
+      const name = /filename="([^"]+)"/.exec(disposition)?.[1] ?? `${tripCode}.pdf`;
+      return { file, name };
+    },
+    onSuccess: ({ file, name }) => {
       const url = URL.createObjectURL(file);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${tripCode}.pdf`;
+      link.download = name;
       link.click();
       URL.revokeObjectURL(url);
     },

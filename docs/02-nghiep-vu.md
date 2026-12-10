@@ -207,7 +207,7 @@ Các chỉ số này hiện trên báo cáo RPT-03, tính theo ngày, xe, tài x
 | Đúng khung giờ | Điểm có `ARRIVED` trong khung giờ ± [kpi.on_time_tolerance_min = 15] ÷ điểm có khung giờ | Lấy mốc tháng đầu |
 | Giao thành công lần đầu | Đơn `DONE` chỉ có `attempt_no = 1` ÷ đơn kết thúc; hẹn lại do khách tách riêng | Lấy mốc |
 | Thời gian chờ, bốc/dỡ | Trung vị và phân vị 90 theo khách hàng và địa điểm | Lấy mốc |
-| Thời gian điều phối | Thời điểm chuyến `DISPATCHED` − thời điểm tạo đơn (trung vị) | Lấy mốc |
+| Thời gian điều phối | Thời điểm chuyến `DISPATCHED` − thời điểm tạo đơn (trung vị) | Lấy mốc lần gửi đầu tiên; xe thuê ngoài lấy lúc xuất phát (Đ-44) |
 | Tỷ lệ ngoại lệ | Chuyến có StopIssue, Incident hoặc cờ bất thường ÷ chuyến hoàn thành; chia theo loại và lý do | Lấy mốc |
 | Chứng từ gốc đúng hạn | Đơn `RECEIVED_BY_OFFICE` trong 7 ngày từ khi giao xong ÷ đơn cần chứng từ gốc | Lấy mốc |
 | Sử dụng xe | Số ngày xe có chuyến ÷ số ngày trong kỳ; km rỗng ÷ tổng km | Lấy mốc |

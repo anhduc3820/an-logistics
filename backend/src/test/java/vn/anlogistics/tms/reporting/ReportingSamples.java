@@ -145,6 +145,13 @@ final class ReportingSamples {
         return id;
     }
 
+    void assignment(UUID tripId, String action, Instant occurredAt) {
+        jdbc.sql("insert into dispatch.trip_assignments (company_id, trip_id, action, occurred_at)"
+                        + " values (?, ?, ?, ?)")
+                .params(companyId, tripId, action, at(occurredAt))
+                .update();
+    }
+
     UUID event(UUID tripId, String type, Instant deviceTime, Instant serverTime) {
         UUID id = UUID.randomUUID();
         jdbc.sql("insert into execution.driver_events (id, company_id, trip_id, type, device_time, server_time,"

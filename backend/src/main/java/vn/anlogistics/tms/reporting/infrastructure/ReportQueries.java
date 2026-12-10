@@ -52,7 +52,7 @@ public class ReportQueries {
 
     public record CountRow(String key, String label, long matched, long total) {}
 
-    public record DayCountRow(String key, long days) {}
+    public record DayCountRow(String key, String label, long days) {}
 
     public record OrderCounts(
             long ended, long firstAttempt, long customerRescheduled, long paperworkRequired, long paperworkOnTime) {}
@@ -129,13 +129,15 @@ public class ReportQueries {
     public List<DayCountRow> vehicleDays(UUID companyId, ReportPeriod period, @Nullable GroupBy groupBy) {
         String key =
                 groupBy == GroupBy.DAY ? "d.day::date::text" : groupBy == GroupBy.VEHICLE ? "v.vehicle_key" : "'all'";
-        String sql = "select " + key + " as key, count(distinct (v.vehicle_key, d.day)) as days"
+        String label = groupBy == GroupBy.VEHICLE ? "max(coalesce(v.vehicle_plate, '—'))" : "max(" + key + ")";
+        String sql = "select " + key + " as key, " + label + " as label,"
+                + " count(distinct (v.vehicle_key, d.day)) as days"
                 + " from reporting.v_trips v"
                 + " cross join lateral generate_series(v.started_date, v.business_date, interval '1 day') d(day)"
                 + " where v.company_id = :companyId and v.kind = 'OWN' and v.vehicle_key is not null"
                 + " and d.day::date between :from and :to group by 1";
         return query(sql, companyId, period)
-                .query((rs, i) -> new DayCountRow(rs.getString("key"), rs.getLong("days")))
+                .query((rs, i) -> new DayCountRow(rs.getString("key"), rs.getString("label"), rs.getLong("days")))
                 .list();
     }
 

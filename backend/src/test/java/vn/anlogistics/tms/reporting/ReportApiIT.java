@@ -82,6 +82,30 @@ class ReportApiIT extends TripScenario {
                 .body("rows[0].emptyKm", nullValue());
     }
 
+    /** Xe chạy trong kỳ nhưng chuyến hoàn thành sau kỳ vẫn có dòng sử dụng xe (Đ-44). */
+    @Test
+    void rpt03_vehicleStillRunningAtPeriodEndIsListed() {
+        var data = new ReportingSamples(jdbc, company());
+        UUID vehicle = data.vehicle("RPT-05");
+        data.ownTrip(
+                vehicle,
+                null,
+                "COMPLETED",
+                Instant.parse("2020-05-30T01:00:00Z"),
+                Instant.parse("2020-06-02T01:00:00Z"),
+                null,
+                null);
+
+        as(login("DIRECTOR"))
+                .get("/api/v1/reports/operations?from=2020-05-01&to=2020-05-31&groupBy=VEHICLE")
+                .then()
+                .statusCode(200)
+                .body("rows.key", contains(vehicle.toString()))
+                .body("rows[0].label", equalTo("RPT-05"))
+                .body("rows[0].completedTrips", equalTo(0))
+                .body("rows[0].vehicleUsedDays", equalTo(2));
+    }
+
     @Test
     void rpt03_kpisForThePeriod() {
         var dispatcher = login("DISPATCHER");

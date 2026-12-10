@@ -41,19 +41,16 @@ class ReportReader {
         var onTime =
                 byKey(queries.onTime(companyId, period, groupBy, tolerance(companyId)), ReportQueries.CountRow::key);
         boolean usage = groupBy == GroupBy.DAY || groupBy == GroupBy.VEHICLE;
-        Map<String, Long> vehicleDays = usage
-                ? queries.vehicleDays(companyId, period, groupBy).stream()
-                        .collect(Collectors.toMap(ReportQueries.DayCountRow::key, ReportQueries.DayCountRow::days))
+        Map<String, ReportQueries.DayCountRow> vehicleDays = usage
+                ? byKey(queries.vehicleDays(companyId, period, groupBy), ReportQueries.DayCountRow::key)
                 : Map.of();
 
         var labels = new HashMap<String, String>();
         trips.values().forEach(r -> labels.put(r.key(), r.label()));
         evidence.values().forEach(r -> labels.putIfAbsent(r.key(), r.label()));
         onTime.values().forEach(r -> labels.putIfAbsent(r.key(), r.label()));
-        // ngày xe đang chạy chuyến nhiều ngày có thể chưa có chuyến nào hoàn thành
-        if (groupBy == GroupBy.DAY) {
-            vehicleDays.keySet().forEach(day -> labels.putIfAbsent(day, day));
-        }
+        // ngày, xe đang chạy chuyến nhiều ngày có thể chưa có chuyến nào hoàn thành trong kỳ
+        vehicleDays.values().forEach(r -> labels.putIfAbsent(r.key(), r.label()));
 
         List<ReportViews.OperationsRow> rows = labels.entrySet().stream()
                 .sorted(Map.Entry.<String, String>comparingByValue().thenComparing(Map.Entry::getKey))
@@ -64,7 +61,7 @@ class ReportReader {
                         evidence.get(e.getKey()),
                         onTime.get(e.getKey()),
                         groupBy,
-                        usage ? vehicleDays.getOrDefault(e.getKey(), 0L) : null))
+                        usage ? days(vehicleDays.get(e.getKey())) : null))
                 .toList();
         return new ReportViews.OperationsReport(period.from(), period.to(), groupBy, rows);
     }
@@ -135,6 +132,10 @@ class ReportReader {
                 km ? trip.totalKm() : null,
                 km ? trip.emptyKm() : null,
                 vehicleUsedDays);
+    }
+
+    private static long days(ReportQueries.@Nullable DayCountRow row) {
+        return row == null ? 0 : row.days();
     }
 
     private int tolerance(UUID companyId) {

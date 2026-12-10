@@ -27,7 +27,12 @@ function show() {
 
 describe('in giấy vận tải (DSP-01, Đ-18)', () => {
   it('tải PDF của chuyến về máy', async () => {
-    get.mockResolvedValue({ data: new Blob(['%PDF']), response: new Response(null) });
+    get.mockResolvedValue({
+      data: new Blob(['%PDF']),
+      response: new Response(null, {
+        headers: { 'content-disposition': 'inline; filename="CH-1-v3.pdf"' },
+      }),
+    });
     const create = vi.fn(() => 'blob:1');
     URL.createObjectURL = create;
     URL.revokeObjectURL = vi.fn();
@@ -46,6 +51,8 @@ describe('in giấy vận tải (DSP-01, Đ-18)', () => {
       parseAs: 'blob',
     });
     expect(create).toHaveBeenCalled();
+    // tên tệp có phiên bản do máy chủ đặt
+    expect((click.mock.contexts[0] as HTMLAnchorElement).download).toBe('CH-1-v3.pdf');
   });
 
   it('báo lỗi khi máy chủ từ chối', async () => {
