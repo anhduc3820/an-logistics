@@ -2920,6 +2920,29 @@ paths:
       x-permission:
         allOf:
         - user.manage
+  /api/v1/trips/{id}/waybill.pdf:
+    get:
+      tags:
+      - trip-controller
+      operationId: waybill
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: byte
+      x-permission:
+        allOf:
+        - trip.read
   /api/v1/trips/{id}/eligible-vehicles:
     get:
       tags:
@@ -3251,6 +3274,112 @@ paths:
       x-permission:
         allOf:
         - user.manage
+  /api/v1/reports/operations:
+    get:
+      tags:
+      - report-controller
+      operationId: operations
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: groupBy
+        in: query
+        required: false
+        schema:
+          type: string
+          default: DAY
+          enum:
+          - DAY
+          - VEHICLE
+          - DRIVER
+          - CUSTOMER
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/OperationsReport"
+      x-permission:
+        allOf:
+        - report.read
+  /api/v1/reports/operations/export:
+    get:
+      tags:
+      - report-controller
+      operationId: exportReport
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: groupBy
+        in: query
+        required: false
+        schema:
+          type: string
+          default: DAY
+          enum:
+          - DAY
+          - VEHICLE
+          - DRIVER
+          - CUSTOMER
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReportExportJob"
+      x-permission:
+        allOf:
+        - report.export
+  /api/v1/reports/kpis:
+    get:
+      tags:
+      - report-controller
+      operationId: kpis
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/KpiReport"
+      x-permission:
+        allOf:
+        - report.read
   /api/v1/paperwork:
     get:
       tags:
@@ -7295,6 +7424,153 @@ components:
         version:
           type: integer
           format: int64
+    OperationsReport:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        groupBy:
+          type: string
+          enum:
+          - DAY
+          - VEHICLE
+          - DRIVER
+          - CUSTOMER
+        rows:
+          type: array
+          items:
+            $ref: "#/components/schemas/OperationsRow"
+    OperationsRow:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        completedTrips:
+          type: integer
+          format: int64
+        kmValid:
+          $ref: "#/components/schemas/Ratio"
+        backfilled:
+          $ref: "#/components/schemas/Ratio"
+        evidenceComplete:
+          $ref: "#/components/schemas/Ratio"
+        onTime:
+          $ref: "#/components/schemas/Ratio"
+        withException:
+          $ref: "#/components/schemas/Ratio"
+        totalKm:
+          type: number
+        emptyKm:
+          type: number
+        vehicleUsedDays:
+          type: integer
+          format: int64
+    Ratio:
+      type: object
+      properties:
+        numerator:
+          type: number
+        denominator:
+          type: number
+        percent:
+          type: number
+    ReportExportJob:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        status:
+          type: string
+    DurationStats:
+      type: object
+      properties:
+        customerName:
+          type: string
+        locationName:
+          type: string
+        stops:
+          type: integer
+          format: int64
+        waitMedianMin:
+          type: number
+        waitP90Min:
+          type: number
+        handlingMedianMin:
+          type: number
+        handlingP90Min:
+          type: number
+    ExceptionCount:
+      type: object
+      properties:
+        type:
+          type: string
+        reasonCode:
+          type: string
+        trips:
+          type: integer
+          format: int64
+    Kpi:
+      type: object
+      properties:
+        value:
+          $ref: "#/components/schemas/Ratio"
+        targetPercent:
+          type: integer
+          format: int32
+    KpiReport:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        completedTrips:
+          type: integer
+          format: int64
+        evidenceComplete:
+          $ref: "#/components/schemas/Kpi"
+        kmValid:
+          $ref: "#/components/schemas/Kpi"
+        backfilled:
+          $ref: "#/components/schemas/Kpi"
+        onTime:
+          $ref: "#/components/schemas/Kpi"
+        firstAttempt:
+          $ref: "#/components/schemas/Kpi"
+        customerRescheduledOrders:
+          type: integer
+          format: int64
+        paperworkOnTime:
+          $ref: "#/components/schemas/Kpi"
+        withException:
+          $ref: "#/components/schemas/Kpi"
+        vehicleUsage:
+          $ref: "#/components/schemas/Kpi"
+        emptyKm:
+          $ref: "#/components/schemas/Kpi"
+        devicePosition:
+          $ref: "#/components/schemas/Kpi"
+        syncedWithin2Min:
+          $ref: "#/components/schemas/Kpi"
+        dispatchMedianMin:
+          type: number
+        durations:
+          type: array
+          items:
+            $ref: "#/components/schemas/DurationStats"
+        exceptions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ExceptionCount"
     PageResultPaperworkView:
       type: object
       properties:

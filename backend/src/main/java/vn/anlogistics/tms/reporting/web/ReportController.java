@@ -40,7 +40,7 @@ class ReportController {
 
     @GetMapping("/operations/export")
     @UseCaseEndpoint(ExportReportUseCase.class)
-    ExportReportUseCase.ReportExportJob export(
+    ExportReportUseCase.ReportExportJob exportReport(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate to,
             @RequestParam(defaultValue = "DAY") GroupBy groupBy) {

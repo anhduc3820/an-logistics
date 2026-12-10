@@ -33,6 +33,7 @@ export const DISPATCH_VI = {
   open: 'Mở',
   freeAllDay: 'Chưa có chuyến',
   tripTitle: 'Chuyến',
+  printWaybill: 'In giấy vận tải',
   stops: 'Các điểm dừng',
   moveUp: 'Lên',
   moveDown: 'Xuống',

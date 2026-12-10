@@ -24,6 +24,7 @@ import {
 } from './OutsourceFields';
 import { activeOrderIds, moveStop, type TripDetail } from './tripEdit';
 import { DISPATCH_VI } from './vi';
+import { WaybillButton } from './WaybillButton';
 
 const EDITABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
 const CANCELLABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
@@ -58,6 +59,9 @@ export function TripDrawer({ tripId, waitingOrders, onClose, onChanged }: TripDr
       size={720}
       title={`${DISPATCH_VI.tripTitle} ${trip.data?.code ?? ''}`}
       onClose={onClose}
+      extra={
+        trip.data ? <WaybillButton tripId={tripId} tripCode={trip.data.code ?? tripId} /> : null
+      }
     >
       {trip.error instanceof ApiError ? <FieldErrorsAlert problem={trip.error.problem} /> : null}
       {trip.data ? (

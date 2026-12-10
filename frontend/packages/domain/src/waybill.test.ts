@@ -67,4 +67,29 @@ describe('Giấy vận tải trên app (Đ-18)', () => {
       expect.arrayContaining(['Khách A', 'HD-9', 'Gạo', '8.450,5 kg']),
     );
   });
+
+  it('mọi trường trong waybill-fields.json đều có cách đọc', () => {
+    const full = buildWaybill({
+      ...trip,
+      plannedEndAt: '2026-12-09T08:00:00Z',
+      operator: { name: 'a', transportLicenseNo: 'b', addressText: 'c', phone: 'd' },
+      trailerPlate: 'e',
+      orders: [
+        {
+          id: 'o1',
+          code: 'DH-1',
+          customerName: 'k',
+          contractCode: 'h',
+          cargoDescription: 'g',
+          totalWeightKg: 1,
+          totalVolumeM3: 1,
+          totalPackages: 1,
+        },
+      ],
+    });
+
+    const values = [...full.rows, ...(full.orders[0]?.rows ?? [])].map((r) => r.value);
+    expect(values).toHaveLength(16);
+    expect(values).not.toContain('—');
+  });
 });

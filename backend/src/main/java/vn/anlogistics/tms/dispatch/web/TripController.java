@@ -11,7 +11,11 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +33,7 @@ import vn.anlogistics.tms.dispatch.application.GetTripUseCase;
 import vn.anlogistics.tms.dispatch.application.ListEligibleDriversUseCase;
 import vn.anlogistics.tms.dispatch.application.ListEligibleVehiclesUseCase;
 import vn.anlogistics.tms.dispatch.application.ListTripsUseCase;
+import vn.anlogistics.tms.dispatch.application.PrintWaybillUseCase;
 import vn.anlogistics.tms.dispatch.application.RecallTripUseCase;
 import vn.anlogistics.tms.dispatch.application.TransferTripUseCase;
 import vn.anlogistics.tms.dispatch.application.TripViews;
@@ -89,6 +94,7 @@ class TripController {
     private final UpdateTripUseCase updateTrip;
     private final CancelTripUseCase cancelTrip;
     private final TransferTripUseCase transferTrip;
+    private final PrintWaybillUseCase printWaybill;
 
     TripController(
             CreateTripUseCase createTrip,
@@ -101,7 +107,9 @@ class TripController {
             ListTripsUseCase listTrips,
             UpdateTripUseCase updateTrip,
             CancelTripUseCase cancelTrip,
-            TransferTripUseCase transferTrip) {
+            TransferTripUseCase transferTrip,
+            PrintWaybillUseCase printWaybill) {
+        this.printWaybill = printWaybill;
         this.transferTrip = transferTrip;
         this.listTrips = listTrips;
         this.updateTrip = updateTrip;
@@ -164,6 +172,21 @@ class TripController {
     @UseCaseEndpoint(GetTripUseCase.class)
     TripViews.TripDetailView get(@PathVariable UUID id) {
         return getTrip.handle(id);
+    }
+
+    @GetMapping(value = "/{id}/waybill.pdf", produces = MediaType.APPLICATION_PDF_VALUE)
+    @UseCaseEndpoint(PrintWaybillUseCase.class)
+    ResponseEntity<byte[]> waybill(@PathVariable UUID id) {
+        var pdf = printWaybill.handle(id);
+        return ResponseEntity.ok()
+                .header(
+                        HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment()
+                                .filename(pdf.filename())
+                                .build()
+                                .toString())
+                .contentType(MediaType.APPLICATION_PDF)
+                .body(pdf.content());
     }
 
     @GetMapping("/{id}/eligible-vehicles")

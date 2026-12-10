@@ -1250,6 +1250,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}/waybill.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["waybill"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}/eligible-vehicles": {
         parameters: {
             query?: never;
@@ -1418,6 +1434,54 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list_14"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["operations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/operations/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/kpis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["kpis"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3356,6 +3420,85 @@ export interface components {
             permissions?: string[];
             /** Format: int64 */
             version?: number;
+        };
+        OperationsReport: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** @enum {string} */
+            groupBy?: "DAY" | "VEHICLE" | "DRIVER" | "CUSTOMER";
+            rows?: components["schemas"]["OperationsRow"][];
+        };
+        OperationsRow: {
+            key?: string;
+            label?: string;
+            /** Format: int64 */
+            completedTrips?: number;
+            kmValid?: components["schemas"]["Ratio"];
+            backfilled?: components["schemas"]["Ratio"];
+            evidenceComplete?: components["schemas"]["Ratio"];
+            onTime?: components["schemas"]["Ratio"];
+            withException?: components["schemas"]["Ratio"];
+            totalKm?: number;
+            emptyKm?: number;
+            /** Format: int64 */
+            vehicleUsedDays?: number;
+        };
+        Ratio: {
+            numerator?: number;
+            denominator?: number;
+            percent?: number;
+        };
+        ReportExportJob: {
+            /** Format: uuid */
+            jobId?: string;
+            status?: string;
+        };
+        DurationStats: {
+            customerName?: string;
+            locationName?: string;
+            /** Format: int64 */
+            stops?: number;
+            waitMedianMin?: number;
+            waitP90Min?: number;
+            handlingMedianMin?: number;
+            handlingP90Min?: number;
+        };
+        ExceptionCount: {
+            type?: string;
+            reasonCode?: string;
+            /** Format: int64 */
+            trips?: number;
+        };
+        Kpi: {
+            value?: components["schemas"]["Ratio"];
+            /** Format: int32 */
+            targetPercent?: number;
+        };
+        KpiReport: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            /** Format: int64 */
+            completedTrips?: number;
+            evidenceComplete?: components["schemas"]["Kpi"];
+            kmValid?: components["schemas"]["Kpi"];
+            backfilled?: components["schemas"]["Kpi"];
+            onTime?: components["schemas"]["Kpi"];
+            firstAttempt?: components["schemas"]["Kpi"];
+            /** Format: int64 */
+            customerRescheduledOrders?: number;
+            paperworkOnTime?: components["schemas"]["Kpi"];
+            withException?: components["schemas"]["Kpi"];
+            vehicleUsage?: components["schemas"]["Kpi"];
+            emptyKm?: components["schemas"]["Kpi"];
+            devicePosition?: components["schemas"]["Kpi"];
+            syncedWithin2Min?: components["schemas"]["Kpi"];
+            dispatchMedianMin?: number;
+            durations?: components["schemas"]["DurationStats"][];
+            exceptions?: components["schemas"]["ExceptionCount"][];
         };
         PageResultPaperworkView: {
             items?: components["schemas"]["PaperworkView"][];
@@ -6404,6 +6547,28 @@ export interface operations {
             };
         };
     };
+    waybill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+        };
+    };
     eligibleVehicles: {
         parameters: {
             query?: {
@@ -6654,6 +6819,77 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoleView"][];
+                };
+            };
+        };
+    };
+    operations: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: "DAY" | "VEHICLE" | "DRIVER" | "CUSTOMER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["OperationsReport"];
+                };
+            };
+        };
+    };
+    exportReport: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+                groupBy?: "DAY" | "VEHICLE" | "DRIVER" | "CUSTOMER";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReportExportJob"];
+                };
+            };
+        };
+    };
+    kpis: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["KpiReport"];
                 };
             };
         };
