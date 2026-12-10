@@ -27,6 +27,9 @@ class LocationPartitionJob {
         var created = jdbc.sql("select tracking.ensure_location_partitions(2)")
                 .query(Integer.class)
                 .single();
+        // phản hồi gốc của nguồn thiết bị chỉ giữ 7 ngày (tab 6, Đ-09)
+        jdbc.sql("delete from tracking.provider_raw_samples where received_at < now() - interval '7 days'")
+                .update();
         if (created > 0) {
             log.info("Created {} monthly partition(s) for tracking.location_points", created);
         }

@@ -55,6 +55,27 @@ public interface DispatchApi {
     }
 
     /**
+     * Người ghi mốc của chuyến: tài xế (BR-19: phải từng được giao) hoặc văn phòng nhập bù (BR-18, không kiểm phân công,
+     * đặt cờ {@code backfilled}).
+     */
+    sealed interface Performer {
+
+        UUID userId();
+
+        record Driver(UUID userId) implements Performer {}
+
+        record Office(UUID userId) implements Performer {}
+    }
+
+    /** Xe và người lái của chuyến, để ghi sự kiện nhập bù; hai ID trống với chuyến thuê ngoài. */
+    record TripCrew(
+            boolean outsourced,
+            @Nullable UUID driverId,
+            @Nullable UUID driverUserId) {}
+
+    Optional<TripCrew> tripCrew(UUID companyId, UUID tripId);
+
+    /**
      * Các thao tác dưới đây chạy trong giao dịch của người gọi.
      *
      * @param at giờ trên máy tài xế lúc thao tác
@@ -70,7 +91,7 @@ public interface DispatchApi {
     DriverActionResult acknowledgeChange(UUID companyId, UUID driverUserId, UUID tripId);
 
     DriverMilestoneOutcome startTrip(
-            UUID companyId, UUID driverUserId, UUID tripId, BigDecimal odometerStartKm, Instant at);
+            UUID companyId, Performer performer, UUID tripId, @Nullable BigDecimal odometerStartKm, Instant at);
 
     /**
      * Kết thúc chuyến (DRV-07, BR-14).
@@ -78,7 +99,7 @@ public interface DispatchApi {
      * @param odometerEndKm {@code null} khi đồng hồ hỏng
      */
     DriverMilestoneOutcome completeTrip(
-            UUID companyId, UUID driverUserId, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at);
+            UUID companyId, Performer performer, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at);
 
     /** Số liệu chuyến đã chạy cho dữ kiện phát sinh (tab 2); chỉ gồm điểm không bị huỷ hay chuyển xe. */
     record BillableTrip(
@@ -115,7 +136,7 @@ public interface DispatchApi {
 
     DriverMilestoneOutcome arriveStop(
             UUID companyId,
-            UUID driverUserId,
+            Performer performer,
             UUID tripId,
             UUID stopId,
             @Nullable Double eventLat,
@@ -124,13 +145,13 @@ public interface DispatchApi {
             Instant at);
 
     DriverMilestoneOutcome startStopWork(
-            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, String handledBy, Instant at);
+            UUID companyId, Performer performer, UUID tripId, UUID stopId, String handledBy, Instant at);
 
-    DriverMilestoneOutcome departStop(UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, Instant at);
+    DriverMilestoneOutcome departStop(UUID companyId, Performer performer, UUID tripId, UUID stopId, Instant at);
 
     DriverMilestoneOutcome skipStop(
             UUID companyId,
-            UUID driverUserId,
+            Performer performer,
             UUID tripId,
             UUID stopId,
             String reasonCode,
@@ -139,7 +160,7 @@ public interface DispatchApi {
 
     DriverMilestoneOutcome reorderStops(
             UUID companyId,
-            UUID driverUserId,
+            Performer performer,
             UUID tripId,
             List<UUID> stopIds,
             String reasonCode,
@@ -163,7 +184,8 @@ public interface DispatchApi {
             UUID orderId, @Nullable String taskType, String taskStatus, DriverTaskRequirements requirements) {}
 
     /** Rỗng khi chuyến, điểm, việc không tồn tại hoặc người gửi chưa từng được giao chuyến (BR-19). */
-    Optional<IssueTarget> findIssueTarget(UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId);
+    Optional<IssueTarget> findIssueTarget(
+            UUID companyId, Performer performer, UUID tripId, UUID stopId, UUID stopTaskId);
 
     /**
      * @param status {@code DONE_WITH_ISSUES} hoặc {@code FAILED}
@@ -171,7 +193,7 @@ public interface DispatchApi {
      */
     record TaskResultInput(
             UUID companyId,
-            UUID driverUserId,
+            Performer performer,
             UUID tripId,
             UUID stopId,
             UUID stopTaskId,
@@ -189,18 +211,17 @@ public interface DispatchApi {
     DriverMilestoneOutcome closeTaskWithResult(TaskResultInput input);
 
     Optional<DriverTaskRequirements> findTaskRequirements(
-            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId);
+            UUID companyId, Performer performer, UUID tripId, UUID stopId, UUID stopTaskId);
 
     DriverMilestoneOutcome completeTask(
             UUID companyId,
-            UUID driverUserId,
+            Performer performer,
             UUID tripId,
             UUID stopId,
             UUID stopTaskId,
             @Nullable String recipientName,
             boolean paperworkCollected,
             List<CompletedProofInput> proofs,
-            boolean backfilled,
             Instant at);
 
     /** Tài xế đang có chuyến {@code IN_PROGRESS} hoặc {@code TRANSFERRED} không (BR-27). */

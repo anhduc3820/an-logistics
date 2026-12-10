@@ -814,6 +814,14 @@ public class TripStore {
                 .update();
     }
 
+    /** BR-18: điểm có mốc do điều phối nhập bù. */
+    public void markStopBackfilled(UUID companyId, UUID stopId) {
+        jdbc.sql("update dispatch.stops set backfilled = true where company_id = :companyId and id = :id")
+                .param("companyId", companyId)
+                .param("id", stopId)
+                .update();
+    }
+
     public void updateStopStatus(UUID companyId, UUID stopId, StopStatus status, Instant now) {
         jdbc.sql("""
                         update dispatch.stops
@@ -855,7 +863,12 @@ public class TripStore {
     }
 
     public void markStarted(
-            UUID companyId, UUID tripId, BigDecimal odometerStartKm, Instant startedAt, Instant now, UUID actorId) {
+            UUID companyId,
+            UUID tripId,
+            @Nullable BigDecimal odometerStartKm,
+            Instant startedAt,
+            Instant now,
+            UUID actorId) {
         jdbc.sql("""
                         update dispatch.trips
                         set status = 'IN_PROGRESS',
@@ -870,7 +883,7 @@ public class TripStore {
                 .param("companyId", companyId)
                 .param("id", tripId)
                 .param("startedAt", Timestamp.from(startedAt))
-                .param("odometerStartKm", odometerStartKm)
+                .param("odometerStartKm", odometerStartKm, java.sql.Types.NUMERIC)
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
@@ -879,16 +892,39 @@ public class TripStore {
 
     /** Nhà xe và biển số của chuyến thuê ngoài; trống với chuyến xe công ty. */
     public record Carrier(
-            @Nullable UUID carrierId, @Nullable String plate) {}
+            @Nullable UUID carrierId,
+            @Nullable String plate,
+            @Nullable String driverName,
+            @Nullable String driverPhone) {}
 
     public Carrier findCarrier(UUID companyId, UUID tripId) {
-        return jdbc.sql(
-                        "select carrier_id, carrier_plate from dispatch.trips where company_id = :companyId and id = :id")
+        return jdbc.sql("""
+                        select carrier_id, carrier_plate, carrier_driver_name, carrier_driver_phone
+                        from dispatch.trips where company_id = :companyId and id = :id""")
                 .param("companyId", companyId)
                 .param("id", tripId)
-                .query((rs, rowNum) ->
-                        new Carrier(rs.getObject("carrier_id", UUID.class), rs.getString("carrier_plate")))
+                .query((rs, rowNum) -> new Carrier(
+                        rs.getObject("carrier_id", UUID.class),
+                        rs.getString("carrier_plate"),
+                        rs.getString("carrier_driver_name"),
+                        rs.getString("carrier_driver_phone")))
                 .single();
+    }
+
+    /** Chỉ cho chuyến thuê ngoài; không tăng {@code version} vì người gọi đã khoá và tăng ở bước khác. */
+    public void setCarrier(UUID companyId, UUID tripId, Carrier carrier) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set carrier_id = :carrierId, carrier_plate = :plate, carrier_driver_name = :driverName,
+                            carrier_driver_phone = :driverPhone
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .param("carrierId", carrier.carrierId())
+                .param("plate", carrier.plate())
+                .param("driverName", carrier.driverName())
+                .param("driverPhone", carrier.driverPhone())
+                .update();
     }
 
     /** {@code null} khi chưa kết thúc hoặc đồng hồ hỏng. */

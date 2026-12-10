@@ -29,5 +29,7 @@ export const LAYOUT_VI = {
     vehicles: 'Đội xe & Giấy tờ',
     drivers: 'Tài xế & GPLX',
     expiringDocuments: 'Giấy tờ sắp hết hạn',
+    paperwork: 'Chứng từ gốc',
+    deviceMappings: 'Thiết bị hành trình',
   },
 } as const;

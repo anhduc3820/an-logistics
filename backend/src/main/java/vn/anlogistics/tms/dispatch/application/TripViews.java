@@ -39,7 +39,15 @@ public final class TripViews {
             @Nullable Instant plannedEndAt,
             int waybillVersion,
             long version,
-            List<TripStopView> stops) {}
+            List<TripStopView> stops,
+            @Nullable Outsource outsource) {}
+
+    /** Nhà xe, biển số và tài xế (dạng chữ) của chuyến thuê ngoài (DSP-05). */
+    public record Outsource(
+            UUID carrierId,
+            String carrierPlate,
+            String driverName,
+            @Nullable String driverPhone) {}
 
     /** Một dòng của {@code GET /trips}. */
     public record TripSummaryView(
@@ -70,6 +78,20 @@ public final class TripViews {
                 trip.version());
     }
 
+    private static @Nullable Outsource outsource(TripStore store, TripStore.TripRow trip) {
+        if (trip.kind() != TripKind.OUTSOURCED) {
+            return null;
+        }
+        var carrier = store.findCarrier(trip.companyId(), trip.id());
+        UUID carrierId = carrier.carrierId();
+        String plate = carrier.plate();
+        String driverName = carrier.driverName();
+        if (carrierId == null || plate == null || driverName == null) {
+            return null;
+        }
+        return new Outsource(carrierId, plate, driverName, carrier.driverPhone());
+    }
+
     static TripDetailView detail(TripStore store, TripStore.TripRow trip) {
         var tasks = store.findTasks(trip.companyId(), trip.id());
         var stops = store.findStops(trip.companyId(), trip.id()).stream()
@@ -98,6 +120,7 @@ public final class TripViews {
                 trip.plannedEndAt(),
                 trip.waybillVersion(),
                 trip.version(),
-                stops);
+                stops,
+                outsource(store, trip));
     }
 }

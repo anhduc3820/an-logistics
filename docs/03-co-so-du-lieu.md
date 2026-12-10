@@ -351,6 +351,7 @@ DDL của các bảng dưới đây nằm trong [file đính chính](dinh-chinh-
 | `dispatch` | `trip_assignments`, `corrections` | Đ-05 |
 | `execution` | `stop_issues`, `stop_issue_items`, `incidents`, `billable_facts`, `shift_trips` | Đ-05 |
 | `tracking` | `device_mappings`, `trip_tracks`, `provider_raw_samples` | Đ-05 |
+| `tracking` | `active_trips` (chuyến đang chạy, dựng từ sự kiện; `stale_notified_at`), `poll_state` (con trỏ nguồn thiết bị) | Đ-42 |
 | `documents` | `paperwork` | Đ-05 |
 | `settlement` | `period_reopen_requests`, `photo_links` | Đ-05 |
 

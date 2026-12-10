@@ -204,6 +204,23 @@ public class WorkItemStore {
         announce(event.companyId(), id);
     }
 
+    /** Mất tín hiệu thiết bị (Đ-24): {@code source_ref_id} là chuyến. */
+    public void openStalePosition(UUID id, UUID companyId, UUID tripId, String title, Instant now) {
+        jdbc.sql("""
+                        insert into dispatch.work_items (
+                            id, company_id, created_at, updated_at, type, severity, title, trip_id, source_ref_type,
+                            source_ref_id, opened_at)
+                        values (:id, :companyId, :now, :now, 'DATA_ANOMALY', 'NORMAL', :title, :tripId, 'Trip',
+                            :tripId, :now)""")
+                .param("id", id)
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .param("title", title)
+                .param("now", Timestamp.from(now))
+                .update();
+        announce(companyId, id);
+    }
+
     /** {@code source_ref_id} là mã bản ghi sự cố. */
     public void openIncident(
             UUID id,

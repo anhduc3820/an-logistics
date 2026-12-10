@@ -46,42 +46,50 @@ class TaskCompletedEventHandler implements DriverEventHandler {
             return HandlerDecision.rejected("STOP_TASK_ID_REQUIRED");
         }
 
-        var parsed = ProofCollector.keys(ctx);
-        if (parsed instanceof ProofCollector.KeysResult.Invalid invalid) {
-            return HandlerDecision.rejected(invalid.reasonCode());
-        }
-        var keys = ((ProofCollector.KeysResult.Parsed) parsed).keys();
         String recipientName = text(ctx, "recipientName");
         boolean paperworkCollected = ctx.event().payload().get("paperworkCollected") instanceof Boolean b && b;
 
-        var reqOpt = dispatch.findTaskRequirements(ctx.companyId(), ctx.driverUserId(), tripId, stopId, stopTaskId);
+        var reqOpt = dispatch.findTaskRequirements(ctx.companyId(), ctx.performer(), tripId, stopId, stopTaskId);
         if (reqOpt.isEmpty()) {
             return HandlerDecision.rejected("TRIP_NOT_ASSIGNED");
         }
         var req = reqOpt.get();
-        if (keys.photoKeys().size() < req.requiredPhotos()
-                || (req.signatureRequired() && keys.signatureKey() == null)
-                || (req.documentPhotoRequired() && keys.documentPhotoKeys().isEmpty())
-                || (req.recipientNameRequired() && recipientName == null)) {
-            return HandlerDecision.rejected("PROOF_REQUIRED");
+        var backfill = ctx.backfill();
+        ProofCollector.Result.Verified verified;
+        if (backfill != null) {
+            // nhập bù: ảnh chứng từ của lô là bằng chứng, người gọi ghi sau khi lưu sự kiện (Đ-42)
+            if (req.recipientNameRequired() && recipientName == null) {
+                return HandlerDecision.rejected("PROOF_REQUIRED");
+            }
+            verified = new ProofCollector.Result.Verified(backfill.documents());
+        } else {
+            var parsed = ProofCollector.keys(ctx);
+            if (parsed instanceof ProofCollector.KeysResult.Invalid invalid) {
+                return HandlerDecision.rejected(invalid.reasonCode());
+            }
+            var keys = ((ProofCollector.KeysResult.Parsed) parsed).keys();
+            if (keys.photoKeys().size() < req.requiredPhotos()
+                    || (req.signatureRequired() && keys.signatureKey() == null)
+                    || (req.documentPhotoRequired() && keys.documentPhotoKeys().isEmpty())
+                    || (req.recipientNameRequired() && recipientName == null)) {
+                return HandlerDecision.rejected("PROOF_REQUIRED");
+            }
+            var verification = proofs.verify(ctx.companyId(), keys);
+            if (verification instanceof ProofCollector.Result.Invalid invalid) {
+                return HandlerDecision.rejected(invalid.reasonCode());
+            }
+            verified = (ProofCollector.Result.Verified) verification;
         }
-
-        var verification = proofs.verify(ctx.companyId(), keys);
-        if (verification instanceof ProofCollector.Result.Invalid invalid) {
-            return HandlerDecision.rejected(invalid.reasonCode());
-        }
-        var verified = (ProofCollector.Result.Verified) verification;
 
         var outcome = dispatch.completeTask(
                 ctx.companyId(),
-                ctx.driverUserId(),
+                ctx.performer(),
                 tripId,
                 stopId,
                 stopTaskId,
                 recipientName,
                 paperworkCollected,
                 verified.inputs(),
-                false,
                 ctx.event().deviceTime());
 
         return switch (outcome.result()) {
@@ -89,7 +97,8 @@ class TaskCompletedEventHandler implements DriverEventHandler {
                 HandlerDecision.rejected(outcome.rejectReason() != null ? outcome.rejectReason() : "TRIP_NOT_ASSIGNED");
             case CONFLICT -> HandlerDecision.conflict(List.of());
             case APPLIED -> {
-                Runnable saveProofs = () -> proofs.save(ctx, stopTaskId, verified.proofs());
+                var own = backfill == null ? verified.proofs() : List.<ProofCollector.PendingProof>of();
+                Runnable saveProofs = () -> proofs.save(ctx, stopTaskId, own);
                 yield outcome.outOfOrder()
                         ? HandlerDecision.appliedWithFlags(List.of(FLAG_OUT_OF_ORDER), saveProofs)
                         : HandlerDecision.appliedAfterPersist(saveProofs);

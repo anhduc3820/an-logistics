@@ -37,4 +37,14 @@ class TaskProofPolicyTest {
         assertThat(TaskProofPolicy.validate(req, 2, true, 1, "Nguyễn Văn Nhận")).isNull();
         assertThat(TaskProofPolicy.validate(req, 3, true, 2, "Nguyễn Văn Nhận")).isNull();
     }
+
+    @org.junit.jupiter.api.Test
+    void BR18_backfillStillNeedsRecipientNameButNoPhotos() {
+        var strict = new ProofRequirements(2, true, true, true, false);
+
+        org.assertj.core.api.Assertions.assertThat(TaskProofPolicy.validateBackfill(strict, "Anh Tư"))
+                .isNull();
+        org.assertj.core.api.Assertions.assertThat(TaskProofPolicy.validateBackfill(strict, " "))
+                .isEqualTo(TaskProofPolicy.ERROR_PROOF_REQUIRED);
+    }
 }

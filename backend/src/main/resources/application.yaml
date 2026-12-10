@@ -58,6 +58,9 @@ tms:
   metrics:
     cloudwatch:
       enabled: false                # chỉ máy chủ AWS đẩy số đo (profile aws)
+  tracking:
+    # nguồn vị trí thiết bị: none | simulated; bản của nhà cung cấp thật chờ ADR-08
+    provider: ${TMS_TRACKING_PROVIDER:none}
   storage:
     mode: ${TMS_STORAGE_MODE:local}
     local-dir: ${TMS_STORAGE_LOCAL_DIR:${java.io.tmpdir}/tms-storage}

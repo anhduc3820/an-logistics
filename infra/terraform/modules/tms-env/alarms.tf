@@ -114,6 +114,24 @@ resource "aws_cloudwatch_metric_alarm" "driver_events_rejected" {
   }
 }
 
+# Toàn bộ nguồn vị trí thiết bị im 15 phút (tab 8). Số đo chỉ có khi đã bật nguồn (DevicePollJob), nên chưa gắn
+# thiết bị hoặc ứng dụng tắt thì không báo.
+resource "aws_cloudwatch_metric_alarm" "gps_silent" {
+  alarm_name          = "${local.name}-sev2-gps-silent"
+  alarm_description   = "Nguồn vị trí thiết bị không có dữ liệu mới trong 15 phút"
+  namespace           = "TMS/App"
+  metric_name         = "tms.tracking.positions.received.count"
+  dimensions          = { env = var.env }
+  statistic           = "Sum"
+  period              = 900
+  evaluation_periods  = 1
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+}
+
 # Tỷ lệ 5xx đếm từ log truy cập của Caddy. Health check của Route 53 gọi liên tục nên không tính vào mẫu số.
 locals {
   http_namespace = "TMS/Http/${var.env}"

@@ -4,6 +4,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
+import vn.anlogistics.tms.masterdata.infrastructure.CarrierStore;
 import vn.anlogistics.tms.masterdata.infrastructure.ContractStore;
 import vn.anlogistics.tms.masterdata.infrastructure.CustomerStore;
 import vn.anlogistics.tms.masterdata.infrastructure.LocationStore;
@@ -17,12 +18,15 @@ class MasterdataFacade implements MasterdataApi {
     private final CustomerStore customerStore;
     private final ContractStore contractStore;
     private final LocationStore locationStore;
+    private final CarrierStore carrierStore;
 
     MasterdataFacade(
             VehicleTypeStore vehicleTypeStore,
             CustomerStore customerStore,
             ContractStore contractStore,
-            LocationStore locationStore) {
+            LocationStore locationStore,
+            CarrierStore carrierStore) {
+        this.carrierStore = carrierStore;
         this.vehicleTypeStore = vehicleTypeStore;
         this.customerStore = customerStore;
         this.contractStore = contractStore;
@@ -88,5 +92,13 @@ class MasterdataFacade implements MasterdataApi {
     @Override
     public boolean locationExists(UUID companyId, UUID locationId) {
         return locationStore.findById(companyId, locationId).isPresent();
+    }
+
+    @Override
+    public boolean carrierExists(UUID companyId, UUID carrierId) {
+        return carrierStore
+                .findById(companyId, carrierId)
+                .filter(c -> c.archivedAt() == null)
+                .isPresent();
     }
 }

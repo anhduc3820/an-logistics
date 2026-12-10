@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.Trip;
+import vn.anlogistics.tms.dispatch.domain.TripKind;
+import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.Actor;
@@ -22,7 +24,10 @@ import vn.anlogistics.tms.shared.events.dispatch.TripDispatched;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
-/** Gửi chuyến cho tài xế ({@code POST /trips/{id}/dispatch}); chép yêu cầu bằng chứng vào từng việc (Đ-24). */
+/**
+ * Gửi chuyến cho tài xế ({@code POST /trips/{id}/dispatch}); chép yêu cầu bằng chứng vào từng việc (Đ-24). Chuyến thuê
+ * ngoài không có tài xế dùng app nên đi thẳng sang {@code IN_PROGRESS} (DSP-05, Đ-42).
+ */
 @Component
 public class DispatchTripUseCase {
 
@@ -35,6 +40,7 @@ public class DispatchTripUseCase {
     private final Clock clock;
     private final ApplicationEventPublisher events;
     private final AssignmentCheck check;
+    private final DriverStopActions stops;
 
     DispatchTripUseCase(
             CompanyContext context,
@@ -43,7 +49,9 @@ public class DispatchTripUseCase {
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events,
-            AssignmentCheck check) {
+            AssignmentCheck check,
+            DriverStopActions stops) {
+        this.stops = stops;
         this.check = check;
         this.context = context;
         this.store = store;
@@ -60,16 +68,14 @@ public class DispatchTripUseCase {
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
         var trip = TripSupport.lock(store, companyId, cmd.tripId(), cmd.version());
         Trip.apply(trip.status(), trip.kind(), new TripTransition.Dispatch());
+        if (trip.kind() == TripKind.OUTSOURCED) {
+            return startOutsourced(trip, actorId);
+        }
         UUID driverUserId = trip.driverUserId();
         if (driverUserId == null || trip.vehicleId() == null) {
             throw invalid("driverId", "TRIP_NOT_ASSIGNED", "Chuyến chưa gán xe và tài xế");
         }
-        var pending = store.findTasks(companyId, trip.id()).stream()
-                .filter(t -> t.status() == StopTaskStatus.PENDING)
-                .toList();
-        if (pending.isEmpty()) {
-            throw invalid("stops", "TRIP_HAS_NO_TASK", "Chuyến không còn việc nào");
-        }
+        var pending = requirePendingTasks(trip);
 
         // giấy tờ, trạng thái xe và tài xế có thể đã đổi từ lúc gán (Đ-38)
         check.requireAssigned(trip);
@@ -83,6 +89,31 @@ public class DispatchTripUseCase {
         events.publishEvent(new TripDispatched(ids.newId(), now, companyId, trip.id(), trip.code(), driverUserId));
         events.publishEvent(new AuditRecord(companyId, "TRIP_DISPATCHED", "Trip", trip.id(), before, view, null, null));
         return view;
+    }
+
+    /** Xe thuê ngoài không có tài xế dùng app: xuất phát là chạy luôn, mốc giờ về sau nhập bù (Đ-42). */
+    private TripViews.TripDetailView startOutsourced(TripStore.TripRow trip, UUID actorId) {
+        UUID companyId = trip.companyId();
+        var pending = requirePendingTasks(trip);
+        Instant now = Instant.now(clock);
+        var before = TripViews.detail(store, trip);
+        planning.copyProofRequirements(companyId, pending, now, actorId);
+        store.markStarted(companyId, trip.id(), null, now, now, actorId);
+        stops.promoteEnRouteIfNeeded(companyId, trip.id(), TripStatus.IN_PROGRESS, now);
+        stops.publishStarted(trip, null, now, now);
+        var view = TripViews.detail(store, store.findById(companyId, trip.id()).orElseThrow());
+        events.publishEvent(new AuditRecord(companyId, "TRIP_DISPATCHED", "Trip", trip.id(), before, view, null, null));
+        return view;
+    }
+
+    private List<TripStore.TaskRow> requirePendingTasks(TripStore.TripRow trip) {
+        var pending = store.findTasks(trip.companyId(), trip.id()).stream()
+                .filter(t -> t.status() == StopTaskStatus.PENDING)
+                .toList();
+        if (pending.isEmpty()) {
+            throw invalid("stops", "TRIP_HAS_NO_TASK", "Chuyến không còn việc nào");
+        }
+        return pending;
     }
 
     private static BusinessRuleViolation invalid(String field, String code, String message) {

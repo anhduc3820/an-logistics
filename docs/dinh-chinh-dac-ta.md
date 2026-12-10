@@ -1814,3 +1814,23 @@ Chốt khi làm P13-T04 (cần chủ dự án xác nhận):
 20. **`incidents.trip_id` để trống được** (DDL Đ-05 ghi `not null`): tab 5 chỉ đòi "đang trong ca", SOS không được từ chối vì tài xế chưa có chuyến chạy. Chuyến lấy từ chuyến đang chạy của tài xế, không tin mã chuyến trên máy; `driver_id` để trống, người gửi đã có ở `driver_events`.
 21. `work_items` thêm `escalated_at` để leo thang SOS đúng một lần.
 22. **Hàng chờ dừng ở sự kiện còn chờ ảnh** (chủ dự án, 2026-12-10): gửi vượt sẽ làm sai thứ tự, ví dụ kết thúc chuyến tới trước ngoại lệ còn kẹt ảnh khiến ngoại lệ thành xung đột. Đổi lại, một ảnh chưa tải được sẽ giữ mọi thao tác phía sau cho tới khi tải xong. Ngoại lệ là `SOS_RAISED` và `LOCATION_SAMPLES` (không đổi trạng thái chuyến).
+
+## Đ-42. P14 · Thiết bị GSHT, xe thuê ngoài, nhập bù, chứng từ gốc (2026-12-10)
+
+Chủ dự án chốt bốn chỗ (plan chi tiết `docs/plan/chi-tiet/P14-gsht-thue-ngoai-nhap-bu-chung-tu.md`):
+
+1. **Chuyến thuê ngoài xuất phát bằng "Gửi":** `POST /trips/{id}/dispatch` đưa `DRAFT → IN_PROGRESS`, phát `TripStarted`, không có nhận chuyến.
+2. **Xe thuê ngoài không bắt buộc km và ảnh đồng hồ** (BR-14 chỉ cho xe công ty); thiếu thì `distance_unavailable`.
+3. **Nhập bù:** lý do nhóm `BACKFILL` và ít nhất một ảnh chứng từ thay bằng chứng của BR-12; tên người nhận vẫn bắt buộc khi khách yêu cầu.
+4. **Văn phòng bấm "Đã nhận" khi chưa thu:** ghi `COLLECTED_BY_DRIVER` rồi `RECEIVED_BY_OFFICE`, hai dòng nhật ký.
+
+Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại):
+
+5. Biển số nhà xe tối đa 20 ký tự, tên tài xế 200, điện thoại 20. Thông tin thuê ngoài chỉ sửa khi chuyến `DRAFT`.
+6. **Nhập bù** có `POST /trips/{id}/backfill-uploads` riêng. Sự kiện mang `source = BACKFILL`, cờ `backfilled`, không xét lệch đồng hồ và vùng địa lý, không mở ca, không ghi vị trí; giờ ở tương lai bị từ chối; xung đột không tạo việc `SYNC_CONFLICT` vì người nhập thấy kết quả ngay. Ảnh chứng từ lưu thành dòng `proofs` loại `DOCUMENT_PHOTO` cho từng sự kiện được ghi. Lý do và ghi chú nằm trong `payload`. `STOPS_REORDERED` không nhập bù được.
+7. `tracking.active_trips` dựng từ `TripStarted`, `TripTransferred`, `TripCompleted`, `TripCancelled`; `VehiclePositionStale` phát **một lần cho mỗi đợt mất tín hiệu** và **chỉ cho xe đã gắn thiết bị**, tránh báo hàng loạt khi chưa lắp GSHT.
+8. **Chứng từ gốc:** đơn con khi tách chép bản ghi của đơn cha; đơn cha đã tách và đơn đã huỷ mà chưa thu chuyển `NOT_REQUIRED`. Đơn tạo trước P14 chỉ có bản ghi khi tài xế báo đã thu; không chạy bù. `GET /paperwork` không lọc trạng thái trả đơn còn nợ: chưa về văn phòng, hoặc đã về mà còn phải trả khách.
+9. `drop_location_partition` từ chối khi còn điểm thuộc chuyến chưa có `trip_tracks` (trước đó chỉ kiểm bảng có tồn tại).
+10. Nguồn thiết bị chọn bằng biến môi trường `TMS_TRACKING_PROVIDER` (`none` mặc định, `simulated`). Adapter thật, retry và circuit breaker làm khi chốt ADR-08.
+11. Màn hình nhập bù chưa có ngoại lệ một phần (`TASK_ISSUE_REPORTED`, cần số lượng theo dòng hàng); API đã nhận.
+

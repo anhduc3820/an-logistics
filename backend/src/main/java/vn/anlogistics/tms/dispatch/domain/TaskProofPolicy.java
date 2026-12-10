@@ -32,4 +32,12 @@ public final class TaskProofPolicy {
         }
         return null;
     }
+
+    /** Nhập bù (BR-18, Đ-42): ảnh chứng từ của lô thay ảnh, chữ ký, biên bản; tên người nhận vẫn bắt buộc. */
+    public static @Nullable String validateBackfill(ProofRequirements requirements, @Nullable String recipientName) {
+        if (requirements.recipientNameRequired() && (recipientName == null || recipientName.isBlank())) {
+            return ERROR_PROOF_REQUIRED;
+        }
+        return null;
+    }
 }

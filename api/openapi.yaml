@@ -235,11 +235,44 @@ paths:
       x-permission:
         allOf:
         - trip.dispatch
+  /api/v1/tracking/device-mappings:
+    get:
+      tags:
+      - device-mapping-controller
+      operationId: list
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/DeviceMappingView"
+      x-permission:
+        allOf:
+        - fleet.write
+    put:
+      tags:
+      - device-mapping-controller
+      operationId: replace
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeviceMappingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+      x-permission:
+        allOf:
+        - fleet.write
   /api/v1/settings:
     get:
       tags:
       - settings-controller
-      operationId: list
+      operationId: list_1
       responses:
         "200":
           description: OK
@@ -857,7 +890,7 @@ paths:
     get:
       tags:
       - vehicle-controller
-      operationId: list_1
+      operationId: list_2
       parameters:
       - name: q
         in: query
@@ -1019,7 +1052,7 @@ paths:
     get:
       tags:
       - vehicle-type-controller
-      operationId: list_2
+      operationId: list_3
       parameters:
       - name: includeArchived
         in: query
@@ -1063,7 +1096,7 @@ paths:
     get:
       tags:
       - user-controller
-      operationId: list_3
+      operationId: list_4
       parameters:
       - name: search
         in: query
@@ -1195,7 +1228,7 @@ paths:
     get:
       tags:
       - trip-controller
-      operationId: list_4
+      operationId: list_5
       parameters:
       - name: date
         in: query
@@ -1375,6 +1408,62 @@ paths:
       x-permission:
         allOf:
         - trip.dispatch
+  /api/v1/trips/{id}/backfill-uploads:
+    post:
+      tags:
+      - backfill-controller
+      operationId: createUpload
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackfillUploadRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PresignedUpload"
+      x-permission:
+        allOf:
+        - trip.backfill
+  /api/v1/trips/{id}/backfill-events:
+    post:
+      tags:
+      - backfill-controller
+      operationId: backfill
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BackfillEventsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/BackfillEventsResponse"
+      x-permission:
+        allOf:
+        - trip.backfill
   /api/v1/trips/{id}/assign:
     post:
       tags:
@@ -1431,7 +1520,7 @@ paths:
     get:
       tags:
       - reason-code-controller
-      operationId: list_5
+      operationId: list_6
       parameters:
       - name: group
         in: query
@@ -1468,6 +1557,62 @@ paths:
       x-permission:
         allOf:
         - settings.manage
+  /api/v1/paperwork/{orderId}/return-to-customer:
+    post:
+      tags:
+      - paperwork-controller
+      operationId: returnToCustomer
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaperworkActionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PaperworkView"
+      x-permission:
+        allOf:
+        - paperwork.office
+  /api/v1/paperwork/{orderId}/receive:
+    post:
+      tags:
+      - paperwork-controller
+      operationId: receive
+      parameters:
+      - name: orderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaperworkActionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PaperworkView"
+      x-permission:
+        allOf:
+        - paperwork.office
   /api/v1/orders:
     get:
       tags:
@@ -1751,7 +1896,7 @@ paths:
     get:
       tags:
       - location-controller
-      operationId: list_6
+      operationId: list_7
       parameters:
       - name: partyId
         in: query
@@ -1818,7 +1963,7 @@ paths:
     get:
       tags:
       - driver-controller
-      operationId: list_7
+      operationId: list_8
       parameters:
       - name: status
         in: query
@@ -2144,7 +2289,7 @@ paths:
     get:
       tags:
       - customer-controller
-      operationId: list_8
+      operationId: list_9
       parameters:
       - name: search
         in: query
@@ -2262,7 +2407,7 @@ paths:
     get:
       tags:
       - contract-controller
-      operationId: list_9
+      operationId: list_10
       parameters:
       - name: customerId
         in: query
@@ -2312,7 +2457,7 @@ paths:
     get:
       tags:
       - compliance-document-type-controller
-      operationId: list_10
+      operationId: list_11
       parameters:
       - name: ownerType
         in: query
@@ -2361,7 +2506,7 @@ paths:
     get:
       tags:
       - carrier-controller
-      operationId: list_11
+      operationId: list_12
       parameters:
       - name: includeArchived
         in: query
@@ -2489,7 +2634,7 @@ paths:
     get:
       tags:
       - work-item-controller
-      operationId: list_12
+      operationId: list_13
       parameters:
       - name: status
         in: query
@@ -2637,7 +2782,7 @@ paths:
     get:
       tags:
       - role-controller
-      operationId: list_13
+      operationId: list_14
       responses:
         "200":
           description: OK
@@ -2650,6 +2795,62 @@ paths:
       x-permission:
         allOf:
         - user.manage
+  /api/v1/paperwork:
+    get:
+      tags:
+      - paperwork-controller
+      operationId: list_15
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - NOT_REQUIRED
+          - NOT_COLLECTED
+          - COLLECTED_BY_DRIVER
+          - RECEIVED_BY_OFFICE
+          - RETURNED_TO_CUSTOMER
+      - name: driverId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: customerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 200
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultPaperworkView"
+      x-permission:
+        allOf:
+        - paperwork.read
   /api/v1/orders/export:
     get:
       tags:
@@ -2715,7 +2916,7 @@ paths:
     get:
       tags:
       - notification-controller
-      operationId: list_14
+      operationId: list_16
       parameters:
       - name: unreadOnly
         in: query
@@ -2856,7 +3057,7 @@ paths:
     get:
       tags:
       - driver-trips-controller
-      operationId: list_15
+      operationId: list_17
       parameters:
       - name: since
         in: query
@@ -3307,6 +3508,18 @@ components:
         version:
           type: integer
           format: int64
+    Outsource:
+      type: object
+      properties:
+        carrierId:
+          type: string
+          format: uuid
+        carrierPlate:
+          type: string
+        driverName:
+          type: string
+        driverPhone:
+          type: string
     UpdateTripRequest:
       type: object
       properties:
@@ -3334,6 +3547,8 @@ components:
           type: array
           items:
             type: string
+        outsource:
+          $ref: "#/components/schemas/Outsource"
         version:
           type: integer
           format: int64
@@ -3388,6 +3603,8 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TripStopView"
+        outsource:
+          $ref: "#/components/schemas/Outsource"
     TripStopView:
       type: object
       properties:
@@ -3446,6 +3663,30 @@ components:
           - FAILED
           - CANCELLED
           - TRANSFERRED
+    DeviceMappingRequest:
+      type: object
+      properties:
+        deviceId:
+          type: string
+          maxLength: 100
+          minLength: 0
+        vehicleId:
+          type: string
+          format: uuid
+      required:
+      - deviceId
+      - vehicleId
+    DeviceMappingsRequest:
+      type: object
+      properties:
+        mappings:
+          type: array
+          items:
+            $ref: "#/components/schemas/DeviceMappingRequest"
+          maxItems: 200
+          minItems: 0
+      required:
+      - mappings
     UpdateSettingsRequest:
       type: object
       properties:
@@ -4731,6 +4972,13 @@ components:
         plannedEndAt:
           type: string
           format: date-time
+        kind:
+          type: string
+          enum:
+          - OWN
+          - OUTSOURCED
+        outsource:
+          $ref: "#/components/schemas/Outsource"
       required:
       - orderIds
     TransferTripRequest:
@@ -4776,6 +5024,116 @@ components:
           format: int64
       required:
       - version
+    BackfillUploadRequest:
+      type: object
+      properties:
+        key:
+          type: string
+          minLength: 1
+        contentType:
+          type: string
+          minLength: 1
+        contentLength:
+          type: integer
+          format: int64
+        sha256:
+          type: string
+          minLength: 1
+      required:
+      - contentType
+      - key
+      - sha256
+    PresignedUpload:
+      type: object
+      properties:
+        key:
+          type: string
+        url:
+          type: string
+        headers:
+          type: object
+          additionalProperties:
+            type: string
+        expiresAt:
+          type: string
+          format: date-time
+    BackfillEventRequest:
+      type: object
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          minLength: 1
+        stopId:
+          type: string
+          format: uuid
+        stopTaskId:
+          type: string
+          format: uuid
+        deviceTime:
+          type: string
+          format: date-time
+        payload:
+          type: object
+          additionalProperties: {}
+      required:
+      - deviceTime
+      - eventId
+      - type
+    BackfillEventsRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+        documentPhotoKeys:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          maxItems: 10
+          minItems: 0
+        events:
+          type: array
+          items:
+            $ref: "#/components/schemas/BackfillEventRequest"
+          maxItems: 50
+          minItems: 0
+      required:
+      - documentPhotoKeys
+      - events
+    BackfillEventsResponse:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverEventBatchItemResponse"
+    DriverEventBatchItemResponse:
+      type: object
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        result:
+          type: string
+          enum:
+          - APPLIED
+          - APPLIED_WITH_FLAGS
+          - DUPLICATE
+          - CONFLICT
+          - REJECTED
+        flags:
+          type: array
+          items:
+            type: string
+        reasonCode:
+          type: string
     AssignTripRequest:
       type: object
       properties:
@@ -4833,6 +5191,56 @@ components:
       - code
       - groupCode
       - label
+    PaperworkActionRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - version
+    PaperworkView:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+        customerId:
+          type: string
+          format: uuid
+        driverId:
+          type: string
+          format: uuid
+        status:
+          type: string
+          enum:
+          - NOT_REQUIRED
+          - NOT_COLLECTED
+          - COLLECTED_BY_DRIVER
+          - RECEIVED_BY_OFFICE
+          - RETURNED_TO_CUSTOMER
+        returnRequired:
+          type: boolean
+        collectedAt:
+          type: string
+          format: date-time
+        receivedAt:
+          type: string
+          format: date-time
+        returnedAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+        version:
+          type: integer
+          format: int64
     CreateOrderRequest:
       type: object
       properties:
@@ -5147,20 +5555,6 @@ components:
       - contentType
       - key
       - sha256
-    PresignedUpload:
-      type: object
-      properties:
-        key:
-          type: string
-        url:
-          type: string
-        headers:
-          type: object
-          additionalProperties:
-            type: string
-        expiresAt:
-          type: string
-          format: date-time
     PushSubscriptionRequest:
       type: object
       properties:
@@ -5246,26 +5640,6 @@ components:
       required:
       - deviceId
       - events
-    DriverEventBatchItemResponse:
-      type: object
-      properties:
-        eventId:
-          type: string
-          format: uuid
-        result:
-          type: string
-          enum:
-          - APPLIED
-          - APPLIED_WITH_FLAGS
-          - DUPLICATE
-          - CONFLICT
-          - REJECTED
-        flags:
-          type: array
-          items:
-            type: string
-        reasonCode:
-          type: string
     DriverEventsBatchResponse:
       type: object
       properties:
@@ -5756,6 +6130,19 @@ components:
           type: array
           items:
             type: string
+    DeviceMappingView:
+      type: object
+      properties:
+        deviceId:
+          type: string
+        vehicleId:
+          type: string
+          format: uuid
+        plate:
+          type: string
+        activeFrom:
+          type: string
+          format: date-time
     SseEmitter:
       type: object
       properties:
@@ -5796,6 +6183,22 @@ components:
             type: string
           uniqueItems: true
         version:
+          type: integer
+          format: int64
+    PageResultPaperworkView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PaperworkView"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
           type: integer
           format: int64
     PageResultOrderSummaryView:

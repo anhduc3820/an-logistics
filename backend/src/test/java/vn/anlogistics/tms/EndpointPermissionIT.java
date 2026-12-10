@@ -171,6 +171,17 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "PUT /api/v1/trips/{id}",
                     "{\"orderIds\":[\"00000000-0000-7000-8000-000000000000\"],\"version\":0}"),
             Map.entry("POST /api/v1/trips/{id}/cancel", "{\"version\":0}"),
+            Map.entry("PUT /api/v1/tracking/device-mappings", "{\"mappings\":[]}"),
+            Map.entry("POST /api/v1/paperwork/{orderId}/receive", "{\"version\":0}"),
+            Map.entry("POST /api/v1/paperwork/{orderId}/return-to-customer", "{\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/trips/{id}/backfill-events",
+                    "{\"reasonCode\":\"OUTSOURCED\",\"documentPhotoKeys\":[],\"events\":[{\"eventId\":\"00000000-0000-7000-8000-000000000000\",\"type\":\"STOP_ARRIVED\",\"deviceTime\":\"2026-01-01T00:00:00Z\"}]}"),
+            Map.entry(
+                    "POST /api/v1/trips/{id}/backfill-uploads",
+                    "{\"key\":\"proofs/00000000-0000-7000-8000-000000000000/2026/12/0193a6d2-19f0-7c41-8a55-3e9d2f0b7a11.jpg\","
+                            + "\"contentType\":\"image/jpeg\",\"contentLength\":1024,"
+                            + "\"sha256\":\"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\"}"),
             Map.entry(
                     "POST /api/v1/trips/{id}/transfer",
                     "{\"reasonCode\":\"BREAKDOWN\",\"reasonNote\":\"Hỏng\",\"version\":0}"),

@@ -222,6 +222,52 @@ public abstract class TripScenario extends IntegrationTestBase {
                 .path("id");
     }
 
+    protected UUID carrier() {
+        UUID id = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into masterdata.carriers (id, company_id, code, name)
+                        values (:id, :company, :code, 'Nhà xe Thử')""")
+                .param("id", id)
+                .param("company", company())
+                .param("code", "NX-" + id.toString().substring(0, 8))
+                .update();
+        return id;
+    }
+
+    /** Chuyến thuê ngoài ở {@code DRAFT} (DSP-05). */
+    protected String createOutsourcedTrip(Session dispatcher, UUID carrierId, String... orderIds) {
+        var start = Instant.now().plus(Duration.ofDays(2L * TRIP_SLOTS.incrementAndGet()));
+        return as(dispatcher)
+                .body(Map.of(
+                        "orderIds",
+                        List.of(orderIds),
+                        "plannedStartAt",
+                        start.toString(),
+                        "plannedEndAt",
+                        start.plus(Duration.ofHours(8)).toString(),
+                        "kind",
+                        "OUTSOURCED",
+                        "outsource",
+                        outsource(carrierId, "51C-999.99")))
+                .post("/api/v1/trips")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("id");
+    }
+
+    protected static Map<String, Object> outsource(UUID carrierId, String plate) {
+        return Map.of(
+                "carrierId",
+                carrierId.toString(),
+                "carrierPlate",
+                plate,
+                "driverName",
+                "Bác Năm",
+                "driverPhone",
+                "0902000002");
+    }
+
     protected long tripVersion(Session dispatcher, String tripId) {
         return ((Number) as(dispatcher)
                         .get("/api/v1/trips/" + tripId)

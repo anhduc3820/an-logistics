@@ -74,6 +74,12 @@ const OPERATION_ITEMS: readonly NavItemDef[] = [
     icon: <EnvironmentOutlined />,
     permission: 'map.view',
   },
+  {
+    key: '/paperwork',
+    label: LAYOUT_VI.nav.paperwork,
+    icon: <FileTextOutlined />,
+    permission: 'paperwork.read',
+  },
 ];
 
 const MASTERDATA_ITEMS: readonly NavItemDef[] = [
@@ -121,6 +127,12 @@ const FLEET_ITEMS: readonly NavItemDef[] = [
     label: LAYOUT_VI.nav.drivers,
     icon: <IdcardOutlined />,
     permission: 'fleet.read',
+  },
+  {
+    key: '/device-mappings',
+    label: LAYOUT_VI.nav.deviceMappings,
+    icon: <EnvironmentOutlined />,
+    permission: 'fleet.write',
   },
   {
     key: '/expiring-documents',

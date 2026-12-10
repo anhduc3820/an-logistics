@@ -13,7 +13,15 @@ import { Alert, Button, Drawer, Input, List, Modal, Select, Space, Spin, Tag } f
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useReasonOptions } from '../orders/useOrderCatalogs';
+import { useMe } from '../auth/useMe';
 import { AssignDialog } from './AssignDialog';
+import { BackfillDialog } from './BackfillDialog';
+import {
+  OutsourceFields,
+  outsourceBody,
+  outsourceComplete,
+  type OutsourceDraft,
+} from './OutsourceFields';
 import { activeOrderIds, moveStop, type TripDetail } from './tripEdit';
 import { DISPATCH_VI } from './vi';
 
@@ -22,6 +30,7 @@ const CANCELLABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
 /** Chỉ chuyến đang chạy mới chuyển chuyến được (BR-26). */
 const TRANSFERABLE = ['IN_PROGRESS'];
 const RECALLABLE = ['DISPATCHED'];
+const BACKFILLABLE = ['DISPATCHED', 'ACCEPTED', 'IN_PROGRESS', 'TRANSFERRED'];
 
 export interface OrderChoice {
   readonly value: string;
@@ -90,6 +99,15 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
   const [assigning, setAssigning] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [transferring, setTransferring] = useState(false);
+  const [backfilling, setBackfilling] = useState(false);
+  const { data: me } = useMe();
+  const outsourced = trip.kind === 'OUTSOURCED';
+  const [outsource, setOutsource] = useState<OutsourceDraft>(() => ({
+    carrierId: trip.outsource?.carrierId ?? '',
+    carrierPlate: trip.outsource?.carrierPlate ?? '',
+    driverName: trip.outsource?.driverName ?? '',
+    driverPhone: trip.outsource?.driverPhone ?? '',
+  }));
 
   const save = useMutation({
     mutationFn: async (acknowledgedWarnings: string[]) =>
@@ -102,6 +120,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
             ...(start ? { plannedStartAt: fromVietnamInput(start) ?? '' } : {}),
             ...(end ? { plannedEndAt: fromVietnamInput(end) ?? '' } : {}),
             acknowledgedWarnings,
+            ...(outsourced && status === 'DRAFT' ? { outsource: outsourceBody(outsource) } : {}),
             version,
           },
         }),
@@ -175,6 +194,16 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
         </label>
       </Space>
 
+      {outsourced && status === 'DRAFT' ? (
+        <OutsourceFields value={outsource} onChange={setOutsource} />
+      ) : null}
+      {outsourced && status !== 'DRAFT' ? (
+        <span>
+          {DISPATCH_VI.outsourcedTrip}: {trip.outsource?.carrierPlate} ·{' '}
+          {trip.outsource?.driverName}
+        </span>
+      ) : null}
+
       <List
         header={DISPATCH_VI.stops}
         bordered
@@ -241,7 +270,10 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
         <Space wrap>
           {editable ? (
             <Button
-              disabled={orderIds.length === 0}
+              disabled={
+                orderIds.length === 0 ||
+                (outsourced && status === 'DRAFT' && !outsourceComplete(outsource))
+              }
               loading={save.isPending}
               onClick={() => {
                 save.mutate([]);
@@ -252,13 +284,15 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
           ) : null}
           {status === 'DRAFT' ? (
             <>
-              <Button
-                onClick={() => {
-                  setAssigning(true);
-                }}
-              >
-                {DISPATCH_VI.assign}
-              </Button>
+              {outsourced ? null : (
+                <Button
+                  onClick={() => {
+                    setAssigning(true);
+                  }}
+                >
+                  {DISPATCH_VI.assign}
+                </Button>
+              )}
               <Button
                 type="primary"
                 loading={send.isPending}
@@ -266,7 +300,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
                   send.mutate('dispatch');
                 }}
               >
-                {DISPATCH_VI.dispatch}
+                {outsourced ? DISPATCH_VI.startOutsourced : DISPATCH_VI.dispatch}
               </Button>
             </>
           ) : null}
@@ -300,6 +334,31 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
           ) : null}
         </Space>
       </Can>
+
+      {BACKFILLABLE.includes(status) ? (
+        <Can permission="trip.backfill">
+          <Button
+            onClick={() => {
+              setBackfilling(true);
+            }}
+          >
+            {DISPATCH_VI.backfill}
+          </Button>
+        </Can>
+      ) : null}
+      {backfilling && me ? (
+        <BackfillDialog
+          trip={trip}
+          companyId={me.companyId ?? ''}
+          onClose={() => {
+            setBackfilling(false);
+          }}
+          onDone={() => {
+            setBackfilling(false);
+            onChanged();
+          }}
+        />
+      ) : null}
 
       {assigning ? (
         <AssignDialog

@@ -76,6 +76,17 @@ class TripStateMachineTest {
                 .isEqualTo(DRAFT);
     }
 
+    /** Đ-42: chuyến thuê ngoài xuất phát bằng nút "Gửi", đi thẳng sang đang chạy. */
+    @Test
+    void outsourcedDispatchStartsTheTripDirectly() {
+        assertThat(Trip.apply(DRAFT, TripKind.OUTSOURCED, new TripTransition.Dispatch()))
+                .isEqualTo(IN_PROGRESS);
+        assertRejected(IN_PROGRESS, TripKind.OUTSOURCED, new TripTransition.Dispatch());
+        assertRejected(DRAFT, TripKind.OUTSOURCED, new TripTransition.Accept());
+        assertRejected(DRAFT, TripKind.OUTSOURCED, new TripTransition.Recall());
+        assertRejected(DRAFT, TripKind.OUTSOURCED, new TripTransition.Reject());
+    }
+
     @Test
     void transferredTripCannotBeCancelled() {
         assertRejected(TRANSFERRED, TripKind.OWN, new TripTransition.Cancel());

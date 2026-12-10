@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
-import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.Actor;
@@ -46,6 +45,7 @@ public class UpdateTripUseCase {
             @Nullable Instant plannedStartAt,
             @Nullable Instant plannedEndAt,
             List<String> acknowledgedWarnings,
+            TripViews.@Nullable Outsource outsource,
             long version) {
 
         public Command {
@@ -61,6 +61,7 @@ public class UpdateTripUseCase {
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final OutsourceCheck outsourceCheck;
 
     UpdateTripUseCase(
             CompanyContext context,
@@ -70,7 +71,9 @@ public class UpdateTripUseCase {
             AssignmentCheck check,
             IdGenerator ids,
             Clock clock,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            OutsourceCheck outsourceCheck) {
+        this.outsourceCheck = outsourceCheck;
         this.context = context;
         this.store = store;
         this.planning = planning;
@@ -87,7 +90,7 @@ public class UpdateTripUseCase {
         UUID companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
         var trip = TripSupport.lock(store, companyId, cmd.tripId(), cmd.version());
-        if (trip.kind() != TripKind.OWN || !isEditable(trip.status())) {
+        if (!isEditable(trip.status()) || (cmd.outsource() != null && trip.status() != TripStatus.DRAFT)) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
         TripSupport.requireValidTimes(cmd.plannedStartAt(), cmd.plannedEndAt());
@@ -97,6 +100,13 @@ public class UpdateTripUseCase {
         var removed = removeOrders(trip, cmd.orderIds(), now);
         boolean reordered = reorder(trip, cmd.stopSequence(), now);
         var added = addOrders(trip, cmd.orderIds(), before, now, actorId);
+        // đổi nhà xe, biển số chỉ khi còn nháp; kind của chuyến không đổi
+        if (cmd.outsource() != null) {
+            var carrier = outsourceCheck.require(companyId, trip.kind(), cmd.outsource());
+            if (carrier != null) {
+                store.setCarrier(companyId, trip.id(), carrier);
+            }
+        }
 
         boolean changed = removed || reordered || !added.isEmpty();
         boolean retimed =

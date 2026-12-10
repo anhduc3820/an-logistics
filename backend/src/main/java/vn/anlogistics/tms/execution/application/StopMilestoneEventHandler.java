@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -81,13 +82,15 @@ class StopMilestoneEventHandler implements DriverEventHandler {
     }
 
     private HandlerDecision handleTripStarted(DriverEventContext ctx, UUID tripId) {
+        var backfill = ctx.backfill();
+        if (backfill != null) {
+            return backfillTripStarted(ctx, tripId, backfill.outsourced());
+        }
         BigDecimal odometerKm = parseDecimal(ctx.event().payload().get("odometerKm"));
         if (odometerKm == null) {
             return HandlerDecision.rejected("ODOMETER_REQUIRED");
         }
-        if (odometerKm.signum() < 0
-                || odometerKm.stripTrailingZeros().scale() > 1
-                || odometerKm.compareTo(MAX_ODOMETER_KM) > 0) {
+        if (!isValidOdometer(odometerKm)) {
             return HandlerDecision.rejected("ODOMETER_INVALID");
         }
         String photoKey = text(ctx, "odometerPhotoKey");
@@ -103,10 +106,11 @@ class StopMilestoneEventHandler implements DriverEventHandler {
 
         var outcome = dispatch.startTrip(
                 ctx.companyId(),
-                ctx.driverUserId(),
+                ctx.performer(),
                 tripId,
                 odometerKm,
                 ctx.event().deviceTime());
+        UUID driverUserId = Objects.requireNonNull(ctx.driverUserId());
         return switch (outcome.result()) {
             case NOT_ASSIGNED ->
                 HandlerDecision.rejected(outcome.rejectReason() != null ? outcome.rejectReason() : "TRIP_NOT_ASSIGNED");
@@ -114,8 +118,8 @@ class StopMilestoneEventHandler implements DriverEventHandler {
             case APPLIED -> {
                 // BR-27: tự mở ca nếu chưa có và gắn chuyến vào ca (shift_trips)
                 var shift = shiftStore.ensureOpenShift(
-                        ctx.companyId(), ctx.driverUserId(), ctx.event().deviceTime());
-                shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), ctx.driverUserId());
+                        ctx.companyId(), driverUserId, ctx.event().deviceTime());
+                shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), driverUserId);
                 shiftStore.linkTripToShift(shift.id(), tripId, ctx.companyId());
 
                 List<String> flags = outcome.outOfOrder() ? List.of(FLAG_OUT_OF_ORDER) : List.of();
@@ -139,22 +143,43 @@ class StopMilestoneEventHandler implements DriverEventHandler {
         };
     }
 
+    /** Nhập bù (Đ-42): ảnh chứng từ của lô thay ảnh đồng hồ; xe thuê ngoài không bắt buộc km; không mở ca. */
+    private HandlerDecision backfillTripStarted(DriverEventContext ctx, UUID tripId, boolean outsourced) {
+        Object raw = ctx.event().payload().get("odometerKm");
+        BigDecimal odometerKm = parseDecimal(raw);
+        if (odometerKm == null && (raw != null || !outsourced)) {
+            return HandlerDecision.rejected(raw == null ? "ODOMETER_REQUIRED" : "ODOMETER_INVALID");
+        }
+        if (odometerKm != null && !isValidOdometer(odometerKm)) {
+            return HandlerDecision.rejected("ODOMETER_INVALID");
+        }
+        return toDecision(dispatch.startTrip(
+                ctx.companyId(),
+                ctx.performer(),
+                tripId,
+                odometerKm,
+                ctx.event().deviceTime()));
+    }
+
+    private static boolean isValidOdometer(BigDecimal km) {
+        return km.signum() >= 0 && km.stripTrailingZeros().scale() <= 1 && km.compareTo(MAX_ODOMETER_KM) <= 0;
+    }
+
     /** BR-14: km cuối và ảnh đồng hồ; đồng hồ hỏng ({@code odometerBroken}) thì bỏ trống km, ảnh không bắt buộc. */
     private HandlerDecision handleTripCompleted(DriverEventContext ctx, UUID tripId) {
         boolean broken = Boolean.TRUE.equals(ctx.event().payload().get("odometerBroken"));
         BigDecimal odometerKm =
                 broken ? null : parseDecimal(ctx.event().payload().get("odometerKm"));
-        if (!broken && odometerKm == null) {
+        var backfill = ctx.backfill();
+        if (!broken && odometerKm == null && (backfill == null || !backfill.outsourced())) {
             return HandlerDecision.rejected("ODOMETER_REQUIRED");
         }
-        if (odometerKm != null
-                && (odometerKm.signum() < 0
-                        || odometerKm.stripTrailingZeros().scale() > 1
-                        || odometerKm.compareTo(MAX_ODOMETER_KM) > 0)) {
+        if (odometerKm != null && !isValidOdometer(odometerKm)) {
             return HandlerDecision.rejected("ODOMETER_INVALID");
         }
-        String photoKey = text(ctx, "odometerPhotoKey");
-        if (!broken && photoKey == null) {
+        // nhập bù không có ảnh đồng hồ: ảnh chứng từ của lô thay (Đ-42)
+        String photoKey = backfill == null ? text(ctx, "odometerPhotoKey") : null;
+        if (!broken && backfill == null && photoKey == null) {
             return HandlerDecision.rejected("ODOMETER_PHOTO_REQUIRED");
         }
         ProofObjectVerifier.VerificationResult.Verified photo = null;
@@ -168,16 +193,19 @@ class StopMilestoneEventHandler implements DriverEventHandler {
 
         var outcome = dispatch.completeTrip(
                 ctx.companyId(),
-                ctx.driverUserId(),
+                ctx.performer(),
                 tripId,
                 odometerKm,
                 ctx.event().deviceTime());
         if (outcome.result() != DispatchApi.DriverActionResult.APPLIED) {
             return toDecision(outcome);
         }
-        shiftStore
-                .findOpenShift(ctx.companyId(), ctx.driverUserId())
-                .ifPresent(shift -> shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), ctx.driverUserId()));
+        UUID driverUserId = ctx.driverUserId();
+        if (backfill == null && driverUserId != null) {
+            shiftStore
+                    .findOpenShift(ctx.companyId(), driverUserId)
+                    .ifPresent(shift -> shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), driverUserId));
+        }
         if (photo == null) {
             return HandlerDecision.applied();
         }
@@ -207,7 +235,7 @@ class StopMilestoneEventHandler implements DriverEventHandler {
         var loc = ctx.acceptedLocation();
         var outcome = dispatch.arriveStop(
                 ctx.companyId(),
-                ctx.driverUserId(),
+                ctx.performer(),
                 tripId,
                 stopId,
                 loc != null ? loc.lat() : null,
@@ -228,7 +256,7 @@ class StopMilestoneEventHandler implements DriverEventHandler {
         }
         var outcome = dispatch.startStopWork(
                 ctx.companyId(),
-                ctx.driverUserId(),
+                ctx.performer(),
                 tripId,
                 stopId,
                 handledBy,
@@ -242,7 +270,7 @@ class StopMilestoneEventHandler implements DriverEventHandler {
             return HandlerDecision.rejected("STOP_ID_REQUIRED");
         }
         var outcome = dispatch.departStop(
-                ctx.companyId(), ctx.driverUserId(), tripId, stopId, ctx.event().deviceTime());
+                ctx.companyId(), ctx.performer(), tripId, stopId, ctx.event().deviceTime());
         return toDecision(outcome);
     }
 
@@ -259,10 +287,10 @@ class StopMilestoneEventHandler implements DriverEventHandler {
         String note = text(ctx, "note");
         var outcome = dispatch.skipStop(
                 ctx.companyId(),
-                ctx.driverUserId(),
+                ctx.performer(),
                 tripId,
                 stopId,
-                java.util.Objects.requireNonNull(reasonCode),
+                Objects.requireNonNull(reasonCode),
                 note,
                 ctx.event().deviceTime());
         return toDecision(outcome);
@@ -281,10 +309,10 @@ class StopMilestoneEventHandler implements DriverEventHandler {
         String note = text(ctx, "note");
         var outcome = dispatch.reorderStops(
                 ctx.companyId(),
-                ctx.driverUserId(),
+                ctx.performer(),
                 tripId,
                 stopIds,
-                java.util.Objects.requireNonNull(reasonCode),
+                Objects.requireNonNull(reasonCode),
                 note,
                 ctx.event().deviceTime());
         return toDecision(outcome);

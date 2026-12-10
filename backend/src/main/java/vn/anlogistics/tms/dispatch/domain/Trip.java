@@ -10,12 +10,14 @@ public final class Trip {
 
     /**
      * Trạng thái sau khi chuyển; chuyển không có trong sơ đồ ném {@code INVALID_STATE_TRANSITION}. Chuyến thuê ngoài
-     * bỏ qua {@code DISPATCHED} và {@code ACCEPTED}.
+     * bỏ qua {@code DISPATCHED} và {@code ACCEPTED}: "Gửi" đưa thẳng sang
+     * {@code IN_PROGRESS} (Đ-42).
      */
     public static TripStatus apply(TripStatus from, TripKind kind, TripTransition transition) {
         boolean own = kind == TripKind.OWN;
         return switch (transition) {
-            case TripTransition.Dispatch t -> move(own && from == TripStatus.DRAFT, TripStatus.DISPATCHED);
+            case TripTransition.Dispatch t ->
+                move(from == TripStatus.DRAFT, own ? TripStatus.DISPATCHED : TripStatus.IN_PROGRESS);
             case TripTransition.Recall t -> move(own && from == TripStatus.DISPATCHED, TripStatus.DRAFT);
             case TripTransition.Reject t -> move(own && from == TripStatus.DISPATCHED, TripStatus.DRAFT);
             case TripTransition.Accept t -> move(own && from == TripStatus.DISPATCHED, TripStatus.ACCEPTED);
