@@ -77,11 +77,11 @@ Bước:
 - Sửa: `execution` (listener tính lại dữ kiện, `revision + 1`), `notification` (báo Kế toán), `dispatch/infrastructure/WorkItemStore` (`EDIT_APPROVAL`)
 
 Bước:
-- [ ] Đỏ: `BR22_requiresReason`, `BR22_overThresholdNeedsApproval`, `BR22_underThresholdAppliesImmediately`, `BR22_selfApprovalForbidden` (domain và ràng buộc DB), `BR22_blockedWhenPeriodClosed`.
-- [ ] `CorrectionPolicy`: độ lệch % của km chuyến hoặc phút chờ so với `edit.approval_threshold_pct`; giá trị cũ bằng 0 thì mọi thay đổi cần duyệt.
-- [ ] Use case, endpoint (`POST /trips/{id}/corrections`, `/corrections/{id}/approve|reject`, `GET /corrections`), sự kiện, listener; phát lại `CorrectionApplied` không tính hai lần.
-- [ ] `settlement` gắn cờ `edited` khi nhận `CorrectionApplied`.
-- [ ] Commit `feat(dispatch): DSP-01 sửa số liệu sau hoàn thành (BR-22)`.
+- [x] Đỏ: `BR22_requiresReason`, `BR22_overThresholdNeedsApproval`, `BR22_underThresholdAppliesImmediately`, `BR22_selfApprovalForbidden` (domain và ràng buộc DB), `BR22_blockedWhenPeriodClosed`.
+- [x] `CorrectionPolicy`: độ lệch % của km chuyến hoặc phút chờ so với `edit.approval_threshold_pct`; giá trị cũ bằng 0 thì mọi thay đổi cần duyệt.
+- [x] Use case, endpoint (`POST /trips/{id}/corrections`, `/corrections/{id}/approve|reject`, `GET /corrections`), sự kiện, listener; phát lại `CorrectionApplied` không tính hai lần.
+- [x] `settlement` gắn cờ `edited` khi nhận `CorrectionApplied`.
+- [x] Commit `feat(dispatch): DSP-01 sửa số liệu sau hoàn thành (BR-22)`.
 
 ## P15-T03 · Chốt kỳ, phiên bản, mở lại (BR-24, BR-25) — cần Q1
 

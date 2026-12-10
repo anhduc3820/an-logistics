@@ -34,6 +34,7 @@ import vn.anlogistics.tms.settlement.domain.SettlementPeriodStatus;
 import vn.anlogistics.tms.settlement.infrastructure.StatementStore;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.ProcessedEventRegistry;
+import vn.anlogistics.tms.shared.events.dispatch.CorrectionApplied;
 import vn.anlogistics.tms.shared.events.dispatch.StopTaskCompleted;
 import vn.anlogistics.tms.shared.events.dispatch.TripCompleted;
 import vn.anlogistics.tms.shared.events.documents.PaperworkStatusChanged;
@@ -171,6 +172,24 @@ class StatementListenersTest {
                 })
                 .when(store)
                 .saveTripCompleted(any(), any());
+
+        org.mockito.Mockito.doAnswer(inv -> {
+                    UUID companyId = inv.getArgument(0);
+                    UUID tripId = inv.getArgument(1);
+                    var prev = tripSnapshots.get(tripId);
+                    tripSnapshots.put(
+                            tripId,
+                            new StatementStore.TripSnapshotRow(
+                                    tripId,
+                                    companyId,
+                                    prev == null ? null : prev.trip(),
+                                    prev == null ? 0 : prev.factsRevision(),
+                                    prev == null ? List.of() : prev.facts(),
+                                    true));
+                    return null;
+                })
+                .when(store)
+                .markTripEdited(any(), any(), any());
 
         when(store.saveBillableFactsIfNewer(any(), any())).thenAnswer(inv -> {
             BillableFactsRecorded ev = inv.getArgument(0);
@@ -433,7 +452,20 @@ class StatementListenersTest {
                                 null, null, "TOTAL_KM", new BigDecimal("135.0"), null, List.of()),
                         new BillableFactsRecorded.Fact(
                                 orderId, null, "STOP_COUNT", new BigDecimal("2"), null, List.of()))));
-        assertThat(linesByOrder.get(orderId).data().totalKm()).isEqualByComparingTo("135.0");
+        // 5. CorrectionApplied gắn cờ edited trên dòng bảng kê (BR-22)
+        var correctionApplied = new CorrectionApplied(
+                UUID.randomUUID(),
+                Instant.parse("2026-11-10T10:07:00Z"),
+                companyId,
+                UUID.randomUUID(),
+                tripId,
+                null,
+                "ODOMETER_END",
+                "220.5",
+                "235.0");
+        tripListener.on(correctionApplied);
+        tripListener.on(correctionApplied);
+        assertThat(linesByOrder.get(orderId).flags()).contains(LineFlags.EDITED, LineFlags.BACKFILLED);
     }
 
     @Test

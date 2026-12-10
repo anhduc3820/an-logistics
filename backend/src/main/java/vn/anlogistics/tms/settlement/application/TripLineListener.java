@@ -6,16 +6,18 @@ import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.settlement.infrastructure.StatementStore;
 import vn.anlogistics.tms.shared.ProcessedEventRegistry;
+import vn.anlogistics.tms.shared.events.dispatch.CorrectionApplied;
 import vn.anlogistics.tms.shared.events.dispatch.StopTaskCompleted;
 import vn.anlogistics.tms.shared.events.dispatch.TripCompleted;
 import vn.anlogistics.tms.shared.security.SystemOnly;
 
-/** Nghe {@code StopTaskCompleted} và {@code TripCompleted} để ghép mốc giờ, xe, bằng chứng và cờ {@code backfilled} (Đ-07, Đ-08). */
+/** Nghe {@code StopTaskCompleted}, {@code TripCompleted} và {@code CorrectionApplied} để ghép mốc giờ, xe, bằng chứng và cờ {@code backfilled}, {@code edited} (Đ-07, Đ-08). */
 @Component
 class TripLineListener {
 
     static final String STOP_TASK_COMPLETED = "settlement.stop-task-completed";
     static final String TRIP_COMPLETED = "settlement.trip-completed";
+    static final String CORRECTION_APPLIED = "settlement.correction-applied";
 
     private final ProcessedEventRegistry processedEvents;
     private final StatementStore store;
@@ -50,6 +52,24 @@ class TripLineListener {
             return;
         }
         store.saveTripCompleted(event, Instant.now(clock));
+        materializer.materializeOrdersOfTrip(event.companyId(), event.tripId());
+    }
+
+    @SystemOnly
+    @ApplicationModuleListener
+    void on(CorrectionApplied event) {
+        if (!processedEvents.firstTime(CORRECTION_APPLIED, event.eventId())) {
+            return;
+        }
+        Instant now = Instant.now(clock);
+        store.markTripEdited(event.companyId(), event.tripId(), now);
+        if (event.stopId() != null && !"HANDLED_BY".equals(event.field())) {
+            Instant correctedInstant = Instant.parse(event.newValue());
+            for (var orderId : store.findOrderIdsByTrip(event.companyId(), event.tripId())) {
+                store.applyStopTimestampCorrection(
+                        event.companyId(), orderId, event.stopId(), event.field(), correctedInstant, now);
+            }
+        }
         materializer.materializeOrdersOfTrip(event.companyId(), event.tripId());
     }
 }
