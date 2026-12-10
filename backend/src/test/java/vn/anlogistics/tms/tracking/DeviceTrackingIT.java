@@ -27,6 +27,9 @@ class DeviceTrackingIT extends TripScenario {
         put(admin, List.of(Map.of("deviceId", device, "vehicleId", vehicle.toString())))
                 .then()
                 .statusCode(200);
+        // lớp kiểm thử khác có thể vừa hỏi nguồn: bỏ mốc để không phải chờ hết chu kỳ 30 giây
+        jdbc.sql("update tracking.poll_state set polled_at = timestamptz '2000-01-01'")
+                .update();
 
         await().atMost(Duration.ofSeconds(20))
                 .untilAsserted(() -> assertThat(count(

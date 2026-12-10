@@ -13,7 +13,7 @@ vi.mock('../../lib/api', () => ({
 }));
 
 import { BackfillDialog } from './BackfillDialog';
-import { buildEvents, EMPTY_DRAFT, EMPTY_TASK } from './backfillForm';
+import { buildEvents, EMPTY_DRAFT, EMPTY_TASK, stableIds } from './backfillForm';
 import type { TripDetail } from './tripEdit';
 import { DISPATCH_VI } from './vi';
 
@@ -54,6 +54,15 @@ describe('nhập bù (BR-18)', () => {
       expect(submit).toBeEnabled();
     });
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it('BR15_gửi lại giữ nguyên eventId của từng mốc', () => {
+    const idFor = stableIds();
+    const draft = { ...EMPTY_DRAFT, tasks: { k1: { ...EMPTY_TASK, at: '2026-12-10T09:30' } } };
+
+    expect(buildEvents(trip, draft, idFor)[0]?.eventId).toBe(
+      buildEvents(trip, draft, idFor)[0]?.eventId,
+    );
   });
 
   it('BR18_chỉ mốc có giờ mới thành sự kiện, theo giờ Việt Nam', () => {

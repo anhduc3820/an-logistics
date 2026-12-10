@@ -64,8 +64,22 @@ export interface BackfillEvent {
 
 const km = (value: string) => (value.trim() ? { odometerKm: value.trim().replace(',', '.') } : {});
 
+/** Mỗi ô nhập giữ một {@code eventId}: gửi lại không ghi trùng mốc đã nhận (BR-15). */
+export function stableIds(): (key: string) => string {
+  const ids = new Map<string, string>();
+  return (key) => {
+    const id = ids.get(key) ?? uuidv7();
+    ids.set(key, id);
+    return id;
+  };
+}
+
 /** Chỉ các mốc đã nhập giờ mới thành sự kiện; máy chủ xếp theo giờ rồi áp quy tắc (BR-18). */
-export function buildEvents(trip: TripDetail, draft: BackfillDraft): BackfillEvent[] {
+export function buildEvents(
+  trip: TripDetail,
+  draft: BackfillDraft,
+  idFor: (key: string) => string = stableIds(),
+): BackfillEvent[] {
   const events: BackfillEvent[] = [];
   const add = (
     type: string,
@@ -77,7 +91,7 @@ export function buildEvents(trip: TripDetail, draft: BackfillDraft): BackfillEve
     const deviceTime = at ? fromVietnamInput(at) : null;
     if (deviceTime) {
       events.push({
-        eventId: uuidv7(),
+        eventId: idFor(`${type}:${stopId ?? ''}:${stopTaskId ?? ''}`),
         type,
         deviceTime,
         payload,

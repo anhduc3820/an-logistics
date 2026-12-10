@@ -13,6 +13,7 @@ import {
   EMPTY_DRAFT,
   EMPTY_STOP,
   EMPTY_TASK,
+  stableIds,
   type StopEntry,
   type TaskEntry,
 } from './backfillForm';
@@ -127,7 +128,8 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
   const [note, setNote] = useState('');
   const [files, setFiles] = useState<File[]>([]);
 
-  const events = buildEvents(trip, draft);
+  const [idFor] = useState(stableIds);
+  const events = buildEvents(trip, draft, idFor);
   const needsNote = backfillReasons.some((r) => r.value === reasonCode && r.requiresNote);
   const complete =
     Boolean(reasonCode) &&

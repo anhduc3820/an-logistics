@@ -114,12 +114,22 @@ public class BackfillEventsUseCase {
             var event = withBackfillPayload(cmd, incoming);
             var outcome = process(companyId, actorId, crew, documents, event, serverTime);
             results.add(new ProcessDriverEventsBatchUseCase.EventResultItem(
-                    outcome.eventId(), outcome.result(), outcome.flags(), outcome.rejectReason()));
+                    outcome.eventId(), outcome.result(), flagsOf(outcome), outcome.rejectReason()));
             summary.add(incoming.type() + ":" + outcome.result().name());
         }
         perEventTx.executeWithoutResult(status -> events.publishEvent(new AuditRecord(
                 companyId, "TRIP_BACKFILLED", "Trip", cmd.tripId(), null, summary, cmd.reasonCode(), cmd.note())));
         return results;
+    }
+
+    /** Sự kiện được ghi thì kết quả trả về mang cùng cờ {@code backfilled} với dòng đã lưu. */
+    private static List<String> flagsOf(DriverEventBatchEngine.EventOutcome outcome) {
+        var flags = new ArrayList<>(outcome.flags());
+        if (outcome.result() != DriverEventBatchResult.REJECTED
+                && outcome.result() != DriverEventBatchResult.DUPLICATE) {
+            flags.add(FLAG_BACKFILLED);
+        }
+        return flags;
     }
 
     private void requireAllowed(UUID companyId, Command cmd, Instant now) {

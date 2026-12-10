@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 
 /**
  * Luồng 8 (tab 9), phần chuyến thuê ngoài và nhập bù (DSP-05, DSP-06, BR-18). Cần stack cục bộ có RustFS và dữ liệu
- * `ops/seed/seed.sql`, cộng một nhà xe tạo ở màn "Nhà xe thuê ngoài".
+ * `ops/seed/seed.sql` (tài khoản điều phối, vì chỉ vai trò này có `trip.backfill`), cộng một nhà xe tạo ở màn "Nhà xe thuê ngoài".
  */
 const PHOTO = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 
@@ -10,10 +10,10 @@ test('lập chuyến thuê ngoài, gửi đi rồi nhập bù một mốc', asyn
   await page.goto('/login');
   await page
     .getByPlaceholder('0901234567 hoặc +84901234567')
-    .fill(process.env['E2E_ADMIN_PHONE'] ?? '+84900000001');
+    .fill(process.env['E2E_DISPATCHER_PHONE'] ?? '+84900000002');
   await page
     .getByPlaceholder('Nhập mật khẩu')
-    .fill(process.env['E2E_ADMIN_PASSWORD'] ?? 'AnLog!2026#Demo');
+    .fill(process.env['E2E_DISPATCHER_PASSWORD'] ?? 'AnLog!2026#Demo');
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
   await expect(page.getByText('Tổng quan quản trị')).toBeVisible();
 
