@@ -4,8 +4,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
@@ -20,11 +23,13 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.anlogistics.tms.settlement.application.ApproveReopenUseCase;
 import vn.anlogistics.tms.settlement.application.ClosePeriodUseCase;
 import vn.anlogistics.tms.settlement.application.DiffVersionsUseCase;
+import vn.anlogistics.tms.settlement.application.ExportStatementUseCase;
 import vn.anlogistics.tms.settlement.application.GetAwaitingPaperworkLinesUseCase;
 import vn.anlogistics.tms.settlement.application.GetPeriodLinesUseCase;
 import vn.anlogistics.tms.settlement.application.GetPeriodsUseCase;
 import vn.anlogistics.tms.settlement.application.GetVersionsUseCase;
 import vn.anlogistics.tms.settlement.application.ListReopenRequestsUseCase;
+import vn.anlogistics.tms.settlement.application.RecordCustomerConfirmationUseCase;
 import vn.anlogistics.tms.settlement.application.RejectReopenUseCase;
 import vn.anlogistics.tms.settlement.application.RequestReopenUseCase;
 import vn.anlogistics.tms.settlement.application.SettlementViews;
@@ -38,6 +43,12 @@ import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
 @RestController
 @RequestMapping("/api/v1/settlement")
 class SettlementController {
+
+    record CustomerConfirmationBody(
+            @NotNull Long version,
+            @NotNull LocalDate confirmedOn,
+            @Nullable @Size(max = 200) String confirmedBy,
+            @Nullable @Size(max = 500) String note) {}
 
     record ClosePeriodBody(@NotNull Long version) {}
 
@@ -60,6 +71,8 @@ class SettlementController {
     private final ListReopenRequestsUseCase listReopenRequests;
     private final GetVersionsUseCase getVersions;
     private final DiffVersionsUseCase diffVersions;
+    private final ExportStatementUseCase exportStatement;
+    private final RecordCustomerConfirmationUseCase recordConfirmation;
 
     SettlementController(
             GetPeriodsUseCase getPeriods,
@@ -71,7 +84,9 @@ class SettlementController {
             RejectReopenUseCase rejectReopen,
             ListReopenRequestsUseCase listReopenRequests,
             GetVersionsUseCase getVersions,
-            DiffVersionsUseCase diffVersions) {
+            DiffVersionsUseCase diffVersions,
+            ExportStatementUseCase exportStatement,
+            RecordCustomerConfirmationUseCase recordConfirmation) {
         this.getPeriods = getPeriods;
         this.getPeriodLines = getPeriodLines;
         this.getAwaitingPaperwork = getAwaitingPaperwork;
@@ -82,6 +97,8 @@ class SettlementController {
         this.listReopenRequests = listReopenRequests;
         this.getVersions = getVersions;
         this.diffVersions = diffVersions;
+        this.exportStatement = exportStatement;
+        this.recordConfirmation = recordConfirmation;
     }
 
     @GetMapping("/periods")
@@ -98,6 +115,24 @@ class SettlementController {
     @UseCaseEndpoint(GetPeriodLinesUseCase.class)
     SettlementViews.PeriodLinesView getPeriodLines(@PathVariable UUID id) {
         return getPeriodLines.handle(id);
+    }
+
+    @GetMapping("/periods/{id}/export")
+    @UseCaseEndpoint(ExportStatementUseCase.class)
+    ExportStatementUseCase.Result exportPeriod(
+            @PathVariable UUID id,
+            @RequestParam(required = false) @Nullable String template,
+            @RequestParam(defaultValue = "xlsx") @Pattern(regexp = "xlsx|pdf") String format) {
+        return exportStatement.handle(
+                id, template, ExportStatementUseCase.Format.valueOf(format.toUpperCase(Locale.ROOT)));
+    }
+
+    @PostMapping("/periods/{id}/customer-confirmation")
+    @UseCaseEndpoint(RecordCustomerConfirmationUseCase.class)
+    SettlementViews.PeriodView confirmByCustomer(
+            @PathVariable UUID id, @Valid @RequestBody CustomerConfirmationBody body) {
+        return recordConfirmation.handle(new RecordCustomerConfirmationUseCase.Command(
+                id, body.version(), body.confirmedOn(), body.confirmedBy(), body.note()));
     }
 
     @GetMapping("/awaiting-paperwork")

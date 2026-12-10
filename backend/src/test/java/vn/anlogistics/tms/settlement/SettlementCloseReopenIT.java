@@ -56,6 +56,28 @@ class SettlementCloseReopenIT extends TripScenario {
                 .extract()
                 .path("version.checksum");
 
+        // RPT-01: kế toán ghi ngày khách xác nhận, rồi xuất phiên bản đã chốt ra Excel và PDF
+        as(accountant)
+                .body(Map.of("version", 1, "confirmedOn", "2026-12-05", "confirmedBy", "Kế toán khách"))
+                .post("/api/v1/settlement/periods/" + periodId + "/customer-confirmation")
+                .then()
+                .statusCode(200)
+                .body("customerConfirmedOn", equalTo("2026-12-05"));
+        for (String format : List.of("xlsx", "pdf")) {
+            String jobId = as(accountant)
+                    .get("/api/v1/settlement/periods/" + periodId + "/export?format=" + format)
+                    .then()
+                    .statusCode(200)
+                    .body("status", equalTo("DONE"))
+                    .extract()
+                    .path("jobId");
+            as(accountant)
+                    .get("/api/v1/exports/" + jobId)
+                    .then()
+                    .statusCode(200)
+                    .body("status", equalTo("DONE"));
+        }
+
         // BR24_versionIsImmutable: UPDATE và DELETE trên statement_versions bị trigger/DB từ chối
         assertThatThrownBy(
                         () -> jdbc.sql("update settlement.statement_versions set line_count = 99 where period_id = :p")
@@ -111,7 +133,7 @@ class SettlementCloseReopenIT extends TripScenario {
 
         // Kế toán đề nghị mở lại kỳ (BR-25)
         String reopenReqId = as(accountant)
-                .body(Map.of("version", 1, "reasonCode", "DATA_ERROR", "reasonText", "Bổ sung số liệu km"))
+                .body(Map.of("version", 2, "reasonCode", "DATA_ERROR", "reasonText", "Bổ sung số liệu km"))
                 .post("/api/v1/settlement/periods/" + periodId + "/reopen-requests")
                 .then()
                 .statusCode(201)

@@ -132,6 +132,30 @@ public class StatementStore {
                 .optional();
     }
 
+    public void saveCustomerConfirmation(
+            UUID companyId,
+            UUID periodId,
+            LocalDate confirmedOn,
+            @Nullable String confirmedBy,
+            @Nullable String note,
+            Instant now,
+            UUID actorId) {
+        jdbc.sql("""
+                        update settlement.settlement_periods
+                        set customer_confirmed_on = :confirmedOn, customer_confirmed_by = :confirmedBy,
+                            customer_confirmation_note = :note, updated_at = :now, updated_by = :actorId,
+                            version = version + 1
+                        where company_id = :companyId and id = :periodId""")
+                .param("confirmedOn", Date.valueOf(confirmedOn))
+                .param("confirmedBy", confirmedBy)
+                .param("note", note)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .param("companyId", companyId)
+                .param("periodId", periodId)
+                .update();
+    }
+
     public PeriodRow getOrCreatePeriod(
             UUID companyId,
             UUID newId,

@@ -38,6 +38,8 @@
         <bucket4j.version>8.23.0</bucket4j.version>
         <resilience4j.version>2.4.0</resilience4j.version>
         <poi.version>6.0.0</poi.version>
+        <openhtmltopdf.version>1.2.4</openhtmltopdf.version>
+        <jasperreports-fonts.version>7.0.7</jasperreports-fonts.version>
         <libphonenumber.version>9.0.44</libphonenumber.version>
         <uuid-creator.version>6.1.1</uuid-creator.version>
         <!-- Argon2PasswordEncoder của Spring Security yêu cầu BouncyCastle lúc chạy (PLT-01, tab 7) -->
@@ -193,6 +195,28 @@
         <dependency>
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
+        </dependency>
+        <!-- PDF bảng kê: mẫu Thymeleaf -> openhtmltopdf, font DejaVu đủ dấu tiếng Việt (RPT-01, ADR-17) -->
+        <dependency>
+            <groupId>org.thymeleaf</groupId>
+            <artifactId>thymeleaf</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>io.github.openhtmltopdf</groupId>
+            <artifactId>openhtmltopdf-pdfbox</artifactId>
+            <version>${openhtmltopdf.version}</version>
+        </dependency>
+        <!-- Chỉ lấy file font TTF trong jar, không lấy JasperReports -->
+        <dependency>
+            <groupId>net.sf.jasperreports</groupId>
+            <artifactId>jasperreports-fonts</artifactId>
+            <version>${jasperreports-fonts.version}</version>
+            <exclusions>
+                <exclusion>
+                    <groupId>*</groupId>
+                    <artifactId>*</artifactId>
+                </exclusion>
+            </exclusions>
         </dependency>
         <!-- IdGenerator UUIDv7 (ADR-14, báo cáo công nghệ § 2.1) -->
         <dependency>

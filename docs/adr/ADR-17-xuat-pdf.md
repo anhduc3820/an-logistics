@@ -1,7 +1,7 @@
 # ADR-17: Cách xuất PDF bảng kê và giấy vận tải
 
 - **Ngày:** 2026-11-25
-- **Trạng thái:** Chờ thử nghiệm (chọn ở Đợt 6, sau khi khách duyệt mẫu bảng kê ở M3)
+- **Trạng thái:** Đã chốt (openhtmltopdf, 2026-12-10)
 - **Thay thế:** –
 - **Liên quan:** ADR-10, ADR-13 · Đ-18 · RPT-01, DSP-01 · tab 6
 
@@ -38,7 +38,19 @@ Ngoài NFR về thời gian, các tiêu chí dưới là đề xuất, rà lại
 
 ## Kết quả
 
-*(Chưa có. Điền ở Đợt 6: thư viện đã thử, thời gian tạo, bộ nhớ, ảnh chụp so với mẫu, thư viện được chọn.)*
+Chọn **openhtmltopdf** (`io.github.openhtmltopdf:openhtmltopdf-pdfbox` 1.2.4, giấy phép LGPL-2.1) theo quyết định của chủ dự án ngày 2026-12-10 (Q3, kế hoạch P15), làm cả hai mẫu `STANDARD` và `BY_STOP`.
+
+Đã thử trên máy phát triển (JDK 25, `-Xmx768m`), dữ liệu giả 600 dòng mỗi mẫu (`StatementWritersTest`):
+
+| Mẫu | Số trang A3 ngang | Dung lượng | Thời gian tạo (lần đầu gồm khởi động) |
+| --- | --- | --- | --- |
+| `STANDARD` (25 cột) | 41 | 952 KB | 3,7 giây |
+| `BY_STOP` (18 cột) | 28 | 688 KB | 1,7 giây |
+
+- Dấu tiếng Việt hiện đúng, tiêu đề bảng lặp lại ở mỗi trang, dòng không bị cắt đôi, có số trang.
+- Font: DejaVu Sans (thường và đậm), lấy từ jar font `net.sf.jasperreports:jasperreports-fonts` (loại bỏ mọi phụ thuộc bắc cầu; không dùng JasperReports).
+- Mẫu giấy vận tải chưa thử ở đây: làm và thử cùng cơ chế này ở P16 (một trang, bố cục đơn giản hơn bảng kê).
+- Chưa đo bộ nhớ khi chạy cùng tải thường; kiểm thử tải ở P17.
 
 ## Hệ quả
 
@@ -53,3 +65,4 @@ Ngoài NFR về thời gian, các tiêu chí dưới là đề xuất, rà lại
 
 - 2026-11-25: tạo trong bộ đặc tả, trạng thái Chờ Đợt 6.
 - 2026-11-26: mở rộng phạm vi sang giấy vận tải PDF (Đ-18).
+- 2026-12-10: thử và chốt openhtmltopdf (P15-T04).

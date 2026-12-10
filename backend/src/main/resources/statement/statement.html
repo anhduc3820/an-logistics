@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head>
+<meta charset="UTF-8"/>
+<style>
+  @page { size: A3 landscape; margin: 10mm 8mm 14mm 8mm;
+          @bottom-right { content: "Trang " counter(page) " / " counter(pages); font-family: 'DejaVu Sans'; font-size: 7pt; } }
+  body { font-family: 'DejaVu Sans'; font-size: 6.5pt; margin: 0; }
+  h1 { font-size: 11pt; margin: 0 0 3pt 0; }
+  p { margin: 0 0 2pt 0; font-size: 8pt; }
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-top: 6pt; -fs-table-paginate: paginate; }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th, td { border: 0.5pt solid #555; padding: 1.5pt 2pt; vertical-align: top; word-wrap: break-word; }
+  th { background-color: #d9d9d9; font-weight: bold; text-align: center; }
+  td.num { text-align: right; }
+  th.first { width: 18pt; }
+  a { display: block; color: #0645ad; }
+</style>
+</head>
+<body>
+  <h1 th:text="${titles[0]}"></h1>
+  <p th:each="line, state : ${titles}" th:unless="${state.first}" th:text="${line}"></p>
+  <table>
+    <thead>
+      <tr><th th:each="header, state : ${headers}" th:text="${header}" th:classappend="${state.first} ? 'first'"></th></tr>
+    </thead>
+    <tbody>
+      <tr th:each="row : ${rows}">
+        <td th:each="cell : ${row}" th:classappend="${cell.numeric} ? 'num'"><th:block th:text="${cell.text}"></th:block><a th:each="link : ${cell.links}" th:href="${link.url}" th:text="${link.label}"></a></td>
+      </tr>
+    </tbody>
+  </table>
+</body>
+</html>
