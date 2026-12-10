@@ -186,6 +186,9 @@ create table dispatch.work_items (
   title text not null,
   trip_id uuid, stop_id uuid, order_id uuid,
   source_ref_type text, source_ref_id uuid,     -- vd. 'StopIssue', id
+  stop_task_id uuid, issue_type text,           -- việc và loại ngoại lệ (Đ-41); trống khi huỷ muộn
+  issue_items jsonb,                            -- số lượng theo dòng hàng, chép từ sự kiện (dispatch không gọi execution)
+  return_order_id uuid,                         -- đơn trả hệ thống đã tạo cho việc này (Đ-17)
   assignee_user_id uuid,
   opened_at timestamptz not null default now(), closed_at timestamptz,
   resolution_note text

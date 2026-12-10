@@ -114,7 +114,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/corrections/{id}/approve` · `/reject` | Kế toán xác nhận lần sửa vượt ngưỡng | `edit.approve` | BR-22 |
 | GET | `/dispatch-board?date=` | Dữ liệu màn hình điều phối trong ngày: đơn chờ, chuyến, lịch xe | `trip.read` | DSP-03 |
 | GET, POST | `/work-items`, `/work-items/{id}/assign` · `/close` | Việc cần xử lý. `assign {version}` (chỉ tự nhận việc), `close {version, resolutionNote}` (Đ-38) | đọc: `trip.read`; xử lý: `workitem.handle` | DSP-03 |
-| POST | `/work-items/{id}/resolve-return` | Xử lý hàng còn trên xe: `mode = ATTACH_TO_TRIP \| REDELIVER \| MANUAL` (Đ-17) | `workitem.handle` | ORD-04 |
+| POST | `/work-items/{id}/resolve-return` | Xử lý hàng còn trên xe: `{mode, version, deliveryLocationId?}`, `mode = ATTACH_TO_TRIP \| REDELIVER \| MANUAL` (Đ-17, Đ-41); đóng việc cần xử lý. `INVALID_STATE_TRANSITION` khi không còn hàng trên xe hoặc chuyến không còn chạy | `workitem.handle` | ORD-04 |
 | GET | `/exports/{id}` | Trạng thái việc xuất file; khi xong trả URL ký sẵn (Đ-26) | `@AuthenticatedOnly`; use case kiểm người gọi là người tạo việc hoặc có quyền xuất tương ứng, sai thì 404 (Đ-29) | ORD-05, RPT-01, RPT-03 |
 
 ### Theo dõi, chứng từ, đối soát, báo cáo

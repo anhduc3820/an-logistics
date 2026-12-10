@@ -216,7 +216,7 @@ public class TripStore {
         announce(trip.companyId(), trip.id());
     }
 
-    public void insertStop(UUID companyId, StopRow stop, Instant now, UUID actorId) {
+    public void insertStop(UUID companyId, StopRow stop, Instant now, @Nullable UUID actorId) {
         jdbc.sql("""
                         insert into dispatch.stops (
                             id, company_id, created_at, created_by, updated_at, updated_by, trip_id, seq,
@@ -243,7 +243,7 @@ public class TripStore {
                 .update();
     }
 
-    public void insertTask(UUID companyId, TaskRow task, Instant now, UUID actorId) {
+    public void insertTask(UUID companyId, TaskRow task, Instant now, @Nullable UUID actorId) {
         jdbc.sql("""
                         insert into dispatch.stop_tasks (
                             id, company_id, created_at, created_by, updated_at, updated_by, stop_id, order_id,
@@ -258,6 +258,26 @@ public class TripStore {
                 .param("orderId", task.orderId())
                 .param("pointId", task.orderPointId())
                 .param("status", task.status().name())
+                .update();
+    }
+
+    /** Việc lấy của đơn trả gắn vào chuyến: hàng đã ở trên xe nên {@code DONE} ngay (Đ-17). */
+    public void insertDonePickup(
+            UUID companyId, TaskRow task, @Nullable UUID originEventId, Instant now, @Nullable UUID actorId) {
+        jdbc.sql("""
+                        insert into dispatch.stop_tasks (
+                            id, company_id, created_at, created_by, updated_at, updated_by, stop_id, order_id,
+                            order_point_id, status, completed_at, origin_event_id)
+                        values (:id, :companyId, :now, :actorId, :now, :actorId, :stopId, :orderId, :pointId,
+                            'DONE', :now, :originEventId)""")
+                .param("id", task.id())
+                .param("companyId", companyId)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .param("stopId", task.stopId())
+                .param("orderId", task.orderId())
+                .param("pointId", task.orderPointId())
+                .param("originEventId", originEventId)
                 .update();
     }
 
@@ -663,7 +683,7 @@ public class TripStore {
                 .single();
     }
 
-    public void updateProof(UUID companyId, UUID taskId, ProofRequirements proof, Instant now, UUID actorId) {
+    public void updateProof(UUID companyId, UUID taskId, ProofRequirements proof, Instant now, @Nullable UUID actorId) {
         jdbc.sql("""
                         update dispatch.stop_tasks
                         set required_photos = :photos, signature_required = :signature,

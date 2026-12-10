@@ -83,7 +83,7 @@ class OrderFacade implements OrderApi {
                         .map(OrderFacade::point)
                         .toList(),
                 store.findItems(companyId, order.id()).stream()
-                        .map(i -> new DispatchItem(i.name(), i.unit(), i.quantity(), i.weightKg()))
+                        .map(i -> new DispatchItem(i.id(), i.name(), i.unit(), i.quantity(), i.weightKg()))
                         .toList());
     }
 
@@ -101,6 +101,24 @@ class OrderFacade implements OrderApi {
                 p.contactPhone(),
                 p.windowFrom(),
                 p.windowTo());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public OnBoardReturn createOnBoardReturnOrder(UUID companyId, OnBoardReturnRequest request) {
+        return returnService.createOnBoard(companyId, request);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cancelReturnOrder(UUID companyId, UUID returnOrderId, UUID actorId) {
+        returnService.cancel(companyId, returnOrderId, actorId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void redeliver(UUID companyId, UUID orderId, UUID deliveryPointId, UUID actorId) {
+        returnService.redeliver(companyId, orderId, deliveryPointId, actorId);
     }
 
     @Override

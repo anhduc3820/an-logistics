@@ -28,6 +28,14 @@ class TripOrderListenersTest {
     private final ProcessedEventRegistry processed = mock(ProcessedEventRegistry.class);
     private final TripOrderChanges changes = mock(TripOrderChanges.class);
     private final OrderApi orders = mock(OrderApi.class);
+    private final vn.anlogistics.tms.dispatch.infrastructure.TripStore trips =
+            mock(vn.anlogistics.tms.dispatch.infrastructure.TripStore.class);
+    private final vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore workItems =
+            mock(vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore.class);
+    private final ReturnCargo cargo = mock(ReturnCargo.class);
+    private final vn.anlogistics.tms.settings.SettingsApi settings =
+            mock(vn.anlogistics.tms.settings.SettingsApi.class);
+    private final vn.anlogistics.tms.shared.IdGenerator ids = mock(vn.anlogistics.tms.shared.IdGenerator.class);
 
     private final UUID company = UUID.randomUUID();
     private final UUID order = UUID.randomUUID();
@@ -36,7 +44,16 @@ class TripOrderListenersTest {
     void replayedEventsChangeNothing() {
         when(processed.firstTime(any(), any())).thenReturn(false);
 
-        new OrderCancelledListener(processed, changes)
+        new OrderCancelledListener(
+                        processed,
+                        changes,
+                        trips,
+                        workItems,
+                        cargo,
+                        settings,
+                        ids,
+                        java.time.Clock.systemUTC(),
+                        mock(org.springframework.context.ApplicationEventPublisher.class))
                 .on(new OrderCancelled(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER", false));
         new OrderUpdatedListener(processed, orders, changes)
                 .on(new OrderUpdated(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER"));
@@ -44,6 +61,40 @@ class TripOrderListenersTest {
                 .on(new OrderSplit(UUID.randomUUID(), Instant.EPOCH, company, order, List.of()));
 
         verifyNoInteractions(changes, orders);
+    }
+
+    @Test
+    void BR04_lateCancelAfterPickupOffersReturn() {
+        UUID trip = UUID.randomUUID();
+        UUID item = UUID.randomUUID();
+        when(processed.firstTime(any(), any())).thenReturn(true);
+        when(ids.newId()).thenReturn(item);
+        when(trips.openTripsOfOrder(company, order)).thenReturn(List.of(trip));
+        when(cargo.cargoOf(org.mockito.ArgumentMatchers.eq(company), any()))
+                .thenReturn(java.util.Optional.of(new ReturnCargo.Cargo(order, UUID.randomUUID(), null, null)));
+        when(settings.get(company, vn.anlogistics.tms.settings.SettingKey.DISPATCH_RETURN_AUTO_ATTACH))
+                .thenReturn(false);
+        var listener = new OrderCancelledListener(
+                processed,
+                changes,
+                trips,
+                workItems,
+                cargo,
+                settings,
+                ids,
+                java.time.Clock.systemUTC(),
+                mock(org.springframework.context.ApplicationEventPublisher.class));
+
+        listener.on(new OrderCancelled(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER", true));
+
+        org.mockito.Mockito.verify(workItems)
+                .openLateCancel(
+                        org.mockito.ArgumentMatchers.eq(item),
+                        org.mockito.ArgumentMatchers.eq(company),
+                        org.mockito.ArgumentMatchers.eq(trip),
+                        org.mockito.ArgumentMatchers.eq(order),
+                        any(),
+                        any());
     }
 
     @Test

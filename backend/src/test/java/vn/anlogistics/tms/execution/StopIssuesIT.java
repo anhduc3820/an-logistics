@@ -163,6 +163,95 @@ class StopIssuesIT extends TripScenario {
                 .isEqualTo(1);
     }
 
+    @Test
+    void BR06_attachReturnCreatesDonePickupAtSameStop() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        UUID vehicleId = vehicle();
+        String orderId = order(dispatcher, customer());
+        String tripId = createTrip(dispatcher, orderId);
+        assign(dispatcher, tripId, driver, vehicleId);
+        as(dispatcher)
+                .body(Map.of("version", tripVersion(dispatcher, tripId)))
+                .post("/api/v1/trips/" + tripId + "/dispatch")
+                .then()
+                .statusCode(200);
+        var view = as(driver.session())
+                .get("/api/v1/driver/trips/" + tripId)
+                .then()
+                .statusCode(200)
+                .extract();
+        String pickupStopId = view.path("stops[0].id");
+        String deliveryStopId = view.path("stops[1].id");
+        String deliveryTaskId = view.path("stops[1].tasks[0].id");
+
+        Instant t0 = Instant.now();
+        var events = List.of(
+                event("TRIP_ACCEPTED", tripId, null, null, t0, Map.of()),
+                event(
+                        "TRIP_STARTED",
+                        tripId,
+                        null,
+                        null,
+                        t0.plusSeconds(5),
+                        Map.of("odometerKm", 1000, "odometerPhotoKey", putJpeg())),
+                event("STOP_ARRIVED", tripId, pickupStopId, null, t0.plusSeconds(10), Map.of()),
+                event("STOP_ARRIVED", tripId, deliveryStopId, null, t0.plusSeconds(30), Map.of()),
+                event(
+                        "TASK_FAILED",
+                        tripId,
+                        deliveryStopId,
+                        deliveryTaskId,
+                        t0.plusSeconds(35),
+                        Map.of(
+                                "reasonCode",
+                                "WRONG_ADDRESS",
+                                "failureParty",
+                                "CUSTOMER",
+                                "note",
+                                "Sai địa chỉ",
+                                "photoKeys",
+                                List.of(putJpeg()))));
+        as(driver.session())
+                .body(Map.of("deviceId", UUID.randomUUID(), "events", events))
+                .post("/api/v1/driver/events:batch")
+                .then()
+                .statusCode(200);
+
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(count(
+                                "select count(*) from dispatch.work_items where trip_id = cast(:id as uuid)"
+                                        + " and type = 'STOP_ISSUE'",
+                                tripId))
+                        .isEqualTo(1));
+        String workItemId = jdbc.sql("select id::text from dispatch.work_items where trip_id = cast(:id as uuid)"
+                        + " and type = 'STOP_ISSUE'")
+                .param("id", tripId)
+                .query(String.class)
+                .single();
+
+        as(dispatcher)
+                .body(Map.of("mode", "ATTACH_TO_TRIP", "version", 0))
+                .post("/api/v1/work-items/" + workItemId + "/resolve-return")
+                .then()
+                .statusCode(200)
+                .body("status", equalTo("CLOSED"));
+
+        // việc lấy của đơn trả đã DONE ngay tại điểm đang đứng, điểm giao trả ở cuối chuyến
+        assertThat(count(
+                        "select count(*) from dispatch.stop_tasks t join dispatch.work_items w"
+                                + " on w.return_order_id = t.order_id"
+                                + " where w.id = cast(:id as uuid) and t.status = 'DONE'"
+                                + " and t.stop_id = cast('" + deliveryStopId + "' as uuid)",
+                        workItemId))
+                .isEqualTo(1);
+        assertThat(count(
+                        "select count(*) from ordering.orders where return_of_order_id = cast(:id as uuid)"
+                                + " and type = 'RETURN'",
+                        orderId))
+                .isEqualTo(1);
+    }
+
     private int count(String sql, String id) {
         return jdbc.sql(sql).param("id", id).query(Integer.class).single();
     }

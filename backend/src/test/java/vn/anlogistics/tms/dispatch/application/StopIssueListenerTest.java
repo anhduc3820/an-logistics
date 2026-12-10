@@ -25,8 +25,23 @@ class StopIssueListenerTest {
     private final ProcessedEventRegistry processed = mock(ProcessedEventRegistry.class);
     private final WorkItemStore store = mock(WorkItemStore.class);
     private final IdGenerator ids = mock(IdGenerator.class);
+
+    private static vn.anlogistics.tms.settings.SettingsApi settings() {
+        var settings = mock(vn.anlogistics.tms.settings.SettingsApi.class);
+        when(settings.get(any(), eq(vn.anlogistics.tms.settings.SettingKey.DISPATCH_RETURN_AUTO_ATTACH)))
+                .thenReturn(false);
+        return settings;
+    }
+
     private final StopIssueListener listener = new StopIssueListener(
-            processed, store, ids, Clock.fixed(NOW, ZoneOffset.UTC), mock(ApplicationEventPublisher.class));
+            processed,
+            store,
+            mock(ReturnCargo.class),
+            settings(),
+            new tools.jackson.databind.ObjectMapper(),
+            ids,
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            mock(ApplicationEventPublisher.class));
 
     @Test
     void BR13_createsWorkItemPerIssue() {
@@ -38,8 +53,8 @@ class StopIssueListenerTest {
         listener.on(first);
         listener.on(second);
 
-        verify(store).openStopIssue(any(), eq(first), eq("Ngoại lệ tại điểm: SHORT"), eq(NOW));
-        verify(store).openStopIssue(any(), eq(second), eq("Việc tại điểm thất bại, cần xử lý"), eq(NOW));
+        verify(store).openStopIssue(any(), eq(first), any(), eq("Ngoại lệ tại điểm: SHORT"), eq(NOW));
+        verify(store).openStopIssue(any(), eq(second), any(), eq("Việc tại điểm thất bại, cần xử lý"), eq(NOW));
     }
 
     @Test
@@ -51,7 +66,40 @@ class StopIssueListenerTest {
         listener.on(event);
         listener.on(event);
 
-        verify(store, times(1)).openStopIssue(any(), any(), any(), any());
+        verify(store, times(1)).openStopIssue(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void BR06_autoAttachWhenSettingEnabled() {
+        var cargo = mock(ReturnCargo.class);
+        var enabled = mock(vn.anlogistics.tms.settings.SettingsApi.class);
+        when(enabled.get(any(), eq(vn.anlogistics.tms.settings.SettingKey.DISPATCH_RETURN_AUTO_ATTACH)))
+                .thenReturn(true);
+        var event = issue("SHORT");
+        UUID itemId = UUID.randomUUID();
+        UUID returnOrder = UUID.randomUUID();
+        var item = new WorkItemStore.ReturnContext(
+                itemId, event.tripId(), event.orderId(), event.stopTaskId(), "SHORT", null, "DriverEvent", null, null);
+        var onBoard = new ReturnCargo.Cargo(event.orderId(), UUID.randomUUID(), UUID.randomUUID(), null);
+        when(processed.firstTime(any(), any())).thenReturn(true);
+        when(ids.newId()).thenReturn(itemId);
+        when(store.findReturnContext(event.companyId(), itemId)).thenReturn(java.util.Optional.of(item));
+        when(cargo.canAttach(event.companyId(), event.tripId())).thenReturn(true);
+        when(cargo.cargoOf(event.companyId(), item)).thenReturn(java.util.Optional.of(onBoard));
+        when(cargo.attach(event.companyId(), item, onBoard, null, null)).thenReturn(returnOrder);
+
+        new StopIssueListener(
+                        processed,
+                        store,
+                        cargo,
+                        enabled,
+                        new tools.jackson.databind.ObjectMapper(),
+                        ids,
+                        Clock.fixed(NOW, ZoneOffset.UTC),
+                        mock(ApplicationEventPublisher.class))
+                .on(event);
+
+        verify(store).setReturnOrder(event.companyId(), itemId, returnOrder, NOW);
     }
 
     private static StopIssueReported issue(String issueType) {

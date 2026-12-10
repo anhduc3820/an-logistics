@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.order.application;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -8,6 +9,8 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.order.OrderApi;
+import vn.anlogistics.tms.order.domain.OrderLifecyclePolicy;
 import vn.anlogistics.tms.order.domain.OrderPointStatus;
 import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.OrderStatus;
@@ -21,7 +24,10 @@ import vn.anlogistics.tms.shared.CodePrefix;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.IdGenerator;
+import vn.anlogistics.tms.shared.events.order.OrderCancelled;
 import vn.anlogistics.tms.shared.events.order.OrderCreated;
+import vn.anlogistics.tms.shared.events.order.OrderStatusChanged;
+import vn.anlogistics.tms.shared.events.order.OrderUpdated;
 
 /**
  * Lõi tạo đơn trả hàng (BR-06): dùng chung cho {@code POST /orders/{id}/return} và {@code OrderApi}. Gọi trong giao
@@ -36,6 +42,7 @@ class OrderReturnService {
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final OrderStatusRecalculator recalculator;
 
     OrderReturnService(
             OrderStore store,
@@ -43,7 +50,9 @@ class OrderReturnService {
             CodeGenerator codeGenerator,
             IdGenerator ids,
             Clock clock,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            OrderStatusRecalculator recalculator) {
+        this.recalculator = recalculator;
         this.store = store;
         this.settingsApi = settingsApi;
         this.codeGenerator = codeGenerator;
@@ -85,7 +94,169 @@ class OrderReturnService {
         Instant now = Instant.now(clock);
         UUID returnId = ids.newId();
         String code = codeGenerator.next(companyId, CodePrefix.DH);
-        var row = new OrderStore.OrderRow(
+        var row = returnRow(original, returnId, companyId, code, wholeOrder, reasonNote, now);
+        store.insertOrder(row, actorId);
+        for (var p : reversePoints(returnId, returned, pickups)) {
+            store.insertPoint(companyId, p, now, actorId);
+        }
+        announce(companyId, row, new ReturnAudit(originalId, photoKeys), reason, reasonNote, now);
+        return row;
+    }
+
+    OrderApi.OnBoardReturn createOnBoard(UUID companyId, OrderApi.OnBoardReturnRequest request) {
+        UUID originalId = request.originalOrderId();
+        var original = store.findByIdForUpdate(companyId, originalId)
+                .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        var latest = OrderSupport.latestAttempts(store.findPoints(companyId, originalId));
+        var origin = latest.stream()
+                .filter(p -> p.type() == OrderPointType.PICKUP)
+                .findFirst()
+                .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION));
+        var goodsAt = request.deliveryPointId() == null
+                ? origin
+                : latest.stream()
+                        .filter(p -> p.id().equals(request.deliveryPointId()))
+                        .findFirst()
+                        .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION));
+
+        var quantities = request.quantities();
+        boolean whole = quantities == null
+                && latest.stream()
+                                .filter(p -> p.type() == OrderPointType.DELIVERY)
+                                .count()
+                        == 1;
+        Instant now = Instant.now(clock);
+        UUID returnId = ids.newId();
+        var items = new ArrayList<OrderStore.OrderItemRow>();
+        short seq = 1;
+        for (var item : store.findItems(companyId, originalId)) {
+            BigDecimal quantity = quantities == null ? item.quantity() : quantities.get(item.id());
+            if (quantity != null && quantity.signum() > 0) {
+                items.add(new OrderStore.OrderItemRow(
+                        ids.newId(),
+                        returnId,
+                        seq++,
+                        item.sku(),
+                        item.name(),
+                        item.unit(),
+                        quantity,
+                        quantity.compareTo(item.quantity()) == 0 ? item.weightKg() : null,
+                        quantity.compareTo(item.quantity()) == 0 ? item.volumeM3() : null));
+            }
+        }
+        var row = returnRow(
+                original, returnId, companyId, codeGenerator.next(companyId, CodePrefix.DH), whole, null, now);
+        store.insertOrder(row, request.actorId());
+        var pickup = flip(returnId, goodsAt, OrderPointType.PICKUP, (short) 1);
+        var delivery = flip(returnId, origin, OrderPointType.DELIVERY, (short) 2);
+        UUID elsewhere = request.deliveryLocationId();
+        if (elsewhere != null) {
+            delivery = new OrderStore.OrderPointRow(
+                    delivery.id(),
+                    returnId,
+                    delivery.seq(),
+                    delivery.type(),
+                    delivery.attemptNo(),
+                    null,
+                    null,
+                    elsewhere,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    OrderPointStatus.UNPLANNED,
+                    null,
+                    null);
+        }
+        store.insertPoint(companyId, pickup, now, request.actorId());
+        store.insertPoint(companyId, delivery, now, request.actorId());
+        store.insertItems(companyId, items, now, request.actorId());
+        announce(companyId, row, new ReturnAudit(originalId, List.of()), null, null, now);
+        return new OrderApi.OnBoardReturn(returnId, pickup.id(), delivery.id());
+    }
+
+    void cancel(UUID companyId, UUID returnOrderId, UUID actorId) {
+        var order = store.findByIdForUpdate(companyId, returnOrderId)
+                .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        if (order.status() == OrderStatus.CANCELLED) {
+            return;
+        }
+        // tài xế đã giao đơn trả thì không đổi cách xử lý được nữa
+        boolean delivered = store.findPoints(companyId, returnOrderId).stream()
+                .anyMatch(p -> p.type() == OrderPointType.DELIVERY
+                        && (p.status() == OrderPointStatus.DONE
+                                || p.status() == OrderPointStatus.DONE_WITH_ISSUES
+                                || p.status() == OrderPointStatus.FAILED));
+        if (delivered || !OrderLifecyclePolicy.canCancel(order.status(), false)) {
+            throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
+        }
+        Instant now = Instant.now(clock);
+        store.markCancelled(companyId, returnOrderId, order.version(), "OTHER", false, now, actorId);
+        events.publishEvent(new OrderCancelled(ids.newId(), now, companyId, returnOrderId, "OTHER", false));
+        events.publishEvent(new OrderStatusChanged(
+                ids.newId(), now, companyId, returnOrderId, order.status().name(), OrderStatus.CANCELLED.name()));
+        events.publishEvent(recalculator.completed(
+                store.findById(companyId, returnOrderId).orElseThrow(),
+                OrderStatus.CANCELLED,
+                store.findPoints(companyId, returnOrderId)));
+        events.publishEvent(
+                new AuditRecord(companyId, "ORDER_CANCELLED", "Order", returnOrderId, order, null, "OTHER", null));
+    }
+
+    void redeliver(UUID companyId, UUID orderId, UUID pointId, UUID actorId) {
+        var order = store.findByIdForUpdate(companyId, orderId)
+                .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        var old = OrderSupport.latestAttempts(store.findPoints(companyId, orderId)).stream()
+                .filter(p -> p.id().equals(pointId) && p.type() == OrderPointType.DELIVERY)
+                .findFirst()
+                .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION));
+        // BR-05: chỉ giao lại điểm đã giao thất bại hoặc có ngoại lệ (Đ-17), không phải điểm đang trong chuyến
+        boolean finished = old.status() == OrderPointStatus.FAILED || old.status() == OrderPointStatus.DONE_WITH_ISSUES;
+        if (order.status() == OrderStatus.CANCELLED || !finished) {
+            throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
+        }
+        Instant now = Instant.now(clock);
+        store.insertPoint(
+                companyId,
+                new OrderStore.OrderPointRow(
+                        ids.newId(),
+                        orderId,
+                        old.seq(),
+                        old.type(),
+                        (short) (old.attemptNo() + 1),
+                        old.id(),
+                        old.partyId(),
+                        old.locationId(),
+                        old.addressText(),
+                        old.lat(),
+                        old.lng(),
+                        old.contactName(),
+                        old.contactPhone(),
+                        old.windowFrom(),
+                        old.windowTo(),
+                        OrderPointStatus.UNPLANNED,
+                        null,
+                        null),
+                now,
+                actorId);
+        store.updateStatus(companyId, orderId, order.status(), now, actorId);
+        recalculator.recalculate(companyId, orderId);
+        events.publishEvent(new OrderUpdated(ids.newId(), now, companyId, orderId, "OTHER"));
+        events.publishEvent(new AuditRecord(companyId, "ORDER_RESCHEDULED", "Order", orderId, order, null, null, null));
+    }
+
+    private OrderStore.OrderRow returnRow(
+            OrderStore.OrderRow original,
+            UUID returnId,
+            UUID companyId,
+            String code,
+            boolean wholeOrder,
+            @Nullable String notes,
+            Instant now) {
+        return new OrderStore.OrderRow(
                 returnId,
                 companyId,
                 original.branchId(),
@@ -108,38 +279,35 @@ class OrderReturnService {
                 original.paperworkReturnRequired(),
                 OrderStatus.UNASSIGNED,
                 null,
-                originalId,
+                original.id(),
                 null,
                 null,
                 false,
-                reasonNote,
+                notes,
                 now,
                 now,
                 0L);
-        store.insertOrder(row, actorId);
-        for (var p : reversePoints(returnId, returned, pickups)) {
-            store.insertPoint(companyId, p, now, actorId);
-        }
+    }
+
+    private void announce(
+            UUID companyId,
+            OrderStore.OrderRow row,
+            ReturnAudit audit,
+            @Nullable String reason,
+            @Nullable String note,
+            Instant now) {
         events.publishEvent(new OrderCreated(
                 ids.newId(),
                 now,
                 companyId,
-                returnId,
-                code,
+                row.id(),
+                row.code(),
                 OrderType.RETURN.name(),
                 row.customerId(),
                 row.paperworkRequired(),
                 row.paperworkReturnRequired()));
-        events.publishEvent(new AuditRecord(
-                companyId,
-                "ORDER_RETURN_CREATED",
-                "Order",
-                returnId,
-                null,
-                new ReturnAudit(originalId, photoKeys),
-                reason,
-                reasonNote));
-        return row;
+        events.publishEvent(
+                new AuditRecord(companyId, "ORDER_RETURN_CREATED", "Order", row.id(), null, audit, reason, note));
     }
 
     record ReturnAudit(UUID returnOfOrderId, List<String> photoKeys) {}

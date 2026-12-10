@@ -213,6 +213,7 @@ public interface DispatchApi {
             List<DriverTripItem> items) {}
 
     record DriverTripItem(
+            UUID id,
             String name,
             String unit,
             BigDecimal quantity,

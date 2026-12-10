@@ -111,7 +111,7 @@ public class OrderStore {
         this.jdbc = jdbc;
     }
 
-    public void insertOrder(OrderRow order, UUID actorId) {
+    public void insertOrder(OrderRow order, @Nullable UUID actorId) {
         jdbc.sql("""
                         insert into ordering.orders (
                             id, company_id, created_at, created_by, updated_at, updated_by, version,
@@ -167,7 +167,7 @@ public class OrderStore {
         }
     }
 
-    public void insertPoint(UUID companyId, OrderPointRow p, Instant now, UUID actorId) {
+    public void insertPoint(UUID companyId, OrderPointRow p, Instant now, @Nullable UUID actorId) {
         boolean hasGeo = p.lat() != null && p.lng() != null;
         String sql = hasGeo ? """
                         insert into ordering.order_points (
@@ -222,7 +222,7 @@ public class OrderStore {
         spec.update();
     }
 
-    public void insertItems(UUID companyId, List<OrderItemRow> items, Instant now, UUID actorId) {
+    public void insertItems(UUID companyId, List<OrderItemRow> items, Instant now, @Nullable UUID actorId) {
         for (OrderItemRow item : items) {
             jdbc.sql("""
                             insert into ordering.order_items (

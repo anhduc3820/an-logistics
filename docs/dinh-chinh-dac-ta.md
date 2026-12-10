@@ -1792,3 +1792,11 @@ Chốt thêm ngày 2026-12-10, trước khi viết mã:
 7. **Khối lượng thực giao** trong `OrderCompleted` (Đ-07, để lại từ P08) làm ở P13-T03.
 8. **Bằng chứng khi có ngoại lệ (BR-12):** `TASK_ISSUE_REPORTED` đóng việc thành `DONE_WITH_ISSUES` vẫn phải đủ bằng chứng đã chép vào việc (ảnh, chữ ký, ảnh biên bản, tên người nhận). `TASK_FAILED` chỉ cần lý do và ảnh (BR-06).
 9. **Nhiều ngoại lệ trên một việc:** việc đã `DONE_WITH_ISSUES` mà xe chưa rời điểm vẫn nhận thêm `TASK_ISSUE_REPORTED`; mỗi lần một `stop_issues` và một việc cần xử lý, trạng thái việc không đổi.
+
+Chốt khi làm P13-T02 (cách hiện thực, trong phạm vi Đ-17):
+
+10. **Còn hàng trên xe** khi: ngoại lệ ở điểm giao loại từ chối một phần hoặc giao thiếu (số lượng = phần thiếu đã ghi); giao thất bại toàn bộ; hoặc huỷ muộn sau khi việc lấy đã xong. Hàng hỏng và ngoại lệ lúc lấy không sinh đơn trả.
+11. **Gắn vào chuyến** chỉ khi chuyến `ACCEPTED` hoặc `IN_PROGRESS`. Việc lấy của đơn trả được ghi sẵn `DONE` tại điểm đang đứng, điểm giao trả thêm vào cuối chuyến.
+12. `work_items` thêm `stop_task_id`, `issue_type`, `issue_items`, `return_order_id` (tab 3). `DriverTripItem` thêm `id` để app ghi số lượng ngoại lệ theo dòng hàng.
+13. **Không đoán được số lượng** (ngoại lệ không ghi dòng hàng; giao thất bại hoặc huỷ muộn trên đơn nhiều điểm giao) thì không tạo đơn trả tự động và không gắn được; điều phối chọn giao lại hoặc tạo đơn trả thủ công.
+14. Đơn trả đã giao thì không đổi cách xử lý; giao lại chỉ cho điểm `FAILED` hoặc `DONE_WITH_ISSUES` (BR-05).

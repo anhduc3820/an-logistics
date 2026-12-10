@@ -185,14 +185,108 @@ public class WorkItemStore {
         announce(event.companyId(), id);
     }
 
+    /** Dữ liệu để xử lý hàng còn trên xe (Đ-17). */
+    public record ReturnContext(
+            UUID id,
+            @Nullable UUID tripId,
+            @Nullable UUID orderId,
+            @Nullable UUID stopTaskId,
+            @Nullable String issueType,
+            @Nullable String issueItems,
+            @Nullable String sourceRefType,
+            @Nullable UUID sourceRefId,
+            @Nullable UUID returnOrderId) {}
+
+    public Optional<ReturnContext> findReturnContext(UUID companyId, UUID id) {
+        return jdbc.sql("""
+                        select id, trip_id, order_id, stop_task_id, issue_type, issue_items::text, source_ref_type,
+                               source_ref_id, return_order_id
+                        from dispatch.work_items
+                        where company_id = :companyId and id = :id and type = 'STOP_ISSUE'""")
+                .param("companyId", companyId)
+                .param("id", id)
+                .query((rs, rowNum) -> new ReturnContext(
+                        rs.getObject("id", UUID.class),
+                        rs.getObject("trip_id", UUID.class),
+                        rs.getObject("order_id", UUID.class),
+                        rs.getObject("stop_task_id", UUID.class),
+                        rs.getString("issue_type"),
+                        rs.getString("issue_items"),
+                        rs.getString("source_ref_type"),
+                        rs.getObject("source_ref_id", UUID.class),
+                        rs.getObject("return_order_id", UUID.class)))
+                .optional();
+    }
+
+    /** Số lượng các ngoại lệ đã ghi trên một đơn, kèm việc xảy ra ngoại lệ. */
+    public record IssueLines(UUID stopTaskId, UUID orderPointId, String itemsJson) {}
+
+    public List<IssueLines> issueLinesOfOrder(UUID companyId, UUID orderId) {
+        return jdbc.sql("""
+                        select w.stop_task_id, t.order_point_id, w.issue_items::text as issue_items
+                        from dispatch.work_items w
+                        join dispatch.stop_tasks t on t.id = w.stop_task_id
+                        where w.company_id = :companyId and w.order_id = :orderId and w.type = 'STOP_ISSUE'
+                          and w.issue_items is not null""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query((rs, rowNum) -> new IssueLines(
+                        rs.getObject("stop_task_id", UUID.class),
+                        rs.getObject("order_point_id", UUID.class),
+                        rs.getString("issue_items")))
+                .list();
+    }
+
+    public boolean hasReturnOrder(UUID companyId, UUID orderId) {
+        return jdbc.sql("""
+                        select exists (
+                            select 1 from dispatch.work_items
+                            where company_id = :companyId and order_id = :orderId and return_order_id is not null)""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    public void setReturnOrder(UUID companyId, UUID id, @Nullable UUID returnOrderId, Instant now) {
+        jdbc.sql("""
+                        update dispatch.work_items
+                        set return_order_id = :returnOrderId, updated_at = :now
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", id)
+                .param("returnOrderId", returnOrderId)
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    /** BR-04: huỷ muộn khi hàng đã lên xe. */
+    public void openLateCancel(UUID id, UUID companyId, UUID tripId, UUID orderId, String title, Instant now) {
+        jdbc.sql("""
+                        insert into dispatch.work_items (
+                            id, company_id, created_at, updated_at, type, severity, title, trip_id, order_id,
+                            source_ref_type, source_ref_id, opened_at)
+                        values (:id, :companyId, :now, :now, 'STOP_ISSUE', 'NORMAL', :title, :tripId, :orderId,
+                            'Order', :orderId, :now)""")
+                .param("id", id)
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .param("orderId", orderId)
+                .param("title", title)
+                .param("now", Timestamp.from(now))
+                .update();
+        announce(companyId, id);
+    }
+
     /** BR-13, BR-06: việc {@code STOP_ISSUE}; {@code source_ref_id} là mã sự kiện tài xế (Đ-41). */
-    public void openStopIssue(UUID id, StopIssueReported event, String title, Instant now) {
+    public void openStopIssue(UUID id, StopIssueReported event, String itemsJson, String title, Instant now) {
         jdbc.sql("""
                         insert into dispatch.work_items (
                             id, company_id, created_at, updated_at, type, severity, title, trip_id, stop_id, order_id,
-                            source_ref_type, source_ref_id, opened_at)
+                            source_ref_type, source_ref_id, opened_at, stop_task_id, issue_type, issue_items)
                         values (:id, :companyId, :now, :now, 'STOP_ISSUE', 'NORMAL', :title, :tripId, :stopId,
-                            :orderId, 'DriverEvent', :eventId, :now)""")
+                            :orderId, 'DriverEvent', :eventId, :now, :stopTaskId, :issueType,
+                            cast(:items as jsonb))""")
                 .param("id", id)
                 .param("companyId", event.companyId())
                 .param("tripId", event.tripId())
@@ -200,6 +294,9 @@ public class WorkItemStore {
                 .param("orderId", event.orderId())
                 .param("title", title)
                 .param("eventId", event.sourceEventId())
+                .param("stopTaskId", event.stopTaskId())
+                .param("issueType", event.issueType())
+                .param("items", itemsJson)
                 .param("now", Timestamp.from(now))
                 .update();
         announce(event.companyId(), id);

@@ -275,11 +275,66 @@ class OrderRulesGapTest {
     }
 
     private OrderReturnService returnService() {
-        return new OrderReturnService(store, settings, codes, ids, clock, events);
+        return new OrderReturnService(store, settings, codes, ids, clock, events, recalculator);
     }
 
     private OrderStore.OrderRow createReturn(UUID id) {
         return returnService().create(COMPANY, USER, id, "RECIPIENT_ABSENT", null, List.of("proofs/a.jpg"));
+    }
+
+    @Test
+    void BR05_redeliverCreatesOrderPointAttemptPlusOne() {
+        UUID id = UUID.randomUUID();
+        var delivery = point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.FAILED);
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.FAILED, null, "500", false)));
+        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.FAILED, null, "500", false)));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+
+        returnService().redeliver(COMPANY, id, delivery.id(), USER);
+
+        var added = org.mockito.ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
+        verify(store).insertPoint(eq(COMPANY), added.capture(), eq(NOW), eq(USER));
+        assertThat(added.getValue().attemptNo()).isEqualTo((short) 2);
+        assertThat(added.getValue().previousPointId()).isEqualTo(delivery.id());
+        assertThat(added.getValue().status()).isEqualTo(OrderPointStatus.UNPLANNED);
+    }
+
+    @Test
+    void BR05_redeliverRefusedForPointStillOnTrip() {
+        UUID id = UUID.randomUUID();
+        var delivery = point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.IN_PROGRESS);
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.IN_TRANSIT, null, "500", false)));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+
+        assertThatThrownBy(() -> returnService().redeliver(COMPANY, id, delivery.id(), USER))
+                .isInstanceOf(BusinessRuleViolation.class);
+        verify(store, never()).insertPoint(any(), any(), any(), any());
+    }
+
+    @Test
+    void BR06_deliveredReturnOrderCannotBeCancelled() {
+        UUID id = UUID.randomUUID();
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.IN_TRANSIT, null, "500", false)));
+        when(store.findPoints(COMPANY, id))
+                .thenReturn(List.of(point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.DONE)));
+
+        assertThatThrownBy(() -> returnService().cancel(COMPANY, id, USER)).isInstanceOf(BusinessRuleViolation.class);
+    }
+
+    @Test
+    void BR05_redeliverRefusedForCancelledOrder() {
+        UUID id = UUID.randomUUID();
+        var delivery = point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.CANCELLED);
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+
+        assertThatThrownBy(() -> returnService().redeliver(COMPANY, id, delivery.id(), USER))
+                .isInstanceOf(BusinessRuleViolation.class);
+        verify(store, never()).insertPoint(any(), any(), any(), any());
     }
 
     @Test

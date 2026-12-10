@@ -176,6 +176,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "{\"reasonCode\":\"BREAKDOWN\",\"reasonNote\":\"Hỏng\",\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/assign", "{\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/close", "{\"resolutionNote\":\"x\",\"version\":0}"),
+            Map.entry("POST /api/v1/work-items/{id}/resolve-return", "{\"mode\":\"MANUAL\",\"version\":0}"),
             Map.entry("POST /api/v1/notifications/{id}/read", "{}"),
             Map.entry(
                     "POST /api/v1/driver/push-subscriptions",

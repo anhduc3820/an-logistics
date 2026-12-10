@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
@@ -55,6 +56,7 @@ public interface OrderApi {
             @Nullable Instant windowTo) {}
 
     record DispatchItem(
+            UUID id,
             String name,
             String unit,
             BigDecimal quantity,
@@ -93,6 +95,33 @@ public interface OrderApi {
      * @return ID đơn trả hàng
      */
     UUID createReturnOrder(UUID companyId, ReturnOrderRequest request);
+
+    /**
+     * Đơn trả cho hàng đang nằm trên xe (Đ-17): không đòi lý do và ảnh vì tài xế đã ghi ở sự kiện gốc. Điểm lấy là
+     * nơi hàng đang ở, điểm giao là nơi lấy của đơn gốc. Chạy trong giao dịch của người gọi.
+     */
+    OnBoardReturn createOnBoardReturnOrder(UUID companyId, OnBoardReturnRequest request);
+
+    /**
+     * @param deliveryPointId điểm giao xảy ra ngoại lệ; {@code null} khi huỷ muộn (lấy theo nơi đã lấy hàng)
+     * @param quantities số lượng theo dòng hàng của đơn gốc; {@code null} thì trả toàn bộ
+     * @param deliveryLocationId nơi giao trả khác nơi lấy cũ
+     * @param actorId {@code null} khi việc nền tự gắn
+     */
+    record OnBoardReturnRequest(
+            UUID originalOrderId,
+            @Nullable UUID deliveryPointId,
+            @Nullable Map<UUID, BigDecimal> quantities,
+            @Nullable UUID deliveryLocationId,
+            @Nullable UUID actorId) {}
+
+    record OnBoardReturn(UUID orderId, UUID pickupPointId, UUID deliveryPointId) {}
+
+    /** Huỷ đơn trả vừa tự tạo khi điều phối chọn cách khác (Đ-17); không phải huỷ muộn. */
+    void cancelReturnOrder(UUID companyId, UUID returnOrderId, UUID actorId);
+
+    /** Lượt giao lại cho điểm giao còn hàng (BR-05, BR-06): điểm mới {@code attempt_no + 1}. */
+    void redeliver(UUID companyId, UUID orderId, UUID deliveryPointId, UUID actorId);
 
     /** @param photoKeys khoá S3 ảnh bằng chứng; rỗng → 422 {@code PROOF_REQUIRED} */
     record ReturnOrderRequest(

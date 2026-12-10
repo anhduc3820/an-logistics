@@ -322,6 +322,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-items/{id}/resolve-return": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolveReturn"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vehicles": {
         parameters: {
             query?: never;
@@ -2002,6 +2018,14 @@ export interface components {
             vehicles?: components["schemas"]["CarrierVehicleView"][];
             drivers?: components["schemas"]["CarrierDriverView"][];
         };
+        ResolveReturnRequest: {
+            /** @enum {string} */
+            mode: "ATTACH_TO_TRIP" | "REDELIVER" | "MANUAL";
+            /** Format: uuid */
+            deliveryLocationId?: string;
+            /** Format: int64 */
+            version: number;
+        };
         CloseWorkItemRequest: {
             resolutionNote: string;
             /** Format: int64 */
@@ -2706,6 +2730,8 @@ export interface components {
             stops?: components["schemas"]["DriverTripStop"][];
         };
         DriverTripItem: {
+            /** Format: uuid */
+            id?: string;
             name?: string;
             unit?: string;
             quantity?: number;
@@ -3695,6 +3721,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AssignWorkItemRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["WorkItemView"];
+                };
+            };
+        };
+    };
+    resolveReturn: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveReturnRequest"];
             };
         };
         responses: {
