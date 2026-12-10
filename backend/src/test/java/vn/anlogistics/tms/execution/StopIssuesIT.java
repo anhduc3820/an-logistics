@@ -123,7 +123,18 @@ class StopIssuesIT extends TripScenario {
                 .statusCode(200)
                 .extract();
         List<String> results = response.path("results.result");
-        assertThat(results).containsOnly("APPLIED");
+        // hai STOP_ARRIVED không gửi toạ độ nên bị gắn cờ lệch vùng địa lý (BR-10)
+        assertThat(results)
+                .containsExactly(
+                        "APPLIED",
+                        "APPLIED",
+                        "APPLIED_WITH_FLAGS",
+                        "APPLIED",
+                        "APPLIED",
+                        "APPLIED",
+                        "APPLIED",
+                        "APPLIED_WITH_FLAGS",
+                        "APPLIED");
 
         // sau khi rời điểm thì là xung đột đồng bộ (BR-16)
         as(driver.session())
