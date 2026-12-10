@@ -2885,7 +2885,6 @@ export interface components {
             contentLength?: number;
             sha256: string;
         };
-        ActorPrincipal: unknown;
         PushSubscriptionRequest: {
             /** Format: uuid */
             deviceId: string;
@@ -5805,9 +5804,7 @@ export interface operations {
     };
     createDriverUpload: {
         parameters: {
-            query: {
-                principal: components["schemas"]["ActorPrincipal"];
-            };
+            query?: never;
             header?: {
                 "X-App-Version"?: string;
             };
@@ -5875,9 +5872,7 @@ export interface operations {
     };
     submitBatch: {
         parameters: {
-            query: {
-                principal: components["schemas"]["ActorPrincipal"];
-            };
+            query?: never;
             header?: {
                 "X-App-Version"?: string;
             };
@@ -5956,9 +5951,7 @@ export interface operations {
     };
     submitClientLogs: {
         parameters: {
-            query: {
-                principal: components["schemas"]["ActorPrincipal"];
-            };
+            query?: never;
             header?: {
                 "X-App-Version"?: string;
             };
@@ -6895,9 +6888,7 @@ export interface operations {
     };
     bootstrap: {
         parameters: {
-            query: {
-                principal: components["schemas"]["ActorPrincipal"];
-            };
+            query?: never;
             header?: {
                 "X-App-Version"?: string;
             };

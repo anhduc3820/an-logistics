@@ -2313,11 +2313,6 @@ paths:
         required: false
         schema:
           type: string
-      - name: principal
-        in: query
-        required: true
-        schema:
-          $ref: "#/components/schemas/ActorPrincipal"
       requestBody:
         content:
           application/json:
@@ -2379,11 +2374,6 @@ paths:
         required: false
         schema:
           type: string
-      - name: principal
-        in: query
-        required: true
-        schema:
-          $ref: "#/components/schemas/ActorPrincipal"
       requestBody:
         content:
           application/json:
@@ -2451,11 +2441,6 @@ paths:
         required: false
         schema:
           type: string
-      - name: principal
-        in: query
-        required: true
-        schema:
-          $ref: "#/components/schemas/ActorPrincipal"
       requestBody:
         content:
           application/json:
@@ -3578,11 +3563,6 @@ paths:
         required: false
         schema:
           type: string
-      - name: principal
-        in: query
-        required: true
-        schema:
-          $ref: "#/components/schemas/ActorPrincipal"
       responses:
         "200":
           description: OK
@@ -6335,7 +6315,6 @@ components:
       - contentType
       - key
       - sha256
-    ActorPrincipal: {}
     PushSubscriptionRequest:
       type: object
       properties:
