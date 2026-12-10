@@ -7,8 +7,6 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 
 import java.time.Duration;
-import java.time.Instant;
-import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -32,7 +30,7 @@ class CorrectionIT extends TripScenario {
         String orderId = order(dispatcher, customerId);
         String tripId = createOutsourcedTrip(dispatcher, carrierId, orderId);
 
-        completeOutsourcedTrip(dispatcher, tripId);
+        completeByBackfill(dispatcher, tripId, uploadPhoto());
         jdbc.sql("update dispatch.trips set odometer_start_km = 100.0, odometer_end_km = 200.0 where id = :id")
                 .param("id", UUID.fromString(tripId))
                 .update();
@@ -146,7 +144,7 @@ class CorrectionIT extends TripScenario {
         String orderId = order(dispatcher, customerId);
         String tripId = createOutsourcedTrip(dispatcher, carrierId, orderId);
 
-        completeOutsourcedTrip(dispatcher, tripId);
+        completeByBackfill(dispatcher, tripId, uploadPhoto());
         jdbc.sql("update dispatch.trips set locked_period_ids = array[:periodId]::uuid[] where id = :id")
                 .param("periodId", UUID.randomUUID())
                 .param("id", UUID.fromString(tripId))
@@ -166,55 +164,6 @@ class CorrectionIT extends TripScenario {
                 .then()
                 .statusCode(422)
                 .body("code", equalTo("PERIOD_CLOSED"));
-    }
-
-    @SuppressWarnings("unchecked")
-    private void completeOutsourcedTrip(Session dispatcher, String tripId) {
-        as(dispatcher)
-                .body(Map.of("version", tripVersion(dispatcher, tripId)))
-                .post("/api/v1/trips/" + tripId + "/dispatch")
-                .then()
-                .statusCode(200);
-        List<Map<String, Object>> stops = as(dispatcher)
-                .get("/api/v1/trips/" + tripId)
-                .then()
-                .statusCode(200)
-                .extract()
-                .path("stops");
-
-        String key = uploadPhoto();
-
-        Instant t0 = Instant.now().minus(Duration.ofHours(2));
-        var t1 = ((List<Map<String, Object>>) stops.get(0).get("tasks")).get(0);
-        var t2 = ((List<Map<String, Object>>) stops.get(1).get("tasks")).get(0);
-        var events = List.of(
-                Map.of(
-                        "eventId", UUID.randomUUID().toString(),
-                        "type", "TASK_COMPLETED",
-                        "tripId", tripId,
-                        "stopId", stops.get(0).get("id").toString(),
-                        "stopTaskId", t1.get("id").toString(),
-                        "deviceTime", t0.toString(),
-                        "payload", Map.of()),
-                Map.of(
-                        "eventId", UUID.randomUUID().toString(),
-                        "type", "TASK_COMPLETED",
-                        "tripId", tripId,
-                        "stopId", stops.get(1).get("id").toString(),
-                        "stopTaskId", t2.get("id").toString(),
-                        "deviceTime", t0.plusSeconds(1800).toString(),
-                        "payload", Map.of("recipientName", "Người nhận")),
-                Map.of(
-                        "eventId", UUID.randomUUID().toString(),
-                        "type", "TRIP_COMPLETED",
-                        "tripId", tripId,
-                        "deviceTime", t0.plusSeconds(2400).toString(),
-                        "payload", Map.of()));
-        as(dispatcher)
-                .body(Map.of("reasonCode", "OUTSOURCED", "documentPhotoKeys", List.of(key), "events", events))
-                .post("/api/v1/trips/" + tripId + "/backfill-events")
-                .then()
-                .statusCode(200);
     }
 
     private String uploadPhoto() {

@@ -1,12 +1,16 @@
 package vn.anlogistics.tms;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.startsWith;
 
 import io.restassured.http.ContentType;
 import io.restassured.specification.RequestSpecification;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -287,5 +291,57 @@ public abstract class TripScenario extends IntegrationTestBase {
                 .post("/api/v1/trips/" + tripId + "/assign")
                 .then()
                 .statusCode(200);
+    }
+
+    /**
+     * Gửi chuyến thuê ngoài đang {@code DRAFT} rồi nhập bù đủ mốc cho mọi điểm đến khi hoàn thành (BR-18). Giờ sát hiện
+     * tại, cách nhau 1 ms: không trước lúc xuất phát và không rơi vào tương lai.
+     */
+    @SuppressWarnings("unchecked")
+    protected void completeByBackfill(Session dispatcher, String tripId, String photoKey) {
+        as(dispatcher)
+                .body(Map.of("version", tripVersion(dispatcher, tripId)))
+                .post("/api/v1/trips/" + tripId + "/dispatch")
+                .then()
+                .statusCode(200);
+        List<Map<String, Object>> stops = as(dispatcher)
+                .get("/api/v1/trips/" + tripId)
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("stops");
+        var events = new ArrayList<Map<String, Object>>();
+        for (var stop : stops) {
+            String stopId = stop.get("id").toString();
+            var task = ((List<Map<String, Object>>) stop.get("tasks")).getFirst();
+            events.add(backfill("STOP_ARRIVED", stopId, null, events.size(), Map.of()));
+            events.add(backfill("STOP_WORK_STARTED", stopId, null, events.size(), Map.of("handledBy", "WAREHOUSE")));
+            events.add(backfill(
+                    "TASK_COMPLETED",
+                    stopId,
+                    task.get("id").toString(),
+                    events.size(),
+                    Map.of("recipientName", "Chị Sáu", "paperworkCollected", true)));
+            events.add(backfill("STOP_DEPARTED", stopId, null, events.size(), Map.of()));
+        }
+        events.add(backfill("TRIP_COMPLETED", null, null, events.size(), Map.of()));
+        as(dispatcher)
+                .body(Map.of("reasonCode", "OUTSOURCED", "documentPhotoKeys", List.of(photoKey), "events", events))
+                .post("/api/v1/trips/" + tripId + "/backfill-events")
+                .then()
+                .statusCode(200)
+                .body("results.result", everyItem(startsWith("APPLIED")));
+    }
+
+    private static Map<String, Object> backfill(
+            String type, @Nullable String stopId, @Nullable String stopTaskId, int order, Map<String, Object> payload) {
+        var body = new HashMap<String, Object>();
+        body.put("eventId", UUID.randomUUID().toString());
+        body.put("type", type);
+        body.put("stopId", stopId);
+        body.put("stopTaskId", stopTaskId);
+        body.put("deviceTime", Instant.now().minusSeconds(1).plusMillis(order).toString());
+        body.put("payload", payload);
+        return body;
     }
 }

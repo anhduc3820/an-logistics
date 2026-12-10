@@ -6,10 +6,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 
 import java.time.Duration;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,42 +28,7 @@ class StatementLineIT extends TripScenario {
         String orderId = order(dispatcher, customerId);
         String tripId = createOutsourcedTrip(dispatcher, carrierId, orderId);
 
-        as(dispatcher)
-                .body(Map.of("version", tripVersion(dispatcher, tripId)))
-                .post("/api/v1/trips/" + tripId + "/dispatch")
-                .then()
-                .statusCode(200);
-
-        List<Map<String, Object>> stops = as(dispatcher)
-                .get("/api/v1/trips/" + tripId)
-                .then()
-                .statusCode(200)
-                .extract()
-                .path("stops");
-
-        String docKey = uploadPhoto();
-        Instant t0 = Instant.now().minus(Duration.ofHours(3));
-        var events = List.of(
-                backfillEvent("STOP_ARRIVED", tripId, stops.get(0), t0, Map.of()),
-                backfillEvent("STOP_WORK_STARTED", tripId, stops.get(0), t0.plusSeconds(300), Map.of()),
-                backfillTaskCompleted(tripId, stops.get(0), t0.plusSeconds(900), null),
-                backfillEvent("STOP_DEPARTED", tripId, stops.get(0), t0.plusSeconds(1200), Map.of()),
-                backfillEvent("STOP_ARRIVED", tripId, stops.get(1), t0.plusSeconds(3600), Map.of()),
-                backfillEvent("STOP_WORK_STARTED", tripId, stops.get(1), t0.plusSeconds(3900), Map.of()),
-                backfillTaskCompleted(tripId, stops.get(1), t0.plusSeconds(4500), "Anh Nhận"),
-                backfillEvent("STOP_DEPARTED", tripId, stops.get(1), t0.plusSeconds(4800), Map.of()),
-                Map.of(
-                        "eventId", UUID.randomUUID().toString(),
-                        "type", "TRIP_COMPLETED",
-                        "tripId", tripId,
-                        "deviceTime", t0.plusSeconds(5400).toString(),
-                        "payload", Map.of()));
-
-        as(dispatcher)
-                .body(Map.of("reasonCode", "OUTSOURCED", "documentPhotoKeys", List.of(docKey), "events", events))
-                .post("/api/v1/trips/" + tripId + "/backfill-events")
-                .then()
-                .statusCode(200);
+        completeByBackfill(dispatcher, tripId, uploadPhoto());
 
         await().atMost(Duration.ofSeconds(15))
                 .until(() -> jdbc.sql("select count(*) from settlement.statement_lines where order_id = :orderId"
@@ -120,34 +82,7 @@ class StatementLineIT extends TripScenario {
         UUID carrierId = carrier();
         String orderId = order(dispatcher, customerId);
         String tripId = createOutsourcedTrip(dispatcher, carrierId, orderId);
-        as(dispatcher)
-                .body(Map.of("version", tripVersion(dispatcher, tripId)))
-                .post("/api/v1/trips/" + tripId + "/dispatch")
-                .then()
-                .statusCode(200);
-
-        List<Map<String, Object>> stops = as(dispatcher)
-                .get("/api/v1/trips/" + tripId)
-                .then()
-                .statusCode(200)
-                .extract()
-                .path("stops");
-
-        String docKey = uploadPhoto();
-        Instant t0 = Instant.now().minus(Duration.ofHours(2));
-        as(dispatcher)
-                .body(Map.of(
-                        "reasonCode",
-                        "OUTSOURCED",
-                        "documentPhotoKeys",
-                        List.of(docKey),
-                        "events",
-                        List.of(
-                                backfillTaskCompleted(tripId, stops.get(0), t0, null),
-                                backfillTaskCompleted(tripId, stops.get(1), t0.plusSeconds(1200), "Anh B"))))
-                .post("/api/v1/trips/" + tripId + "/backfill-events")
-                .then()
-                .statusCode(200);
+        completeByBackfill(dispatcher, tripId, uploadPhoto());
 
         await().atMost(Duration.ofSeconds(15))
                 .until(() -> jdbc.sql("select period_id from settlement.statement_lines where order_id = :orderId")
@@ -167,41 +102,6 @@ class StatementLineIT extends TripScenario {
                 .then()
                 .statusCode(200)
                 .body("lines[0].flags", hasItem("late_entry"));
-    }
-
-    @SuppressWarnings("unchecked")
-    private static Map<String, Object> backfillTaskCompleted(
-            String tripId, Map<String, Object> stop, Instant at, String recipient) {
-        var tasks = (List<Map<String, Object>>) stop.get("tasks");
-        var payload = new java.util.LinkedHashMap<String, Object>();
-        if (recipient != null) {
-            payload.put("recipientName", recipient);
-        }
-        return Map.of(
-                "eventId", UUID.randomUUID().toString(),
-                "type", "TASK_COMPLETED",
-                "tripId", tripId,
-                "stopId", stop.get("id").toString(),
-                "stopTaskId", tasks.get(0).get("id").toString(),
-                "deviceTime", at.toString(),
-                "payload", payload);
-    }
-
-    private static Map<String, Object> backfillEvent(
-            String type, String tripId, Map<String, Object> stop, Instant at, Map<String, Object> payload) {
-        return Map.of(
-                "eventId",
-                UUID.randomUUID().toString(),
-                "type",
-                type,
-                "tripId",
-                tripId,
-                "stopId",
-                stop.get("id").toString(),
-                "deviceTime",
-                at.toString(),
-                "payload",
-                payload);
     }
 
     private String uploadPhoto() {
