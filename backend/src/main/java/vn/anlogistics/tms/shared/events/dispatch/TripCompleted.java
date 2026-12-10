@@ -12,6 +12,7 @@ import vn.anlogistics.tms.shared.events.CarriedStateEvent;
  * {@code settlement} không gọi ngược {@code dispatch}.
  *
  * @param odometerEndKm {@code null} khi đồng hồ hỏng (BR-14)
+ * @param loadedAtStart xe đã chở hàng lấy ở chuyến khác ngay từ lúc xuất phát
  * @param stops các điểm xe đã đến, theo thứ tự đến thực tế
  */
 public record TripCompleted(
@@ -34,6 +35,7 @@ public record TripCompleted(
         @Nullable BigDecimal odometerStartKm,
         @Nullable BigDecimal odometerEndKm,
         boolean odometerBroken,
+        boolean loadedAtStart,
         List<Stop> stops)
         implements CarriedStateEvent {
 

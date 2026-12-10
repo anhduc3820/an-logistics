@@ -213,4 +213,9 @@ class DispatchFacade implements DispatchApi {
     public Optional<ActiveVehicle> activeVehicleOf(UUID companyId, UUID driverUserId) {
         return store.activeVehicleOf(companyId, driverUserId);
     }
+
+    @Override
+    public Optional<ActiveVehicle> incidentVehicleOf(UUID companyId, UUID driverUserId) {
+        return store.incidentVehicleOf(companyId, driverUserId);
+    }
 }

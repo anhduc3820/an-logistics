@@ -126,7 +126,13 @@ class TripNotificationListener {
         }
         for (UUID userId : identity.userIdsWithPermission(event.companyId(), Permission.WORKITEM_HANDLE)) {
             notifier.notify(aboutIncident(
-                    event.companyId(), userId, "INCIDENT", "Tài xế báo sự cố", event.tripId(), event.incidentId()));
+                    event.companyId(),
+                    userId,
+                    "INCIDENT",
+                    "Tài xế báo sự cố",
+                    event.tripId(),
+                    "Incident",
+                    event.incidentId()));
         }
     }
 
@@ -138,7 +144,13 @@ class TripNotificationListener {
         }
         for (UUID userId : sosRecipients(event.companyId())) {
             notifier.notify(aboutIncident(
-                    event.companyId(), userId, "SOS", "Tài xế bấm SOS", event.tripId(), event.incidentId()));
+                    event.companyId(),
+                    userId,
+                    "SOS",
+                    "Tài xế bấm SOS",
+                    event.tripId(),
+                    "Incident",
+                    event.incidentId()));
         }
     }
 
@@ -157,6 +169,7 @@ class TripNotificationListener {
                     "SOS_ESCALATED",
                     "SOS chưa có người nhận",
                     event.tripId(),
+                    "WorkItem",
                     event.workItemId()));
         }
     }
@@ -169,7 +182,13 @@ class TripNotificationListener {
     }
 
     private static Notifier.Message aboutIncident(
-            UUID companyId, UUID userId, String type, String title, @Nullable UUID tripId, UUID otherRef) {
+            UUID companyId,
+            UUID userId,
+            String type,
+            String title,
+            @Nullable UUID tripId,
+            String refType,
+            UUID otherRef) {
         var priority = type.startsWith("SOS") ? Notifier.Priority.CRITICAL : Notifier.Priority.HIGH;
         return new Notifier.Message(
                 companyId,
@@ -177,7 +196,7 @@ class TripNotificationListener {
                 type,
                 priority,
                 title,
-                tripId == null ? "WorkItem" : "Trip",
+                tripId == null ? refType : "Trip",
                 tripId == null ? otherRef : tripId);
     }
 

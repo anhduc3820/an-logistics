@@ -22,7 +22,8 @@ class CargoOnBoardTest {
                 List.of(
                         List.of(new CargoOnBoard.Done(order, pickup, true)),
                         List.of(new CargoOnBoard.Done(order, first, false))),
-                Map.of(order, new CargoOnBoard.Cargo(Set.of(first), new BigDecimal("500"))));
+                Map.of(order, new CargoOnBoard.Cargo(Set.of(first), new BigDecimal("500"))),
+                Set.of());
 
         assertThat(after).extracting(CargoOnBoard.After::loaded).containsExactly(true, false);
         assertThat(after.getFirst().weightKg()).isEqualByComparingTo("500");
@@ -33,7 +34,8 @@ class CargoOnBoardTest {
     void unknownWeightStillCountsAsLoaded() {
         var after = CargoOnBoard.after(
                 List.of(List.of(new CargoOnBoard.Done(order, pickup, true))),
-                Map.of(order, new CargoOnBoard.Cargo(Set.of(first), null)));
+                Map.of(order, new CargoOnBoard.Cargo(Set.of(first), null)),
+                Set.of());
 
         assertThat(after.getFirst().loaded()).isTrue();
         assertThat(after.getFirst().weightKg()).isNull();
@@ -47,9 +49,21 @@ class CargoOnBoardTest {
                         List.of(new CargoOnBoard.Done(order, first, false)),
                         List.of(),
                         List.of(new CargoOnBoard.Done(order, second, false))),
-                Map.of(order, new CargoOnBoard.Cargo(Set.of(first, second), BigDecimal.TEN)));
+                Map.of(order, new CargoOnBoard.Cargo(Set.of(first, second), BigDecimal.TEN)),
+                Set.of());
 
         assertThat(after).extracting(CargoOnBoard.After::loaded).containsExactly(true, true, true, false);
         assertThat(after.get(1).weightKg()).isNull();
+    }
+
+    @Test
+    void cargoPickedUpOnAnotherTripIsOnBoardFromTheStart() {
+        var after = CargoOnBoard.after(
+                List.of(List.of(), List.of(new CargoOnBoard.Done(order, first, false))),
+                Map.of(order, new CargoOnBoard.Cargo(Set.of(first), BigDecimal.TEN)),
+                Set.of(order));
+
+        assertThat(after).extracting(CargoOnBoard.After::loaded).containsExactly(true, false);
+        assertThat(after.getFirst().weightKg()).isEqualByComparingTo("10");
     }
 }

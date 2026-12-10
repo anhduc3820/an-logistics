@@ -123,6 +123,11 @@ public final class StopMilestonePolicy {
         };
     }
 
+    /** BR-14: km cuối không nhỏ hơn km đầu; thiếu một trong hai (đồng hồ hỏng) thì không so. */
+    public static boolean isValidEndOdometer(@Nullable BigDecimal startKm, @Nullable BigDecimal endKm) {
+        return startKm == null || endKm == null || endKm.compareTo(startKm) >= 0;
+    }
+
     /** Chuyến kết thúc được khi mọi điểm đã xong, bỏ qua, huỷ hoặc chuyển xe (tab 5, Đ-04). */
     public static boolean canComplete(TripStatus tripStatus, boolean currentDriver, List<StopStatus> stops) {
         return currentDriver

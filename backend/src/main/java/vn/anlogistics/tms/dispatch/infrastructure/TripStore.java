@@ -664,7 +664,23 @@ public class TripStore {
                         select id, vehicle_id from dispatch.trips
                         where company_id = :companyId and driver_user_id = :userId and vehicle_id is not null
                           and status in ('ACCEPTED', 'IN_PROGRESS')
-                        order by updated_at desc limit 1""")
+                        order by (status = 'IN_PROGRESS') desc, updated_at desc limit 1""")
+                .param("companyId", companyId)
+                .param("userId", driverUserId)
+                .query((rs, rowNum) -> new DispatchApi.ActiveVehicle(
+                        rs.getObject("id", UUID.class), rs.getObject("vehicle_id", UUID.class)))
+                .optional();
+    }
+
+    /** Chuyến gắn cho sự cố/SOS: đang chạy, rồi chuyến đã chuyển xe chưa kết thúc, rồi mới chuyến đã nhận. */
+    public Optional<DispatchApi.ActiveVehicle> incidentVehicleOf(UUID companyId, UUID driverUserId) {
+        return jdbc.sql("""
+                        select id, vehicle_id from dispatch.trips
+                        where company_id = :companyId and driver_user_id = :userId and vehicle_id is not null
+                          and status in ('IN_PROGRESS', 'TRANSFERRED', 'ACCEPTED')
+                        order by case status when 'IN_PROGRESS' then 0 when 'TRANSFERRED' then 1 else 2 end,
+                                 updated_at desc
+                        limit 1""")
                 .param("companyId", companyId)
                 .param("userId", driverUserId)
                 .query((rs, rowNum) -> new DispatchApi.ActiveVehicle(

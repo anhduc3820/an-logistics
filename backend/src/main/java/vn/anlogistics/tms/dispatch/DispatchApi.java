@@ -209,6 +209,9 @@ public interface DispatchApi {
     /** Xe và chuyến đang chạy của tài xế (chuyến {@code ACCEPTED}, {@code IN_PROGRESS}); rỗng nếu không có (Đ-40). */
     Optional<ActiveVehicle> activeVehicleOf(UUID companyId, UUID driverUserId);
 
+    /** Chuyến và xe gắn cho sự cố hoặc SOS, tính cả chuyến đã chuyển xe (Đ-19, Đ-41). */
+    Optional<ActiveVehicle> incidentVehicleOf(UUID companyId, UUID driverUserId);
+
     record ActiveVehicle(UUID tripId, UUID vehicleId) {}
 
     /**

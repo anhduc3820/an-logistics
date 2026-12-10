@@ -12,7 +12,9 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import vn.anlogistics.tms.TripScenario;
+import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
 import vn.anlogistics.tms.shared.FileStorage;
 
 /**
@@ -20,6 +22,12 @@ import vn.anlogistics.tms.shared.FileStorage;
  * {@code events:batch}, ghi {@code execution.stop_issues}, tạo việc cần xử lý {@code STOP_ISSUE} và cập nhật đơn.
  */
 class StopIssuesIT extends TripScenario {
+
+    @Autowired
+    private WorkItemStore workItems;
+
+    @Autowired
+    private JdbcClient jdbc;
 
     private static final byte[] JPEG_BYTES =
             new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3, 4};
@@ -200,6 +208,18 @@ class StopIssuesIT extends TripScenario {
                                         + " and type = 'SOS' and severity = 'CRITICAL'",
                                 tripId))
                         .isEqualTo(1));
+
+        // SOS_noEscalationWhenAssigned (Đ-19): đã có người nhận thì job leo thang không thấy nữa
+        jdbc.sql("update dispatch.work_items set assignee_user_id = :user where trip_id = cast(:id as uuid)")
+                .param("user", UUID.randomUUID())
+                .param("id", tripId)
+                .update();
+        assertThat(workItems.findWaitingSos())
+                .noneMatch(sos -> count(
+                                "select count(*) from dispatch.work_items where trip_id = cast(:id as uuid)"
+                                        + " and id = '" + sos.id() + "'",
+                                tripId)
+                        == 1);
     }
 
     @Test

@@ -64,7 +64,7 @@ class TripCompletedListener {
     private @Nullable List<TripDistanceMeasured.Leg> legs(TripCompleted event) {
         var legs = new ArrayList<TripDistanceMeasured.Leg>();
         Instant from = event.startedAt();
-        boolean loaded = false;
+        boolean loaded = event.loadedAtStart();
         for (var stop : event.stops()) {
             BigDecimal km = distance(event, from, stop.arrivedAt());
             if (km == null) {

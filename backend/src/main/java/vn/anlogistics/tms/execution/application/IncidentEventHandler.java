@@ -94,7 +94,7 @@ class IncidentEventHandler implements DriverEventHandler {
             }
         }
 
-        var active = dispatch.activeVehicleOf(ctx.companyId(), ctx.driverUserId());
+        var active = dispatch.incidentVehicleOf(ctx.companyId(), ctx.driverUserId());
         UUID tripId = active.map(DispatchApi.ActiveVehicle::tripId).orElse(null);
         UUID vehicleId = active.map(DispatchApi.ActiveVehicle::vehicleId).orElse(null);
         var location = ctx.acceptedLocation();

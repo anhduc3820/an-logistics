@@ -26,9 +26,16 @@ public final class CargoOnBoard {
 
     public record After(boolean loaded, @Nullable BigDecimal weightKg) {}
 
-    /** @param stops việc đã xong của từng điểm, theo thứ tự xe đến */
-    public static List<After> after(List<List<Done>> stops, Map<UUID, Cargo> orders) {
+    /**
+     * @param stops việc đã xong của từng điểm, theo thứ tự xe đến
+     * @param preloaded đơn đã có hàng trên xe từ đầu chuyến (lấy ở chuyến khác)
+     */
+    public static List<After> after(List<List<Done>> stops, Map<UUID, Cargo> orders, Set<UUID> preloaded) {
         Map<UUID, Set<UUID>> onBoard = new HashMap<>();
+        for (UUID orderId : preloaded) {
+            var cargo = orders.get(orderId);
+            onBoard.put(orderId, new HashSet<>(cargo == null ? Set.of() : cargo.deliveryPoints()));
+        }
         Set<UUID> partlyDelivered = new HashSet<>();
         var result = new ArrayList<After>();
         for (var done : stops) {

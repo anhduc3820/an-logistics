@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -69,7 +70,7 @@ class TripCompletion {
                 return DriverMilestoneOutcome.conflict();
             }
             BigDecimal startKm = trip.odometerStartKm();
-            if (odometerEndKm != null && startKm != null && odometerEndKm.compareTo(startKm) < 0) {
+            if (!StopMilestonePolicy.isValidEndOdometer(startKm, odometerEndKm)) {
                 return DriverMilestoneOutcome.rejected("ODOMETER_BELOW_START");
             }
             Instant now = Instant.now(clock);
@@ -103,6 +104,7 @@ class TripCompletion {
                     startKm,
                     odometerEndKm,
                     odometerEndKm == null,
+                    loadedAtStart(companyId, tripId),
                     visited(companyId, tripId, tripStops)));
             var after =
                     TripViews.detail(store, store.findById(companyId, tripId).orElseThrow());
@@ -118,8 +120,11 @@ class TripCompletion {
             return Optional.empty();
         }
         var trip = found.get();
-        var tasks = store.findTasks(companyId, tripId).stream()
-                .filter(t -> t.status() != StopTaskStatus.CANCELLED && t.status() != StopTaskStatus.TRANSFERRED)
+        var carried = store.findTasks(companyId, tripId).stream()
+                .filter(t -> t.status() != StopTaskStatus.TRANSFERRED)
+                .toList();
+        var tasks = carried.stream()
+                .filter(t -> t.status() != StopTaskStatus.CANCELLED)
                 .toList();
         var stopRows = store.findStops(companyId, tripId).stream()
                 .filter(s -> s.status() != StopStatus.CANCELLED && s.status() != StopStatus.TRANSFERRED)
@@ -137,10 +142,13 @@ class TripCompletion {
                                     .toList());
                 })
                 .toList();
+        // Đơn huỷ muộn: mọi việc đã huỷ nhưng vẫn giữ dữ kiện phát sinh (BR-04)
+        var active = tasks.stream().map(TripStore.TaskRow::orderId).collect(Collectors.toSet());
         var views = orders.billingViews(
                 companyId,
-                tasks.stream().map(TripStore.TaskRow::orderId).distinct().toList());
+                carried.stream().map(TripStore.TaskRow::orderId).distinct().toList());
         var billableOrders = views.stream()
+                .filter(o -> o.lateCancel() || active.contains(o.id()))
                 .map(o -> new DispatchApi.BillableOrder(
                         o.id(),
                         o.weightKg(),
@@ -170,17 +178,38 @@ class TripCompletion {
                 billableOrders));
     }
 
+    private boolean loadedAtStart(UUID companyId, UUID tripId) {
+        var tasks = carriedTasks(companyId, tripId);
+        var pickup = new HashMap<UUID, Boolean>();
+        orders.dispatchViews(
+                        companyId,
+                        tasks.stream()
+                                .map(TripStore.TaskRow::orderId)
+                                .distinct()
+                                .toList())
+                .forEach(order -> Stream.concat(order.points().stream(), order.earlierPoints().stream())
+                        .forEach(p -> pickup.put(p.id(), "PICKUP".equals(p.type()))));
+        return !preloaded(tasks, pickup).isEmpty();
+    }
+
+    private List<TripStore.TaskRow> carriedTasks(UUID companyId, UUID tripId) {
+        return store.findTasks(companyId, tripId).stream()
+                .filter(t -> t.status() != StopTaskStatus.CANCELLED && t.status() != StopTaskStatus.TRANSFERRED)
+                .toList();
+    }
+
     private List<TripCompleted.Stop> visited(UUID companyId, UUID tripId, List<TripStore.StopRow> tripStops) {
+        var allTasks = carriedTasks(companyId, tripId);
         var visited = tripStops.stream()
                 .filter(s -> s.arrivedAt() != null)
                 .sorted(Comparator.comparing(TripStore.StopRow::arrivedAt))
                 .toList();
-        var tasks = store.findTasks(companyId, tripId).stream()
+        var tasks = allTasks.stream()
                 .filter(t -> t.status() == StopTaskStatus.DONE || t.status() == StopTaskStatus.DONE_WITH_ISSUES)
                 .toList();
         var views = orders.dispatchViews(
                 companyId,
-                tasks.stream().map(TripStore.TaskRow::orderId).distinct().toList());
+                allTasks.stream().map(TripStore.TaskRow::orderId).distinct().toList());
         Map<UUID, Boolean> pickup = new HashMap<>();
         Map<UUID, CargoOnBoard.Cargo> cargo = new HashMap<>();
         for (var order : views) {
@@ -202,7 +231,11 @@ class TripCompletion {
                                 t.orderId(), t.orderPointId(), pickup.getOrDefault(t.orderPointId(), false)))
                         .toList())
                 .toList();
-        var loads = CargoOnBoard.after(done, cargo);
+        var preloaded = preloaded(allTasks, pickup);
+        // chỉ phần giao thuộc chuyến này mới còn trên xe này
+        preloaded.forEach((orderId, points) ->
+                cargo.computeIfPresent(orderId, (id, c) -> new CargoOnBoard.Cargo(points, c.weightKg())));
+        var loads = CargoOnBoard.after(done, cargo, preloaded.keySet());
         return IntStream.range(0, visited.size())
                 .mapToObj(i -> new TripCompleted.Stop(
                         visited.get(i).id(),
@@ -211,5 +244,18 @@ class TripCompletion {
                         loads.get(i).loaded(),
                         loads.get(i).weightKg()))
                 .toList();
+    }
+
+    /** Đơn có việc giao nhưng không có việc lấy trên chuyến: chuyến nhận chuyển xe hoặc giao lại. */
+    private static Map<UUID, Set<UUID>> preloaded(List<TripStore.TaskRow> tasks, Map<UUID, Boolean> pickup) {
+        var pickedHere = tasks.stream()
+                .filter(t -> pickup.getOrDefault(t.orderPointId(), false))
+                .map(TripStore.TaskRow::orderId)
+                .collect(Collectors.toSet());
+        return tasks.stream()
+                .filter(t -> !pickedHere.contains(t.orderId()))
+                .collect(Collectors.groupingBy(
+                        TripStore.TaskRow::orderId,
+                        Collectors.mapping(TripStore.TaskRow::orderPointId, Collectors.toSet())));
     }
 }
