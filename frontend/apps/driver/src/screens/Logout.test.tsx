@@ -38,6 +38,8 @@ describe('Đăng xuất khi còn dữ liệu trên máy (tab 5)', () => {
         onOpenTrip={vitest.fn()}
         conflict={false}
         onDismissConflict={vitest.fn()}
+        captureLocation={() => Promise.resolve(null)}
+        onQueued={vitest.fn()}
       />,
     );
 

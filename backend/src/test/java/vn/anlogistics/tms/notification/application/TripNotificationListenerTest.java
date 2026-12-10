@@ -22,11 +22,44 @@ class TripNotificationListenerTest {
     private final ProcessedEventRegistry processed = mock(ProcessedEventRegistry.class);
     private final Notifier notifier = mock(Notifier.class);
     private final IdentityApi identity = mock(IdentityApi.class);
-    private final TripNotificationListener listener = new TripNotificationListener(processed, notifier, identity);
+    private final vn.anlogistics.tms.settings.SettingsApi settings =
+            mock(vn.anlogistics.tms.settings.SettingsApi.class);
+    private final TripNotificationListener listener =
+            new TripNotificationListener(processed, notifier, identity, settings);
 
     private final UUID company = UUID.randomUUID();
     private final UUID trip = UUID.randomUUID();
     private final UUID driver = UUID.randomUUID();
+
+    @Test
+    void SOS_notifiesHandlersAndOnCall() {
+        UUID handler = UUID.randomUUID();
+        UUID onCall = UUID.randomUUID();
+        when(processed.firstTime(any(), any())).thenReturn(true);
+        when(identity.userIdsWithPermission(company, vn.anlogistics.tms.shared.security.Permission.WORKITEM_HANDLE))
+                .thenReturn(java.util.List.of(handler));
+        when(settings.get(company, vn.anlogistics.tms.settings.SettingKey.SOS_ONCALL_USER_IDS))
+                .thenReturn(java.util.List.of(onCall.toString(), handler.toString()));
+
+        listener.on(new vn.anlogistics.tms.shared.events.execution.SosRaised(
+                UUID.randomUUID(), Instant.EPOCH, company, driver, trip, UUID.randomUUID(), UUID.randomUUID()));
+
+        for (UUID user : java.util.List.of(handler, onCall)) {
+            verify(notifier)
+                    .notify(new Notifier.Message(
+                            company, user, "SOS", Notifier.Priority.CRITICAL, "Tài xế bấm SOS", "Trip", trip));
+        }
+    }
+
+    @Test
+    void SOS_redeliveredEventDoesNotPushTwice() {
+        when(processed.firstTime(any(), any())).thenReturn(false);
+
+        listener.on(new vn.anlogistics.tms.shared.events.execution.SosRaised(
+                UUID.randomUUID(), Instant.EPOCH, company, driver, trip, UUID.randomUUID(), UUID.randomUUID()));
+
+        verifyNoInteractions(notifier);
+    }
 
     @Test
     void replayedEventNotifiesNobody() {
@@ -98,5 +131,38 @@ class TripNotificationListenerTest {
                             "Tài xế từ chối chuyến CX-2612-00001",
                             trip));
         }
+    }
+
+    @Test
+    void BR13_issueTellsEveryoneWhoHandlesWorkItemsAndOnlyOnce() {
+        UUID handler = UUID.randomUUID();
+        when(processed.firstTime(any(), any())).thenReturn(true, false);
+        when(identity.userIdsWithPermission(company, Permission.WORKITEM_HANDLE))
+                .thenReturn(List.of(handler));
+        var event = new vn.anlogistics.tms.shared.events.execution.StopIssueReported(
+                UUID.randomUUID(),
+                Instant.EPOCH,
+                company,
+                driver,
+                trip,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "SHORT",
+                "OTHER",
+                List.of());
+
+        listener.on(event);
+        listener.on(event);
+
+        verify(notifier)
+                .notify(Notifier.Message.aboutTrip(
+                        company,
+                        handler,
+                        "STOP_ISSUE",
+                        Notifier.Priority.NORMAL,
+                        "Tài xế báo ngoại lệ tại điểm",
+                        trip));
     }
 }

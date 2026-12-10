@@ -13,6 +13,7 @@ import vn.anlogistics.tms.shared.events.DomainEvent;
  * @param taskStatus {@code PENDING, DONE, DONE_WITH_ISSUES, FAILED, CANCELLED, TRANSFERRED} (tab 2)
  * @param tripStatus trạng thái chuyến chứa việc ({@code DRAFT, DISPATCHED, ACCEPTED, IN_PROGRESS, ...}); {@code null}
  *     khi việc đã bỏ khỏi chuyến
+ * @param failureParty bên gây ra khi tài xế ghi giao thất bại ({@code COMPANY, CUSTOMER, OTHER}); còn lại {@code null}
  */
 public record StopTaskChanged(
         UUID eventId,
@@ -23,5 +24,6 @@ public record StopTaskChanged(
         UUID stopTaskId,
         @Nullable UUID tripId,
         String taskStatus,
-        @Nullable String tripStatus)
+        @Nullable String tripStatus,
+        @Nullable String failureParty)
         implements DomainEvent {}

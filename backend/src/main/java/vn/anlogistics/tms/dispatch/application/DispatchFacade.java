@@ -24,15 +24,18 @@ class DispatchFacade implements DispatchApi {
 
     private final DriverTripActions actions;
     private final DriverStopActions stopActions;
+    private final TripCompletion completion;
 
     DispatchFacade(
             TripStore store,
             DriverTripAssembler assembler,
             DriverTripActions actions,
             DriverStopActions stopActions,
+            TripCompletion completion,
             Clock clock) {
         this.actions = actions;
         this.stopActions = stopActions;
+        this.completion = completion;
         this.store = store;
         this.assembler = assembler;
         this.clock = clock;
@@ -90,6 +93,18 @@ class DispatchFacade implements DispatchApi {
     public DriverMilestoneOutcome startTrip(
             UUID companyId, UUID driverUserId, UUID tripId, BigDecimal odometerStartKm, Instant at) {
         return stopActions.startTrip(companyId, driverUserId, tripId, odometerStartKm, at);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public DriverMilestoneOutcome completeTrip(
+            UUID companyId, UUID driverUserId, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at) {
+        return completion.complete(companyId, driverUserId, tripId, odometerEndKm, at);
+    }
+
+    @Override
+    public java.util.Optional<BillableTrip> billableTrip(UUID companyId, UUID tripId) {
+        return completion.billable(companyId, tripId);
     }
 
     @Override
@@ -179,6 +194,17 @@ class DispatchFacade implements DispatchApi {
     }
 
     @Override
+    public Optional<IssueTarget> findIssueTarget(
+            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId) {
+        return stopActions.findIssueTarget(companyId, driverUserId, tripId, stopId, stopTaskId);
+    }
+
+    @Override
+    public DriverMilestoneOutcome closeTaskWithResult(TaskResultInput input) {
+        return stopActions.closeTaskWithResult(input);
+    }
+
+    @Override
     public boolean hasTripInProgress(UUID companyId, UUID driverUserId) {
         return store.hasTripInProgress(companyId, driverUserId);
     }
@@ -186,5 +212,10 @@ class DispatchFacade implements DispatchApi {
     @Override
     public Optional<ActiveVehicle> activeVehicleOf(UUID companyId, UUID driverUserId) {
         return store.activeVehicleOf(companyId, driverUserId);
+    }
+
+    @Override
+    public Optional<ActiveVehicle> incidentVehicleOf(UUID companyId, UUID driverUserId) {
+        return store.incidentVehicleOf(companyId, driverUserId);
     }
 }

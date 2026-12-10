@@ -137,7 +137,7 @@ class DriverTripAssembler {
                 order.totalVolumeM3(),
                 order.totalPackages(),
                 order.items().stream()
-                        .map(i -> new DriverTripItem(i.name(), i.unit(), i.quantity(), i.weightKg()))
+                        .map(i -> new DriverTripItem(i.id(), i.name(), i.unit(), i.quantity(), i.weightKg()))
                         .toList());
     }
 

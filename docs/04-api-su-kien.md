@@ -114,7 +114,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/corrections/{id}/approve` · `/reject` | Kế toán xác nhận lần sửa vượt ngưỡng | `edit.approve` | BR-22 |
 | GET | `/dispatch-board?date=` | Dữ liệu màn hình điều phối trong ngày: đơn chờ, chuyến, lịch xe | `trip.read` | DSP-03 |
 | GET, POST | `/work-items`, `/work-items/{id}/assign` · `/close` | Việc cần xử lý. `assign {version}` (chỉ tự nhận việc), `close {version, resolutionNote}` (Đ-38) | đọc: `trip.read`; xử lý: `workitem.handle` | DSP-03 |
-| POST | `/work-items/{id}/resolve-return` | Xử lý hàng còn trên xe: `mode = ATTACH_TO_TRIP \| REDELIVER \| MANUAL` (Đ-17) | `workitem.handle` | ORD-04 |
+| POST | `/work-items/{id}/resolve-return` | Xử lý hàng còn trên xe: `{mode, version, deliveryLocationId?}`, `mode = ATTACH_TO_TRIP \| REDELIVER \| MANUAL` (Đ-17, Đ-41); đóng việc cần xử lý. `INVALID_STATE_TRANSITION` khi không còn hàng trên xe hoặc chuyến không còn chạy | `workitem.handle` | ORD-04 |
 | GET | `/exports/{id}` | Trạng thái việc xuất file; khi xong trả URL ký sẵn (Đ-26) | `@AuthenticatedOnly`; use case kiểm người gọi là người tạo việc hoặc có quyền xuất tương ứng, sai thì 404 (Đ-29) | ORD-05, RPT-01, RPT-03 |
 
 ### Theo dõi, chứng từ, đối soát, báo cáo
@@ -176,7 +176,7 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `TripStarted`, `TripCompleted`, `TripTransferred`, `TripCancelled` | dispatch | Thay đổi vòng đời chuyến. `TripCompleted` mang xe (hoặc nhà xe, biển số thuê ngoài), tài xế, loại xe thực dùng, km đầu và cuối, mốc đến và rời của từng điểm (Đ-07, Đ-24) | execution (tính dữ kiện phát sinh), tracking (gắn vị trí vào chuyến, đo quãng đường), settlement; notification nhận `TripCancelled` để đẩy tới tài xế (mang `driverUserId`, `Urgency: high`, Đ-27) |
 | `StopTaskChanged` | dispatch | Việc tại điểm được tạo, bỏ khỏi chuyến, chuyển chuyến, huỷ, kết thúc, hoặc chuyến của nó bắt đầu, bị huỷ; mang `orderId`, `orderPointId`, `stopTaskId`, `tripId`, `taskStatus`, `tripStatus` (Đ-29) | order (cập nhật `order_points.status`, tính lại trạng thái đơn) |
 | `StopTaskCompleted` | dispatch | Một việc tại điểm kết thúc; mang kết quả (`status`), mốc giờ, người nhận thực tế, bằng chứng `[{proofId, kind, s3Key}]`, `paperworkCollected`, cờ `backfilled` (Đ-07, Đ-24) | documents (tài xế đã thu chứng từ), settlement. `order` dùng `StopTaskChanged` (Đ-29) |
-| `StopIssueReported` | execution | Tài xế ghi ngoại lệ | dispatch (tạo việc cần xử lý; xử lý hàng còn trên xe theo Đ-17), notification |
+| `StopIssueReported` | execution | Tài xế ghi ngoại lệ hoặc việc thất bại (`issueType` trống); mang số lượng theo dòng hàng (Đ-17) | dispatch (tạo việc cần xử lý; xử lý hàng còn trên xe theo Đ-17), notification |
 | `IncidentReported`, `SosRaised` | execution | Sự cố, SOS | dispatch (tạo việc cần xử lý; SOS mức `CRITICAL`), notification (đẩy tới người có `workitem.handle` và danh sách trực, Đ-19) |
 | `SosEscalated` | dispatch | SOS chưa có người nhận sau `sos.escalate_after_min` phút (Đ-19, Đ-24) | notification (đẩy thêm cho người có `sos.escalation`) |
 | `SyncConflictDetected`, `DataAnomalyDetected` | execution | BR-16, BR-17, BR-14 | dispatch (tạo việc cần xử lý) |

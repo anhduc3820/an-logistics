@@ -8,6 +8,7 @@ export interface RejectReason {
   code: string;
   label: string;
   requiresNote: boolean;
+  requiresPhoto?: boolean;
 }
 
 export interface TripActionProps {

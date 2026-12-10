@@ -42,7 +42,7 @@ sequenceDiagram
 1. Khi tài xế bấm, ứng dụng tạo sự kiện có `eventId` (UUIDv7), `deviceTime` và vị trí; lưu vào `outbox` cùng giao dịch IndexedDB với việc cập nhật bản sao trạng thái trên máy, rồi hiện kết quả ngay.
 2. Bộ đồng bộ chạy ngay sau thao tác, khi trang hiện lại (`visibilitychange`), khi có mạng (`online`), và mỗi 20 giây nếu còn việc chờ. Chỉ một vòng đồng bộ chạy tại một thời điểm (khoá bằng Web Locks API).
 3. Ảnh được tải trước: xin URL ký sẵn, `PUT` thẳng lên S3 kèm checksum SHA-256, đánh dấu đã tải. Sự kiện chỉ được gửi khi mọi ảnh nó tham chiếu đã lên S3.
-4. Sự kiện gửi theo lô tối đa 50, đúng thứ tự `deviceTime`. Máy chủ xử lý từng sự kiện trong giao dịch riêng và trả kết quả cho từng cái; sự kiện đã nhận (kể cả trùng) bị xoá khỏi `outbox`.
+4. Sự kiện gửi theo lô tối đa 50, đúng thứ tự `deviceTime`. Sự kiện còn chờ ảnh thì mọi sự kiện sau nó cũng chờ. Riêng `SOS_RAISED` và `LOCATION_SAMPLES` được gửi vượt hàng; nếu bị từ chối khi đang vượt hàng thì ứng dụng giữ lại để gửi tiếp (Đ-41). Máy chủ xử lý từng sự kiện trong giao dịch riêng và trả kết quả cho từng cái; sự kiện đã nhận (kể cả trùng) bị xoá khỏi `outbox`.
 5. Sau khi gửi, ứng dụng kéo thay đổi bằng `GET /driver/trips?since=` và ghi đè bản sao trên máy bằng trạng thái từ máy chủ. Thay đổi từ điều phối (thêm điểm, đổi thứ tự, huỷ, gắn đơn trả hàng vào chuyến theo Đ-17) hiện thành thông báo và tài xế phải bấm "Đã xem".
 6. Màn hình luôn hiện số thao tác chờ gửi. Còn việc chờ quá [sync.pending_warn_min = 30] phút thì nhắc tài xế mở ứng dụng ở nơi có sóng. Đăng xuất bị chặn khi còn việc chờ.
 7. Chuyến và người liên hệ trên máy bị xoá khi đăng xuất, khi hết hoặc bị thu hồi phiên (`401`), và khi người khác đăng nhập trên cùng máy; hàng chờ gửi giữ nguyên. Mở lại ứng dụng lúc mất sóng thì dùng phiên lưu lần gần nhất để xem chuyến (Đ-37).
@@ -63,8 +63,8 @@ Mọi sự kiện có các trường chung `eventId`, `type`, `tripId`, `stopId?
 | `STOP_ARRIVED` | – | Chuyến `IN_PROGRESS` | Điểm `ARRIVED`, so vùng địa lý (BR-10) |
 | `STOP_WORK_STARTED` | `handledBy` | Điểm `ARRIVED` | Điểm `IN_SERVICE` |
 | `TASK_COMPLETED` | `recipientName`, `photoKeys[]`, `signatureKey?`, `documentPhotoKeys[]`, `paperworkCollected`, `captureFallbackKeys?` (Đ-03, Đ-39) | Điểm `IN_SERVICE`; đủ bằng chứng theo yêu cầu đã chép vào việc (BR-12, Đ-24) | Việc `DONE`; tạo Proof |
-| `TASK_ISSUE_REPORTED` | `issueType`, `reasonCode`, `items[{orderItemId?, expectedQty, actualQty}]`, `photoKeys[]`, `note` | Điểm `IN_SERVICE`; `issueType` hợp lệ với loại điểm (Đ-12) | Việc `DONE_WITH_ISSUES`; StopIssue + việc cần xử lý |
-| `TASK_FAILED` | `reasonCode`, `failureParty`, `photoKeys[]` | Điểm `ARRIVED` hoặc `IN_SERVICE` | Việc `FAILED`; việc cần xử lý về hàng còn trên xe (Đ-17) |
+| `TASK_ISSUE_REPORTED` | `issueType`, `reasonCode`, `items[{orderItemId?, expectedQty, actualQty}]`, `photoKeys[]`, `note`, `recipientName?`, `signatureKey?`, `documentPhotoKeys[]?`, `paperworkCollected?`, `captureFallbackKeys?` | Điểm `IN_SERVICE`, hoặc việc đã `DONE_WITH_ISSUES` và xe chưa rời điểm (Đ-41); `issueType` hợp lệ với loại điểm (Đ-12); đủ bằng chứng như `TASK_COMPLETED` (BR-12); ảnh, ghi chú theo cờ của mã lý do | Việc `DONE_WITH_ISSUES`; StopIssue + việc cần xử lý |
+| `TASK_FAILED` | `reasonCode`, `failureParty` (`COMPANY`, `CUSTOMER`, `OTHER`), `photoKeys[]`, `note?` | Điểm `ARRIVED` hoặc `IN_SERVICE` | Việc `FAILED`; việc cần xử lý về hàng còn trên xe (Đ-17) |
 | `STOP_SKIPPED` | `reasonCode`, `note?` | Điểm chưa xong | Điểm `SKIPPED` |
 | `STOPS_REORDERED` | `stopIds[]`, `reasonCode`, `note?` (Đ-39) | Chuyến `IN_PROGRESS` | Ghi thứ tự thực tế `actual_seq` (thứ tự kế hoạch `seq` giữ nguyên) |
 | `STOP_DEPARTED` | – | Điểm đã kết thúc | Ghi `departed_at` |

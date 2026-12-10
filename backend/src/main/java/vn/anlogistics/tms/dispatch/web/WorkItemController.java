@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import vn.anlogistics.tms.dispatch.application.AssignWorkItemUseCase;
 import vn.anlogistics.tms.dispatch.application.CloseWorkItemUseCase;
 import vn.anlogistics.tms.dispatch.application.ListWorkItemsUseCase;
+import vn.anlogistics.tms.dispatch.application.ResolveReturnUseCase;
 import vn.anlogistics.tms.dispatch.application.WorkItemViews;
 import vn.anlogistics.tms.dispatch.domain.WorkItemStatus;
 import vn.anlogistics.tms.shared.PageResult;
@@ -34,14 +35,22 @@ class WorkItemController {
             @NotBlank @Size(max = 1000) String resolutionNote,
             @NotNull Long version) {}
 
+    record ResolveReturnRequest(
+            ResolveReturnUseCase.@NotNull Mode mode,
+            @Nullable UUID deliveryLocationId,
+            @NotNull Long version) {}
+
     private final ListWorkItemsUseCase listWorkItems;
+    private final ResolveReturnUseCase resolveReturn;
     private final AssignWorkItemUseCase assignWorkItem;
     private final CloseWorkItemUseCase closeWorkItem;
 
     WorkItemController(
             ListWorkItemsUseCase listWorkItems,
             AssignWorkItemUseCase assignWorkItem,
-            CloseWorkItemUseCase closeWorkItem) {
+            CloseWorkItemUseCase closeWorkItem,
+            ResolveReturnUseCase resolveReturn) {
+        this.resolveReturn = resolveReturn;
         this.listWorkItems = listWorkItems;
         this.assignWorkItem = assignWorkItem;
         this.closeWorkItem = closeWorkItem;
@@ -66,5 +75,12 @@ class WorkItemController {
     @UseCaseEndpoint(CloseWorkItemUseCase.class)
     WorkItemViews.WorkItemView close(@PathVariable UUID id, @Valid @RequestBody CloseWorkItemRequest body) {
         return closeWorkItem.handle(new CloseWorkItemUseCase.Command(id, body.resolutionNote(), body.version()));
+    }
+
+    @PostMapping("/{id}/resolve-return")
+    @UseCaseEndpoint(ResolveReturnUseCase.class)
+    WorkItemViews.WorkItemView resolveReturn(@PathVariable UUID id, @Valid @RequestBody ResolveReturnRequest body) {
+        return resolveReturn.handle(
+                new ResolveReturnUseCase.Command(id, body.mode(), body.deliveryLocationId(), body.version()));
     }
 }

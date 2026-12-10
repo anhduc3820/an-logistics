@@ -94,7 +94,8 @@ public class CancelTripUseCase {
                     task.id(),
                     trip.id(),
                     status.name(),
-                    TripStatus.CANCELLED.name()));
+                    TripStatus.CANCELLED.name(),
+                    null));
         }
         changes.recomputeStops(companyId, trip.id(), pending, now);
         store.markCancelled(companyId, trip.id(), trip.status() == TripStatus.IN_PROGRESS, now, actorId);

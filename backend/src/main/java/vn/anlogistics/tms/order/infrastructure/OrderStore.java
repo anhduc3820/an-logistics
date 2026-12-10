@@ -111,7 +111,7 @@ public class OrderStore {
         this.jdbc = jdbc;
     }
 
-    public void insertOrder(OrderRow order, UUID actorId) {
+    public void insertOrder(OrderRow order, @Nullable UUID actorId) {
         jdbc.sql("""
                         insert into ordering.orders (
                             id, company_id, created_at, created_by, updated_at, updated_by, version,
@@ -167,7 +167,7 @@ public class OrderStore {
         }
     }
 
-    public void insertPoint(UUID companyId, OrderPointRow p, Instant now, UUID actorId) {
+    public void insertPoint(UUID companyId, OrderPointRow p, Instant now, @Nullable UUID actorId) {
         boolean hasGeo = p.lat() != null && p.lng() != null;
         String sql = hasGeo ? """
                         insert into ordering.order_points (
@@ -222,7 +222,7 @@ public class OrderStore {
         spec.update();
     }
 
-    public void insertItems(UUID companyId, List<OrderItemRow> items, Instant now, UUID actorId) {
+    public void insertItems(UUID companyId, List<OrderItemRow> items, Instant now, @Nullable UUID actorId) {
         for (OrderItemRow item : items) {
             jdbc.sql("""
                             insert into ordering.order_items (
@@ -254,6 +254,18 @@ public class OrderStore {
                 .param("id", orderId)
                 .query(OrderStore::mapOrder)
                 .optional();
+    }
+
+    /** Có đơn trả còn hiệu lực trỏ về đơn này. */
+    public boolean hasReturnOrder(UUID companyId, UUID orderId) {
+        return jdbc.sql("""
+                        select exists (
+                            select 1 from ordering.orders
+                            where company_id = :companyId and return_of_order_id = :id and status <> 'CANCELLED')""")
+                .param("companyId", companyId)
+                .param("id", orderId)
+                .query(Boolean.class)
+                .single();
     }
 
     public Optional<OrderRow> findByIdForUpdate(UUID companyId, UUID orderId) {
@@ -595,12 +607,14 @@ public class OrderStore {
             UUID pointId,
             OrderPointStatus status,
             @Nullable UUID tripId,
+            @Nullable FailureParty failureParty,
             Instant eventAt,
             Instant now) {
         jdbc.sql("""
                         update ordering.order_points
                         set status = :status,
                             trip_id = :tripId,
+                            failure_party = coalesce(:failureParty, failure_party),
                             stop_task_changed_at = :eventAt,
                             updated_at = :now,
                             version = version + 1
@@ -612,6 +626,7 @@ public class OrderStore {
                 .param("id", pointId)
                 .param("status", status.name())
                 .param("tripId", tripId)
+                .param("failureParty", failureParty == null ? null : failureParty.name())
                 .param("eventAt", Timestamp.from(eventAt))
                 .param("now", Timestamp.from(now))
                 .update();

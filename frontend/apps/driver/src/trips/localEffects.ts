@@ -10,6 +10,9 @@ export interface EffectEvent {
   payload: Record<string, unknown>;
 }
 
+/** Có khi máy này đã bắt đầu chuyến mà chưa kết thúc ca (BR-27). */
+export const LOCAL_SHIFT_KEY = 'localShiftOpenedAt';
+
 /** Thứ hạng trạng thái điểm: chỉ tiến, không lùi (BR-11: đến muộn không kéo điểm về trạng thái cũ). */
 const STOP_RANK: Record<string, number> = {
   PENDING: 0,
@@ -89,7 +92,13 @@ async function recomputeStopDone(db: TmsDriverDb, stopId: string): Promise<void>
     (t) => !IGNORED_TASK.has(t.status),
   );
   if (tasks.length > 0 && tasks.every((t) => FINISHED_TASK.has(t.status))) {
-    await advanceStop(db, stopId, 'DONE', {});
+    // cùng quy tắc với máy chủ: toàn bộ thất bại là FAILED, có việc lỗi là xong có ngoại lệ
+    const status = tasks.every((t) => t.status === 'FAILED')
+      ? 'FAILED'
+      : tasks.every((t) => t.status === 'DONE')
+        ? 'DONE'
+        : 'DONE_WITH_ISSUES';
+    await advanceStop(db, stopId, status, {});
   }
 }
 
@@ -108,6 +117,12 @@ export async function applyLocalEffect(db: TmsDriverDb, ev: EffectEvent): Promis
       if (trip && (trip.status === 'ACCEPTED' || trip.status === 'DISPATCHED')) {
         await db.trips.update(tripId, { status: 'IN_PROGRESS' });
       }
+      // Km đầu để kiểm km cuối ngay trên máy; cờ ca để còn nút SOS khi chưa tải lại phiên
+      const startKm = ev.payload['odometerKm'];
+      if (trip && typeof startKm === 'number') {
+        await db.trips.update(tripId, { data: { ...trip.data, odometerStartKm: startKm } });
+      }
+      await db.meta.put({ key: LOCAL_SHIFT_KEY, value: ev.deviceTime });
       await promoteNextStop(db, tripId);
       return;
     }
@@ -139,6 +154,25 @@ export async function applyLocalEffect(db: TmsDriverDb, ev: EffectEvent): Promis
       }
       return;
     }
+    case 'TASK_ISSUE_REPORTED':
+    case 'TASK_FAILED': {
+      const status = ev.type === 'TASK_FAILED' ? 'FAILED' : 'DONE_WITH_ISSUES';
+      if (ev.stopTaskId) {
+        const task = await db.tasks.get(ev.stopTaskId);
+        if (task && !FINISHED_TASK.has(task.status)) {
+          await db.tasks.update(ev.stopTaskId, { status, data: { ...task.data, status } });
+        }
+      }
+      if (stopId) {
+        await recomputeStopDone(db, stopId);
+      }
+      return;
+    }
+    case 'TRIP_COMPLETED':
+      if (tripId) {
+        await db.trips.update(tripId, { status: 'COMPLETED' });
+      }
+      return;
     case 'STOP_SKIPPED':
       if (stopId) {
         await advanceStop(db, stopId, 'SKIPPED', {});

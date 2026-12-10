@@ -277,7 +277,7 @@ class OrderUseCasesTest {
     // ---- BR-06
 
     private OrderReturnService returnService() {
-        return new OrderReturnService(store, settings, codes, ids, clock, events);
+        return new OrderReturnService(store, settings, codes, ids, clock, events, recalculator);
     }
 
     @Test

@@ -72,6 +72,47 @@ public interface DispatchApi {
     DriverMilestoneOutcome startTrip(
             UUID companyId, UUID driverUserId, UUID tripId, BigDecimal odometerStartKm, Instant at);
 
+    /**
+     * Kết thúc chuyến (DRV-07, BR-14).
+     *
+     * @param odometerEndKm {@code null} khi đồng hồ hỏng
+     */
+    DriverMilestoneOutcome completeTrip(
+            UUID companyId, UUID driverUserId, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at);
+
+    /** Số liệu chuyến đã chạy cho dữ kiện phát sinh (tab 2); chỉ gồm điểm không bị huỷ hay chuyển xe. */
+    record BillableTrip(
+            @Nullable UUID driverUserId,
+            @Nullable BigDecimal odometerStartKm,
+            @Nullable BigDecimal odometerEndKm,
+            @Nullable UUID vehicleTypeId,
+            @Nullable Instant startedAt,
+            @Nullable Instant completedAt,
+            List<BillableStop> stops,
+            List<BillableOrder> orders) {}
+
+    record BillableStop(
+            UUID stopId,
+            @Nullable Instant arrivedAt,
+            @Nullable Instant workStartedAt,
+            @Nullable String handledBy,
+            List<BillableTask> tasks) {}
+
+    record BillableTask(
+            UUID orderId, UUID orderPointId, @Nullable Instant completedAt) {}
+
+    record BillableOrder(
+            UUID orderId,
+            @Nullable BigDecimal weightKg,
+            @Nullable BigDecimal volumeM3,
+            @Nullable Integer packages,
+            @Nullable Integer pallets,
+            boolean hasReturnOrder,
+            boolean lateCancel,
+            java.util.Map<UUID, String> redeliveryParties) {}
+
+    java.util.Optional<BillableTrip> billableTrip(UUID companyId, UUID tripId);
+
     DriverMilestoneOutcome arriveStop(
             UUID companyId,
             UUID driverUserId,
@@ -113,6 +154,40 @@ public interface DispatchApi {
             boolean documentPhotoRequired,
             boolean recipientNameRequired) {}
 
+    /**
+     * Việc tại điểm mà tài xế báo ngoại lệ hoặc giao thất bại.
+     *
+     * @param taskType {@code PICKUP} hoặc {@code DELIVERY}; {@code null} khi điểm đã bị gỡ khỏi đơn
+     */
+    record IssueTarget(
+            UUID orderId, @Nullable String taskType, String taskStatus, DriverTaskRequirements requirements) {}
+
+    /** Rỗng khi chuyến, điểm, việc không tồn tại hoặc người gửi chưa từng được giao chuyến (BR-19). */
+    Optional<IssueTarget> findIssueTarget(UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId);
+
+    /**
+     * @param status {@code DONE_WITH_ISSUES} hoặc {@code FAILED}
+     * @param failureParty bắt buộc khi {@code FAILED}
+     */
+    record TaskResultInput(
+            UUID companyId,
+            UUID driverUserId,
+            UUID tripId,
+            UUID stopId,
+            UUID stopTaskId,
+            String status,
+            @Nullable String failureParty,
+            @Nullable String recipientName,
+            boolean paperworkCollected,
+            List<CompletedProofInput> proofs,
+            Instant at) {}
+
+    /**
+     * Kết thúc việc với ngoại lệ hoặc thất bại. Việc đã {@code DONE_WITH_ISSUES} và xe chưa rời điểm thì nhận thêm
+     * ngoại lệ, không đổi trạng thái (BR-13: mỗi ngoại lệ một việc cần xử lý).
+     */
+    DriverMilestoneOutcome closeTaskWithResult(TaskResultInput input);
+
     Optional<DriverTaskRequirements> findTaskRequirements(
             UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId);
 
@@ -133,6 +208,9 @@ public interface DispatchApi {
 
     /** Xe và chuyến đang chạy của tài xế (chuyến {@code ACCEPTED}, {@code IN_PROGRESS}); rỗng nếu không có (Đ-40). */
     Optional<ActiveVehicle> activeVehicleOf(UUID companyId, UUID driverUserId);
+
+    /** Chuyến và xe gắn cho sự cố hoặc SOS, tính cả chuyến đã chuyển xe (Đ-19, Đ-41). */
+    Optional<ActiveVehicle> incidentVehicleOf(UUID companyId, UUID driverUserId);
 
     record ActiveVehicle(UUID tripId, UUID vehicleId) {}
 
@@ -179,6 +257,7 @@ public interface DispatchApi {
             List<DriverTripItem> items) {}
 
     record DriverTripItem(
+            UUID id,
             String name,
             String unit,
             BigDecimal quantity,

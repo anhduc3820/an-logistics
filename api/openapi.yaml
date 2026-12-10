@@ -769,6 +769,34 @@ paths:
       x-permission:
         allOf:
         - carrier.write
+  /api/v1/work-items/{id}/resolve-return:
+    post:
+      tags:
+      - work-item-controller
+      operationId: resolveReturn
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ResolveReturnRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/WorkItemView"
+      x-permission:
+        allOf:
+        - workitem.handle
   /api/v1/work-items/{id}/close:
     post:
       tags:
@@ -4461,18 +4489,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CarrierDriverView"
-    CloseWorkItemRequest:
+    ResolveReturnRequest:
       type: object
       properties:
-        resolutionNote:
+        mode:
           type: string
-          maxLength: 1000
-          minLength: 0
+          enum:
+          - ATTACH_TO_TRIP
+          - REDELIVER
+          - MANUAL
+        deliveryLocationId:
+          type: string
+          format: uuid
         version:
           type: integer
           format: int64
       required:
-      - resolutionNote
       - version
     WorkItemView:
       type: object
@@ -4515,6 +4547,19 @@ components:
         version:
           type: integer
           format: int64
+    CloseWorkItemRequest:
+      type: object
+      properties:
+        resolutionNote:
+          type: string
+          maxLength: 1000
+          minLength: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - resolutionNote
+      - version
     AssignWorkItemRequest:
       type: object
       properties:
@@ -5978,6 +6023,9 @@ components:
     DriverTripItem:
       type: object
       properties:
+        id:
+          type: string
+          format: uuid
         name:
           type: string
         unit:

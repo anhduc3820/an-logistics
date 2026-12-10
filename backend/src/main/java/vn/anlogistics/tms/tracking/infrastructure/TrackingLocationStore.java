@@ -61,6 +61,24 @@ public class TrackingLocationStore {
                 .update();
     }
 
+    /** Chiều dài đường nối các điểm của thiết bị trong khoảng thời gian; rỗng khi có ít hơn hai điểm. */
+    public java.util.Optional<java.math.BigDecimal> deviceDistanceKm(
+            UUID companyId, UUID vehicleId, Instant from, Instant to) {
+        return jdbc.sql("""
+                        select case when count(*) < 2 then null
+                               else round((ST_Length(ST_MakeLine(geo::geometry order by recorded_at)::geography)
+                                           / 1000)::numeric, 3) end as km
+                        from tracking.location_points
+                        where company_id = :companyId and vehicle_id = :vehicleId and source = 'DEVICE'
+                          and recorded_at between :from and :to""")
+                .param("companyId", companyId)
+                .param("vehicleId", vehicleId)
+                .param("from", Timestamp.from(from))
+                .param("to", Timestamp.from(to))
+                .query((rs, rowNum) -> java.util.Optional.ofNullable(rs.getBigDecimal("km")))
+                .single();
+    }
+
     /** Chỉ ghi đè khi điểm mới hơn điểm đang có: điểm đến muộn không kéo xe lùi về quá khứ. */
     public void upsertLastPosition(UUID companyId, UUID vehicleId, String source, PhonePoint point) {
         jdbc.sql("""

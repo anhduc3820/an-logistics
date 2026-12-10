@@ -175,7 +175,8 @@ public class TransferTripUseCase {
                         newTaskId,
                         newTrip.id(),
                         StopTaskStatus.PENDING.name(),
-                        TripStatus.DRAFT.name()));
+                        TripStatus.DRAFT.name(),
+                        null));
             }
         }
         for (var task : moved) {
@@ -188,7 +189,8 @@ public class TransferTripUseCase {
                     task.id(),
                     trip.id(),
                     StopTaskStatus.TRANSFERRED.name(),
-                    TripStatus.TRANSFERRED.name()));
+                    TripStatus.TRANSFERRED.name(),
+                    null));
         }
         newEvents.forEach(events::publishEvent);
 

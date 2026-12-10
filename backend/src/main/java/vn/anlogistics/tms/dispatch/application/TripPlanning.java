@@ -100,7 +100,7 @@ class TripPlanning {
             Selection selection,
             int firstSeq,
             Instant now,
-            UUID actorId) {
+            @Nullable UUID actorId) {
         var added = new ArrayList<TripStore.TaskRow>();
         int seq = firstSeq;
         for (var planned : StopPlanner.plan(selection.candidates())) {
@@ -125,14 +125,15 @@ class TripPlanning {
                         task.id(),
                         tripId,
                         StopTaskStatus.PENDING.name(),
-                        tripStatus.name()));
+                        tripStatus.name(),
+                        null));
             }
         }
         return added;
     }
 
     /** Chép yêu cầu bằng chứng của khách vào từng việc: lúc gửi chuyến, hoặc lúc thêm việc vào chuyến đã gửi. */
-    void copyProofRequirements(UUID companyId, List<TripStore.TaskRow> tasks, Instant now, UUID actorId) {
+    void copyProofRequirements(UUID companyId, List<TripStore.TaskRow> tasks, Instant now, @Nullable UUID actorId) {
         var views = orders.dispatchViews(
                 companyId,
                 tasks.stream().map(TripStore.TaskRow::orderId).distinct().toList());
@@ -163,7 +164,7 @@ class TripPlanning {
         }
     }
 
-    private void insert(UUID companyId, TripStore.TaskRow task, Instant now, UUID actorId) {
+    private void insert(UUID companyId, TripStore.TaskRow task, Instant now, @Nullable UUID actorId) {
         try {
             store.insertTask(companyId, task, now, actorId);
         } catch (DuplicateKeyException e) {

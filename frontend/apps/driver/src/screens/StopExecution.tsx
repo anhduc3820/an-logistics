@@ -14,13 +14,21 @@ import {
   startStopWork,
 } from '../trips/stopActions.js';
 import { vi } from '../vi.js';
+import { CompleteTripSheet } from './CompleteTripSheet.js';
+import { ExceptionSheet } from './ExceptionSheet.js';
 import { ReorderStopsSheet } from './ReorderStopsSheet.js';
 import { StartTripSheet } from './StartTripSheet.js';
 import { TaskProofForm } from './TaskProofForm.js';
 import { type RejectReason } from './TripActions.js';
 
 type HandledBy = 'DRIVER' | 'WAREHOUSE' | 'HIRED';
-type Sheet = 'none' | 'start' | 'reorder' | 'skip' | { task: LocalTask };
+type Sheet =
+  | 'none'
+  | 'start'
+  | 'finish'
+  | 'reorder'
+  | 'skip'
+  | { task: LocalTask; mode: 'complete' | 'issue' | 'fail' };
 
 interface StopExecutionProps {
   db: TmsDriverDb;
@@ -29,6 +37,9 @@ interface StopExecutionProps {
   stops: LocalStop[];
   tasks: LocalTask[];
   skipReasons: RejectReason[];
+  /** Lý do nhóm ISSUE và FAILED (DRV-06). */
+  issueReasons?: RejectReason[];
+  failReasons?: RejectReason[];
   captureLocation: () => Promise<DriverEventLocationInput | null>;
   onQueued: () => void;
 }
@@ -44,6 +55,8 @@ export function StopExecution({
   stops,
   tasks,
   skipReasons,
+  issueReasons = [],
+  failReasons = [],
   captureLocation,
   onQueued,
 }: StopExecutionProps) {
@@ -95,14 +108,19 @@ export function StopExecution({
     );
   }
 
-  if (trip.status !== 'IN_PROGRESS') {
+  // Chuyến đã chuyển xe vẫn phải kết thúc phần đã chạy (Đ-04)
+  if (trip.status !== 'IN_PROGRESS' && trip.status !== 'TRANSFERRED') {
     return null;
   }
 
-  // Điểm đã bỏ qua chỉ quay lại khi không còn điểm nào khác (Đ-29)
+  // Điểm đã bỏ qua chỉ quay lại khi không còn điểm nào khác (Đ-29). Chuyến đã chuyển xe chỉ còn
+  // việc kết thúc chuyến (Đ-04)
+  const open = trip.status === 'TRANSFERRED' ? [] : stops;
   const active =
-    stops.find((s) => s.status !== 'SKIPPED' && nextStopStep(s) !== 'NONE') ??
-    stops.find((s) => nextStopStep(s) !== 'NONE');
+    open.find((s) => s.status !== 'SKIPPED' && nextStopStep(s) !== 'NONE') ??
+    open.find((s) => nextStopStep(s) !== 'NONE');
+  // Điểm bỏ qua tính là đã kết thúc: được kết thúc chuyến mà không ghé lại
+  const canFinish = !active || active.status === 'SKIPPED';
   const movable = stops.filter((s) => MOVABLE.has(s.status));
   const lockedIds = stops
     .filter((s) => !MOVABLE.has(s.status) && !EXCLUDED.has(s.status))
@@ -124,6 +142,22 @@ export function StopExecution({
     );
   }
 
+  if (typeof sheet === 'object' && active && sheet.mode !== 'complete') {
+    return (
+      <ExceptionSheet
+        mode={sheet.mode}
+        db={db}
+        trip={trip}
+        stop={active}
+        task={sheet.task}
+        reasons={sheet.mode === 'issue' ? issueReasons : failReasons}
+        captureLocation={captureLocation}
+        onQueued={onQueued}
+        onClose={close}
+      />
+    );
+  }
+
   if (typeof sheet === 'object' && active) {
     return (
       <TaskProofForm
@@ -138,11 +172,40 @@ export function StopExecution({
     );
   }
 
+  if (sheet === 'finish') {
+    return (
+      <CompleteTripSheet
+        db={db}
+        trip={trip}
+        captureLocation={captureLocation}
+        onQueued={onQueued}
+        onClose={close}
+      />
+    );
+  }
+
+  const finishButton = canFinish && (
+    <button
+      type="button"
+      className={active ? 'btn-secondary' : 'btn-primary btn-big'}
+      onClick={() => {
+        setSheet('finish');
+      }}
+    >
+      {vi.finish.open}
+    </button>
+  );
+
   if (!active) {
-    return null;
+    return <div className="action-bar">{finishButton}</div>;
   }
   const step = nextStopStep(active);
-  const pendingTask = tasks.find((t) => t.stopId === active.id && t.status === 'PENDING');
+  const atStop = tasks.filter((t) => t.stopId === active.id);
+  const pendingTask = atStop.find((t) => t.status === 'PENDING');
+  const pendingDelivery = atStop.find((t) => t.status === 'PENDING' && t.data.type === 'DELIVERY');
+  // Xe chưa rời điểm thì vẫn ghi thêm được ngoại lệ cho việc đã có ngoại lệ (tab 5, Đ-41)
+  const issuedTask =
+    step === 'DEPART' ? atStop.find((t) => t.status === 'DONE_WITH_ISSUES') : undefined;
 
   return (
     <>
@@ -234,7 +297,7 @@ export function StopExecution({
               } else if (step === 'START_WORK') {
                 void run((loc) => startStopWork(db, trip.id, active.id, handledBy, loc));
               } else if (step === 'COMPLETE' && pendingTask) {
-                setSheet({ task: pendingTask });
+                setSheet({ task: pendingTask, mode: 'complete' });
               } else if (step === 'DEPART') {
                 void run((loc) => departStop(db, trip.id, active.id, loc));
               }
@@ -243,6 +306,40 @@ export function StopExecution({
             {vi.stops.step[step]}
           </button>
         )}
+        {step === 'COMPLETE' && pendingTask && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setSheet({ task: pendingTask, mode: 'issue' });
+            }}
+          >
+            {vi.exception.openIssue}
+          </button>
+        )}
+        {(step === 'COMPLETE' || step === 'START_WORK') && pendingDelivery && (
+          <button
+            type="button"
+            className="btn-danger"
+            onClick={() => {
+              setSheet({ task: pendingDelivery, mode: 'fail' });
+            }}
+          >
+            {vi.exception.openFail}
+          </button>
+        )}
+        {issuedTask && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setSheet({ task: issuedTask, mode: 'issue' });
+            }}
+          >
+            {vi.exception.more}
+          </button>
+        )}
+        {finishButton}
         {step === 'ARRIVE' && (
           <button
             type="button"

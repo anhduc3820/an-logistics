@@ -44,6 +44,39 @@ class OrderFacade implements OrderApi {
     }
 
     @Override
+    public List<BillingView> billingViews(UUID companyId, Collection<UUID> orderIds) {
+        return orderIds.stream()
+                .flatMap(id -> store.findById(companyId, id).stream())
+                .map(o -> billingView(companyId, o))
+                .toList();
+    }
+
+    private BillingView billingView(UUID companyId, OrderStore.OrderRow order) {
+        var points = store.findPoints(companyId, order.id());
+        var redeliveries = points.stream()
+                .filter(p -> p.attemptNo() > 1)
+                .map(p -> new Redelivery(
+                        p.id(),
+                        points.stream()
+                                .filter(prev -> prev.id().equals(p.previousPointId()))
+                                .map(OrderStore.OrderPointRow::failureParty)
+                                .filter(java.util.Objects::nonNull)
+                                .map(Enum::name)
+                                .findFirst()
+                                .orElse(null)))
+                .toList();
+        return new BillingView(
+                order.id(),
+                order.totalWeightKg(),
+                order.totalVolumeM3(),
+                order.totalPackages(),
+                order.totalPallets(),
+                store.hasReturnOrder(companyId, order.id()),
+                order.lateCancel(),
+                redeliveries);
+    }
+
+    @Override
     public List<WaitingOrder> waitingOrders(UUID companyId, int limit) {
         return store.findWaiting(companyId, limit).stream()
                 .map(w -> new WaitingOrder(
@@ -83,7 +116,7 @@ class OrderFacade implements OrderApi {
                         .map(OrderFacade::point)
                         .toList(),
                 store.findItems(companyId, order.id()).stream()
-                        .map(i -> new DispatchItem(i.name(), i.unit(), i.quantity(), i.weightKg()))
+                        .map(i -> new DispatchItem(i.id(), i.name(), i.unit(), i.quantity(), i.weightKg()))
                         .toList());
     }
 
@@ -101,6 +134,24 @@ class OrderFacade implements OrderApi {
                 p.contactPhone(),
                 p.windowFrom(),
                 p.windowTo());
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public OnBoardReturn createOnBoardReturnOrder(UUID companyId, OnBoardReturnRequest request) {
+        return returnService.createOnBoard(companyId, request);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void cancelReturnOrder(UUID companyId, UUID returnOrderId, UUID actorId) {
+        returnService.cancel(companyId, returnOrderId, actorId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void redeliver(UUID companyId, UUID orderId, UUID deliveryPointId, UUID actorId) {
+        returnService.redeliver(companyId, orderId, deliveryPointId, actorId);
     }
 
     @Override

@@ -295,9 +295,9 @@ class OrderApiIT extends IntegrationTestBase {
                 .path("points[1].id"));
         Instant newer = Instant.parse("2026-12-07T03:00:00Z");
 
-        store.updatePointFromStopTask(company(), point, OrderPointStatus.DONE, UUID.randomUUID(), newer, newer);
+        store.updatePointFromStopTask(company(), point, OrderPointStatus.DONE, UUID.randomUUID(), null, newer, newer);
         store.updatePointFromStopTask(
-                company(), point, OrderPointStatus.PLANNED, UUID.randomUUID(), newer.minusSeconds(60), newer);
+                company(), point, OrderPointStatus.PLANNED, UUID.randomUUID(), null, newer.minusSeconds(60), newer);
 
         assertThat(jdbc.sql("select status from ordering.order_points where id = :id")
                         .param("id", point)

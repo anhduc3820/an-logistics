@@ -2,13 +2,16 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime, getStatusMeta, WORK_ITEM_SEVERITY, WORK_ITEM_STATUS } from '@tms/domain';
 import { Can, FieldErrorsAlert } from '@tms/ui';
-import { Button, Card, Input, Modal, Space, Table, Tag } from 'antd';
+import { Button, Card, Input, Modal, Popconfirm, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useMe } from '../auth/useMe';
 import { DISPATCH_VI } from './vi';
 
 type WorkItem = components['schemas']['WorkItemView'];
+
+const RETURN_MODES = ['ATTACH_TO_TRIP', 'REDELIVER', 'MANUAL'] as const;
+type ReturnMode = (typeof RETURN_MODES)[number];
 
 export function WorkItemsPanel() {
   const me = useMe().data;
@@ -43,7 +46,17 @@ export function WorkItemsPanel() {
     },
     onSettled: () => query.refetch(),
   });
-  const failed = query.error ?? take.error ?? close.error;
+  const resolve = useMutation({
+    mutationFn: async ({ item, mode }: { item: WorkItem; mode: ReturnMode }) =>
+      unwrapResponse(
+        await api.POST('/api/v1/work-items/{id}/resolve-return', {
+          params: { path: { id: item.id ?? '' } },
+          body: { mode, version: item.version ?? 0 },
+        }),
+      ),
+    onSettled: () => query.refetch(),
+  });
+  const failed = query.error ?? take.error ?? close.error ?? resolve.error;
 
   return (
     <Card title={DISPATCH_VI.workItemsTitle}>
@@ -89,6 +102,36 @@ export function WorkItemsPanel() {
                   >
                     {DISPATCH_VI.take}
                   </Button>
+                  {row.type === 'STOP_ISSUE' &&
+                    row.status !== 'CLOSED' &&
+                    RETURN_MODES.map((mode) => {
+                      const run = () => {
+                        resolve.mutate({ item: row, mode });
+                      };
+                      const button = (
+                        <Button
+                          key={mode}
+                          size="small"
+                          loading={resolve.isPending}
+                          onClick={mode === 'MANUAL' ? undefined : run}
+                        >
+                          {DISPATCH_VI.returnModes[mode]}
+                        </Button>
+                      );
+                      return mode === 'MANUAL' ? (
+                        <Popconfirm
+                          key={mode}
+                          title={DISPATCH_VI.returnManualConfirm.text}
+                          okText={DISPATCH_VI.confirm}
+                          cancelText={DISPATCH_VI.close}
+                          onConfirm={run}
+                        >
+                          {button}
+                        </Popconfirm>
+                      ) : (
+                        button
+                      );
+                    })}
                   <Button
                     size="small"
                     onClick={() => {

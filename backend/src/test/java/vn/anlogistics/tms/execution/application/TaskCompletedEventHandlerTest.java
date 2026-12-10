@@ -48,7 +48,7 @@ class TaskCompletedEventHandlerTest {
         dispatch = mock(DispatchApi.class);
         proofVerifier = mock(ProofObjectVerifier.class);
         proofStore = mock(ProofStore.class);
-        handler = new TaskCompletedEventHandler(dispatch, proofVerifier, proofStore);
+        handler = new TaskCompletedEventHandler(dispatch, new ProofCollector(proofVerifier, proofStore));
     }
 
     @Test
