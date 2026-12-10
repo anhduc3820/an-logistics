@@ -2,7 +2,6 @@ package vn.anlogistics.tms.execution.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -32,6 +31,7 @@ class TaskCompletedEventHandlerTest {
 
     private static final UUID COMPANY_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000001");
     private static final UUID DRIVER_USER_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000002");
+    private static final DispatchApi.Performer DRIVER = new DispatchApi.Performer.Driver(DRIVER_USER_ID);
     private static final UUID DEVICE_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000003");
     private static final UUID TRIP_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000010");
     private static final UUID STOP_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000020");
@@ -53,7 +53,7 @@ class TaskCompletedEventHandlerTest {
 
     @Test
     void BR12_blocksMissingPhotos() {
-        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER_USER_ID, TRIP_ID, STOP_ID, TASK_ID))
+        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER, TRIP_ID, STOP_ID, TASK_ID))
                 .thenReturn(Optional.of(new DriverTaskRequirements(2, false, false, false)));
 
         var decision = handler.handle(context(Map.of("photoKeys", List.of("proofs/1.jpg"))));
@@ -64,7 +64,7 @@ class TaskCompletedEventHandlerTest {
 
     @Test
     void BR12_blocksMissingSignature() {
-        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER_USER_ID, TRIP_ID, STOP_ID, TASK_ID))
+        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER, TRIP_ID, STOP_ID, TASK_ID))
                 .thenReturn(Optional.of(new DriverTaskRequirements(1, true, false, false)));
 
         var decision = handler.handle(context(Map.of("photoKeys", List.of("proofs/1.jpg"))));
@@ -74,7 +74,7 @@ class TaskCompletedEventHandlerTest {
 
     @Test
     void BR12_blocksMissingRecipientName() {
-        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER_USER_ID, TRIP_ID, STOP_ID, TASK_ID))
+        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER, TRIP_ID, STOP_ID, TASK_ID))
                 .thenReturn(Optional.of(new DriverTaskRequirements(1, false, false, true)));
 
         var decision = handler.handle(context(Map.of("photoKeys", List.of("proofs/1.jpg"), "recipientName", " ")));
@@ -89,7 +89,7 @@ class TaskCompletedEventHandlerTest {
         String photoKey = "proofs/" + COMPANY_ID + "/2026/12/" + p1 + ".jpg";
         String sigKey = "proofs/" + COMPANY_ID + "/2026/12/" + sig + ".png";
 
-        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER_USER_ID, TRIP_ID, STOP_ID, TASK_ID))
+        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER, TRIP_ID, STOP_ID, TASK_ID))
                 .thenReturn(Optional.of(new DriverTaskRequirements(1, true, false, true)));
         when(proofVerifier.verify(COMPANY_ID, photoKey, ProofKind.PHOTO))
                 .thenReturn(new VerificationResult.Verified(
@@ -99,14 +99,13 @@ class TaskCompletedEventHandlerTest {
                         new VerifiedProofObject(sig, sigKey, "sha-sig", "image/png", 5000)));
         when(dispatch.completeTask(
                         eq(COMPANY_ID),
-                        eq(DRIVER_USER_ID),
+                        eq(DRIVER),
                         eq(TRIP_ID),
                         eq(STOP_ID),
                         eq(TASK_ID),
                         eq("Nguyễn Văn Nhận"),
                         eq(true),
                         any(),
-                        anyBoolean(),
                         eq(NOW)))
                 .thenReturn(DriverMilestoneOutcome.applied(false, false));
 

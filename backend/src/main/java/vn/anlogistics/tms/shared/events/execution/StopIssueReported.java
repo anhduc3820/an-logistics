@@ -17,7 +17,7 @@ public record StopIssueReported(
         UUID eventId,
         Instant occurredAt,
         UUID companyId,
-        UUID driverUserId,
+        @Nullable UUID driverUserId,
         UUID tripId,
         UUID stopId,
         UUID stopTaskId,

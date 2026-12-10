@@ -19,6 +19,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverMilestoneOutcome;
+import vn.anlogistics.tms.dispatch.DispatchApi.Performer;
 import vn.anlogistics.tms.dispatch.domain.CargoOnBoard;
 import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
@@ -60,8 +61,8 @@ class TripCompletion {
     }
 
     DriverMilestoneOutcome complete(
-            UUID companyId, UUID driverUserId, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at) {
-        return stops.withLockedTrip(companyId, driverUserId, tripId, (trip, current) -> {
+            UUID companyId, Performer performer, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at) {
+        return stops.withLockedTrip(companyId, performer, tripId, (trip, current) -> {
             var tripStops = store.findStops(companyId, tripId);
             if (!StopMilestonePolicy.canComplete(
                     trip.status(),
@@ -75,7 +76,7 @@ class TripCompletion {
             }
             Instant now = Instant.now(clock);
             var before = TripViews.detail(store, trip);
-            store.markCompleted(companyId, tripId, odometerEndKm, at, now, driverUserId);
+            store.markCompleted(companyId, tripId, odometerEndKm, at, now, performer.userId());
 
             var carrier = store.findCarrier(companyId, tripId);
             UUID vehicleId = trip.vehicleId();

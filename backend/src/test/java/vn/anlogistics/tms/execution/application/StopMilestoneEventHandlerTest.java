@@ -34,6 +34,7 @@ class StopMilestoneEventHandlerTest {
 
     private static final UUID COMPANY_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000001");
     private static final UUID DRIVER_USER_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000002");
+    private static final DispatchApi.Performer DRIVER = new DispatchApi.Performer.Driver(DRIVER_USER_ID);
     private static final UUID DEVICE_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000003");
     private static final UUID TRIP_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000010");
     private static final UUID STOP_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000020");
@@ -77,8 +78,7 @@ class StopMilestoneEventHandlerTest {
         when(proofVerifier.verify(COMPANY_ID, key, ProofKind.ODOMETER_PHOTO))
                 .thenReturn(new VerificationResult.Verified(
                         new VerifiedProofObject(PROOF_ID, key, "abc123", "image/jpeg", 15000)));
-        when(dispatch.startTrip(
-                        eq(COMPANY_ID), eq(DRIVER_USER_ID), eq(TRIP_ID), eq(new BigDecimal("12500.5")), eq(NOW)))
+        when(dispatch.startTrip(eq(COMPANY_ID), eq(DRIVER), eq(TRIP_ID), eq(new BigDecimal("12500.5")), eq(NOW)))
                 .thenReturn(DriverMilestoneOutcome.applied(false, false));
         UUID shiftId = UUID.randomUUID();
         when(shiftStore.ensureOpenShift(COMPANY_ID, DRIVER_USER_ID, NOW))
@@ -103,7 +103,7 @@ class StopMilestoneEventHandlerTest {
     @Test
     void BR10_arriveAddsGeofenceMismatchAndOutOfOrderFlags() {
         when(settings.get(COMPANY_ID, SettingKey.GEOFENCE_DEFAULT_RADIUS_M)).thenReturn(200);
-        when(dispatch.arriveStop(COMPANY_ID, DRIVER_USER_ID, TRIP_ID, STOP_ID, 10.7, 106.7, 200, NOW))
+        when(dispatch.arriveStop(COMPANY_ID, DRIVER, TRIP_ID, STOP_ID, 10.7, 106.7, 200, NOW))
                 .thenReturn(DriverMilestoneOutcome.applied(true, true));
 
         var decision = handler.handle(context("STOP_ARRIVED", STOP_ID, Map.of(), new EventLocation(10.7, 106.7, 15)));
@@ -122,7 +122,7 @@ class StopMilestoneEventHandlerTest {
         assertThat(badReason.result()).isEqualTo(DriverEventBatchResult.REJECTED);
         assertThat(badReason.rejectReason()).isEqualTo("REASON_INVALID");
 
-        when(dispatch.reorderStops(COMPANY_ID, DRIVER_USER_ID, TRIP_ID, List.of(STOP_ID), "GATE_CLOSED", null, NOW))
+        when(dispatch.reorderStops(COMPANY_ID, DRIVER, TRIP_ID, List.of(STOP_ID), "GATE_CLOSED", null, NOW))
                 .thenReturn(DriverMilestoneOutcome.applied(false, false));
         var okReorder = handler.handle(context(
                 "STOPS_REORDERED",

@@ -814,6 +814,14 @@ public class TripStore {
                 .update();
     }
 
+    /** BR-18: điểm có mốc do điều phối nhập bù. */
+    public void markStopBackfilled(UUID companyId, UUID stopId) {
+        jdbc.sql("update dispatch.stops set backfilled = true where company_id = :companyId and id = :id")
+                .param("companyId", companyId)
+                .param("id", stopId)
+                .update();
+    }
+
     public void updateStopStatus(UUID companyId, UUID stopId, StopStatus status, Instant now) {
         jdbc.sql("""
                         update dispatch.stops

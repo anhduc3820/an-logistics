@@ -12,6 +12,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.dispatch.domain.DriverTripCursor;
+import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 
 /** Cài đặt {@link DispatchApi}. Chạy trong giao dịch của người gọi. */
@@ -56,6 +57,12 @@ class DispatchFacade implements DispatchApi {
     }
 
     @Override
+    public Optional<TripCrew> tripCrew(UUID companyId, UUID tripId) {
+        return store.findById(companyId, tripId)
+                .map(t -> new TripCrew(t.kind() == TripKind.OUTSOURCED, t.driverId(), t.driverUserId()));
+    }
+
+    @Override
     public Optional<DriverTrip> driverTrip(UUID companyId, UUID driverUserId, UUID tripId, Instant historyFrom) {
         var visible = store.findVisibleToDriver(companyId, driverUserId, historyFrom).stream()
                 .filter(t -> t.id().equals(tripId))
@@ -91,15 +98,15 @@ class DispatchFacade implements DispatchApi {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public DriverMilestoneOutcome startTrip(
-            UUID companyId, UUID driverUserId, UUID tripId, BigDecimal odometerStartKm, Instant at) {
-        return stopActions.startTrip(companyId, driverUserId, tripId, odometerStartKm, at);
+            UUID companyId, Performer performer, UUID tripId, BigDecimal odometerStartKm, Instant at) {
+        return stopActions.startTrip(companyId, performer, tripId, odometerStartKm, at);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public DriverMilestoneOutcome completeTrip(
-            UUID companyId, UUID driverUserId, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at) {
-        return completion.complete(companyId, driverUserId, tripId, odometerEndKm, at);
+            UUID companyId, Performer performer, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at) {
+        return completion.complete(companyId, performer, tripId, odometerEndKm, at);
     }
 
     @Override
@@ -111,7 +118,7 @@ class DispatchFacade implements DispatchApi {
     @Transactional(propagation = Propagation.MANDATORY)
     public DriverMilestoneOutcome arriveStop(
             UUID companyId,
-            UUID driverUserId,
+            Performer performer,
             UUID tripId,
             UUID stopId,
             @Nullable Double eventLat,
@@ -119,84 +126,75 @@ class DispatchFacade implements DispatchApi {
             int defaultGeofenceRadiusM,
             Instant at) {
         return stopActions.arriveStop(
-                companyId, driverUserId, tripId, stopId, eventLat, eventLon, defaultGeofenceRadiusM, at);
+                companyId, performer, tripId, stopId, eventLat, eventLon, defaultGeofenceRadiusM, at);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public DriverMilestoneOutcome startStopWork(
-            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, String handledBy, Instant at) {
-        return stopActions.startStopWork(companyId, driverUserId, tripId, stopId, handledBy, at);
+            UUID companyId, Performer performer, UUID tripId, UUID stopId, String handledBy, Instant at) {
+        return stopActions.startStopWork(companyId, performer, tripId, stopId, handledBy, at);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
-    public DriverMilestoneOutcome departStop(UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, Instant at) {
-        return stopActions.departStop(companyId, driverUserId, tripId, stopId, at);
+    public DriverMilestoneOutcome departStop(
+            UUID companyId, Performer performer, UUID tripId, UUID stopId, Instant at) {
+        return stopActions.departStop(companyId, performer, tripId, stopId, at);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public DriverMilestoneOutcome skipStop(
             UUID companyId,
-            UUID driverUserId,
+            Performer performer,
             UUID tripId,
             UUID stopId,
             String reasonCode,
             @Nullable String note,
             Instant at) {
-        return stopActions.skipStop(companyId, driverUserId, tripId, stopId, reasonCode, note, at);
+        return stopActions.skipStop(companyId, performer, tripId, stopId, reasonCode, note, at);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public DriverMilestoneOutcome reorderStops(
             UUID companyId,
-            UUID driverUserId,
+            Performer performer,
             UUID tripId,
             List<UUID> stopIds,
             String reasonCode,
             @Nullable String note,
             Instant at) {
-        return stopActions.reorderStops(companyId, driverUserId, tripId, stopIds, reasonCode, note, at);
+        return stopActions.reorderStops(companyId, performer, tripId, stopIds, reasonCode, note, at);
     }
 
     @Override
     public Optional<DriverTaskRequirements> findTaskRequirements(
-            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId) {
-        return stopActions.findTaskRequirements(companyId, driverUserId, tripId, stopId, stopTaskId);
+            UUID companyId, Performer performer, UUID tripId, UUID stopId, UUID stopTaskId) {
+        return stopActions.findTaskRequirements(companyId, performer, tripId, stopId, stopTaskId);
     }
 
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public DriverMilestoneOutcome completeTask(
             UUID companyId,
-            UUID driverUserId,
+            Performer performer,
             UUID tripId,
             UUID stopId,
             UUID stopTaskId,
             @Nullable String recipientName,
             boolean paperworkCollected,
             List<CompletedProofInput> proofs,
-            boolean backfilled,
             Instant at) {
         return stopActions.completeTask(
-                companyId,
-                driverUserId,
-                tripId,
-                stopId,
-                stopTaskId,
-                recipientName,
-                paperworkCollected,
-                proofs,
-                backfilled,
-                at);
+                companyId, performer, tripId, stopId, stopTaskId, recipientName, paperworkCollected, proofs, at);
     }
 
     @Override
     public Optional<IssueTarget> findIssueTarget(
-            UUID companyId, UUID driverUserId, UUID tripId, UUID stopId, UUID stopTaskId) {
-        return stopActions.findIssueTarget(companyId, driverUserId, tripId, stopId, stopTaskId);
+            UUID companyId, Performer performer, UUID tripId, UUID stopId, UUID stopTaskId) {
+        return stopActions.findIssueTarget(companyId, performer, tripId, stopId, stopTaskId);
     }
 
     @Override

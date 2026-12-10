@@ -37,6 +37,7 @@ class StopIssueEventHandlerTest {
 
     private static final UUID COMPANY_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000001");
     private static final UUID DRIVER_USER_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000002");
+    private static final DispatchApi.Performer DRIVER = new DispatchApi.Performer.Driver(DRIVER_USER_ID);
     private static final UUID TRIP_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000010");
     private static final UUID STOP_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000020");
     private static final UUID TASK_ID = UUID.fromString("0193a6d0-0000-7000-8000-000000000030");
@@ -74,7 +75,7 @@ class StopIssueEventHandlerTest {
     }
 
     private void target(String taskType, String status, DriverTaskRequirements requirements) {
-        when(dispatch.findIssueTarget(COMPANY_ID, DRIVER_USER_ID, TRIP_ID, STOP_ID, TASK_ID))
+        when(dispatch.findIssueTarget(COMPANY_ID, DRIVER, TRIP_ID, STOP_ID, TASK_ID))
                 .thenReturn(Optional.of(new IssueTarget(ORDER_ID, taskType, status, requirements)));
     }
 

@@ -82,11 +82,20 @@ class StopIssueEventHandler implements DriverEventHandler {
         }
         boolean failed = FAILED.equals(ctx.event().type());
 
-        var parsed = ProofCollector.keys(ctx);
-        if (parsed instanceof ProofCollector.KeysResult.Invalid invalid) {
-            return HandlerDecision.rejected(invalid.reasonCode());
+        var backfill = ctx.backfill();
+        ProofCollector.Keys keys;
+        if (backfill != null) {
+            // nhập bù: ảnh chứng từ của lô thay ảnh hiện trường (Đ-42)
+            var documents =
+                    backfill.documents().stream().map(d -> d.object().s3Key()).toList();
+            keys = new ProofCollector.Keys(documents, null, documents, Set.of());
+        } else {
+            var parsed = ProofCollector.keys(ctx);
+            if (parsed instanceof ProofCollector.KeysResult.Invalid invalid) {
+                return HandlerDecision.rejected(invalid.reasonCode());
+            }
+            keys = ((ProofCollector.KeysResult.Parsed) parsed).keys();
         }
-        var keys = ((ProofCollector.KeysResult.Parsed) parsed).keys();
         String note = text(ctx, "note");
         String reasonCode = text(ctx, "reasonCode");
         if (reasonCode == null) {
@@ -108,7 +117,7 @@ class StopIssueEventHandler implements DriverEventHandler {
             }
         }
 
-        var targetOpt = dispatch.findIssueTarget(ctx.companyId(), ctx.driverUserId(), tripId, stopId, stopTaskId);
+        var targetOpt = dispatch.findIssueTarget(ctx.companyId(), ctx.performer(), tripId, stopId, stopTaskId);
         if (targetOpt.isEmpty()) {
             return HandlerDecision.rejected("TRIP_NOT_ASSIGNED");
         }
@@ -131,20 +140,28 @@ class StopIssueEventHandler implements DriverEventHandler {
                 return HandlerDecision.rejected("ITEMS_INVALID");
             }
             items = parsedItems.get();
-            if ("PENDING".equals(target.taskStatus()) && !hasProof(target.requirements(), keys, recipientName)) {
+            boolean complete = backfill != null
+                    ? !target.requirements().recipientNameRequired() || recipientName != null
+                    : hasProof(target.requirements(), keys, recipientName);
+            if ("PENDING".equals(target.taskStatus()) && !complete) {
                 return HandlerDecision.rejected("PROOF_REQUIRED");
             }
         }
 
-        var verification = proofs.verify(ctx.companyId(), keys);
-        if (verification instanceof ProofCollector.Result.Invalid invalid) {
-            return HandlerDecision.rejected(invalid.reasonCode());
+        ProofCollector.Result.Verified verified;
+        if (backfill != null) {
+            verified = new ProofCollector.Result.Verified(backfill.documents());
+        } else {
+            var verification = proofs.verify(ctx.companyId(), keys);
+            if (verification instanceof ProofCollector.Result.Invalid invalid) {
+                return HandlerDecision.rejected(invalid.reasonCode());
+            }
+            verified = (ProofCollector.Result.Verified) verification;
         }
-        var verified = (ProofCollector.Result.Verified) verification;
 
         var outcome = dispatch.closeTaskWithResult(new TaskResultInput(
                 ctx.companyId(),
-                ctx.driverUserId(),
+                ctx.performer(),
                 tripId,
                 stopId,
                 stopTaskId,
@@ -162,7 +179,8 @@ class StopIssueEventHandler implements DriverEventHandler {
             case APPLIED -> {
                 var report = new Report(
                         tripId, stopId, stopTaskId, issueType, failureParty, reasonCode, note, recipientName, items);
-                Runnable persist = () -> persist(ctx, report, target.orderId(), verified.proofs());
+                var own = backfill == null ? verified.proofs() : List.<ProofCollector.PendingProof>of();
+                Runnable persist = () -> persist(ctx, report, target.orderId(), own);
                 yield outcome.outOfOrder()
                         ? HandlerDecision.appliedWithFlags(List.of("out_of_order"), persist)
                         : HandlerDecision.appliedAfterPersist(persist);
