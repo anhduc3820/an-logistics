@@ -82,7 +82,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/settings": {
+    "/api/v1/tracking/device-mappings": {
         parameters: {
             query?: never;
             header?: never;
@@ -90,6 +90,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["list"];
+        put: operations["replace"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_1"];
         put: operations["update_4"];
         post?: never;
         delete?: never;
@@ -345,7 +361,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_1"];
+        get: operations["list_2"];
         put?: never;
         post: operations["create"];
         delete?: never;
@@ -393,7 +409,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_2"];
+        get: operations["list_3"];
         put?: never;
         post: operations["create_1"];
         delete?: never;
@@ -409,7 +425,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_3"];
+        get: operations["list_4"];
         put?: never;
         post: operations["create_2"];
         delete?: never;
@@ -473,7 +489,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_4"];
+        get: operations["list_5"];
         put?: never;
         post: operations["create_3"];
         delete?: never;
@@ -546,6 +562,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}/backfill-uploads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["createUpload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trips/{id}/backfill-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["backfill"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}/assign": {
         parameters: {
             query?: never;
@@ -585,9 +633,41 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_5"];
+        get: operations["list_6"];
         put?: never;
         post: operations["create_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paperwork/{orderId}/return-to-customer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["returnToCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paperwork/{orderId}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["receive"];
         delete?: never;
         options?: never;
         head?: never;
@@ -729,7 +809,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_6"];
+        get: operations["list_7"];
         put?: never;
         post: operations["create_6"];
         delete?: never;
@@ -745,7 +825,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
         post: operations["create_7"];
         delete?: never;
@@ -873,7 +953,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
         post: operations["create_8"];
         delete?: never;
@@ -905,7 +985,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
         post: operations["create_9"];
         delete?: never;
@@ -921,7 +1001,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
         post: operations["create_10"];
         delete?: never;
@@ -937,7 +1017,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
         post: operations["create_11"];
         delete?: never;
@@ -1017,7 +1097,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1097,7 +1177,23 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/paperwork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1129,7 +1225,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1225,7 +1321,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1298,194 +1394,10 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/trips/{id}/backfill-uploads": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["createUpload"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/trips/{id}/backfill-events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["backfill"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/paperwork/{orderId}/return-to-customer": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["returnToCustomer"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/paperwork/{orderId}/receive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["receive"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/paperwork": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_16"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/tracking/device-mappings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["list_17"];
-        put: operations["replace"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        Outsource: {
-            /** Format: uuid */
-            carrierId?: string;
-            carrierPlate?: string;
-            driverName?: string;
-            driverPhone?: string;
-        };
-        BackfillUploadRequest: {
-            key: string;
-            contentType: string;
-            /** Format: int64 */
-            contentLength?: number;
-            sha256: string;
-        };
-        BackfillEventRequest: {
-            /** Format: uuid */
-            eventId: string;
-            type: string;
-            /** Format: uuid */
-            stopId?: string;
-            /** Format: uuid */
-            stopTaskId?: string;
-            /** Format: date-time */
-            deviceTime: string;
-            payload?: {
-                [key: string]: unknown;
-            };
-        };
-        BackfillEventsRequest: {
-            reasonCode?: string;
-            note?: string;
-            documentPhotoKeys: string[];
-            events: components["schemas"]["BackfillEventRequest"][];
-        };
-        BackfillEventsResponse: {
-            results?: components["schemas"]["DriverEventBatchItemResponse"][];
-        };
-        PaperworkActionRequest: {
-            /** Format: int64 */
-            version: number;
-            note?: string;
-        };
-        PaperworkView: {
-            /** Format: uuid */
-            orderId?: string;
-            orderCode?: string;
-            /** Format: uuid */
-            customerId?: string;
-            /** Format: uuid */
-            driverId?: string;
-            /** @enum {string} */
-            status?: "NOT_REQUIRED" | "NOT_COLLECTED" | "COLLECTED_BY_DRIVER" | "RECEIVED_BY_OFFICE" | "RETURNED_TO_CUSTOMER";
-            returnRequired?: boolean;
-            /** Format: date-time */
-            collectedAt?: string;
-            /** Format: date-time */
-            receivedAt?: string;
-            /** Format: date-time */
-            returnedAt?: string;
-            note?: string;
-            /** Format: int64 */
-            version?: number;
-        };
-        PageResultPaperworkView: {
-            items?: components["schemas"]["PaperworkView"][];
-            /** Format: int32 */
-            page?: number;
-            /** Format: int32 */
-            size?: number;
-            /** Format: int64 */
-            total?: number;
-        };
-        DeviceMappingRequest: {
-            deviceId: string;
-            /** Format: uuid */
-            vehicleId: string;
-        };
-        DeviceMappingsRequest: {
-            mappings: components["schemas"]["DeviceMappingRequest"][];
-        };
-        DeviceMappingView: {
-            deviceId?: string;
-            /** Format: uuid */
-            vehicleId?: string;
-            plate?: string;
-            /** Format: date-time */
-            activeFrom?: string;
-        };
         UpdateVehicleRequest: {
             /** Format: uuid */
             branchId?: string;
@@ -1625,6 +1537,13 @@ export interface components {
             /** Format: int64 */
             version?: number;
         };
+        Outsource: {
+            /** Format: uuid */
+            carrierId?: string;
+            carrierPlate?: string;
+            driverName?: string;
+            driverPhone?: string;
+        };
         UpdateTripRequest: {
             orderIds: string[];
             stopSequence?: string[];
@@ -1659,8 +1578,8 @@ export interface components {
             waybillVersion?: number;
             /** Format: int64 */
             version?: number;
-            outsource?: components["schemas"]["Outsource"];
             stops?: components["schemas"]["TripStopView"][];
+            outsource?: components["schemas"]["Outsource"];
         };
         TripStopView: {
             /** Format: uuid */
@@ -1687,6 +1606,14 @@ export interface components {
             orderPointId?: string;
             /** @enum {string} */
             status?: "PENDING" | "DONE" | "DONE_WITH_ISSUES" | "FAILED" | "CANCELLED" | "TRANSFERRED";
+        };
+        DeviceMappingRequest: {
+            deviceId: string;
+            /** Format: uuid */
+            vehicleId: string;
+        };
+        DeviceMappingsRequest: {
+            mappings: components["schemas"]["DeviceMappingRequest"][];
         };
         UpdateSettingsRequest: {
             values: {
@@ -2329,6 +2256,53 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        BackfillUploadRequest: {
+            key: string;
+            contentType: string;
+            /** Format: int64 */
+            contentLength?: number;
+            sha256: string;
+        };
+        PresignedUpload: {
+            key?: string;
+            url?: string;
+            headers?: {
+                [key: string]: string;
+            };
+            /** Format: date-time */
+            expiresAt?: string;
+        };
+        BackfillEventRequest: {
+            /** Format: uuid */
+            eventId: string;
+            type: string;
+            /** Format: uuid */
+            stopId?: string;
+            /** Format: uuid */
+            stopTaskId?: string;
+            /** Format: date-time */
+            deviceTime: string;
+            payload?: {
+                [key: string]: unknown;
+            };
+        };
+        BackfillEventsRequest: {
+            reasonCode?: string;
+            note?: string;
+            documentPhotoKeys: string[];
+            events: components["schemas"]["BackfillEventRequest"][];
+        };
+        BackfillEventsResponse: {
+            results?: components["schemas"]["DriverEventBatchItemResponse"][];
+        };
+        DriverEventBatchItemResponse: {
+            /** Format: uuid */
+            eventId?: string;
+            /** @enum {string} */
+            result?: "APPLIED" | "APPLIED_WITH_FLAGS" | "DUPLICATE" | "CONFLICT" | "REJECTED";
+            flags?: string[];
+            reasonCode?: string;
+        };
         AssignTripRequest: {
             /** Format: uuid */
             vehicleId: string;
@@ -2352,6 +2326,32 @@ export interface components {
             requiresNote?: boolean;
             /** Format: int32 */
             sortOrder?: number;
+        };
+        PaperworkActionRequest: {
+            /** Format: int64 */
+            version: number;
+            note?: string;
+        };
+        PaperworkView: {
+            /** Format: uuid */
+            orderId?: string;
+            orderCode?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
+            driverId?: string;
+            /** @enum {string} */
+            status?: "NOT_REQUIRED" | "NOT_COLLECTED" | "COLLECTED_BY_DRIVER" | "RECEIVED_BY_OFFICE" | "RETURNED_TO_CUSTOMER";
+            returnRequired?: boolean;
+            /** Format: date-time */
+            collectedAt?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            /** Format: date-time */
+            returnedAt?: string;
+            note?: string;
+            /** Format: int64 */
+            version?: number;
         };
         CreateOrderRequest: {
             /** Format: uuid */
@@ -2501,15 +2501,6 @@ export interface components {
             contentLength?: number;
             sha256: string;
         };
-        PresignedUpload: {
-            key?: string;
-            url?: string;
-            headers?: {
-                [key: string]: string;
-            };
-            /** Format: date-time */
-            expiresAt?: string;
-        };
         PushSubscriptionRequest: {
             /** Format: uuid */
             deviceId: string;
@@ -2547,14 +2538,6 @@ export interface components {
             /** Format: uuid */
             deviceId: string;
             events: components["schemas"]["DriverEventItemRequest"][];
-        };
-        DriverEventBatchItemResponse: {
-            /** Format: uuid */
-            eventId?: string;
-            /** @enum {string} */
-            result?: "APPLIED" | "APPLIED_WITH_FLAGS" | "DUPLICATE" | "CONFLICT" | "REJECTED";
-            flags?: string[];
-            reasonCode?: string;
         };
         DriverEventsBatchResponse: {
             results?: components["schemas"]["DriverEventBatchItemResponse"][];
@@ -2768,6 +2751,14 @@ export interface components {
             reasons?: string[];
             warnings?: string[];
         };
+        DeviceMappingView: {
+            deviceId?: string;
+            /** Format: uuid */
+            vehicleId?: string;
+            plate?: string;
+            /** Format: date-time */
+            activeFrom?: string;
+        };
         SseEmitter: {
             /** Format: int64 */
             timeout?: number;
@@ -2791,6 +2782,15 @@ export interface components {
             permissions?: string[];
             /** Format: int64 */
             version?: number;
+        };
+        PageResultPaperworkView: {
+            items?: components["schemas"]["PaperworkView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         PageResultOrderSummaryView: {
             items?: components["schemas"]["OrderSummaryView"][];
@@ -3362,6 +3362,48 @@ export interface operations {
         };
     };
     list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DeviceMappingView"][];
+                };
+            };
+        };
+    };
+    replace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeviceMappingsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_1: {
         parameters: {
             query?: never;
             header?: never;
@@ -3950,7 +3992,7 @@ export interface operations {
             };
         };
     };
-    list_1: {
+    list_2: {
         parameters: {
             query?: {
                 q?: string;
@@ -4078,7 +4120,7 @@ export interface operations {
             };
         };
     };
-    list_2: {
+    list_3: {
         parameters: {
             query?: {
                 includeArchived?: boolean;
@@ -4124,7 +4166,7 @@ export interface operations {
             };
         };
     };
-    list_3: {
+    list_4: {
         parameters: {
             query?: {
                 search?: string;
@@ -4242,7 +4284,7 @@ export interface operations {
             };
         };
     };
-    list_4: {
+    list_5: {
         parameters: {
             query?: {
                 date?: string;
@@ -4395,6 +4437,58 @@ export interface operations {
             };
         };
     };
+    createUpload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackfillUploadRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PresignedUpload"];
+                };
+            };
+        };
+    };
+    backfill: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BackfillEventsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BackfillEventsResponse"];
+                };
+            };
+        };
+    };
     assign_1: {
         parameters: {
             query?: never;
@@ -4445,7 +4539,7 @@ export interface operations {
             };
         };
     };
-    list_5: {
+    list_6: {
         parameters: {
             query?: {
                 group?: string;
@@ -4487,6 +4581,58 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ReasonCodeView"];
+                };
+            };
+        };
+    };
+    returnToCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperworkActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaperworkView"];
+                };
+            };
+        };
+    };
+    receive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                orderId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaperworkActionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PaperworkView"];
                 };
             };
         };
@@ -4719,7 +4865,7 @@ export interface operations {
             };
         };
     };
-    list_6: {
+    list_7: {
         parameters: {
             query?: {
                 partyId?: string;
@@ -4769,7 +4915,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 status?: string;
@@ -5088,7 +5234,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 search?: string;
@@ -5187,7 +5333,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 customerId?: string;
@@ -5234,7 +5380,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: {
                 ownerType?: string;
@@ -5281,7 +5427,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: {
                 includeArchived?: boolean;
@@ -5421,7 +5567,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: {
                 status?: "OPEN" | "IN_PROGRESS" | "CLOSED";
@@ -5536,7 +5682,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: never;
             header?: never;
@@ -5552,6 +5698,32 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["RoleView"][];
+                };
+            };
+        };
+    };
+    list_15: {
+        parameters: {
+            query?: {
+                status?: "NOT_REQUIRED" | "NOT_COLLECTED" | "COLLECTED_BY_DRIVER" | "RECEIVED_BY_OFFICE" | "RETURNED_TO_CUSTOMER";
+                driverId?: string;
+                customerId?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultPaperworkView"];
                 };
             };
         };
@@ -5583,7 +5755,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_16: {
         parameters: {
             query?: {
                 unreadOnly?: boolean;
@@ -5714,7 +5886,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_17: {
         parameters: {
             query?: {
                 since?: string;
@@ -5828,178 +6000,6 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["PageResultAuditEntry"];
                 };
-            };
-        };
-    };
-    createUpload: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BackfillUploadRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PresignedUpload"];
-                };
-            };
-        };
-    };
-    backfill: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BackfillEventsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["BackfillEventsResponse"];
-                };
-            };
-        };
-    };
-    returnToCustomer: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaperworkActionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PaperworkView"];
-                };
-            };
-        };
-    };
-    receive: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                orderId: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PaperworkActionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PaperworkView"];
-                };
-            };
-        };
-    };
-    list_16: {
-        parameters: {
-            query?: {
-                status?: "NOT_REQUIRED" | "NOT_COLLECTED" | "COLLECTED_BY_DRIVER" | "RECEIVED_BY_OFFICE" | "RETURNED_TO_CUSTOMER";
-                driverId?: string;
-                customerId?: string;
-                page?: number;
-                size?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PageResultPaperworkView"];
-                };
-            };
-        };
-    };
-    list_17: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["DeviceMappingView"][];
-                };
-            };
-        };
-    };
-    replace: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeviceMappingsRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
