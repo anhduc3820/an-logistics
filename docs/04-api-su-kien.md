@@ -103,13 +103,14 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới; điểm đang trong chuyến trả `409 INVALID_STATE_TRANSITION`, Đ-37) | `order.write` | ORD-03 |
 | POST | `/orders/{id}/uploads` | Xin URL ký sẵn để văn phòng tải ảnh (JPEG, PNG, tối đa 10 MB, hết hạn 15 phút) cho đơn trả hàng (Đ-36) | `order.write` | ORD-04 |
 | POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại | `order.write` | ORD-04 |
-| GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm. Tạo từ `orderIds`: gộp và sắp điểm theo Đ-37; đơn không gán được trả `ORDER_NOT_ASSIGNABLE`. Lọc `?date=&status=`; `PUT` kiểm lại BR-07/08/09 với chuyến đã gán; thân `{version, orderIds, stopSequence?, plannedStartAt, plannedEndAt, acknowledgedWarnings?}` (Đ-38) | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
+| GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm. Tạo từ `orderIds`: gộp và sắp điểm theo Đ-37; đơn không gán được trả `ORDER_NOT_ASSIGNABLE`. Lọc `?date=&status=`; `PUT` kiểm lại BR-07/08/09 với chuyến đã gán; thân `{version, orderIds, stopSequence?, plannedStartAt, plannedEndAt, acknowledgedWarnings?, outsource?}` (Đ-38). Chuyến thuê ngoài: `POST` thêm `kind: OUTSOURCED` và `outsource {carrierId, carrierPlate, driverName, driverPhone?}`, sửa được khi còn `DRAFT`; `/dispatch` đưa thẳng sang `IN_PROGRESS`, không gán và không nhận chuyến (Đ-42) | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
 | GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27). Tham số `?trailerId=`; `eligible-drivers` thêm `?vehicleId=` (Đ-38) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/assign` | Gán xe, rơ-moóc, tài xế (xác nhận cảnh báo bằng `acknowledgedWarnings`) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế (`TRIP_NOT_ASSIGNED`, `TRIP_HAS_NO_TASK`); thu hồi về Nháp; huỷ (bắt buộc lý do nhóm `CANCEL`, Đ-38). `dispatch` kiểm lại BR-07, BR-08 | `trip.dispatch` | DSP-01 |
 | POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới; thân `{version, reasonCode (nhóm INCIDENT), reasonNote?}`, trả `{oldTrip, newTrip}` (Đ-40) | `trip.dispatch` | DSP-04 |
 | GET | `/trips/{id}/waybill.pdf` | Giấy vận tải PDF (Đ-18) | `trip.read` | DSP-01 |
-| POST | `/trips/{id}/backfill-events` | Nhập bù (cùng định dạng sự kiện tài xế, bắt buộc lý do + ảnh). Endpoint thuộc phân hệ `execution` (Đ-24) | `trip.backfill` | DSP-05, DSP-06 |
+| POST | `/trips/{id}/backfill-events` | Nhập bù (cùng định dạng sự kiện tài xế, bắt buộc lý do + ảnh). Thân `{reasonCode, note?, documentPhotoKeys, events}` (tối đa 10 ảnh, 50 sự kiện), trả `results` như `/driver/events:batch`. Endpoint thuộc phân hệ `execution` (Đ-24, Đ-42) | `trip.backfill` | DSP-05, DSP-06 |
+| POST | `/trips/{id}/backfill-uploads` | URL ký sẵn để điều phối tải ảnh chứng từ nhập bù; thân và quy tắc khoá như `/driver/uploads` (Đ-42) | `trip.backfill` | DSP-06 |
 | POST | `/trips/{id}/corrections` | Sửa số liệu sau hoàn thành | `trip.edit_completed` | BR-22 |
 | POST | `/corrections/{id}/approve` · `/reject` | Kế toán xác nhận lần sửa vượt ngưỡng | `edit.approve` | BR-22 |
 | GET | `/dispatch-board?date=` | Dữ liệu màn hình điều phối trong ngày: đơn chờ, chuyến, lịch xe | `trip.read` | DSP-03 |
@@ -123,9 +124,9 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | --- | --- | --- | --- | --- |
 | GET | `/fleet-map` | Vị trí mới nhất của mọi xe. Trạng thái chuyến và điểm kế tiếp lấy từ `/dispatch-board`, giao diện ghép theo `vehicleId` (Đ-24) | `map.view` | TRK-01 |
 | GET | `/stream` | Server-Sent Events: vị trí, trạng thái chuyến, việc cần xử lý | `map.view` hoặc `trip.read` (`@RequiresPermission(anyOf = …)`, Đ-25) | TRK-01, DSP-03 |
-| GET, PUT | `/tracking/device-mappings` | Gắn mã thiết bị GSHT với xe | `fleet.write` | TRK-02 |
+| GET, PUT | `/tracking/device-mappings` | Gắn mã thiết bị GSHT với xe; `PUT {mappings: [{deviceId, vehicleId}]}` thay toàn bộ, ghép bị bỏ thì đóng `active_to` (Đ-42) | `fleet.write` | TRK-02 |
 | GET | `/paperwork?status=&driverId=&customerId=` | Đơn còn nợ chứng từ gốc | `paperwork.read` | DOC-01 |
-| POST | `/paperwork/{orderId}/receive` · `/return-to-customer` | Văn phòng đã nhận; đã trả khách | `paperwork.office` | DOC-01 |
+| POST | `/paperwork/{orderId}/receive` · `/return-to-customer` | Văn phòng đã nhận; đã trả khách. Thân `{version, note?}` (Đ-42) | `paperwork.office` | DOC-01 |
 | GET | `/settlement/periods`, `/settlement/periods/{id}/lines` | Kỳ và dòng bảng kê | `statement.read` | RPT-01 |
 | GET | `/settlement/periods/{id}/export?template=&format=xlsx\|pdf` | Xuất bảng kê theo mẫu | `statement.export` | RPT-01 |
 | POST | `/settlement/periods/{id}/customer-confirmation` | Ghi ngày khách xác nhận | `statement.manage` | RPT-01 |
