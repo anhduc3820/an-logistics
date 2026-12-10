@@ -256,6 +256,18 @@ public class OrderStore {
                 .optional();
     }
 
+    /** Có đơn trả còn hiệu lực trỏ về đơn này. */
+    public boolean hasReturnOrder(UUID companyId, UUID orderId) {
+        return jdbc.sql("""
+                        select exists (
+                            select 1 from ordering.orders
+                            where company_id = :companyId and return_of_order_id = :id and status <> 'CANCELLED')""")
+                .param("companyId", companyId)
+                .param("id", orderId)
+                .query(Boolean.class)
+                .single();
+    }
+
     public Optional<OrderRow> findByIdForUpdate(UUID companyId, UUID orderId) {
         return jdbc.sql("select " + ORDER_COLUMNS
                         + " from ordering.orders where company_id = :companyId and id = :id for update")

@@ -229,6 +229,14 @@ class StopIssuesIT extends TripScenario {
                                 + " and odometer_end_km = 1120",
                         tripId))
                 .isEqualTo(1);
+        // chưa có thiết bị GSHT: km có hàng/rỗng để trống kèm cờ
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(count(
+                                "select count(*) from execution.billable_facts where trip_id = cast(:id as uuid)"
+                                        + " and fact_type in ('LOADED_KM','EMPTY_KM') and value_numeric is null"
+                                        + " and 'distance_unavailable' = any(flags)",
+                                tripId))
+                        .isEqualTo(2));
     }
 
     @Test

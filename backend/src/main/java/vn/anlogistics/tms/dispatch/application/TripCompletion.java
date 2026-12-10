@@ -7,6 +7,8 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -14,9 +16,11 @@ import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverMilestoneOutcome;
 import vn.anlogistics.tms.dispatch.domain.CargoOnBoard;
 import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
+import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
@@ -106,6 +110,64 @@ class TripCompletion {
                     new AuditRecord(companyId, "TRIP_COMPLETED", "Trip", tripId, before, after, null, null));
             return DriverMilestoneOutcome.applied(false, false);
         });
+    }
+
+    Optional<DispatchApi.BillableTrip> billable(UUID companyId, UUID tripId) {
+        var found = store.findById(companyId, tripId);
+        if (found.isEmpty()) {
+            return Optional.empty();
+        }
+        var trip = found.get();
+        var tasks = store.findTasks(companyId, tripId).stream()
+                .filter(t -> t.status() != StopTaskStatus.CANCELLED && t.status() != StopTaskStatus.TRANSFERRED)
+                .toList();
+        var stopRows = store.findStops(companyId, tripId).stream()
+                .filter(s -> s.status() != StopStatus.CANCELLED && s.status() != StopStatus.TRANSFERRED)
+                .map(s -> {
+                    var handledBy = s.handledBy();
+                    return new DispatchApi.BillableStop(
+                            s.id(),
+                            s.arrivedAt(),
+                            s.workStartedAt(),
+                            handledBy == null ? null : handledBy.name(),
+                            tasks.stream()
+                                    .filter(t -> t.stopId().equals(s.id()))
+                                    .map(t -> new DispatchApi.BillableTask(
+                                            t.orderId(), t.orderPointId(), t.completedAt()))
+                                    .toList());
+                })
+                .toList();
+        var views = orders.billingViews(
+                companyId,
+                tasks.stream().map(TripStore.TaskRow::orderId).distinct().toList());
+        var billableOrders = views.stream()
+                .map(o -> new DispatchApi.BillableOrder(
+                        o.id(),
+                        o.weightKg(),
+                        o.volumeM3(),
+                        o.packages(),
+                        o.pallets(),
+                        o.hasReturnOrder(),
+                        o.lateCancel(),
+                        o.redeliveries().stream()
+                                .collect(Collectors.toMap(
+                                        OrderApi.Redelivery::orderPointId,
+                                        r -> Objects.requireNonNullElse(r.failureParty(), "")))))
+                .toList();
+        UUID vehicleId = trip.vehicleId();
+        return Optional.of(new DispatchApi.BillableTrip(
+                trip.driverUserId(),
+                trip.odometerStartKm(),
+                store.findOdometerEndKm(companyId, tripId),
+                vehicleId == null
+                        ? null
+                        : fleet.findVehicle(companyId, vehicleId)
+                                .map(FleetApi.VehicleInfo::vehicleTypeId)
+                                .orElse(null),
+                trip.startedAt(),
+                trip.completedAt(),
+                stopRows,
+                billableOrders));
     }
 
     private List<TripCompleted.Stop> visited(UUID companyId, UUID tripId, List<TripStore.StopRow> tripStops) {

@@ -185,6 +185,25 @@ public class WorkItemStore {
         announce(event.companyId(), id);
     }
 
+    /** {@code source_ref_id} là mã sự kiện gây ra bất thường. */
+    public void openDataAnomaly(
+            UUID id, vn.anlogistics.tms.shared.events.execution.DataAnomalyDetected event, String title, Instant now) {
+        jdbc.sql("""
+                        insert into dispatch.work_items (
+                            id, company_id, created_at, updated_at, type, severity, title, trip_id, source_ref_type,
+                            source_ref_id, opened_at)
+                        values (:id, :companyId, :now, :now, 'DATA_ANOMALY', 'NORMAL', :title, :tripId,
+                            'DriverEvent', :eventId, :now)""")
+                .param("id", id)
+                .param("companyId", event.companyId())
+                .param("tripId", event.tripId())
+                .param("title", title)
+                .param("eventId", event.sourceEventId())
+                .param("now", Timestamp.from(now))
+                .update();
+        announce(event.companyId(), id);
+    }
+
     /** Dữ liệu để xử lý hàng còn trên xe (Đ-17). */
     public record ReturnContext(
             UUID id,

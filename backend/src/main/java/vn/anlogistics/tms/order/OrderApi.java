@@ -62,6 +62,22 @@ public interface OrderApi {
             BigDecimal quantity,
             @Nullable BigDecimal weightKg) {}
 
+    /** Số liệu của đơn dùng cho dữ kiện phát sinh (tab 2 § Dữ kiện phát sinh). */
+    record BillingView(
+            UUID id,
+            @Nullable BigDecimal weightKg,
+            @Nullable BigDecimal volumeM3,
+            @Nullable Integer packages,
+            @Nullable Integer pallets,
+            boolean hasReturnOrder,
+            boolean lateCancel,
+            List<Redelivery> redeliveries) {}
+
+    /** @param failureParty bên gây ra ở lượt trước; {@code null} khi chỉ hẹn lại */
+    record Redelivery(UUID orderPointId, @Nullable String failureParty) {}
+
+    List<BillingView> billingViews(UUID companyId, Collection<UUID> orderIds);
+
     /**
      * Đơn có được gán vào chuyến không (BR-03): đơn cha đã tách, đơn đã huỷ hoặc đã kết thúc, hoặc không tồn tại thì
      * {@code false}.

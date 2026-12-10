@@ -875,6 +875,17 @@ public class TripStore {
                 .single();
     }
 
+    /** {@code null} khi chưa kết thúc hoặc đồng hồ hỏng. */
+    public @Nullable BigDecimal findOdometerEndKm(UUID companyId, UUID tripId) {
+        return jdbc.sql("select odometer_end_km from dispatch.trips where company_id = :companyId and id = :id")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .query((rs, rowNum) -> java.util.Optional.ofNullable(rs.getBigDecimal("odometer_end_km")))
+                .optional()
+                .flatMap(v -> v)
+                .orElse(null);
+    }
+
     public void markCompleted(
             UUID companyId,
             UUID tripId,

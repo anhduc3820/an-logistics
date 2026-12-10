@@ -44,6 +44,39 @@ class OrderFacade implements OrderApi {
     }
 
     @Override
+    public List<BillingView> billingViews(UUID companyId, Collection<UUID> orderIds) {
+        return orderIds.stream()
+                .flatMap(id -> store.findById(companyId, id).stream())
+                .map(o -> billingView(companyId, o))
+                .toList();
+    }
+
+    private BillingView billingView(UUID companyId, OrderStore.OrderRow order) {
+        var points = store.findPoints(companyId, order.id());
+        var redeliveries = points.stream()
+                .filter(p -> p.attemptNo() > 1)
+                .map(p -> new Redelivery(
+                        p.id(),
+                        points.stream()
+                                .filter(prev -> prev.id().equals(p.previousPointId()))
+                                .map(OrderStore.OrderPointRow::failureParty)
+                                .filter(java.util.Objects::nonNull)
+                                .map(Enum::name)
+                                .findFirst()
+                                .orElse(null)))
+                .toList();
+        return new BillingView(
+                order.id(),
+                order.totalWeightKg(),
+                order.totalVolumeM3(),
+                order.totalPackages(),
+                order.totalPallets(),
+                store.hasReturnOrder(companyId, order.id()),
+                order.lateCancel(),
+                redeliveries);
+    }
+
+    @Override
     public List<WaitingOrder> waitingOrders(UUID companyId, int limit) {
         return store.findWaiting(companyId, limit).stream()
                 .map(w -> new WaitingOrder(

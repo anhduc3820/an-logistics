@@ -103,6 +103,11 @@ class DispatchFacade implements DispatchApi {
     }
 
     @Override
+    public java.util.Optional<BillableTrip> billableTrip(UUID companyId, UUID tripId) {
+        return completion.billable(companyId, tripId);
+    }
+
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public DriverMilestoneOutcome arriveStop(
             UUID companyId,

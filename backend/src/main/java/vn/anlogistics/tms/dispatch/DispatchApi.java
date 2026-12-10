@@ -80,6 +80,39 @@ public interface DispatchApi {
     DriverMilestoneOutcome completeTrip(
             UUID companyId, UUID driverUserId, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at);
 
+    /** Số liệu chuyến đã chạy cho dữ kiện phát sinh (tab 2); chỉ gồm điểm không bị huỷ hay chuyển xe. */
+    record BillableTrip(
+            @Nullable UUID driverUserId,
+            @Nullable BigDecimal odometerStartKm,
+            @Nullable BigDecimal odometerEndKm,
+            @Nullable UUID vehicleTypeId,
+            @Nullable Instant startedAt,
+            @Nullable Instant completedAt,
+            List<BillableStop> stops,
+            List<BillableOrder> orders) {}
+
+    record BillableStop(
+            UUID stopId,
+            @Nullable Instant arrivedAt,
+            @Nullable Instant workStartedAt,
+            @Nullable String handledBy,
+            List<BillableTask> tasks) {}
+
+    record BillableTask(
+            UUID orderId, UUID orderPointId, @Nullable Instant completedAt) {}
+
+    record BillableOrder(
+            UUID orderId,
+            @Nullable BigDecimal weightKg,
+            @Nullable BigDecimal volumeM3,
+            @Nullable Integer packages,
+            @Nullable Integer pallets,
+            boolean hasReturnOrder,
+            boolean lateCancel,
+            java.util.Map<UUID, String> redeliveryParties) {}
+
+    java.util.Optional<BillableTrip> billableTrip(UUID companyId, UUID tripId);
+
     DriverMilestoneOutcome arriveStop(
             UUID companyId,
             UUID driverUserId,

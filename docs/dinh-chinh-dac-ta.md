@@ -1805,3 +1805,6 @@ Chốt khi làm P13-T03 (2026-12-10):
 
 15. **Có hàng hay rỗng** xét theo việc lấy và giao đã xong, không theo số kg: còn đơn đã lấy mà chưa giao hết thì chặng sau là có hàng, kể cả đơn không ghi khối lượng. `TripCompleted.stops[]` mang `loadedAfter` cạnh `loadAfterKg` (trống khi không đủ số liệu).
 16. **Giao thất bại hoặc huỷ muộn trên đơn nhiều điểm giao:** chủ dự án chốt không tự tạo đơn trả; điều phối giao lại hoặc tạo đơn trả thủ công.
+17. **Quãng đường** chỉ đo từ điểm của thiết bị GSHT (`source = DEVICE`); chưa có thiết bị thì `distance_unavailable`, điểm điện thoại không dùng để đo (tab 6 § Không có API).
+18. Việc `DATA_ANOMALY` từ `DataAnomalyDetected` mức `NORMAL`.
+19. Dữ kiện `WEIGHT_KG`, `VOLUME_M3`, `PACKAGES`, `PALLETS` tạm lấy theo đơn. Khối lượng thực giao (mục 7) còn nợ: dòng hàng không gắn theo điểm giao và `order` không nhận số lượng ngoại lệ.
