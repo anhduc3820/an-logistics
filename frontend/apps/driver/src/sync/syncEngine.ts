@@ -87,10 +87,13 @@ function toPayload(ev: OutboxEvent): DriverEventItemPayload {
   };
 }
 
+/** Không đổi trạng thái chuyến nên gửi trước được dù hàng chờ đang kẹt ảnh. */
+const OVERTAKING_TYPES = new Set(['SOS_RAISED', 'LOCATION_SAMPLES']);
+
 /**
  * Bộ đồng bộ offline-first của ứng dụng tài xế (tab 5):
  * - Khóa Web Locks API để tránh chạy song song giữa nhiều tab.
- * - Gửi từng lô ≤ 50 sự kiện đúng thứ tự deviceTime; sự kiện còn chờ ảnh chặn mọi sự kiện sau nó, trừ SOS.
+ * - Gửi từng lô ≤ 50 sự kiện đúng thứ tự deviceTime; sự kiện còn chờ ảnh chặn mọi sự kiện sau nó, trừ SOS và vị trí điện thoại.
  * - Xoá APPLIED / APPLIED_WITH_FLAGS / DUPLICATE / CONFLICT; giữ REJECTED và gửi client-logs.
  * - Khi gặp 426 vẫn dọn hàng chờ theo results[] trước khi báo cần cập nhật (Đ-03).
  */
@@ -191,6 +194,9 @@ export class DriverSyncEngine {
 
       await this.uploadPendingBlobs();
 
+      // Sự kiện vượt hàng bị từ chối: để lượt sau, không gửi lặp ngay trong lượt này
+      const deferredIds = new Set<string>();
+
       // Gửi từng lô ≤ 50 theo đúng thứ tự deviceTime
       for (;;) {
         const pendingBlobs = await this.db.blobs.where('status').equals('PENDING').toArray();
@@ -202,12 +208,17 @@ export class DriverSyncEngine {
           return timeCmp !== 0 ? timeCmp : a.eventId.localeCompare(b.eventId);
         });
 
-        // Giữ đúng thứ tự: dừng ở sự kiện đầu tiên còn chờ ảnh. Riêng SOS được vượt hàng (Đ-19, Đ-41)
+        // Giữ đúng thứ tự: dừng ở sự kiện đầu tiên còn chờ ảnh. SOS và vị trí điện thoại được vượt hàng (Đ-41)
         const firstBlocked = pendingAll.findIndex((ev) => blockedEventIds.has(ev.eventId));
         const inOrder = firstBlocked < 0 ? pendingAll : pendingAll.slice(0, firstBlocked);
         const overtaking = pendingAll
           .slice(inOrder.length)
-          .filter((ev) => ev.type === 'SOS_RAISED' && !blockedEventIds.has(ev.eventId));
+          .filter(
+            (ev) =>
+              OVERTAKING_TYPES.has(ev.type) &&
+              !blockedEventIds.has(ev.eventId) &&
+              !deferredIds.has(ev.eventId),
+          );
         const readyBatch = [...inOrder, ...overtaking].slice(0, SYNC_BATCH_SIZE);
         const overtakingIds = new Set(overtaking.map((ev) => ev.eventId));
 
@@ -240,8 +251,9 @@ export class DriverSyncEngine {
             await this.db.meta.delete(TRIPS_CURSOR_KEY);
           }
           for (const item of outcome.results) {
-            // SOS vượt hàng mà bị từ chối (ví dụ ca chưa mở vì thao tác trước còn kẹt): giữ để gửi lại
+            // Vượt hàng mà bị từ chối (ví dụ ca chưa mở vì thao tác trước còn kẹt): giữ để gửi lại
             if (item.result === 'REJECTED' && overtakingIds.has(item.eventId)) {
+              deferredIds.add(item.eventId);
               continue;
             }
             if (item.result === 'REJECTED') {

@@ -97,6 +97,41 @@ describe('Ảnh lên S3 trước, sự kiện gửi sau (tab 5 § đồng bộ, 
     expect(await db.outbox.get('ev-sos')).toBeUndefined();
   });
 
+  it('BR28_viTriDienThoaiVuotHangChoDangKet', async () => {
+    await recordDriverAction(db, withPhoto('ev-photo', 1));
+    await recordDriverAction(db, plain('ev-after', 2));
+    await recordDriverAction(db, plain('ev-loc', 3, 'LOCATION_SAMPLES'));
+    const { t, send } = transport(failingOnce());
+
+    await new DriverSyncEngine(db, t).syncNow();
+
+    expect(sentIds(send)).toEqual(['ev-loc']);
+    expect(await db.outbox.get('ev-loc')).toBeUndefined();
+  });
+
+  it('suKienVuotHangBiTuChoi_khongGuiLapTrongCungLuot', async () => {
+    await recordDriverAction(db, withPhoto('ev-photo', 0));
+    for (let i = 0; i < 50; i += 1) {
+      await recordDriverAction(db, plain(`ev-loc-${String(i)}`, 1, 'LOCATION_SAMPLES'));
+    }
+    const { t, send } = transport(failingOnce());
+    send.mockImplementation((_, events) =>
+      Promise.resolve({
+        ...ok([]),
+        results: events.map((e) => ({
+          eventId: e.eventId,
+          result: 'REJECTED' as const,
+          flags: [],
+        })),
+      }),
+    );
+
+    await new DriverSyncEngine(db, t).syncNow();
+
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(await db.outbox.where('status').equals('PENDING').count()).toBe(51);
+  });
+
   it('DRV08_sosVuotHangBiTuChoi_thiGiuLaiDeGuiSau', async () => {
     await recordDriverAction(db, withPhoto('ev-photo', 1));
     await recordDriverAction(db, plain('ev-sos', 2, 'SOS_RAISED'));

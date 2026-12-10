@@ -1813,4 +1813,4 @@ Chốt khi làm P13-T04 (cần chủ dự án xác nhận):
 
 20. **`incidents.trip_id` để trống được** (DDL Đ-05 ghi `not null`): tab 5 chỉ đòi "đang trong ca", SOS không được từ chối vì tài xế chưa có chuyến chạy. Chuyến lấy từ chuyến đang chạy của tài xế, không tin mã chuyến trên máy; `driver_id` để trống, người gửi đã có ở `driver_events`.
 21. `work_items` thêm `escalated_at` để leo thang SOS đúng một lần.
-22. **Hàng chờ dừng ở sự kiện còn chờ ảnh** (chủ dự án, 2026-12-10): gửi vượt sẽ làm sai thứ tự, ví dụ kết thúc chuyến tới trước ngoại lệ còn kẹt ảnh khiến ngoại lệ thành xung đột. Đổi lại, một ảnh chưa tải được sẽ giữ mọi thao tác phía sau cho tới khi tải xong. Ngoại lệ duy nhất là `SOS_RAISED`.
+22. **Hàng chờ dừng ở sự kiện còn chờ ảnh** (chủ dự án, 2026-12-10): gửi vượt sẽ làm sai thứ tự, ví dụ kết thúc chuyến tới trước ngoại lệ còn kẹt ảnh khiến ngoại lệ thành xung đột. Đổi lại, một ảnh chưa tải được sẽ giữ mọi thao tác phía sau cho tới khi tải xong. Ngoại lệ là `SOS_RAISED` và `LOCATION_SAMPLES` (không đổi trạng thái chuyến).
