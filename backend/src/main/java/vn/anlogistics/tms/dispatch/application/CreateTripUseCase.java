@@ -24,7 +24,7 @@ import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
 /**
- * Lõi DSP-01: tạo chuyến xe công ty ở {@code DRAFT} từ các đơn ({@code POST /trips}). Chỉ lấy điểm chưa thuộc chuyến
+ * Lõi DSP-01: tạo chuyến (xe công ty hoặc thuê ngoài, DSP-05) ở {@code DRAFT} từ các đơn ({@code POST /trips}). Chỉ lấy điểm chưa thuộc chuyến
  * nào; đơn cha đã tách, đơn huỷ hoặc đã kết thúc bị chặn (BR-03).
  */
 @Component
@@ -33,7 +33,9 @@ public class CreateTripUseCase {
     public record Command(
             List<UUID> orderIds,
             @Nullable Instant plannedStartAt,
-            @Nullable Instant plannedEndAt) {
+            @Nullable Instant plannedEndAt,
+            TripKind kind,
+            TripViews.@Nullable Outsource outsource) {
 
         public Command {
             orderIds = orderIds.stream().distinct().toList();
@@ -47,6 +49,7 @@ public class CreateTripUseCase {
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final OutsourceCheck outsourceCheck;
 
     CreateTripUseCase(
             CompanyContext context,
@@ -55,7 +58,9 @@ public class CreateTripUseCase {
             CodeGenerator codes,
             IdGenerator ids,
             Clock clock,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            OutsourceCheck outsourceCheck) {
+        this.outsourceCheck = outsourceCheck;
         this.context = context;
         this.store = store;
         this.planning = planning;
@@ -76,6 +81,7 @@ public class CreateTripUseCase {
                     ErrorCode.VALIDATION_FAILED,
                     List.of(new FieldViolation("orderIds", "ORDER_NOT_ASSIGNABLE", "Chuyến phải có đơn")));
         }
+        var carrier = outsourceCheck.require(companyId, cmd.kind(), cmd.outsource());
         var selection = planning.select(companyId, cmd.orderIds());
 
         Instant now = Instant.now(clock);
@@ -84,7 +90,7 @@ public class CreateTripUseCase {
                 companyId,
                 selection.orders().getFirst().branchId(),
                 codes.next(companyId, CodePrefix.CX),
-                TripKind.OWN,
+                cmd.kind(),
                 TripStatus.DRAFT,
                 null,
                 null,
@@ -98,6 +104,9 @@ public class CreateTripUseCase {
                 now,
                 0);
         store.insertTrip(trip, actorId);
+        if (carrier != null) {
+            store.setCarrier(companyId, trip.id(), carrier);
+        }
 
         planning.append(companyId, trip.id(), TripStatus.DRAFT, selection, 1, now, actorId);
         var view = TripViews.detail(store, trip);

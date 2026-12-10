@@ -73,37 +73,7 @@ class DriverStopActions {
                     store.markStarted(companyId, tripId, odometerStartKm, at, now, driverUserId);
                     promoteEnRouteIfNeeded(companyId, tripId, TripStatus.IN_PROGRESS, now);
 
-                    events.publishEvent(new TripStarted(
-                            ids.newId(),
-                            now,
-                            companyId,
-                            TripStarted.SCHEMA_VERSION,
-                            trip.id(),
-                            trip.code(),
-                            trip.kind().name(),
-                            trip.vehicleId(),
-                            trip.trailerId(),
-                            trip.driverId(),
-                            trip.driverUserId(),
-                            at,
-                            odometerStartKm));
-
-                    // Báo cho order chuyển các điểm đang hiệu lực sang IN_PROGRESS (tab 2 § Đơn, Đ-29)
-                    for (var task : store.findTasks(companyId, tripId)) {
-                        if (task.status() != StopTaskStatus.CANCELLED && task.status() != StopTaskStatus.TRANSFERRED) {
-                            events.publishEvent(new StopTaskChanged(
-                                    ids.newId(),
-                                    now,
-                                    companyId,
-                                    task.orderId(),
-                                    task.orderPointId(),
-                                    task.id(),
-                                    tripId,
-                                    task.status().name(),
-                                    TripStatus.IN_PROGRESS.name(),
-                                    null));
-                        }
-                    }
+                    publishStarted(trip, odometerStartKm, at, now);
 
                     var after = TripViews.detail(
                             store, store.findById(companyId, tripId).orElseThrow());
@@ -113,6 +83,42 @@ class DriverStopActions {
                 }
             };
         });
+    }
+
+    /** Chuyến vừa chạy: báo {@code tracking}, {@code order}; dùng cho cả chuyến thuê ngoài (không có tài xế). */
+    void publishStarted(TripStore.TripRow trip, @Nullable BigDecimal odometerStartKm, Instant at, Instant now) {
+        UUID companyId = trip.companyId();
+        events.publishEvent(new TripStarted(
+                ids.newId(),
+                now,
+                companyId,
+                TripStarted.SCHEMA_VERSION,
+                trip.id(),
+                trip.code(),
+                trip.kind().name(),
+                trip.vehicleId(),
+                trip.trailerId(),
+                trip.driverId(),
+                trip.driverUserId(),
+                at,
+                odometerStartKm));
+
+        // Báo cho order chuyển các điểm đang hiệu lực sang IN_PROGRESS (tab 2 § Đơn, Đ-29)
+        for (var task : store.findTasks(companyId, trip.id())) {
+            if (task.status() != StopTaskStatus.CANCELLED && task.status() != StopTaskStatus.TRANSFERRED) {
+                events.publishEvent(new StopTaskChanged(
+                        ids.newId(),
+                        now,
+                        companyId,
+                        task.orderId(),
+                        task.orderPointId(),
+                        task.id(),
+                        trip.id(),
+                        task.status().name(),
+                        TripStatus.IN_PROGRESS.name(),
+                        null));
+            }
+        }
     }
 
     DriverMilestoneOutcome arriveStop(

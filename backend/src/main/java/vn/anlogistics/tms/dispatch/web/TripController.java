@@ -33,6 +33,7 @@ import vn.anlogistics.tms.dispatch.application.RecallTripUseCase;
 import vn.anlogistics.tms.dispatch.application.TransferTripUseCase;
 import vn.anlogistics.tms.dispatch.application.TripViews;
 import vn.anlogistics.tms.dispatch.application.UpdateTripUseCase;
+import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.shared.PageResult;
 import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
@@ -45,7 +46,9 @@ class TripController {
     record CreateTripRequest(
             @NotEmpty @Size(max = 50) List<@NotNull UUID> orderIds,
             @Nullable Instant plannedStartAt,
-            @Nullable Instant plannedEndAt) {}
+            @Nullable Instant plannedEndAt,
+            @Nullable TripKind kind,
+            TripViews.@Nullable Outsource outsource) {}
 
     record AssignTripRequest(
             @NotNull UUID vehicleId,
@@ -67,6 +70,7 @@ class TripController {
             @Nullable Instant plannedStartAt,
             @Nullable Instant plannedEndAt,
             @Nullable List<@NotNull String> acknowledgedWarnings,
+            TripViews.@Nullable Outsource outsource,
             @NotNull Long version) {}
 
     record CancelTripRequest(
@@ -115,8 +119,13 @@ class TripController {
     @ResponseStatus(HttpStatus.CREATED)
     @UseCaseEndpoint(CreateTripUseCase.class)
     TripViews.TripDetailView create(@Valid @RequestBody CreateTripRequest body) {
-        return createTrip.handle(
-                new CreateTripUseCase.Command(body.orderIds(), body.plannedStartAt(), body.plannedEndAt()));
+        var kind = body.kind();
+        return createTrip.handle(new CreateTripUseCase.Command(
+                body.orderIds(),
+                body.plannedStartAt(),
+                body.plannedEndAt(),
+                kind == null ? TripKind.OWN : kind,
+                body.outsource()));
     }
 
     @GetMapping
@@ -140,6 +149,7 @@ class TripController {
                 body.plannedStartAt(),
                 body.plannedEndAt(),
                 acknowledged == null ? List.of() : acknowledged,
+                body.outsource(),
                 body.version()));
     }
 

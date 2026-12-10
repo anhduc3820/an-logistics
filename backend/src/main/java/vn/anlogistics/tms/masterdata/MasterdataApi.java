@@ -57,4 +57,7 @@ public interface MasterdataApi {
     boolean contractBelongsToCustomer(UUID companyId, UUID contractId, UUID customerId);
 
     boolean locationExists(UUID companyId, UUID locationId);
+
+    /** Nhà xe còn dùng (chưa lưu trữ), cho chuyến thuê ngoài (DSP-05). */
+    boolean carrierExists(UUID companyId, UUID carrierId);
 }
