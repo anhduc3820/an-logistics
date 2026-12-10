@@ -19,6 +19,7 @@ import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.constraints.IntRange;
 import org.jspecify.annotations.Nullable;
+import vn.anlogistics.tms.dispatch.domain.DriverActionPolicy;
 import vn.anlogistics.tms.dispatch.domain.GeoDistance;
 import vn.anlogistics.tms.dispatch.domain.HandledBy;
 import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
@@ -31,6 +32,10 @@ import vn.anlogistics.tms.dispatch.domain.TripStatus;
  * Kiểm thử thuộc tính jqwik cho máy trạng thái điểm dừng và chuyến khi đồng bộ sự kiện tài xế (P11-T04; tab 9 § Chiến
  * lược kiểm thử, BR-11, BR-15, BR-16): chuỗi sự kiện ngẫu nhiên gửi đúng thứ tự, đảo thứ tự từng sự kiện, chia lô mất
  * một phần rồi gửi bù kèm bản sao đều không làm mất sự kiện hợp lệ và hội tụ về cùng một trạng thái cuối.
+ *
+ * <p>P13-T06: bộ sinh phủ mọi loại sự kiện ở tab 5 trừ {@code LOCATION_SAMPLES}. Đảo thứ tự giữ đúng các cặp mà thứ
+ * tự đổi kết quả (xem {@link #keepingPreconditions}); ứng dụng bảo đảm các cặp này bằng cách gửi theo
+ * {@code deviceTime}.
  */
 class TripStopExecutionPropertyTest {
 
@@ -61,7 +66,7 @@ class TripStopExecutionPropertyTest {
             }
         }
         Collections.shuffle(firstAttempt, netRng);
-        deliverInRandomSlices(chaoticSim, firstAttempt, netRng);
+        deliverInRandomSlices(chaoticSim, keepingPreconditions(firstAttempt, blueprint), netRng);
 
         List<DriverEventBatchEngine.IncomingEvent> retryStream = new ArrayList<>(blueprint.canonicalEvents());
         for (var ev : blueprint.canonicalEvents()) {
@@ -70,7 +75,7 @@ class TripStopExecutionPropertyTest {
             }
         }
         Collections.shuffle(retryStream, netRng);
-        deliverInRandomSlices(chaoticSim, retryStream, netRng);
+        deliverInRandomSlices(chaoticSim, keepingPreconditions(retryStream, blueprint), netRng);
 
         assertThat(chaoticSim.rejectedCount).isZero();
         assertThat(chaoticSim.storedEvents.keySet())
@@ -91,7 +96,7 @@ class TripStopExecutionPropertyTest {
         Collections.shuffle(permuted, new Random(permSeed));
 
         var permutedSim = new InMemoryTripExecution(blueprint);
-        for (var single : permuted) {
+        for (var single : keepingPreconditions(permuted, blueprint)) {
             permutedSim.deliverBatch(List.of(single));
         }
 
@@ -130,6 +135,83 @@ class TripStopExecutionPropertyTest {
         }
     }
 
+    @Property(tries = 100)
+    void BR14_tripCompletedBeforeStopsAreFinishedIsKeptAsConflictAndChangesNothing(@ForAll long scenarioSeed) {
+        var blueprint = buildScenario(3, 2, new Random(scenarioSeed));
+        var sim = new InMemoryTripExecution(blueprint);
+        sim.deliverBatch(head(blueprint));
+        var before = sim.finalState();
+        var completion = blueprint.canonicalEvents().stream()
+                .filter(e -> e.type().equals("TRIP_COMPLETED"))
+                .findFirst()
+                .orElseThrow();
+
+        sim.deliverBatch(List.of(completion));
+
+        assertThat(sim.rejectedCount).isZero();
+        assertThat(sim.storedEvents).containsEntry(completion.eventId(), DriverEventStoredResult.CONFLICT);
+        assertThat(sim.finalState()).isEqualTo(before);
+    }
+
+    /** Mở chuyến: các sự kiện tới hết {@code TRIP_STARTED}. */
+    private static List<DriverEventBatchEngine.IncomingEvent> head(ScenarioBlueprint blueprint) {
+        var events = blueprint.canonicalEvents();
+        int started = 0;
+        while (!events.get(started).type().equals("TRIP_STARTED")) {
+            started++;
+        }
+        return events.subList(0, started + 1);
+    }
+
+    /**
+     * Giữ các cặp mà thứ tự đổi kết quả: nhận chuyến trước mọi thao tác; bắt đầu chuyến (mở ca) trước đổi thứ tự, sự
+     * cố, SOS; ngoại lệ lần hai sau lần đầu; kết thúc chuyến và kết ca sau cùng.
+     */
+    private static List<DriverEventBatchEngine.IncomingEvent> keepingPreconditions(
+            List<DriverEventBatchEngine.IncomingEvent> stream, ScenarioBlueprint blueprint) {
+        List<DriverEventBatchEngine.IncomingEvent> opening = new ArrayList<>();
+        List<DriverEventBatchEngine.IncomingEvent> middle = new ArrayList<>();
+        List<DriverEventBatchEngine.IncomingEvent> secondIssues = new ArrayList<>();
+        List<DriverEventBatchEngine.IncomingEvent> closing = new ArrayList<>();
+        var accepted = head(blueprint).stream()
+                .filter(e -> e.type().equals("TRIP_ACCEPTED"))
+                .findFirst()
+                .orElseThrow();
+        var started = head(blueprint).get(head(blueprint).size() - 1);
+        opening.add(accepted);
+        opening.add(started);
+        for (var ev : stream) {
+            if (ev.type().equals("TRIP_COMPLETED") || ev.type().equals("SHIFT_ENDED")) {
+                closing.add(ev);
+            } else if (ev.payload().containsKey("second")) {
+                secondIssues.add(ev);
+            } else {
+                middle.add(ev);
+            }
+        }
+        closing.sort(Comparator.comparing(DriverEventBatchEngine.IncomingEvent::deviceTime));
+        List<DriverEventBatchEngine.IncomingEvent> ordered = new ArrayList<>(opening);
+        ordered.addAll(middle);
+        // lần hai chỉ giữ nguyên nghĩa khi lần đầu đã tới
+        for (var second : secondIssues) {
+            boolean firstDelivered = middle.stream()
+                    .anyMatch(e -> e.type().equals("TASK_ISSUE_REPORTED")
+                            && Objects.equals(e.stopTaskId(), second.stopTaskId()));
+            if (firstDelivered) {
+                ordered.add(second);
+            }
+        }
+        // kết thúc chuyến và kết ca chỉ tới khi mọi sự kiện trước đó đã tới
+        if (stream.stream()
+                        .map(DriverEventBatchEngine.IncomingEvent::eventId)
+                        .distinct()
+                        .count()
+                == blueprint.canonicalEvents().size()) {
+            ordered.addAll(closing);
+        }
+        return ordered;
+    }
+
     private static void deliverInRandomSlices(
             InMemoryTripExecution sim, List<DriverEventBatchEngine.IncomingEvent> stream, Random rng) {
         int idx = 0;
@@ -163,6 +245,10 @@ class TripStopExecutionPropertyTest {
         long clockSec = 0L;
         long eventCounter = 100L;
 
+        for (String type : List.of("TRIP_SEEN", "TRIP_ACCEPTED", "CHANGE_ACKNOWLEDGED")) {
+            events.add(event(++eventCounter, type, tripId, null, null, T0.plusSeconds(clockSec += 5), Map.of()));
+        }
+
         // TRIP_STARTED trên chuyến đã ACCEPTED
         events.add(new DriverEventBatchEngine.IncomingEvent(
                 new UUID(0x0193_EEEE_0000_7000L, ++eventCounter),
@@ -175,7 +261,25 @@ class TripStopExecutionPropertyTest {
                 "1.0.0",
                 Map.of("odometerKm", "10500.0", "odometerPhotoKey", "proofs/odo.jpg")));
 
+        if (rng.nextBoolean()) {
+            List<String> order = new ArrayList<>(
+                    stops.stream().map(s -> s.stopId().toString()).toList());
+            Collections.shuffle(order, rng);
+            events.add(event(
+                    ++eventCounter,
+                    "STOPS_REORDERED",
+                    tripId,
+                    null,
+                    null,
+                    T0.plusSeconds(clockSec += 5),
+                    Map.of("stopIds", order, "reasonCode", "TRAFFIC")));
+        }
+
         for (StopBlueprint stop : stops) {
+            if (rng.nextInt(4) == 0) {
+                String type = rng.nextBoolean() ? "SOS_RAISED" : "INCIDENT_REPORTED";
+                events.add(event(++eventCounter, type, tripId, null, null, T0.plusSeconds(clockSec += 5), Map.of()));
+            }
             int mode = rng.nextInt(3); // 0: làm bình thường; 1: bỏ qua rồi quay lại làm; 2: bỏ qua hẳn
             if (mode == 1 || mode == 2) {
                 events.add(new DriverEventBatchEngine.IncomingEvent(
@@ -218,16 +322,26 @@ class TripStopExecutionPropertyTest {
                     Map.of("handledBy", handledBy.name())));
 
             for (UUID taskId : stop.taskIds()) {
-                events.add(new DriverEventBatchEngine.IncomingEvent(
-                        new UUID(0x0193_EEEE_0000_7000L, ++eventCounter),
-                        "TASK_COMPLETED",
+                String type = List.of("TASK_COMPLETED", "TASK_ISSUE_REPORTED", "TASK_FAILED")
+                        .get(rng.nextInt(3));
+                events.add(event(
+                        ++eventCounter,
+                        type,
                         tripId,
                         stop.stopId(),
                         taskId,
                         T0.plusSeconds(clockSec += 15),
-                        null,
-                        "1.0.0",
-                        Map.of("recipientName", "Người nhận", "photoKeys", List.of("proofs/p1.jpg"))));
+                        Map.of("photoKeys", List.of("proofs/p1.jpg"))));
+                if (type.equals("TASK_ISSUE_REPORTED") && rng.nextBoolean()) {
+                    events.add(event(
+                            ++eventCounter,
+                            type,
+                            tripId,
+                            stop.stopId(),
+                            taskId,
+                            T0.plusSeconds(clockSec += 5),
+                            Map.of("second", true)));
+                }
             }
 
             events.add(new DriverEventBatchEngine.IncomingEvent(
@@ -242,7 +356,29 @@ class TripStopExecutionPropertyTest {
                     Map.of()));
         }
 
+        events.add(event(
+                ++eventCounter,
+                "TRIP_COMPLETED",
+                tripId,
+                null,
+                null,
+                T0.plusSeconds(clockSec += 15),
+                Map.of("odometerKm", "10620.5")));
+        events.add(event(++eventCounter, "SHIFT_ENDED", null, null, null, T0.plusSeconds(clockSec + 15), Map.of()));
+
         return new ScenarioBlueprint(tripId, stops, events);
+    }
+
+    private static DriverEventBatchEngine.IncomingEvent event(
+            long counter,
+            String type,
+            @Nullable UUID tripId,
+            @Nullable UUID stopId,
+            @Nullable UUID taskId,
+            Instant at,
+            Map<String, Object> payload) {
+        return new DriverEventBatchEngine.IncomingEvent(
+                new UUID(0x0193_EEEE_0000_7000L, counter), type, tripId, stopId, taskId, at, null, "1.0.0", payload);
     }
 
     private record ConvergedTaskState(
@@ -253,10 +389,18 @@ class TripStopExecutionPropertyTest {
             @Nullable Instant startedAt,
             @Nullable BigDecimal odometerStartKm,
             Map<UUID, StopMilestonePolicy.StopSnapshot> stops,
-            Map<UUID, ConvergedTaskState> tasks) {}
+            Map<UUID, ConvergedTaskState> tasks,
+            Map<UUID, Integer> actualSeq,
+            @Nullable BigDecimal odometerEndKm,
+            boolean shiftOpen,
+            Set<UUID> incidents) {}
 
     private static final class InMemoryTripExecution {
-        private TripStatus tripStatus = TripStatus.ACCEPTED;
+        private TripStatus tripStatus = TripStatus.DISPATCHED;
+        private @Nullable BigDecimal odometerEndKm;
+        private boolean shiftOpen;
+        private final Set<UUID> incidents = new java.util.HashSet<>();
+        private final Map<UUID, Integer> actualSeq = new HashMap<>();
         private @Nullable Instant startedAt;
         private @Nullable BigDecimal odometerStartKm;
         private final Map<UUID, StopBlueprint> stopBlueprints = new LinkedHashMap<>();
@@ -312,6 +456,7 @@ class TripStopExecutionPropertyTest {
                         startedAt = startedAt != null ? startedAt : at;
                         odometerStartKm =
                                 new BigDecimal(ev.payload().get("odometerKm").toString());
+                        shiftOpen = true;
                         promoteEnRoute();
                         yield apply.outOfOrder()
                                 ? DriverEventBatchEngine.HandlerDecision.appliedWithFlags(List.of("out_of_order"))
@@ -339,40 +484,62 @@ class TripStopExecutionPropertyTest {
                     var d = StopMilestonePolicy.onWorkStart(tripStatus, true, stopSnapshots.get(stopId), hb, at);
                     yield finishStopDecision(stopId, d, false, false);
                 }
-                case "TASK_COMPLETED" -> {
-                    UUID stopId = Objects.requireNonNull(ev.stopId());
-                    UUID taskId = Objects.requireNonNull(ev.stopTaskId());
-                    var curTask = taskStates.get(taskId);
-                    if (curTask.status() != StopTaskStatus.PENDING) {
+                case "TRIP_SEEN" -> driverAction(DriverActionPolicy.Action.SEE);
+                case "CHANGE_ACKNOWLEDGED" -> driverAction(DriverActionPolicy.Action.ACKNOWLEDGE);
+                case "TRIP_ACCEPTED" -> {
+                    var decision = driverAction(DriverActionPolicy.Action.ACCEPT);
+                    if (tripStatus == TripStatus.DISPATCHED) {
+                        tripStatus = TripStatus.ACCEPTED;
+                    }
+                    yield decision;
+                }
+                case "TASK_COMPLETED" -> closeTask(ev, StopTaskStatus.DONE);
+                case "TASK_ISSUE_REPORTED" -> closeTask(ev, StopTaskStatus.DONE_WITH_ISSUES);
+                case "TASK_FAILED" -> closeTask(ev, StopTaskStatus.FAILED);
+                case "STOPS_REORDERED" -> {
+                    var requested = ((List<?>)
+                                    Objects.requireNonNull(ev.payload().get("stopIds")))
+                            .stream().map(id -> UUID.fromString(id.toString())).toList();
+                    var d = StopMilestonePolicy.decideReorder(tripStatus, true, orderedStops(), requested);
+                    if (!(d instanceof StopMilestonePolicy.ReorderDecision.Apply apply)) {
                         yield DriverEventBatchEngine.HandlerDecision.conflict(List.of());
                     }
-                    var stopSnap = stopSnapshots.get(stopId);
-                    boolean outOfOrder =
-                            tripStatus != TripStatus.IN_PROGRESS || stopSnap.status() != StopStatus.IN_SERVICE;
-                    taskStates.put(taskId, new ConvergedTaskState(StopTaskStatus.DONE, at));
-
-                    var bp = stopBlueprints.get(stopId);
-                    List<StopTaskStatus> statuses = bp.taskIds().stream()
-                            .map(id -> taskStates.get(id).status())
-                            .toList();
-                    StopStatus baseStatus = StopMilestonePolicy.isTerminalWorkStatus(stopSnap.status())
-                            ? stopSnap.status()
-                            : StopStatus.IN_SERVICE;
-                    StopStatus nextStatus = StopStatusCalculator.compute(baseStatus, statuses);
-                    Instant latestDone = bp.taskIds().stream()
-                            .map(id -> taskStates.get(id).completedAt())
-                            .filter(Objects::nonNull)
-                            .max(Comparator.naturalOrder())
-                            .orElse(at);
-                    Instant nextDoneAt = StopMilestonePolicy.isTerminalWorkStatus(nextStatus) ? latestDone : null;
-                    var updated = stopSnap.withStatusAndDoneAt(nextStatus, nextDoneAt);
-                    stopSnapshots.put(stopId, updated);
-                    if (updated.departedAt() != null && StopMilestonePolicy.isTerminalWorkStatus(nextStatus)) {
-                        promoteEnRoute();
+                    for (int i = 0; i < apply.orderedActiveStopIds().size(); i++) {
+                        actualSeq.put(apply.orderedActiveStopIds().get(i), i + 1);
                     }
-                    yield outOfOrder
-                            ? DriverEventBatchEngine.HandlerDecision.appliedWithFlags(List.of("out_of_order"))
-                            : DriverEventBatchEngine.HandlerDecision.applied();
+                    stopSnapshots.replaceAll(
+                            (id, snap) -> snap.status() == StopStatus.EN_ROUTE && snap.arrivedAt() == null
+                                    ? withStatus(snap, StopStatus.PENDING)
+                                    : snap);
+                    promoteEnRoute();
+                    yield DriverEventBatchEngine.HandlerDecision.applied();
+                }
+                case "INCIDENT_REPORTED", "SOS_RAISED" -> {
+                    if (!shiftOpen) {
+                        yield DriverEventBatchEngine.HandlerDecision.rejected("SHIFT_REQUIRED");
+                    }
+                    incidents.add(ev.eventId());
+                    yield DriverEventBatchEngine.HandlerDecision.applied();
+                }
+                case "TRIP_COMPLETED" -> {
+                    var statuses = stopSnapshots.values().stream()
+                            .map(StopMilestonePolicy.StopSnapshot::status)
+                            .toList();
+                    if (!StopMilestonePolicy.canComplete(tripStatus, true, statuses)) {
+                        yield DriverEventBatchEngine.HandlerDecision.conflict(List.of());
+                    }
+                    tripStatus = TripStatus.COMPLETED;
+                    odometerEndKm =
+                            new BigDecimal(Objects.requireNonNull(ev.payload().get("odometerKm"))
+                                    .toString());
+                    yield DriverEventBatchEngine.HandlerDecision.applied();
+                }
+                case "SHIFT_ENDED" -> {
+                    if (tripStatus == TripStatus.IN_PROGRESS) {
+                        yield DriverEventBatchEngine.HandlerDecision.rejected("SHIFT_HAS_TRIP_IN_PROGRESS");
+                    }
+                    shiftOpen = false;
+                    yield DriverEventBatchEngine.HandlerDecision.applied();
                 }
                 case "STOP_DEPARTED" -> {
                     UUID stopId = Objects.requireNonNull(ev.stopId());
@@ -413,28 +580,87 @@ class TripStopExecutionPropertyTest {
             return DriverEventBatchEngine.HandlerDecision.conflict(List.of());
         }
 
-        private void promoteEnRoute() {
-            List<StopMilestonePolicy.OrderedStop> ordered = stopBlueprints.values().stream()
+        private DriverEventBatchEngine.HandlerDecision driverAction(DriverActionPolicy.Action action) {
+            return DriverActionPolicy.decide(action, tripStatus, true) == DriverActionPolicy.Outcome.CONFLICT
+                    ? DriverEventBatchEngine.HandlerDecision.conflict(List.of())
+                    : DriverEventBatchEngine.HandlerDecision.applied();
+        }
+
+        /** Cùng quy tắc với {@code DriverStopActions.completeTask} và {@code closeTaskWithResult}. */
+        private DriverEventBatchEngine.HandlerDecision closeTask(
+                DriverEventBatchEngine.IncomingEvent ev, StopTaskStatus result) {
+            UUID stopId = Objects.requireNonNull(ev.stopId());
+            UUID taskId = Objects.requireNonNull(ev.stopTaskId());
+            var stopSnap = stopSnapshots.get(stopId);
+            var curTask = taskStates.get(taskId);
+            if ((tripStatus != TripStatus.IN_PROGRESS && tripStatus != TripStatus.ACCEPTED)
+                    || stopSnap.status() == StopStatus.CANCELLED) {
+                return DriverEventBatchEngine.HandlerDecision.conflict(List.of());
+            }
+            if (result == StopTaskStatus.DONE_WITH_ISSUES
+                    && curTask.status() == StopTaskStatus.DONE_WITH_ISSUES
+                    && stopSnap.departedAt() == null) {
+                return DriverEventBatchEngine.HandlerDecision.applied();
+            }
+            if (curTask.status() != StopTaskStatus.PENDING) {
+                return DriverEventBatchEngine.HandlerDecision.conflict(List.of());
+            }
+            Instant at = ev.deviceTime();
+            taskStates.put(taskId, new ConvergedTaskState(result, at));
+
+            var bp = stopBlueprints.get(stopId);
+            List<StopTaskStatus> statuses =
+                    bp.taskIds().stream().map(id -> taskStates.get(id).status()).toList();
+            boolean keepStatus = StopMilestonePolicy.isTerminalWorkStatus(stopSnap.status())
+                    || (result == StopTaskStatus.FAILED && stopSnap.status() == StopStatus.ARRIVED);
+            StopStatus nextStatus =
+                    StopStatusCalculator.compute(keepStatus ? stopSnap.status() : StopStatus.IN_SERVICE, statuses);
+            Instant latestDone = bp.taskIds().stream()
+                    .map(id -> taskStates.get(id).completedAt())
+                    .filter(Objects::nonNull)
+                    .max(Comparator.naturalOrder())
+                    .orElse(at);
+            Instant nextDoneAt = StopMilestonePolicy.isTerminalWorkStatus(nextStatus) ? latestDone : null;
+            var updated = stopSnap.withStatusAndDoneAt(nextStatus, nextDoneAt);
+            stopSnapshots.put(stopId, updated);
+            if (updated.departedAt() != null && StopMilestonePolicy.isTerminalWorkStatus(nextStatus)) {
+                promoteEnRoute();
+            }
+            return DriverEventBatchEngine.HandlerDecision.applied();
+        }
+
+        private List<StopMilestonePolicy.OrderedStop> orderedStops() {
+            return stopBlueprints.values().stream()
                     .map(bp -> {
                         var snap = stopSnapshots.get(bp.stopId());
                         return new StopMilestonePolicy.OrderedStop(
-                                bp.stopId(), bp.seq(), null, snap.status(), snap.arrivedAt(), snap.departedAt());
+                                bp.stopId(),
+                                bp.seq(),
+                                actualSeq.get(bp.stopId()),
+                                snap.status(),
+                                snap.arrivedAt(),
+                                snap.departedAt());
                     })
                     .toList();
-            StopMilestonePolicy.nextEnRouteStopId(tripStatus, ordered).ifPresent(nextId -> {
-                var s = stopSnapshots.get(nextId);
-                stopSnapshots.put(
-                        nextId,
-                        new StopMilestonePolicy.StopSnapshot(
-                                StopStatus.EN_ROUTE,
-                                s.arrivedAt(),
-                                s.workStartedAt(),
-                                s.doneAt(),
-                                s.departedAt(),
-                                s.handledBy(),
-                                s.geofenceMismatch(),
-                                s.skipReasonCode()));
-            });
+        }
+
+        private static StopMilestonePolicy.StopSnapshot withStatus(
+                StopMilestonePolicy.StopSnapshot s, StopStatus status) {
+            return new StopMilestonePolicy.StopSnapshot(
+                    status,
+                    s.arrivedAt(),
+                    s.workStartedAt(),
+                    s.doneAt(),
+                    s.departedAt(),
+                    s.handledBy(),
+                    s.geofenceMismatch(),
+                    s.skipReasonCode());
+        }
+
+        private void promoteEnRoute() {
+            StopMilestonePolicy.nextEnRouteStopId(tripStatus, orderedStops())
+                    .ifPresent(nextId ->
+                            stopSnapshots.put(nextId, withStatus(stopSnapshots.get(nextId), StopStatus.EN_ROUTE)));
         }
 
         /** Điều phối huỷ các việc còn chờ của điểm; trả về mã các việc bị huỷ. */
@@ -457,7 +683,15 @@ class TripStopExecutionPropertyTest {
 
         ConvergedTripState finalState() {
             return new ConvergedTripState(
-                    tripStatus, startedAt, odometerStartKm, Map.copyOf(stopSnapshots), Map.copyOf(taskStates));
+                    tripStatus,
+                    startedAt,
+                    odometerStartKm,
+                    Map.copyOf(stopSnapshots),
+                    Map.copyOf(taskStates),
+                    Map.copyOf(actualSeq),
+                    odometerEndKm,
+                    shiftOpen,
+                    Set.copyOf(incidents));
         }
     }
 }
