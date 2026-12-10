@@ -1860,3 +1860,23 @@ Chờ chủ dự án quyết (đặc tả chưa nói, mã đang cho phép):
 
 - Ngưỡng `edit.approval_threshold_pct` tính theo từng lần sửa, nên nhiều lần sửa nhỏ liên tiếp không cần Kế toán duyệt.
 - Được chốt kỳ chưa hết ngày, hoặc còn đơn có chuyến chưa hoàn thành.
+
+## Đ-44. P16 · Báo cáo vận hành và giấy vận tải PDF (2026-12-11)
+
+Chủ dự án chốt (plan chi tiết `docs/plan/chi-tiet/P16-bao-cao-giay-van-tai-pdf.md`):
+
+1. **Công thức chỉ số** làm theo bản đề xuất ở tab 2. Chuyến tính vào ngày hoàn thành, đơn vào ngày kết thúc (việc cuối xong), đều theo giờ Việt Nam. Việc giao nhập bù chỉ có ảnh chứng từ được tính là **không đủ** bằng chứng.
+2. **"Chuyến trên hệ thống":** hệ thống không có số chuyến khách đối chiếu, nên chỉ hiện số chuyến `COMPLETED`, không hiện tỷ lệ.
+3. `groupBy` = `DAY` | `VEHICLE` | `DRIVER` | `CUSTOMER`; chuyến chở nhiều khách tính cho từng khách; chỉ số không chia được theo chiều đang nhóm (km và ngày xe theo khách, ngày xe theo tài xế) để trống.
+4. Thêm `GET /reports/operations/export?from=&to=&groupBy=` (`report.export`), tạo ngay trong yêu cầu, `export_jobs.kind = REPORT_XLSX`.
+5. Giấy vận tải in trường hiện có, thiếu thì "—"; chuyến `DRAFT` có dòng "BẢN NHÁP", chuyến `CANCELLED` có dòng "CHUYẾN ĐÃ HUỶ". Nhập thông tin công ty và đối chiếu Nghị định 158/2024 là việc trước phát hành.
+
+Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại):
+
+6. Thiếu `from`/`to` thì lấy từ đầu tháng tới hôm nay; kỳ tối đa 366 ngày.
+7. **Khung giờ của điểm** là phần giao các khung của những việc tại điểm; điểm không đến (`SKIPPED`) không vào mẫu số.
+8. **Km hợp lệ** đòi ảnh đồng hồ ở cả lúc xuất phát và lúc kết thúc. **Ngoại lệ** gồm StopIssue, Incident, cờ `odometer_anomaly` và `geofence_mismatch`.
+9. **Sử dụng xe** của cả đội = số cặp (xe công ty, ngày có chuyến đã hoàn thành) ÷ (số đầu xe đang dùng × số ngày trong kỳ).
+10. **Giao thành công lần đầu:** đơn khách hẹn lại vẫn nằm trong mẫu số và được đếm thêm một cột riêng. **Chứng từ gốc đúng hạn:** đơn chưa đủ 7 ngày mà chưa nhận cũng tính là chưa đúng hạn.
+11. Việc và điểm đã làm xong trên chuyến `TRANSFERRED` vẫn tính cho chỉ số bằng chứng, đúng giờ, thời gian chờ.
+12. Giấy vận tải của chuyến thuê ngoài lấy biển số và tên tài xế của nhà vận tải. Danh sách trường nằm ở `frontend/packages/domain/src/waybill-fields.json`, phía máy chủ có kiểm thử so khớp.

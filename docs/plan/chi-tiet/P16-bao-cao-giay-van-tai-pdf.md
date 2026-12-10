@@ -1,7 +1,7 @@
 # P16 · Báo cáo vận hành, giấy vận tải PDF · Kế hoạch triển khai
 
 > **Cho agent thực hiện:** dùng `/tms-phase P16-Tyy` (hoặc `superpowers:executing-plans`), TDD từng bước, đánh dấu ô khi xong.
-> **Trạng thái: CHỜ CHỦ DỰ ÁN DUYỆT (lập 2026-12-11). Chưa viết mã.**
+> **Trạng thái: chủ dự án duyệt Q1–Q7 theo đề xuất ngày 2026-12-11; mã T01–T04 xong ngày 2026-12-11 (Đ-44).**
 
 **Mục tiêu:** Ban giám đốc và điều phối xem báo cáo vận hành theo ngày, xe, tài xế, khách (RPT-03) và xuất Excel; điều phối in giấy vận tải PDF cho mọi chuyến (phần in của DSP-01, Đ-18).
 
@@ -68,10 +68,10 @@ Thứ tự: **T01 → T02 → T03 → T04**. T03 không phụ thuộc T01/T02.
 `on_time` cần dung sai theo công ty: `v_stop_times` trả `arrived_at, window_from, window_to`, truy vấn ở T02 áp `kpi.on_time_tolerance_min` (không viết cứng trong view).
 
 **Các bước**
-- [ ] Đỏ: `ReportingViewsIT` dựng dữ liệu bằng SQL với kết quả biết trước, mỗi công thức một test: `rpt03_kmValidNeedsBothOdometersPhotoAndNoAnomaly`, `rpt03_backfillRatioCountsOwnTripsOnly`, `rpt03_evidenceCompleteRequiresEveryRequirement`, `rpt03_onTimeUsesTolerance`, `rpt03_firstAttemptExcludesRetriedOrders`, `rpt03_paperworkOnTimeWithinSevenDays`, `rpt03_emptyKmOverTotalKm`, `rpt03_syncWithinTwoMinutes`, `rpt03_cancelledTripsAndOrdersExcluded`.
-- [ ] Viết migration cho từng view, ngày nghiệp vụ là `(completed_at at time zone 'Asia/Ho_Chi_Minh')::date`.
-- [ ] Test `tms_readonly` đọc được view và bị từ chối `select` trên `tracking.location_points`.
-- [ ] Commit `feat(reporting): RPT-03 view chỉ đọc cho chỉ số vận hành`.
+- [x] Đỏ: `ReportingViewsIT` dựng dữ liệu bằng SQL với kết quả biết trước, mỗi công thức một test: `rpt03_kmValidNeedsBothOdometersPhotoAndNoAnomaly`, `rpt03_backfillRatioCountsOwnTripsOnly`, `rpt03_evidenceCompleteRequiresEveryRequirement`, `rpt03_onTimeUsesTolerance`, `rpt03_firstAttemptExcludesRetriedOrders`, `rpt03_paperworkOnTimeWithinSevenDays`, `rpt03_emptyKmOverTotalKm`, `rpt03_syncWithinTwoMinutes`, `rpt03_cancelledTripsAndOrdersExcluded`.
+- [x] Viết migration cho từng view, ngày nghiệp vụ là `(completed_at at time zone 'Asia/Ho_Chi_Minh')::date`.
+- [x] Test `tms_readonly` đọc được view và bị từ chối `select` trên `tracking.location_points`.
+- [x] Commit `feat(reporting): RPT-03 view chỉ đọc cho chỉ số vận hành`.
 
 ## P16-T02 · API báo cáo và xuất Excel
 
@@ -88,14 +88,14 @@ Thứ tự: **T01 → T02 → T03 → T04**. T03 không phụ thuộc T01/T02.
 - `GET /reports/kpis?from=&to=` → mỗi chỉ số `{numerator, denominator, percent, targetPercent|null}`, thời gian chờ và bốc/dỡ `{median, p90}` theo khách và địa điểm, thời gian điều phối trung vị, ngoại lệ theo loại và lý do
 
 **Các bước**
-- [ ] Đỏ rồi xanh `ReportPeriodTest`, `RatioTest`.
-- [ ] `ReportQueries`: SQL tham số hoá trên view, `percentile_cont(0.5)`, `percentile_cont(0.9)`; mọi câu có `company_id = :companyId`.
-- [ ] Hai use case đọc `@RequiresPermission(Permission.REPORT_READ)`, `@Transactional(readOnly = true)`.
-- [ ] `ExportReportUseCase` (`REPORT_EXPORT`): `ExportJobs.create` → `ReportExcelWriter` (SXSSF, một sheet tổng hợp, một sheet chỉ số, chống chèn công thức như `StatementExcelWriter`) → `FileStorage.putObject(EXPORTS, "exports/reports/<companyId>/<jobId>.xlsx")` → `markDone`.
-- [ ] `ReportApiIT`: số liệu đúng theo từng `groupBy`, công ty khác không thấy, xuất xong lấy được qua `GET /exports/{id}`; `EndpointPermissionIT` cho 3 endpoint.
-- [ ] Commit `feat(reporting): RPT-03 API báo cáo vận hành và xuất Excel`.
+- [x] Đỏ rồi xanh `ReportPeriodTest`, `RatioTest`.
+- [x] `ReportQueries`: SQL tham số hoá trên view, `percentile_cont(0.5)`, `percentile_cont(0.9)`; mọi câu có `company_id = :companyId`.
+- [x] Hai use case đọc `@RequiresPermission(Permission.REPORT_READ)`, `@Transactional(readOnly = true)`.
+- [x] `ExportReportUseCase` (`REPORT_EXPORT`): `ExportJobs.create` → `ReportExcelWriter` (SXSSF, một sheet tổng hợp, một sheet chỉ số, chống chèn công thức như `StatementExcelWriter`) → `FileStorage.putObject(EXPORTS, "exports/reports/<companyId>/<jobId>.xlsx")` → `markDone`.
+- [x] `ReportApiIT`: số liệu đúng theo từng `groupBy`, công ty khác không thấy, xuất xong lấy được qua `GET /exports/{id}`; `EndpointPermissionIT` cho 3 endpoint.
+- [x] Commit `feat(reporting): RPT-03 API báo cáo vận hành và xuất Excel`.
 
-`EXPLAIN ANALYZE` trên dữ liệu một năm để P17-T03 (cần bộ sinh dữ liệu `--days=365`).
+`EXPLAIN ANALYZE` trên dữ liệu một năm (chưa làm) để P17-T03 (cần bộ sinh dữ liệu `--days=365`).
 
 ## P16-T03 · Giấy vận tải PDF
 
@@ -111,13 +111,13 @@ Thứ tự: **T01 → T02 → T03 → T04**. T03 không phụ thuộc T01/T02.
 - `GET /trips/{id}/waybill.pdf` → `application/pdf`, `Content-Disposition: attachment; filename="<mã chuyến>-v<n>.pdf"`
 
 **Các bước**
-- [ ] Tách `PdfRenderer`; `StatementWritersTest` vẫn xanh.
-- [ ] `waybill.ts` đọc nhãn và thứ tự từ JSON; test cũ vẫn xanh.
-- [ ] Đỏ: `WaybillDocumentTest` đọc `../frontend/packages/domain/src/waybill-fields.json` và so khoá, nhãn, thứ tự với phía Java (`waybill_javaFieldsMatchDomainPackage`), `waybill_skipsCancelledStopsAndTheirOrders`, `waybill_missingValuePrintsDash`, `waybill_outsourcedUsesCarrierPlateAndDriver`.
-- [ ] `PrintWaybillUseCase` (`TRIP_READ`), chuyến không thuộc công ty → 404; ghép bằng `DriverTripAssembler`, chuyến thuê ngoài lấy `carrier_plate`, `carrier_driver_name`.
-- [ ] `WaybillPdfIT`: PDF chứa đủ nhãn bắt buộc (đọc bằng PDFBox), tiếng Việt đúng dấu; đổi xe thì số phiên bản trên PDF tăng; `EndpointPermissionIT`.
-- [ ] Nút in trên màn hình chi tiết chuyến.
-- [ ] Commit `feat(dispatch): DSP-01 in giấy vận tải PDF (Đ-18)`.
+- [x] Tách `PdfRenderer`; `StatementWritersTest` vẫn xanh.
+- [x] `waybill.ts` đọc nhãn và thứ tự từ JSON; test cũ vẫn xanh.
+- [x] Đỏ: `WaybillDocumentTest` đọc `../frontend/packages/domain/src/waybill-fields.json` và so khoá, nhãn, thứ tự với phía Java (`waybill_javaFieldsMatchDomainPackage`), `waybill_skipsCancelledStopsAndTheirOrders`, `waybill_missingValuePrintsDash`, `waybill_outsourcedUsesCarrierPlateAndDriver`.
+- [x] `PrintWaybillUseCase` (`TRIP_READ`), chuyến không thuộc công ty → 404; ghép bằng `DriverTripAssembler`, chuyến thuê ngoài lấy `carrier_plate`, `carrier_driver_name`.
+- [x] `WaybillPdfIT`: PDF chứa đủ nhãn bắt buộc (đọc bằng PDFBox), tiếng Việt đúng dấu; đổi xe thì số phiên bản trên PDF tăng; `EndpointPermissionIT`.
+- [x] Nút in trên màn hình chi tiết chuyến.
+- [x] Commit `feat(dispatch): DSP-01 in giấy vận tải PDF (Đ-18)`.
 
 ## P16-T04 · Màn hình báo cáo
 
@@ -126,14 +126,14 @@ Thứ tự: **T01 → T02 → T03 → T04**. T03 không phụ thuộc T01/T02.
 - Sửa: `router.tsx`, `layout` (menu theo `report.read`), `apps/admin/package.json` (`echarts`)
 
 **Các bước**
-- [ ] Đỏ: `reports.test.tsx` — người không có `report.export` không thấy nút xuất; mẫu số 0 hiện "—"; số theo định dạng Việt Nam; đổi bộ lọc gọi lại API với tham số đúng.
-- [ ] Trang lọc theo khoảng ngày và `groupBy`, bảng antd, biểu đồ ECharts (nạp lười để không phình gói chính), nút xuất dùng lại cách tải của `settlement/ExportBar`.
-- [ ] Commit `feat(reporting): RPT-03 màn hình báo cáo`.
+- [x] Đỏ: `reports.test.tsx` — người không có `report.export` không thấy nút xuất; mẫu số 0 hiện "—"; số theo định dạng Việt Nam; đổi bộ lọc gọi lại API với tham số đúng.
+- [x] Trang lọc theo khoảng ngày và `groupBy`, bảng antd, biểu đồ ECharts (nạp lười để không phình gói chính), nút xuất dùng lại cách tải của `settlement/ExportBar`.
+- [x] Commit `feat(reporting): RPT-03 màn hình báo cáo`.
 
 ## Kết thúc phase
 
-- [ ] `spec-reviewer` trên diff nhánh, rồi `tms-done-check`.
-- [ ] Đ-44 (Q1–Q7), tab 4 (đường dẫn xuất, `groupBy`), trạng thái P16 trong `docs/plan/README.md`; cập nhật dòng P15 (PR #71 đã merge 2026-12-11, còn Playwright 8, 9).
+- [x] `spec-reviewer` trên diff nhánh, rồi `tms-done-check`.
+- [x] Đ-44 (Q1–Q7), tab 4 (đường dẫn xuất, `groupBy`), trạng thái P16 trong `docs/plan/README.md`; cập nhật dòng P15 (PR #71 đã merge 2026-12-11, còn Playwright 8, 9).
 - [ ] Push, mở PR, xem CI — khi chủ dự án cho phép.
 
 ## Lệch so với đặc tả

@@ -196,7 +196,7 @@ Giai đoạn 1 không tính tiền, nhưng phải ghi đủ các dữ kiện dư
 
 ## Chỉ số vận hành
 
-Các chỉ số này hiện trên báo cáo RPT-03, tính theo ngày, xe, tài xế, khách hàng. Công thức dưới đây là bản đề xuất; chốt chính thức ở M1. Mọi chỉ số loại trừ chuyến và đơn đã huỷ (trừ khi ghi rõ).
+Các chỉ số này hiện trên báo cáo RPT-03, tính theo ngày, xe, tài xế, khách hàng. Công thức dưới đây đã được chủ dự án chốt để hiện thực (Đ-44, gồm cách tính ngày và các chỗ làm rõ); đổi công thức thì sửa view trong schema `reporting`. Mọi chỉ số loại trừ chuyến và đơn đã huỷ (trừ khi ghi rõ).
 
 | Chỉ số | Công thức | Mục tiêu tháng đầu |
 | --- | --- | --- |
