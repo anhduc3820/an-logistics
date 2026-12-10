@@ -14,6 +14,7 @@ import vn.anlogistics.tms.shared.events.CarriedStateEvent;
  * @param parentOrderId đơn cha khi đây là đơn con; đơn cha đã tách không phát sự kiện này (Đ-35)
  * @param returnOfOrderId đơn gốc khi đây là đơn trả hàng
  * @param returnOrderIds các đơn trả hàng liên kết ({@code return_of_order_id})
+ * @param paperworkRequired đơn có cần chứng từ gốc không (BR-20); trống ở sự kiện {@code schemaVersion} 1
  */
 public record OrderCompleted(
         UUID eventId,
@@ -35,10 +36,11 @@ public record OrderCompleted(
         @Nullable Integer totalPallets,
         boolean lateCancel,
         List<PointResult> points,
-        List<UUID> returnOrderIds)
+        List<UUID> returnOrderIds,
+        @Nullable Boolean paperworkRequired)
         implements CarriedStateEvent {
 
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
 
     public OrderCompleted {
         points = List.copyOf(points);

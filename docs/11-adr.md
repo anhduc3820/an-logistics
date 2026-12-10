@@ -31,7 +31,7 @@
 | [ADR-14](adr/ADR-14-khoa-chinh-uuidv7.md) | Khoá chính UUIDv7 sinh ở ứng dụng, mã hiển thị riêng | Có thứ tự thời gian, tạo được khi mất sóng, không lộ số lượng | Số tự tăng; UUIDv4; ULID | Đã chốt | – |
 | [ADR-15](adr/ADR-15-tim-dia-chi-qua-may-chu.md) | Tìm địa chỉ qua máy chủ, sau interface; nhà cung cấp chọn bằng thử 50 địa chỉ thật | Giữ khoá API, đổi được nhà cung cấp | Gọi trực tiếp từ trình duyệt; tự dựng Nominatim | Chờ thử nghiệm, M1 | Kết quả so sánh Google Maps, Vietmap, Goong |
 | [ADR-16](adr/ADR-16-thu-vien-web-push.md) | Thư viện Web Push cho Java | Thư viện nhỏ, cần kiểm tra tình trạng bảo trì lúc chọn | Tự cài RFC 8291; FCM, OneSignal | Chờ thử nghiệm, Đợt 0 | Chọn giữa `dev.blanke.webpush` và `zerodep-web-push-java` |
-| [ADR-17](adr/ADR-17-xuat-pdf.md) | Cách xuất PDF bảng kê và giấy vận tải (Đ-18) | Phụ thuộc mẫu bảng kê khách duyệt | Gotenberg (cần ADR hạ tầng); JasperReports; in từ trình duyệt | Chờ thử nghiệm, Đợt 6 | Sau M3 |
+| [ADR-17](adr/ADR-17-xuat-pdf.md) | Cách xuất PDF bảng kê và giấy vận tải (Đ-18) | Phụ thuộc mẫu bảng kê khách duyệt | Gotenberg (cần ADR hạ tầng); JasperReports; in từ trình duyệt | Đã chốt: openhtmltopdf (2026-12-10) | Đã chốt |
 | [ADR-18](adr/ADR-18-phan-quyen-jcasbin.md) | Phân quyền bằng jCasbin (RBAC có miền `company_id`) thay cho `@PreAuthorize`; Spring Security chỉ lo xác thực | Đổi quyền có hiệu lực ngay; có miền cho nhiều công ty; chính sách kiểm thử độc lập được | `@PreAuthorize` + `hasAuthority`; Casbin theo đường dẫn HTTP; OPA, OpenFGA, Cerbos | Đã chốt; một phần thay bởi ADR-21, ADR-23 | Cần phân quyền theo thuộc tính cho người dùng bên ngoài (giai đoạn 3) |
 | [ADR-19](adr/ADR-19-maven-va-giao-dien-tinh.md) | Máy chủ build bằng Maven (một module); giao diện là SPA React build tĩnh, Caddy phục vụ | Spring Boot thuần, cấu hình build dễ đọc; deploy giao diện không cần khởi động lại ứng dụng | Gradle (Kotlin DSL); Maven nhiều module; nhúng giao diện vào JAR; Next.js | Đã chốt | Tách một phân hệ thành dịch vụ riêng |
 | [ADR-20](adr/ADR-20-redis-cache-va-kenh-tin.md) | Redis làm cache chính và kênh tin giữa các máy chủ; không giữ dữ liệu cần bền | Cache dùng chung cho mọi máy chủ; một kênh tin cho watcher Casbin và SSE | Caffeine + `LISTEN/NOTIFY`; Redis giữ cả phiên; cache hai tầng | Đã chốt | Redis thường xuyên chạm `maxmemory`; cần dùng Redis cho dữ liệu bền |
@@ -63,4 +63,3 @@
 | ADR-08 | Thử API của nhà cung cấp thiết bị giám sát hành trình | Tuần 2–4, kết luận M2 |
 | ADR-05 | Thử PWA trên thiết bị thật (quyết định đã chốt; không đạt thì xem lại ADR-05) | Tuần 2–4 |
 | ADR-16 | Chọn thư viện Web Push | Đợt 0 |
-| ADR-17 | Chọn thư viện chuyển HTML sang PDF | Đợt 6, sau M3 |

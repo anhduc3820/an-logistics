@@ -771,6 +771,46 @@ public class OrderStore {
                 fp == null ? null : FailureParty.valueOf(fp));
     }
 
+    /** Đơn thuộc ít nhất một kỳ đối soát đang chốt (BR-24, Đ-43). */
+    public boolean isPeriodLocked(UUID companyId, UUID orderId) {
+        return jdbc.sql("""
+                        select coalesce(cardinality(locked_period_ids), 0) > 0
+                        from ordering.orders where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", orderId)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
+    }
+
+    public void lockOrdersForPeriod(UUID companyId, UUID periodId, List<UUID> orderIds) {
+        if (orderIds.isEmpty()) {
+            return;
+        }
+        jdbc.sql("""
+                        update ordering.orders
+                        set locked_period_ids = array_append(array_remove(locked_period_ids, :periodId), :periodId)
+                        where company_id = :companyId and id in (:orderIds)""")
+                .param("periodId", periodId)
+                .param("companyId", companyId)
+                .param("orderIds", orderIds)
+                .update();
+    }
+
+    public void unlockOrdersForPeriod(UUID companyId, UUID periodId, List<UUID> orderIds) {
+        if (orderIds.isEmpty()) {
+            return;
+        }
+        jdbc.sql("""
+                        update ordering.orders
+                        set locked_period_ids = array_remove(locked_period_ids, :periodId)
+                        where company_id = :companyId and id in (:orderIds)""")
+                .param("periodId", periodId)
+                .param("companyId", companyId)
+                .param("orderIds", orderIds)
+                .update();
+    }
+
     private static OrderItemRow mapItem(ResultSet rs, int rowNum) throws SQLException {
         return new OrderItemRow(
                 rs.getObject("id", UUID.class),

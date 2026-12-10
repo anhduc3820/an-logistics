@@ -64,6 +64,9 @@ public class CancelOrderUseCase {
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
         var order = store.findByIdForUpdate(companyId, cmd.orderId())
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        if (store.isPeriodLocked(companyId, order.id())) {
+            throw new BusinessRuleViolation(ErrorCode.PERIOD_CLOSED);
+        }
         String reasonCode = OrderSupport.requireReason(
                         settingsApi, companyId, "CANCEL", cmd.reasonCode(), cmd.reasonNote())
                 .code();

@@ -372,6 +372,48 @@ public class WorkItemStore {
         announce(companyId, id);
     }
 
+    /** BR-22: việc cần xử lý {@code EDIT_APPROVAL} cho lần sửa số liệu vượt ngưỡng. */
+    public void openEditApproval(
+            UUID id, UUID companyId, UUID tripId, @Nullable UUID stopId, UUID correctionId, String title, Instant now) {
+        jdbc.sql("""
+                        insert into dispatch.work_items (
+                            id, company_id, created_at, updated_at, type, severity, title, trip_id, stop_id,
+                            source_ref_type, source_ref_id, opened_at)
+                        values (:id, :companyId, :now, :now, 'EDIT_APPROVAL', 'NORMAL', :title, :tripId, :stopId,
+                            'Correction', :correctionId, :now)""")
+                .param("id", id)
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .param("stopId", stopId)
+                .param("title", title)
+                .param("correctionId", correctionId)
+                .param("now", Timestamp.from(now))
+                .update();
+        announce(companyId, id);
+    }
+
+    /** Đóng việc cần xử lý gắn với đối tượng nguồn khi đối tượng đó đã được duyệt/từ chối (BR-22). */
+    public void closeBySourceRef(
+            UUID companyId, String sourceRefType, UUID sourceRefId, String note, Instant now, UUID actorId) {
+        List<UUID> ids = jdbc.sql("""
+                        update dispatch.work_items
+                        set status = 'CLOSED', closed_at = :now, resolution_note = :note,
+                            assignee_user_id = coalesce(assignee_user_id, :actorId),
+                            updated_at = :now, updated_by = :actorId, version = version + 1
+                        where company_id = :companyId and source_ref_type = :refType and source_ref_id = :refId
+                          and status <> 'CLOSED'
+                        returning id""")
+                .param("now", Timestamp.from(now))
+                .param("note", note)
+                .param("actorId", actorId)
+                .param("companyId", companyId)
+                .param("refType", sourceRefType)
+                .param("refId", sourceRefId)
+                .query(UUID.class)
+                .list();
+        ids.forEach(workItemId -> announce(companyId, workItemId));
+    }
+
     /** BR-13, BR-06: việc {@code STOP_ISSUE}; {@code source_ref_id} là mã sự kiện tài xế (Đ-41). */
     public void openStopIssue(UUID id, StopIssueReported event, String itemsJson, String title, Instant now) {
         jdbc.sql("""

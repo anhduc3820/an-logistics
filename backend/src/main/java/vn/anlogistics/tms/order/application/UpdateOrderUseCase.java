@@ -88,6 +88,9 @@ public class UpdateOrderUseCase {
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
         var existing = store.findByIdForUpdate(companyId, cmd.orderId())
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        if (store.isPeriodLocked(companyId, existing.id())) {
+            throw new BusinessRuleViolation(ErrorCode.PERIOD_CLOSED);
+        }
         if (existing.status().isTerminal() || store.hasChildOrders(companyId, existing.id())) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }

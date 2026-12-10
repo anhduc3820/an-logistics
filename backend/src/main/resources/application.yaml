@@ -45,6 +45,8 @@ spring:
 # tên môi trường trong khoá Redis tms:{env}:cache:… (ADR-20): local, staging, prod
 tms:
   env: ${TMS_ENV:local}
+  # địa chỉ công khai của máy chủ, dùng để viết đường dẫn ảnh /p/{code} trong bảng kê (RPT-01, Đ-25)
+  public-url: ${TMS_PUBLIC_URL:http://localhost:8080}
   authz:
     version-check-interval: PT60S   # so phiên bản chính sách quyền, bù khi mất tin Redis (ADR-21)
   # Ngưỡng bảo mật là cấu hình môi trường, không nằm trong bảng settings (Đ-12, tab 7)

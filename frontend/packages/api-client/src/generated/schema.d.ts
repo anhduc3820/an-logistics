@@ -546,6 +546,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/trips/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["request"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips/{id}/cancel": {
         parameters: {
             query?: never;
@@ -604,6 +620,86 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["assign_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/reopen-requests/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["rejectReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/reopen-requests/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approveReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/periods/{id}/reopen-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["requestReopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/periods/{id}/customer-confirmation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["confirmByCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/periods/{id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["closePeriod"];
         delete?: never;
         options?: never;
         head?: never;
@@ -978,6 +1074,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/corrections/{id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corrections/{id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/contracts": {
         parameters: {
             query?: never;
@@ -1162,6 +1290,118 @@ export interface paths {
             cookie?: never;
         };
         get: operations["stream"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/reopen-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listReopenRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/periods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listPeriods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/periods/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/periods/{id}/versions/{a}/diff/{b}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["diffVersions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/periods/{id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getPeriodLines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/periods/{id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["exportPeriod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/awaiting-paperwork": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listAwaitingPaperwork"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1370,6 +1610,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["get_12"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2250,6 +2506,44 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        RequestCorrectionBody: {
+            /** Format: uuid */
+            stopId?: string;
+            /** @enum {string} */
+            field: "ODOMETER_START" | "ODOMETER_END" | "ARRIVED_AT" | "WORK_STARTED_AT" | "DONE_AT" | "DEPARTED_AT" | "HANDLED_BY";
+            newValue: string;
+            reasonCode?: string;
+            reasonText?: string;
+        };
+        CorrectionView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            tripId?: string;
+            tripCode?: string;
+            /** Format: uuid */
+            stopId?: string;
+            /** @enum {string} */
+            field?: "ODOMETER_START" | "ODOMETER_END" | "ARRIVED_AT" | "WORK_STARTED_AT" | "DONE_AT" | "DEPARTED_AT" | "HANDLED_BY";
+            oldValue?: string;
+            newValue?: string;
+            deviationPct?: number;
+            reasonCode?: string;
+            reasonText?: string;
+            /** @enum {string} */
+            status?: "APPLIED" | "PENDING_APPROVAL" | "REJECTED";
+            /** Format: uuid */
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionNote?: string;
+            /** Format: int64 */
+            version?: number;
+        };
         CancelTripRequest: {
             reasonCode?: string;
             reasonNote?: string;
@@ -2313,6 +2607,96 @@ export interface components {
             acknowledgedWarnings?: string[];
             /** Format: int64 */
             version: number;
+        };
+        DecideReopenBody: {
+            /** Format: int64 */
+            version: number;
+            decisionNote?: string;
+        };
+        ReopenRequestView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            periodId?: string;
+            reasonCode?: string;
+            reasonText?: string;
+            /** @enum {string} */
+            status?: "PENDING" | "APPROVED" | "REJECTED";
+            /** Format: uuid */
+            createdBy?: string;
+            /** Format: date-time */
+            createdAt?: string;
+            /** Format: uuid */
+            decidedBy?: string;
+            /** Format: date-time */
+            decidedAt?: string;
+            decisionNote?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        RequestReopenBody: {
+            /** Format: int64 */
+            version: number;
+            reasonCode?: string;
+            reasonText?: string;
+        };
+        CustomerConfirmationBody: {
+            /** Format: int64 */
+            version: number;
+            /** Format: date */
+            confirmedOn: string;
+            confirmedBy?: string;
+            note?: string;
+        };
+        PeriodView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            customerId?: string;
+            customerName?: string;
+            /** Format: uuid */
+            contractId?: string;
+            contractCode?: string;
+            statementTemplate?: string;
+            /** Format: date */
+            periodStart?: string;
+            /** Format: date */
+            periodEnd?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "CLOSED" | "REOPEN_REQUESTED";
+            /** Format: int32 */
+            currentVersion?: number;
+            /** Format: date */
+            customerConfirmedOn?: string;
+            customerConfirmedBy?: string;
+            customerConfirmationNote?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            /** Format: int64 */
+            version?: number;
+        };
+        ClosePeriodBody: {
+            /** Format: int64 */
+            version: number;
+        };
+        CloseResult: {
+            period?: components["schemas"]["PeriodView"];
+            version?: components["schemas"]["VersionSummaryView"];
+        };
+        VersionSummaryView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            periodId?: string;
+            /** Format: int32 */
+            versionNo?: number;
+            /** Format: date-time */
+            closedAt?: string;
+            /** Format: uuid */
+            closedBy?: string;
+            /** Format: int32 */
+            lineCount?: number;
+            checksum?: string;
         };
         ArchiveRoleRequest: {
             /** Format: int64 */
@@ -2600,6 +2984,11 @@ export interface components {
             contactName?: string;
             contactPhone?: string;
         };
+        DecideCorrectionBody: {
+            /** Format: int64 */
+            version: number;
+            decisionNote?: string;
+        };
         CreateContractRequest: {
             /** Format: uuid */
             customerId?: string;
@@ -2762,6 +3151,191 @@ export interface components {
         SseEmitter: {
             /** Format: int64 */
             timeout?: number;
+        };
+        PageResultReopenRequestView: {
+            items?: components["schemas"]["ReopenRequestView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        PageResultPeriodView: {
+            items?: components["schemas"]["PeriodView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        FieldChange: {
+            field?: string;
+            before?: string;
+            after?: string;
+        };
+        OrderDiff: {
+            /** Format: uuid */
+            orderId?: string;
+            orderCode?: string;
+            /** @enum {string} */
+            kind?: "ADDED" | "REMOVED" | "CHANGED";
+            before?: components["schemas"]["StatementVersionLine"];
+            after?: components["schemas"]["StatementVersionLine"];
+            changes?: components["schemas"]["FieldChange"][];
+        };
+        ProofRef: {
+            /** Format: uuid */
+            proofId?: string;
+            kind?: string;
+            s3Key?: string;
+        };
+        StatementLineData: {
+            /** Format: uuid */
+            orderId?: string;
+            orderCode?: string;
+            customerRef?: string;
+            orderType?: string;
+            orderStatus?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            lateCancel?: boolean;
+            cancelReasonCode?: string;
+            /** Format: uuid */
+            parentOrderId?: string;
+            /** Format: uuid */
+            returnOfOrderId?: string;
+            returnOrderIds?: string[];
+            /** Format: uuid */
+            tripId?: string;
+            tripCode?: string;
+            tripKind?: string;
+            outsourced?: boolean;
+            vehiclePlate?: string;
+            vehicleTypeName?: string;
+            trips?: components["schemas"]["TripSummary"][];
+            pickupPlaces?: string[];
+            deliveryPlaces?: string[];
+            /** Format: int32 */
+            stopCount?: number;
+            totalKm?: number;
+            loadedKm?: number;
+            emptyKm?: number;
+            /** Format: int32 */
+            overnightCount?: number;
+            weightKg?: number;
+            volumeM3?: number;
+            /** Format: int32 */
+            packages?: number;
+            /** Format: int32 */
+            pallets?: number;
+            /** Format: int32 */
+            redeliveryCustomer?: number;
+            /** Format: int32 */
+            redeliveryCompany?: number;
+            factFlags?: string[];
+            paperworkStatus?: string;
+            /** Format: date-time */
+            paperworkReceivedAt?: string;
+            stops?: components["schemas"]["StopDetail"][];
+        };
+        StatementVersionDiff: {
+            /** Format: int32 */
+            fromVersion?: number;
+            /** Format: int32 */
+            toVersion?: number;
+            /** Format: int32 */
+            addedCount?: number;
+            /** Format: int32 */
+            removedCount?: number;
+            /** Format: int32 */
+            changedCount?: number;
+            /** Format: int32 */
+            unchangedCount?: number;
+            diffs?: components["schemas"]["OrderDiff"][];
+        };
+        StatementVersionLine: {
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            tripId?: string;
+            flags?: string[];
+            data?: components["schemas"]["StatementLineData"];
+        };
+        StopDetail: {
+            /** Format: uuid */
+            orderPointId?: string;
+            /** Format: uuid */
+            stopId?: string;
+            /** Format: uuid */
+            tripId?: string;
+            tripCode?: string;
+            vehiclePlate?: string;
+            pointType?: string;
+            /** Format: int32 */
+            seq?: number;
+            /** Format: int32 */
+            attemptNo?: number;
+            placeName?: string;
+            /** Format: date-time */
+            arrivedAt?: string;
+            /** Format: date-time */
+            workStartedAt?: string;
+            /** Format: date-time */
+            completedAt?: string;
+            /** Format: date-time */
+            departedAt?: string;
+            /** Format: int32 */
+            waitMin?: number;
+            /** Format: int32 */
+            handlingMin?: number;
+            handledBy?: string;
+            recipientName?: string;
+            result?: string;
+            backfilled?: boolean;
+            proofs?: components["schemas"]["ProofRef"][];
+        };
+        TripSummary: {
+            /** Format: uuid */
+            tripId?: string;
+            tripCode?: string;
+            kind?: string;
+            vehiclePlate?: string;
+            vehicleTypeName?: string;
+            /** Format: date-time */
+            completedAt?: string;
+        };
+        LineView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            periodId?: string;
+            /** Format: uuid */
+            customerId?: string;
+            customerName?: string;
+            /** Format: uuid */
+            contractId?: string;
+            contractCode?: string;
+            /** Format: uuid */
+            orderId?: string;
+            /** Format: uuid */
+            tripId?: string;
+            flags?: string[];
+            data?: components["schemas"]["StatementLineData"];
+            /** Format: date-time */
+            updatedAt?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        PeriodLinesView: {
+            period?: components["schemas"]["PeriodView"];
+            lines?: components["schemas"]["LineView"][];
+        };
+        StatementExportJob: {
+            /** Format: uuid */
+            jobId?: string;
+            status?: string;
         };
         RoleView: {
             /** Format: uuid */
@@ -3099,6 +3673,15 @@ export interface components {
         };
         PageResultCustomerView: {
             items?: components["schemas"]["CustomerView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
+        };
+        PageResultCorrectionView: {
+            items?: components["schemas"]["CorrectionView"][];
             /** Format: int32 */
             page?: number;
             /** Format: int32 */
@@ -4411,6 +4994,32 @@ export interface operations {
             };
         };
     };
+    request: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestCorrectionBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CorrectionView"];
+                };
+            };
+        };
+    };
     cancel: {
         parameters: {
             query?: never;
@@ -4511,6 +5120,136 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["TripDetailView"];
+                };
+            };
+        };
+    };
+    rejectReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideReopenBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReopenRequestView"];
+                };
+            };
+        };
+    };
+    approveReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideReopenBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReopenRequestView"];
+                };
+            };
+        };
+    };
+    requestReopen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestReopenBody"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ReopenRequestView"];
+                };
+            };
+        };
+    };
+    confirmByCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CustomerConfirmationBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PeriodView"];
+                };
+            };
+        };
+    };
+    closePeriod: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosePeriodBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CloseResult"];
                 };
             };
         };
@@ -5333,6 +6072,58 @@ export interface operations {
             };
         };
     };
+    reject: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideCorrectionBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CorrectionView"];
+                };
+            };
+        };
+    };
+    approve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideCorrectionBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["CorrectionView"];
+                };
+            };
+        };
+    };
     list_10: {
         parameters: {
             query?: {
@@ -5682,6 +6473,171 @@ export interface operations {
             };
         };
     };
+    listReopenRequests: {
+        parameters: {
+            query?: {
+                status?: "PENDING" | "APPROVED" | "REJECTED";
+                periodId?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultReopenRequestView"];
+                };
+            };
+        };
+    };
+    listPeriods: {
+        parameters: {
+            query?: {
+                customerId?: string;
+                status?: "OPEN" | "CLOSED" | "REOPEN_REQUESTED";
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultPeriodView"];
+                };
+            };
+        };
+    };
+    getVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["VersionSummaryView"][];
+                };
+            };
+        };
+    };
+    diffVersions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                a: string;
+                b: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementVersionDiff"];
+                };
+            };
+        };
+    };
+    getPeriodLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PeriodLinesView"];
+                };
+            };
+        };
+    };
+    exportPeriod: {
+        parameters: {
+            query?: {
+                template?: string;
+                format?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["StatementExportJob"];
+                };
+            };
+        };
+    };
+    listAwaitingPaperwork: {
+        parameters: {
+            query?: {
+                customerId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["LineView"][];
+                };
+            };
+        };
+    };
     list_14: {
         parameters: {
             query?: never;
@@ -5970,6 +6926,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["DispatchBoardView"];
+                };
+            };
+        };
+    };
+    list_18: {
+        parameters: {
+            query?: {
+                status?: "APPLIED" | "PENDING_APPROVAL" | "REJECTED";
+                tripId?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultCorrectionView"];
                 };
             };
         };

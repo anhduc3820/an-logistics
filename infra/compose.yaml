@@ -30,6 +30,7 @@ services:
     image: ${ECR:?}/tms-app:${APP_TAG:?}
     env_file: .env # gồm DB_URL, REDIS_URL: đổi hai tham số này là chuyển mức B, C (tab 8)
     environment:
+      TMS_PUBLIC_URL: https://${TMS_DOMAIN:?}
       JAVA_TOOL_OPTIONS: "-Xmx${JAVA_XMX:-768m} -XX:+UseCompactObjectHeaders -XX:+ExitOnOutOfMemoryError"
       # Ứng dụng không cần hai mật khẩu này dù chúng nằm chung trong .env.
       POSTGRES_PASSWORD: ""

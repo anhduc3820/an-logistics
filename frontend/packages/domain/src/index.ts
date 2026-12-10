@@ -38,6 +38,14 @@ export {
   type TripStatus,
   type VehicleAvailability,
   type WorkItemStatus,
+  CORRECTION_FIELD,
+  CORRECTION_STATUS,
+  HANDLED_BY,
+  REOPEN_REQUEST_STATUS,
+  SETTLEMENT_PERIOD_STATUS,
+  STATEMENT_FLAG,
+  type CorrectionField,
+  type SettlementPeriodStatus,
 } from './statuses.js';
 export {
   buildWaybill,

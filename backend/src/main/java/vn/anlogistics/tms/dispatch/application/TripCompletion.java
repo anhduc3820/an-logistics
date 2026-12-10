@@ -80,11 +80,12 @@ class TripCompletion {
 
             var carrier = store.findCarrier(companyId, tripId);
             UUID vehicleId = trip.vehicleId();
-            UUID vehicleTypeId = vehicleId == null
-                    ? null
-                    : fleet.findVehicle(companyId, vehicleId)
-                            .map(FleetApi.VehicleInfo::vehicleTypeId)
-                            .orElse(null);
+            var vehicle = vehicleId == null
+                    ? Optional.<FleetApi.VehicleInfo>empty()
+                    : fleet.findVehicle(companyId, vehicleId);
+            UUID vehicleTypeId =
+                    vehicle.map(FleetApi.VehicleInfo::vehicleTypeId).orElse(null);
+            String vehiclePlate = vehicle.map(FleetApi.VehicleInfo::plate).orElse(null);
             events.publishEvent(new TripCompleted(
                     ids.newId(),
                     now,
@@ -94,6 +95,7 @@ class TripCompletion {
                     trip.code(),
                     trip.kind().name(),
                     vehicleId,
+                    vehiclePlate,
                     trip.trailerId(),
                     trip.driverId(),
                     trip.driverUserId(),

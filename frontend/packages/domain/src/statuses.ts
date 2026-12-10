@@ -138,3 +138,48 @@ export const WORK_ITEM_SEVERITY = {
   NORMAL: { label: 'Thường', color: 'processing' },
   LOW: { label: 'Thấp', color: 'default' },
 } as const satisfies Record<string, StatusMeta>;
+
+export const SETTLEMENT_PERIOD_STATUS = {
+  OPEN: { label: 'Đang mở', color: 'processing' },
+  CLOSED: { label: 'Đã chốt', color: 'success' },
+  REOPEN_REQUESTED: { label: 'Chờ duyệt mở lại', color: 'warning' },
+} as const satisfies Record<string, StatusMeta>;
+
+export type SettlementPeriodStatus = keyof typeof SETTLEMENT_PERIOD_STATUS;
+
+export const REOPEN_REQUEST_STATUS = {
+  PENDING: { label: 'Chờ duyệt', color: 'warning' },
+  APPROVED: { label: 'Đã duyệt', color: 'success' },
+  REJECTED: { label: 'Từ chối', color: 'error' },
+} as const satisfies Record<string, StatusMeta>;
+
+export const CORRECTION_STATUS = {
+  PENDING_APPROVAL: { label: 'Chờ Kế toán duyệt', color: 'warning' },
+  APPLIED: { label: 'Đã áp dụng', color: 'success' },
+  REJECTED: { label: 'Từ chối', color: 'error' },
+} as const satisfies Record<string, StatusMeta>;
+
+/** Cờ trên dòng bảng kê (BR-18, BR-22, BR-23). */
+export const STATEMENT_FLAG = {
+  edited: { label: 'Đã sửa số liệu', color: 'warning' },
+  backfilled: { label: 'Nhập bù', color: 'purple' },
+  late_entry: { label: 'Vào kỳ muộn', color: 'orange' },
+} as const satisfies Record<string, StatusMeta>;
+
+export const CORRECTION_FIELD = {
+  ODOMETER_START: 'Km đầu',
+  ODOMETER_END: 'Km cuối',
+  ARRIVED_AT: 'Giờ đến điểm',
+  WORK_STARTED_AT: 'Giờ bắt đầu bốc/dỡ',
+  DONE_AT: 'Giờ hoàn thành',
+  DEPARTED_AT: 'Giờ rời điểm',
+  HANDLED_BY: 'Người bốc xếp',
+} as const satisfies Record<string, string>;
+
+export type CorrectionField = keyof typeof CORRECTION_FIELD;
+
+export const HANDLED_BY = {
+  DRIVER: 'Tài xế',
+  WAREHOUSE: 'Kho',
+  HIRED: 'Thuê ngoài',
+} as const satisfies Record<string, string>;

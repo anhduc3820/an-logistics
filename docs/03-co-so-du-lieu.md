@@ -290,16 +290,18 @@ create table settlement.settlement_periods (
   status text not null default 'OPEN' check (status in ('OPEN','CLOSED','REOPEN_REQUESTED')),
   current_version int not null default 0,
   customer_confirmed_on date, customer_confirmed_by text, customer_confirmation_note text,  -- Đ-05
-  unique (company_id, customer_id, contract_id, period_start)
+  unique nulls not distinct (company_id, customer_id, contract_id, period_start)  -- Đ-43
 );
 
 create table settlement.statement_lines (       -- dòng đang làm việc, sửa được khi kỳ mở
   <cột chung>,
-  period_id uuid not null references settlement.settlement_periods(id),
-  order_id uuid not null, trip_id uuid,
+  period_id uuid references settlement.settlement_periods(id),  -- trống khi chờ chứng từ gốc (Đ-43)
+  customer_id uuid not null, contract_id uuid,
+  order_id uuid not null, trip_id uuid,          -- chuyến cuối của đơn
   data jsonb not null,                          -- các cột bảng kê đã tính
   flags text[] not null default '{}',           -- edited, backfilled, late_entry
-  unique (period_id, order_id)
+  unique (company_id, order_id),
+  unique nulls not distinct (period_id, order_id)
 );
 
 create table settlement.statement_versions (     -- bất biến sau khi ghi
@@ -311,7 +313,13 @@ create table settlement.statement_versions (     -- bất biến sau khi ghi
   lines jsonb not null,                         -- toàn bộ dòng tại thời điểm chốt
   unique (period_id, version_no)
 );
+
+-- Khoá kỳ đã chốt (BR-24, Đ-43): order và dispatch ghi theo PeriodClosed, PeriodReopened.
+alter table ordering.orders add column locked_period_ids uuid[] not null default '{}';
+alter table dispatch.trips add column locked_period_ids uuid[] not null default '{}';
 ```
+
+`settlement.trip_snapshots` và `settlement.order_snapshots` là bảng chiếu sự kiện, giữ dữ liệu đến trước `OrderCompleted` để dòng bảng kê ghép đúng dù sự kiện tới theo thứ tự nào (Đ-43; DDL trong migration `V202612111100`).
 
 ### Nhật ký thao tác (`audit`)
 

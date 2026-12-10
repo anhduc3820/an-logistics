@@ -938,6 +938,128 @@ public class TripStore {
                 .orElse(null);
     }
 
+    /** Chuyến thuộc ít nhất một kỳ đối soát đang chốt (BR-22, BR-24, Đ-43). */
+    public boolean isPeriodLocked(UUID companyId, UUID tripId) {
+        return jdbc.sql("""
+                        select coalesce(cardinality(locked_period_ids), 0) > 0
+                        from dispatch.trips where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .query(Boolean.class)
+                .optional()
+                .orElse(false);
+    }
+
+    public void lockTripsForPeriod(UUID companyId, UUID periodId, List<UUID> tripIds) {
+        if (tripIds.isEmpty()) {
+            return;
+        }
+        jdbc.sql("""
+                        update dispatch.trips
+                        set locked_period_ids = array_append(array_remove(locked_period_ids, :periodId), :periodId)
+                        where company_id = :companyId and id in (:tripIds)""")
+                .param("periodId", periodId)
+                .param("companyId", companyId)
+                .param("tripIds", tripIds)
+                .update();
+    }
+
+    public void unlockTripsForPeriod(UUID companyId, UUID periodId, List<UUID> tripIds) {
+        if (tripIds.isEmpty()) {
+            return;
+        }
+        jdbc.sql("""
+                        update dispatch.trips
+                        set locked_period_ids = array_remove(locked_period_ids, :periodId)
+                        where company_id = :companyId and id in (:tripIds)""")
+                .param("periodId", periodId)
+                .param("companyId", companyId)
+                .param("tripIds", tripIds)
+                .update();
+    }
+
+    /** Áp lần sửa đồng hồ km sau khi chuyến đã hoàn thành (BR-22). */
+    public void applyOdometerCorrection(
+            UUID companyId,
+            UUID tripId,
+            vn.anlogistics.tms.dispatch.domain.CorrectionField field,
+            BigDecimal newKm,
+            Instant now,
+            UUID actorId) {
+        String column = field == vn.anlogistics.tms.dispatch.domain.CorrectionField.ODOMETER_START
+                ? "odometer_start_km"
+                : "odometer_end_km";
+        jdbc.sql("update dispatch.trips set "
+                        + column
+                        + " = :km, updated_at = :now, updated_by = :actorId, version = version + 1"
+                        + " where company_id = :companyId and id = :id")
+                .param("km", newKm, java.sql.Types.NUMERIC)
+                .param("now", Timestamp.from(now))
+                .param("actorId", actorId)
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .update();
+        announce(companyId, tripId);
+    }
+
+    /** Áp lần sửa mốc giờ hoặc người bốc xếp tại điểm dừng sau khi chuyến đã hoàn thành (BR-22). */
+    public void applyStopFieldCorrection(
+            UUID companyId,
+            UUID tripId,
+            UUID stopId,
+            vn.anlogistics.tms.dispatch.domain.CorrectionField field,
+            String normalizedValue,
+            Instant now,
+            UUID actorId) {
+        if (field == vn.anlogistics.tms.dispatch.domain.CorrectionField.HANDLED_BY) {
+            jdbc.sql("""
+                            update dispatch.stops
+                            set handled_by = :val, updated_at = :now, updated_by = :actorId, version = version + 1
+                            where company_id = :companyId and trip_id = :tripId and id = :stopId""")
+                    .param("val", normalizedValue)
+                    .param("now", Timestamp.from(now))
+                    .param("actorId", actorId)
+                    .param("companyId", companyId)
+                    .param("tripId", tripId)
+                    .param("stopId", stopId)
+                    .update();
+        } else {
+            String column = switch (field) {
+                case ARRIVED_AT -> "arrived_at";
+                case WORK_STARTED_AT -> "work_started_at";
+                case DONE_AT -> "done_at";
+                case DEPARTED_AT -> "departed_at";
+                default -> throw new IllegalArgumentException("Unsupported stop field: " + field);
+            };
+            Timestamp ts = Timestamp.from(Instant.parse(normalizedValue));
+            jdbc.sql("update dispatch.stops set "
+                            + column
+                            + " = :ts, updated_at = :now, updated_by = :actorId, version = version + 1"
+                            + " where company_id = :companyId and trip_id = :tripId and id = :stopId")
+                    .param("ts", ts)
+                    .param("now", Timestamp.from(now))
+                    .param("actorId", actorId)
+                    .param("companyId", companyId)
+                    .param("tripId", tripId)
+                    .param("stopId", stopId)
+                    .update();
+            if (field == vn.anlogistics.tms.dispatch.domain.CorrectionField.DONE_AT) {
+                jdbc.sql("""
+                                update dispatch.stop_tasks
+                                set completed_at = :ts, updated_at = :now, updated_by = :actorId, version = version + 1
+                                where company_id = :companyId and stop_id = :stopId
+                                  and status in ('DONE','DONE_WITH_ISSUES')""")
+                        .param("ts", ts)
+                        .param("now", Timestamp.from(now))
+                        .param("actorId", actorId)
+                        .param("companyId", companyId)
+                        .param("stopId", stopId)
+                        .update();
+            }
+        }
+        touchProgress(companyId, tripId, now, actorId);
+    }
+
     public void markCompleted(
             UUID companyId,
             UUID tripId,

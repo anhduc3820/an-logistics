@@ -1380,6 +1380,34 @@ paths:
       x-permission:
         allOf:
         - trip.dispatch
+  /api/v1/trips/{id}/corrections:
+    post:
+      tags:
+      - correction-controller
+      operationId: request
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestCorrectionBody"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CorrectionView"
+      x-permission:
+        allOf:
+        - trip.edit_completed
   /api/v1/trips/{id}/cancel:
     post:
       tags:
@@ -1492,6 +1520,146 @@ paths:
       x-permission:
         allOf:
         - trip.dispatch
+  /api/v1/settlement/reopen-requests/{id}/reject:
+    post:
+      tags:
+      - settlement-controller
+      operationId: rejectReopen
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecideReopenBody"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReopenRequestView"
+      x-permission:
+        allOf:
+        - period.reopen.approve
+  /api/v1/settlement/reopen-requests/{id}/approve:
+    post:
+      tags:
+      - settlement-controller
+      operationId: approveReopen
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecideReopenBody"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReopenRequestView"
+      x-permission:
+        allOf:
+        - period.reopen.approve
+  /api/v1/settlement/periods/{id}/reopen-requests:
+    post:
+      tags:
+      - settlement-controller
+      operationId: requestReopen
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RequestReopenBody"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ReopenRequestView"
+      x-permission:
+        allOf:
+        - period.reopen.request
+  /api/v1/settlement/periods/{id}/customer-confirmation:
+    post:
+      tags:
+      - settlement-controller
+      operationId: confirmByCustomer
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CustomerConfirmationBody"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PeriodView"
+      x-permission:
+        allOf:
+        - statement.manage
+  /api/v1/settlement/periods/{id}/close:
+    post:
+      tags:
+      - settlement-controller
+      operationId: closePeriod
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ClosePeriodBody"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CloseResult"
+      x-permission:
+        allOf:
+        - period.close
   /api/v1/roles/{id}/archive:
     post:
       tags:
@@ -2403,6 +2571,62 @@ paths:
       x-permission:
         allOf:
         - masterdata.write
+  /api/v1/corrections/{id}/reject:
+    post:
+      tags:
+      - correction-controller
+      operationId: reject
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecideCorrectionBody"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CorrectionView"
+      x-permission:
+        allOf:
+        - edit.approve
+  /api/v1/corrections/{id}/approve:
+    post:
+      tags:
+      - correction-controller
+      operationId: approve
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DecideCorrectionBody"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CorrectionView"
+      x-permission:
+        allOf:
+        - edit.approve
   /api/v1/contracts:
     get:
       tags:
@@ -2778,6 +3002,238 @@ paths:
         anyOf:
         - map.view
         - trip.read
+  /api/v1/settlement/reopen-requests:
+    get:
+      tags:
+      - settlement-controller
+      operationId: listReopenRequests
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+      - name: periodId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 200
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultReopenRequestView"
+      x-permission:
+        allOf:
+        - statement.read
+  /api/v1/settlement/periods:
+    get:
+      tags:
+      - settlement-controller
+      operationId: listPeriods
+      parameters:
+      - name: customerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - CLOSED
+          - REOPEN_REQUESTED
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 200
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultPeriodView"
+      x-permission:
+        allOf:
+        - statement.read
+  /api/v1/settlement/periods/{id}/versions:
+    get:
+      tags:
+      - settlement-controller
+      operationId: getVersions
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/VersionSummaryView"
+      x-permission:
+        allOf:
+        - statement.read
+  /api/v1/settlement/periods/{id}/versions/{a}/diff/{b}:
+    get:
+      tags:
+      - settlement-controller
+      operationId: diffVersions
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: a
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: b
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StatementVersionDiff"
+      x-permission:
+        allOf:
+        - statement.read
+  /api/v1/settlement/periods/{id}/lines:
+    get:
+      tags:
+      - settlement-controller
+      operationId: getPeriodLines
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PeriodLinesView"
+      x-permission:
+        allOf:
+        - statement.read
+  /api/v1/settlement/periods/{id}/export:
+    get:
+      tags:
+      - settlement-controller
+      operationId: exportPeriod
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: template
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: format
+        in: query
+        required: false
+        schema:
+          type: string
+          default: xlsx
+          pattern: xlsx|pdf
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/StatementExportJob"
+      x-permission:
+        allOf:
+        - statement.export
+  /api/v1/settlement/awaiting-paperwork:
+    get:
+      tags:
+      - settlement-controller
+      operationId: listAwaitingPaperwork
+      parameters:
+      - name: customerId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LineView"
+      x-permission:
+        allOf:
+        - statement.read
   /api/v1/roles:
     get:
       tags:
@@ -3139,6 +3595,54 @@ paths:
       x-permission:
         allOf:
         - trip.read
+  /api/v1/corrections:
+    get:
+      tags:
+      - correction-controller
+      operationId: list_18
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - APPLIED
+          - PENDING_APPROVAL
+          - REJECTED
+      - name: tripId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 200
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultCorrectionView"
+      x-permission:
+        allOf:
+        - edit.approve
   /api/v1/audit-log:
     get:
       tags:
@@ -5010,6 +5514,94 @@ components:
           format: int64
       required:
       - version
+    RequestCorrectionBody:
+      type: object
+      properties:
+        stopId:
+          type: string
+          format: uuid
+        field:
+          type: string
+          enum:
+          - ODOMETER_START
+          - ODOMETER_END
+          - ARRIVED_AT
+          - WORK_STARTED_AT
+          - DONE_AT
+          - DEPARTED_AT
+          - HANDLED_BY
+        newValue:
+          type: string
+          maxLength: 100
+          minLength: 0
+        reasonCode:
+          type: string
+          maxLength: 64
+          minLength: 0
+        reasonText:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - field
+      - newValue
+    CorrectionView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        tripId:
+          type: string
+          format: uuid
+        tripCode:
+          type: string
+        stopId:
+          type: string
+          format: uuid
+        field:
+          type: string
+          enum:
+          - ODOMETER_START
+          - ODOMETER_END
+          - ARRIVED_AT
+          - WORK_STARTED_AT
+          - DONE_AT
+          - DEPARTED_AT
+          - HANDLED_BY
+        oldValue:
+          type: string
+        newValue:
+          type: string
+        deviationPct:
+          type: number
+        reasonCode:
+          type: string
+        reasonText:
+          type: string
+        status:
+          type: string
+          enum:
+          - APPLIED
+          - PENDING_APPROVAL
+          - REJECTED
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+          format: uuid
+        decidedAt:
+          type: string
+          format: date-time
+        decisionNote:
+          type: string
+        version:
+          type: integer
+          format: int64
     CancelTripRequest:
       type: object
       properties:
@@ -5157,6 +5749,174 @@ components:
       - driverId
       - vehicleId
       - version
+    DecideReopenBody:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        decisionNote:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - version
+    ReopenRequestView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        periodId:
+          type: string
+          format: uuid
+        reasonCode:
+          type: string
+        reasonText:
+          type: string
+        status:
+          type: string
+          enum:
+          - PENDING
+          - APPROVED
+          - REJECTED
+        createdBy:
+          type: string
+          format: uuid
+        createdAt:
+          type: string
+          format: date-time
+        decidedBy:
+          type: string
+          format: uuid
+        decidedAt:
+          type: string
+          format: date-time
+        decisionNote:
+          type: string
+        version:
+          type: integer
+          format: int64
+    RequestReopenBody:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        reasonCode:
+          type: string
+          maxLength: 64
+          minLength: 0
+        reasonText:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - version
+    CustomerConfirmationBody:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        confirmedOn:
+          type: string
+          format: date
+        confirmedBy:
+          type: string
+          maxLength: 200
+          minLength: 0
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - confirmedOn
+      - version
+    PeriodView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        customerName:
+          type: string
+        contractId:
+          type: string
+          format: uuid
+        contractCode:
+          type: string
+        statementTemplate:
+          type: string
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        status:
+          type: string
+          enum:
+          - OPEN
+          - CLOSED
+          - REOPEN_REQUESTED
+        currentVersion:
+          type: integer
+          format: int32
+        customerConfirmedOn:
+          type: string
+          format: date
+        customerConfirmedBy:
+          type: string
+        customerConfirmationNote:
+          type: string
+        lineCount:
+          type: integer
+          format: int32
+        version:
+          type: integer
+          format: int64
+    ClosePeriodBody:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
+    CloseResult:
+      type: object
+      properties:
+        period:
+          $ref: "#/components/schemas/PeriodView"
+        version:
+          $ref: "#/components/schemas/VersionSummaryView"
+    VersionSummaryView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        periodId:
+          type: string
+          format: uuid
+        versionNo:
+          type: integer
+          format: int32
+        closedAt:
+          type: string
+          format: date-time
+        closedBy:
+          type: string
+          format: uuid
+        lineCount:
+          type: integer
+          format: int32
+        checksum:
+          type: string
     ArchiveRoleRequest:
       type: object
       properties:
@@ -5798,6 +6558,18 @@ components:
       required:
       - kind
       - name
+    DecideCorrectionBody:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        decisionNote:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - version
     CreateContractRequest:
       type: object
       properties:
@@ -6149,6 +6921,344 @@ components:
         timeout:
           type: integer
           format: int64
+    PageResultReopenRequestView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReopenRequestView"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    PageResultPeriodView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PeriodView"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    FieldChange:
+      type: object
+      properties:
+        field:
+          type: string
+        before:
+          type: string
+        after:
+          type: string
+    OrderDiff:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+        kind:
+          type: string
+          enum:
+          - ADDED
+          - REMOVED
+          - CHANGED
+        before:
+          $ref: "#/components/schemas/StatementVersionLine"
+        after:
+          $ref: "#/components/schemas/StatementVersionLine"
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldChange"
+    ProofRef:
+      type: object
+      properties:
+        proofId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        s3Key:
+          type: string
+    StatementLineData:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+        customerRef:
+          type: string
+        orderType:
+          type: string
+        orderStatus:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+        lateCancel:
+          type: boolean
+        cancelReasonCode:
+          type: string
+        parentOrderId:
+          type: string
+          format: uuid
+        returnOfOrderId:
+          type: string
+          format: uuid
+        returnOrderIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        tripId:
+          type: string
+          format: uuid
+        tripCode:
+          type: string
+        tripKind:
+          type: string
+        outsourced:
+          type: boolean
+        vehiclePlate:
+          type: string
+        vehicleTypeName:
+          type: string
+        trips:
+          type: array
+          items:
+            $ref: "#/components/schemas/TripSummary"
+        pickupPlaces:
+          type: array
+          items:
+            type: string
+        deliveryPlaces:
+          type: array
+          items:
+            type: string
+        stopCount:
+          type: integer
+          format: int32
+        totalKm:
+          type: number
+        loadedKm:
+          type: number
+        emptyKm:
+          type: number
+        overnightCount:
+          type: integer
+          format: int32
+        weightKg:
+          type: number
+        volumeM3:
+          type: number
+        packages:
+          type: integer
+          format: int32
+        pallets:
+          type: integer
+          format: int32
+        redeliveryCustomer:
+          type: integer
+          format: int32
+        redeliveryCompany:
+          type: integer
+          format: int32
+        factFlags:
+          type: array
+          items:
+            type: string
+        paperworkStatus:
+          type: string
+        paperworkReceivedAt:
+          type: string
+          format: date-time
+        stops:
+          type: array
+          items:
+            $ref: "#/components/schemas/StopDetail"
+    StatementVersionDiff:
+      type: object
+      properties:
+        fromVersion:
+          type: integer
+          format: int32
+        toVersion:
+          type: integer
+          format: int32
+        addedCount:
+          type: integer
+          format: int32
+        removedCount:
+          type: integer
+          format: int32
+        changedCount:
+          type: integer
+          format: int32
+        unchangedCount:
+          type: integer
+          format: int32
+        diffs:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderDiff"
+    StatementVersionLine:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        tripId:
+          type: string
+          format: uuid
+        flags:
+          type: array
+          items:
+            type: string
+        data:
+          $ref: "#/components/schemas/StatementLineData"
+    StopDetail:
+      type: object
+      properties:
+        orderPointId:
+          type: string
+          format: uuid
+        stopId:
+          type: string
+          format: uuid
+        tripId:
+          type: string
+          format: uuid
+        tripCode:
+          type: string
+        vehiclePlate:
+          type: string
+        pointType:
+          type: string
+        seq:
+          type: integer
+          format: int32
+        attemptNo:
+          type: integer
+          format: int32
+        placeName:
+          type: string
+        arrivedAt:
+          type: string
+          format: date-time
+        workStartedAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: string
+          format: date-time
+        departedAt:
+          type: string
+          format: date-time
+        waitMin:
+          type: integer
+          format: int32
+        handlingMin:
+          type: integer
+          format: int32
+        handledBy:
+          type: string
+        recipientName:
+          type: string
+        result:
+          type: string
+        backfilled:
+          type: boolean
+        proofs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProofRef"
+    TripSummary:
+      type: object
+      properties:
+        tripId:
+          type: string
+          format: uuid
+        tripCode:
+          type: string
+        kind:
+          type: string
+        vehiclePlate:
+          type: string
+        vehicleTypeName:
+          type: string
+        completedAt:
+          type: string
+          format: date-time
+    LineView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        periodId:
+          type: string
+          format: uuid
+        customerId:
+          type: string
+          format: uuid
+        customerName:
+          type: string
+        contractId:
+          type: string
+          format: uuid
+        contractCode:
+          type: string
+        orderId:
+          type: string
+          format: uuid
+        tripId:
+          type: string
+          format: uuid
+        flags:
+          type: array
+          items:
+            type: string
+        data:
+          $ref: "#/components/schemas/StatementLineData"
+        updatedAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+    PeriodLinesView:
+      type: object
+      properties:
+        period:
+          $ref: "#/components/schemas/PeriodView"
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/LineView"
+    StatementExportJob:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        status:
+          type: string
     RoleView:
       type: object
       properties:
@@ -6753,6 +7863,22 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/CustomerView"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
+    PageResultCorrectionView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CorrectionView"
         page:
           type: integer
           format: int32

@@ -1,12 +1,23 @@
 package vn.anlogistics.tms.masterdata;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 
 /** Giao diện công khai duy nhất của phân hệ masterdata cho phân hệ khác (tab 1 § Cấu trúc bên trong một phân hệ). */
 public interface MasterdataApi {
+
+    record PeriodBounds(LocalDate start, LocalDate end) {}
+
+    record ContractPeriodRule(
+            UUID contractId,
+            UUID customerId,
+            String periodType,
+            short periodAnchorDay,
+            String assignmentRule,
+            String statementTemplate) {}
 
     record VehicleTypeInfo(
             UUID id,
@@ -60,4 +71,16 @@ public interface MasterdataApi {
 
     /** Nhà xe còn dùng (chưa lưu trữ), cho chuyến thuê ngoài (DSP-05). */
     boolean carrierExists(UUID companyId, UUID carrierId);
+
+    /** Quy tắc xếp kỳ và mẫu bảng kê của hợp đồng (BR-23, RPT-01, Đ-43). */
+    Optional<ContractPeriodRule> findPeriodRule(UUID companyId, UUID contractId);
+
+    /** Tính khoảng ngày của kỳ chứa {@code businessDate} theo thuật toán MDM-05 (BR-23). */
+    PeriodBounds calculatePeriod(LocalDate businessDate, String periodType, int anchorDay);
+
+    /** Tên địa điểm hiển thị trên bảng kê (RPT-01). */
+    Optional<String> findLocationName(UUID companyId, UUID locationId);
+
+    /** Tên nhà xe thuê ngoài hiển thị trên bảng kê (RPT-01). */
+    Optional<String> findCarrierName(UUID companyId, UUID carrierId);
 }

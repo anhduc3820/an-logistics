@@ -1,0 +1,78 @@
+package vn.anlogistics.tms.settlement;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.List;
+import java.util.UUID;
+import vn.anlogistics.tms.settlement.domain.LineFlags;
+import vn.anlogistics.tms.settlement.domain.StatementLineData;
+import vn.anlogistics.tms.settlement.domain.StatementVersionLine;
+
+/** Dòng bảng kê giả cho kiểm thử mẫu và bộ ghi file. */
+public final class StatementSamples {
+
+    private StatementSamples() {}
+
+    public static StatementVersionLine line(int n) {
+        var done = Instant.parse("2026-11-03T08:20:00Z");
+        var stop = new StatementLineData.StopDetail(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                "CX-2611-00008",
+                "51C-000.01",
+                "DELIVERY",
+                2,
+                1,
+                "Đại lý Bình Dương – đường Nguyễn Thị Minh Khai",
+                done,
+                done,
+                done,
+                done,
+                15,
+                45,
+                "HIRED",
+                "Người nhận Ưu Đãi",
+                "DONE_WITH_ISSUES",
+                true,
+                List.of(new StatementLineData.ProofRef(UUID.randomUUID(), "PHOTO", "proofs/a.jpg")));
+        var data = new StatementLineData(
+                UUID.randomUUID(),
+                "DH-2611-%05d".formatted(n),
+                "PO-7781",
+                "DELIVERY",
+                "DONE",
+                done,
+                false,
+                null,
+                null,
+                null,
+                List.of(),
+                UUID.randomUUID(),
+                "CX-2611-00008",
+                "NORMAL",
+                false,
+                "51C-000.01",
+                "Thùng kín 5 tấn",
+                List.of(),
+                List.of("Kho Long Hậu"),
+                List.of("Đại lý Bình Dương", "Đại lý Biên Hoà"),
+                3,
+                new BigDecimal("8450.5"),
+                new BigDecimal("96.2"),
+                null,
+                0,
+                new BigDecimal("4850"),
+                new BigDecimal("18.5"),
+                220,
+                8,
+                0,
+                0,
+                List.of("distance_unavailable"),
+                null,
+                null,
+                List.of(stop));
+        return new StatementVersionLine(
+                data.orderId(), data.tripId(), List.of(LineFlags.EDITED, LineFlags.BACKFILLED), data);
+    }
+}

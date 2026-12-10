@@ -24,6 +24,7 @@ public record TripCompleted(
         String tripCode,
         String kind,
         @Nullable UUID vehicleId,
+        @Nullable String vehiclePlate,
         @Nullable UUID trailerId,
         @Nullable UUID driverId,
         @Nullable UUID driverUserId,
@@ -39,7 +40,7 @@ public record TripCompleted(
         List<Stop> stops)
         implements CarriedStateEvent {
 
-    public static final int SCHEMA_VERSION = 1;
+    public static final int SCHEMA_VERSION = 2;
 
     public TripCompleted {
         stops = List.copyOf(stops);
