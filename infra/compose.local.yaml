@@ -21,7 +21,7 @@ services:
       retries: 20
 
   redis:   # chỉ cache và kênh tin (ADR-20); cấu hình như tab 8, ảnh redis:8
-    image: redis:8.12.0
+    image: redis:8.12.1
     command: >
       redis-server --requirepass ${REDIS_PASSWORD:?đặt trong infra/.env}
                    --maxmemory 128mb --maxmemory-policy allkeys-lru
