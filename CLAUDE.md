@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Current state
 
-As of 2026-12-13 the code for P00…P17 is merged into `master` (last: PR #85, all 7 CI jobs green). The per-phase status and what is left for each lives in `docs/plan/README.md`; most open items need a running stack or staging (Playwright flows, device trials, `ops/perf` measurements, k6, the restore drill, the production release). P03 is blocked: nothing has been planned or applied against AWS; the owner follows `docs/runbooks/aws-first-apply.md`. Open owner decision: how to delete S3 photos older than the retention period when a customer has their own period (Đ-45).
+As of 2026-12-13 the code for P00…P17 is merged into `master` (last: PR #85, all 7 CI jobs green). The per-phase status and what is left for each lives in `docs/plan/README.md`; the Playwright flows run on a real stack in the PR CI job `e2e` (`infra/ci/e2e-stack.sh`, PR #87). Most open items need staging or devices (device trials, `ops/perf` measurements, k6, the restore drill, the production release). P03 is blocked: nothing has been planned or applied against AWS; the owner follows `docs/runbooks/aws-first-apply.md`. Open owner decision: how to delete S3 photos older than the retention period when a customer has their own period (Đ-45).
 
-The dev machine has no Docker and no Terraform, so integration tests (`*IT`) and Terraform checks run only on CI, and the local compose stack has not been tried. For the `tms-postgres` image only, Trivy blocks just the vulnerabilities that have a fix (owner, 2026-12-02; tab 7, Đ-33).
+The dev machine has no Docker and no Terraform, so integration tests (`*IT`), Playwright and Terraform checks run only on CI, and the local compose stack has only been tried there. For the `tms-postgres` image only, Trivy blocks just the vulnerabilities that have a fix (owner, 2026-12-02; tab 7, Đ-33).
 
 The repo holds the project specification in `docs/`, all written in Vietnamese, and the phased implementation plan in `docs/plan/` (see "Implementation plan and how to work" below):
 

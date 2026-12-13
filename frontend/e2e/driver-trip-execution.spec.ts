@@ -16,8 +16,8 @@ test.use({
 });
 
 /**
- * Khung camera đôi khi trống: PhotoField gán `srcObject` trong requestAnimationFrame, có lúc chạy trước khi thẻ video
- * được vẽ (xem ghi chú lỗi ở docs/plan/README.md). Đóng rồi mở lại camera như tài xế sẽ làm; bỏ vòng này khi đã sửa.
+ * Khung camera đôi khi trống, nghi do PhotoField gán `srcObject` trong requestAnimationFrame trước khi thẻ video được
+ * vẽ (chưa kiểm chứng; ghi chú lỗi ở docs/plan/README.md). Đóng rồi mở lại camera như tài xế sẽ làm; bỏ vòng này khi đã sửa.
  */
 async function openCameraWithPicture(page: Page, label: RegExp): Promise<void> {
   const video = page.locator('video.camera-preview');
