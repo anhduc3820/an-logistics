@@ -42,7 +42,7 @@ class LocationRetentionJob {
     }
 
     @SystemOnly
-    @Scheduled(cron = "0 5 3 * * *", zone = "Asia/Ho_Chi_Minh")
+    @Scheduled(cron = "0 0 3 * * *", zone = "Asia/Ho_Chi_Minh")
     @SchedulerLock(name = "tracking.locationRetention", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     void cleanup() {
         LocalDate cutoff = BusinessTime.today(clock).withDayOfMonth(1).minusMonths(retentionMonths());

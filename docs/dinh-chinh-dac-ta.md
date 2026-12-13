@@ -1895,6 +1895,8 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 4. **Hạn lưu phân vùng** (`location_points`, `event_locations`) là chung cho mọi công ty nên lấy hạn dài nhất trong các công ty (`retention.location_months`, `retention.photo_months`). Trước khi xoá phân vùng vị trí, đường đi rút gọn (`ST_Simplify` 20 m trên UTM 48N) của từng chuyến được lưu vào `tracking.trip_tracks`; `drop_location_partition` vẫn từ chối nếu còn chuyến chưa có đường đi.
 5. **Cảnh báo "việc dọn không chạy 48 giờ"** dùng số đo `tms.cleanup.runs` (chiều `job=technical`), mức Thường, chỉ `prod`.
 6. **Xuất dữ liệu tài xế** nằm ở phân hệ `reporting` (đọc qua các view `reporting.v_driver_data_*`, ngoại lệ JOIN xuyên schema duy nhất); khác view báo cáo, các view này có dữ liệu cá nhân nên thu hồi `SELECT` của `tms_readonly`. Mỗi lần xuất ghi `PERSONAL_DATA_EXPORTED` (`entity_type = Driver`) cùng giao dịch với việc tạo `export_jobs`. File ở `exports/drivers/<companyId>/<jobId>.zip` (bucket `…-proofs`, tự xoá sau 7 ngày, Đ-35).
+7. **Cảnh báo dọn dữ liệu chỉ theo dõi `shared`** (một số đo `tms.cleanup.runs{job=technical}`); các job còn lại cùng giờ, cùng nhịp lịch, và hai job phân vùng đã đẩy số đo `job=location`/`event_locations` để thêm cảnh báo riêng khi cần. Chủ dự án xem lại xem một số đo có đủ cho yêu cầu của tab 7 không.
+8. **File xuất dữ liệu tài xế chỉ người tạo việc tải được** (`ExportKind.DRIVER_DATA_ZIP` không có quyền xem thay, Đ-29): nếu có nhiều Quản trị, người khác không tải được file của người tạo.
 
 Còn mở:
 

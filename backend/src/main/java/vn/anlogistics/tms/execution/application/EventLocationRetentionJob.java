@@ -36,7 +36,7 @@ class EventLocationRetentionJob {
     }
 
     @SystemOnly
-    @Scheduled(cron = "0 5 3 * * *", zone = "Asia/Ho_Chi_Minh")
+    @Scheduled(cron = "0 0 3 * * *", zone = "Asia/Ho_Chi_Minh")
     @SchedulerLock(name = "execution.eventLocationRetention", lockAtMostFor = "PT30M", lockAtLeastFor = "PT1M")
     void cleanup() {
         int months = SettingKey.RETENTION_PHOTO_MONTHS.defaultValue();

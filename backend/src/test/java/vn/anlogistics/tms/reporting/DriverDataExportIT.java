@@ -116,7 +116,7 @@ class DriverDataExportIT extends TripScenario {
         var data = new ReportingSamples(jdbc, company());
         UUID driver = data.driver("Tài xế quyền");
 
-        for (String role : new String[] {"DISPATCHER", "ACCOUNTANT", "DIRECTOR"}) {
+        for (String role : new String[] {"DISPATCHER", "ACCOUNTANT", "DIRECTOR", "DRIVER"}) {
             as(login(role))
                     .post("/api/v1/drivers/" + driver + "/data-export")
                     .then()
