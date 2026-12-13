@@ -1,7 +1,7 @@
 # P15 · Bảng kê, sửa số liệu, chốt kỳ có phiên bản · Kế hoạch triển khai
 
 > **Cho agent thực hiện:** dùng `/tms-phase P15-Tyy` (hoặc `superpowers:executing-plans`), TDD từng bước, đánh dấu ô khi xong.
-> **Trạng thái: chủ dự án đã chốt Q1–Q4 ngày 2026-12-10, đang thực hiện trên nhánh `feat/RPT-01-settlement`.**
+> **Trạng thái: chủ dự án đã chốt Q1–Q4 ngày 2026-12-10, mã T01–T05 đã merge vào `master` (PR #71, 2026-12-11).**
 
 **Mục tiêu:** Kế toán xem bảng kê theo khách và kỳ dựng hoàn toàn từ sự kiện, duyệt lần sửa số liệu vượt ngưỡng, xuất file, chốt kỳ thành phiên bản bất biến, mở lại có Ban giám đốc duyệt (BR-22…BR-25).
 

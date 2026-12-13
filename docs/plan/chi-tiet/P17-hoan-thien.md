@@ -1,6 +1,6 @@
 # P17 · Plan chi tiết: dọn dữ liệu, tải, 10 luồng, khôi phục thử, tài liệu
 
-> Viết ngày 2026-12-13; chủ dự án chốt các điểm hỏi ngày 2026-12-13 (xem Đ-45) và yêu cầu làm hết P17. Plan phase: `docs/plan/P17-hoan-thien.md`. Nhánh: `chore/P17-<tên>`, mỗi task một PR (< ~400 dòng không tính mã sinh).
+> **Trạng thái: mã đã merge vào `master` (PR #85, 2026-12-13, CI xanh); phần còn lại xem dòng P17 ở `docs/plan/README.md`.** Viết ngày 2026-12-13; chủ dự án chốt các điểm hỏi ngày 2026-12-13 (xem Đ-45) và yêu cầu làm hết P17. Plan phase: `docs/plan/P17-hoan-thien.md`. Nhánh: `chore/P17-<tên>`, mỗi task một PR (< ~400 dòng không tính mã sinh).
 
 **Goal:** đưa hệ thống tới trạng thái phát hành M6: dữ liệu quá hạn được dọn đúng giờ và có cảnh báo, xuất được dữ liệu một tài xế, truy vấn chính chạy tốt trên dữ liệu 1 năm, k6 đạt, đủ 10 luồng Playwright, khôi phục thử đạt RTO, tài liệu khớp mã.
 
@@ -88,7 +88,7 @@ T01a → T01b → T01c (một chuỗi, cùng chạm job/migration); T02 độc l
 
 ## Lệch so với đặc tả / Điểm cần chủ dự án quyết
 
-0. **Đã làm trong PR (T01a–T05):** xem Đ-45. Nhật ký phần còn lại ở cuối README P17.
+0. **Đã làm trong PR (T01a–T05):** xem Đ-45.
 1. **Giờ xoá `provider_raw_samples`:** hiện ở job 02:00 của `tracking`, tab 1 ghi 03:00 → chuyển sang job 03:00 (không cần Đ-xx, chỉ khớp tab).
 2. **Xoá ảnh S3 + "khách có hạn riêng" (CÒN MỞ):** cột `masterdata.customers.photo_retention_months` đã có (Đ-05), nhưng `execution.proofs` (append-only, không có khách) không biết hạn riêng của khách và `execution` không được gọi `masterdata`; `FileStorage` cũng chưa có thao tác xoá. Cần chủ dự án quyết cách: sao chép hạn riêng vào `StopTask` lúc lập chuyến (như yêu cầu bằng chứng, Đ-22) rồi `execution` đọc qua sự kiện, hay để quy tắc vòng đời S3 lo phần ảnh. Chưa làm; ảnh hiện không bị xoá bởi ứng dụng.
 3. **Quyền xuất dữ liệu tài xế:** mã quyền nào (có trong 32 quyền hay thêm mới → ảnh hưởng ma trận 5 × 32)?

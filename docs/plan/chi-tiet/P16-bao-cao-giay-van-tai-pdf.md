@@ -1,7 +1,7 @@
 # P16 · Báo cáo vận hành, giấy vận tải PDF · Kế hoạch triển khai
 
 > **Cho agent thực hiện:** dùng `/tms-phase P16-Tyy` (hoặc `superpowers:executing-plans`), TDD từng bước, đánh dấu ô khi xong.
-> **Trạng thái: chủ dự án duyệt Q1–Q7 theo đề xuất ngày 2026-12-11; mã T01–T04 xong ngày 2026-12-11 (Đ-44).**
+> **Trạng thái: chủ dự án duyệt Q1–Q7 theo đề xuất ngày 2026-12-11; mã T01–T04 xong ngày 2026-12-11 (Đ-44), merge vào `master` (PR #84, 2026-12-13).**
 
 **Mục tiêu:** Ban giám đốc và điều phối xem báo cáo vận hành theo ngày, xe, tài xế, khách (RPT-03) và xuất Excel; điều phối in giấy vận tải PDF cho mọi chuyến (phần in của DSP-01, Đ-18).
 
