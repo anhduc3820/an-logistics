@@ -73,6 +73,9 @@ test('chuyến thuê ngoài được nhập bù hiện trên bảng kê với c�
   await page.locator('.ant-select-item-option').first().click();
   await page.getByLabel('Biển số').fill('51C-999.98');
   await page.getByLabel('Tên tài xế').fill('Bác Sáu');
+  // Có giờ dự kiến thì chuyến mới hiện trong "Sửa số liệu" (danh sách lọc theo ngày dự kiến)
+  await page.getByLabel('Giờ đi dự kiến').fill(vietnamTime(70));
+  await page.getByLabel('Giờ về dự kiến').fill(vietnamTime(-60));
   await page
     .getByRole('row', { name: new RegExp(orderCode) })
     .getByRole('checkbox')
