@@ -962,6 +962,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/drivers/{id}/data-export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["exportDriverData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/driver/uploads": {
         parameters: {
             query?: never;
@@ -2941,6 +2957,11 @@ export interface components {
             /** @enum {string} */
             licenseScheme?: "LEGACY_2017" | "LAW_2024";
             photoKeys?: string[];
+        };
+        DriverDataExportJob: {
+            /** Format: uuid */
+            jobId?: string;
+            status?: string;
         };
         DriverUploadRequest: {
             key: string;
@@ -5941,6 +5962,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["ComplianceDocumentDto"];
+                };
+            };
+        };
+    };
+    exportDriverData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DriverDataExportJob"];
                 };
             };
         };

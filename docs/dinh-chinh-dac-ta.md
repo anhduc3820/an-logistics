@@ -1881,3 +1881,23 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 11. Việc và điểm đã làm xong trên chuyến `TRANSFERRED` vẫn tính cho chỉ số bằng chứng, đúng giờ, thời gian chờ. Chuyến này không có `BillableFact` nên thời gian chờ, bốc dỡ tính từ mốc của điểm, cùng công thức với `execution`.
 12. Giấy vận tải của chuyến thuê ngoài lấy biển số và tên tài xế của nhà vận tải. Danh sách trường nằm ở `frontend/packages/domain/src/waybill-fields.json`, phía máy chủ có kiểm thử so khớp.
 13. **Thời gian điều phối:** lấy lần gửi đầu tiên trong lịch sử gán (thu hồi, từ chối xoá `dispatched_at`). Việc xếp thêm vào chuyến đã gửi tính từ lúc xếp. Xe thuê ngoài tính từ lúc xuất phát. Việc đã gỡ khỏi chuyến không tính.
+
+## Đ-45. P17 · Dọn dữ liệu, xuất dữ liệu tài xế (2026-12-13)
+
+Chủ dự án chốt (plan chi tiết `docs/plan/chi-tiet/P17-hoan-thien.md`):
+
+1. **Quyền xuất dữ liệu một tài xế** là `user.manage` (chỉ Quản trị), không thêm mã quyền mới; ma trận vẫn 5 × 32.
+2. **Tuyến giả lập cho dữ liệu 1 năm** nội suy giữa các địa điểm trong danh mục, ghi rõ là giả lập.
+
+Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại):
+
+3. **Việc dọn 03:00** do từng phân hệ giữ bảng của mình (`shared`, `identity`, `tracking`, `settlement`, `execution`); không phân hệ nào xoá bảng của phân hệ khác. Việc xoá `provider_raw_samples` chuyển từ job tạo phân vùng 02:00 sang 03:00 cho khớp tab 1. `rate_limit_buckets` xoá hết mỗi lần chạy vì Bucket4j không lưu thời điểm và bộ đếm đầy lại sau tối đa 1 phút.
+4. **Hạn lưu phân vùng** (`location_points`, `event_locations`) là chung cho mọi công ty nên lấy hạn dài nhất trong các công ty (`retention.location_months`, `retention.photo_months`). Trước khi xoá phân vùng vị trí, đường đi rút gọn (`ST_Simplify` 20 m trên UTM 48N) của từng chuyến được lưu vào `tracking.trip_tracks`; `drop_location_partition` vẫn từ chối nếu còn chuyến chưa có đường đi.
+5. **Cảnh báo "việc dọn không chạy 48 giờ"** dùng số đo `tms.cleanup.runs` (chiều `job=technical`), mức Thường, chỉ `prod`.
+6. **Xuất dữ liệu tài xế** nằm ở phân hệ `reporting` (đọc qua các view `reporting.v_driver_data_*`, ngoại lệ JOIN xuyên schema duy nhất); khác view báo cáo, các view này có dữ liệu cá nhân nên thu hồi `SELECT` của `tms_readonly`. Mỗi lần xuất ghi `PERSONAL_DATA_EXPORTED` (`entity_type = Driver`) cùng giao dịch với việc tạo `export_jobs`. File ở `exports/drivers/<companyId>/<jobId>.zip` (bucket `…-proofs`, tự xoá sau 7 ngày, Đ-35).
+7. **Cảnh báo dọn dữ liệu chỉ theo dõi `shared`** (một số đo `tms.cleanup.runs{job=technical}`); các job còn lại cùng giờ, cùng nhịp lịch, và hai job phân vùng đã đẩy số đo `job=location`/`event_locations` để thêm cảnh báo riêng khi cần. Chủ dự án xem lại xem một số đo có đủ cho yêu cầu của tab 7 không.
+8. **File xuất dữ liệu tài xế chỉ người tạo việc tải được** (`ExportKind.DRIVER_DATA_ZIP` không có quyền xem thay, Đ-29): nếu có nhiều Quản trị, người khác không tải được file của người tạo.
+
+Còn mở:
+
+- **Xoá ảnh S3 quá hạn (`retention.photo_months`, bỏ qua khách có hạn riêng):** `customers.photo_retention_months` đã có nhưng `execution.proofs` không mang khách và `execution` không được gọi `masterdata` (Đ-24); `FileStorage` chưa có thao tác xoá. Cần chốt cách sao chép hạn riêng của khách vào `StopTask` lúc lập chuyến (Đ-22) hay để quy tắc vòng đời S3 lo. Chưa làm.

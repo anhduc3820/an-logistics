@@ -1,6 +1,6 @@
 # Cảnh báo (tab 8 § Giám sát và cảnh báo): sev1 = nghiêm trọng, sev2 = cao; báo và báo hết đều gửi email qua SNS
 # (riêng cảnh báo sao lưu thất bại không có thư báo hết).
-# Ba cảnh báo còn lại của tab 8: REJECTED (P07), nguồn vị trí (P14), dọn dữ liệu (P17).
+# Ba cảnh báo còn lại của tab 8: REJECTED (P07), nguồn vị trí (P14), dọn dữ liệu (P17, cleanup_stale).
 locals {
   alerts = [aws_sns_topic.alerts.arn]
 }
@@ -229,6 +229,26 @@ resource "aws_cloudwatch_metric_alarm" "backup_failed" {
   threshold           = 1
   treat_missing_data  = "notBreaching"
   alarm_actions       = local.alerts
+}
+
+# Việc dọn 03:00 (tab 3, tab 7): ứng dụng tăng tms.cleanup.runs mỗi lần chạy xong. Không có số đo trong 48 giờ (hoặc
+# ứng dụng tắt) cũng báo. Chỉ prod: staging tắt ban đêm nên việc 03:00 không chạy.
+resource "aws_cloudwatch_metric_alarm" "cleanup_stale" {
+  count = local.is_prod ? 1 : 0
+
+  alarm_name          = "${local.name}-sev3-cleanup-stale"
+  alarm_description   = "Việc dọn dữ liệu quá hạn không chạy thành công trong 48 giờ"
+  namespace           = "TMS/App"
+  metric_name         = "tms.cleanup.runs.count"
+  dimensions          = { env = var.env, job = "technical" }
+  statistic           = "Sum"
+  period              = 86400
+  evaluation_periods  = 2
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+  treat_missing_data  = "breaching"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
 }
 
 # Số đo health check của Route 53 chỉ có ở us-east-1, nên cảnh báo và kênh SNS cũng ở đó.
