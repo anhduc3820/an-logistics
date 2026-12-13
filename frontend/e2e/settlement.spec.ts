@@ -86,7 +86,7 @@ test('chuyến thuê ngoài được nhập bù hiện trên bảng kê với c�
   await page.getByRole('button', { name: 'Gửi (xe thuê ngoài đi)' }).click();
   await page.getByRole('button', { name: 'Nhập bù' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nhập bù thay tài xế' });
-  await dialog.getByLabel('Giờ xuất phát').fill(vietnamTime(60));
+  // Chuyến thuê ngoài gửi đi là chạy luôn (Đ-42) nên hộp nhập bù không hỏi giờ xuất phát
   for (const [index, minutes] of [50, 25].entries()) {
     await dialog.getByLabel('Giờ tới điểm').nth(index).fill(vietnamTime(minutes));
     await dialog
