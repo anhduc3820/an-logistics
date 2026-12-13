@@ -25,7 +25,7 @@ test('huỷ điểm khi tài xế mất mạng sinh việc cần xử lý, khôn
     login(DISPATCHER_PHONE),
     login(driverPhone(2), 'DRIVER_PWA'),
   ]);
-  const { tripId, orderId } = await dispatchedTrip(dispatcher, admin, 1, driverPhone(2));
+  const { tripId, orderId } = await dispatchedTrip(dispatcher, admin, '51C-900.18', driverPhone(2));
   const view = await get<TripView>(driver, `/api/v1/driver/trips/${tripId}`);
   const deviceId = randomUUID();
   const t0 = Date.now() - 120_000;

@@ -25,7 +25,7 @@ test('giao thiếu, giao thất bại tạo đơn trả, khách hẹn lại', as
     login(DISPATCHER_PHONE),
     login(driverPhone(3), 'DRIVER_PWA'),
   ]);
-  const { tripId, orderId } = await dispatchedTrip(dispatcher, admin, 2, driverPhone(3));
+  const { tripId, orderId } = await dispatchedTrip(dispatcher, admin, '51C-900.23', driverPhone(3));
   const view = await get<TripView>(driver, `/api/v1/driver/trips/${tripId}`);
   const [pickup, delivery] = view.stops;
   const t0 = Date.now() - 120_000;
@@ -77,11 +77,14 @@ test('giao thiếu, giao thất bại tạo đơn trả, khách hẹn lại', as
   ).toBe(true);
 
   // Việc cần xử lý sinh qua sự kiện nên chờ tối đa 20 giây: thiếu hàng (BR-13), hàng còn trên xe (BR-06)
-  type Item = { id: string; type: string; tripId: string | null; version: number };
+  type Item = { id: string; type: string; title: string; tripId: string | null; version: number };
   let returnItem: Item | undefined;
   for (let attempt = 0; attempt < 20 && !returnItem; attempt += 1) {
     const page = await get(dispatcher, '/api/v1/work-items?size=200');
-    returnItem = (page.items as Item[]).find((w) => w.tripId === tripId && /RETURN/.test(w.type));
+    // Việc STOP_ISSUE của lần giao thất bại (Đ-41); việc còn lại là của lần báo thiếu hàng
+    returnItem = (page.items as Item[]).find(
+      (w) => w.tripId === tripId && w.type === 'STOP_ISSUE' && w.title.includes('thất bại'),
+    );
     if (!returnItem) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }

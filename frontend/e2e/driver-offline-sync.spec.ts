@@ -24,7 +24,7 @@ test('mất mạng từ điểm 2 đến hết chuyến rồi đồng bộ lại
     login(DISPATCHER_PHONE),
     login(driverPhone(1), 'DRIVER_PWA'),
   ]);
-  const { tripId } = await dispatchedTrip(dispatcher, admin, 0, driverPhone(1));
+  const { tripId } = await dispatchedTrip(dispatcher, admin, '51C-900.13', driverPhone(1));
   const view = await get<TripView>(driver, `/api/v1/driver/trips/${tripId}`);
   const deviceId = randomUUID();
   const t0 = Date.now() - 120_000;

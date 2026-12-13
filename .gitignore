@@ -17,6 +17,11 @@ node_modules/
 dist/
 coverage/
 
+# Playwright (frontend/e2e) và nhật ký stack của infra/ci/e2e-stack.sh
+playwright-report/
+test-results/
+e2e-logs/
+
 # IDE, hệ điều hành
 .idea/
 *.iml

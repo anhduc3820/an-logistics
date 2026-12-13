@@ -15,9 +15,33 @@ test.use({
   },
 });
 
+/**
+ * Khung camera đôi khi trống, nghi do PhotoField gán `srcObject` trong requestAnimationFrame trước khi thẻ video được
+ * vẽ (chưa kiểm chứng; ghi chú lỗi ở docs/plan/README.md). Đóng rồi mở lại camera như tài xế sẽ làm; bỏ vòng này khi đã sửa.
+ */
+async function openCameraWithPicture(page: Page, label: RegExp): Promise<void> {
+  const video = page.locator('video.camera-preview');
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    await page.getByRole('button', { name: label }).click();
+    try {
+      await expect
+        .poll(() => video.evaluate((v: HTMLVideoElement) => v.videoWidth), { timeout: 2_000 })
+        .toBeGreaterThan(0);
+      return;
+    } catch {
+      const hasStream = await video.evaluate((v: HTMLVideoElement) => v.srcObject !== null);
+      console.log(`camera trống lần ${attempt}, srcObject ${hasStream ? 'đã gán' : 'chưa gán'}`);
+      await page.getByRole('button', { name: 'Đóng camera' }).click();
+    }
+  }
+  throw new Error('camera không có khung hình sau 3 lần mở');
+}
+
 async function takePhoto(page: Page, label: RegExp): Promise<void> {
-  await page.getByRole('button', { name: label }).click();
-  await page.getByRole('button', { name: 'Chụp', exact: true }).click();
+  await openCameraWithPicture(page, label);
+  const shutter = page.getByRole('button', { name: 'Chụp', exact: true });
+  await shutter.click();
+  await expect(shutter).toBeEnabled(); // nút bật lại khi đã nén và lưu xong ảnh
   await page.getByRole('button', { name: 'Đóng camera' }).click();
 }
 
@@ -91,6 +115,7 @@ test('bắt đầu chuyến rồi làm hết các điểm với đủ bằng ch�
     /google\.com\/maps\/dir\/\?api=1&destination=/,
   );
   const big = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(big('Đã tới điểm')).toBeVisible();
   for (let guard = 0; guard < 40; guard += 1) {
     if (await big('Đã tới điểm').isVisible()) {
       await big('Đã tới điểm').click();

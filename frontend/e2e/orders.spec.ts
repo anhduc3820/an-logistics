@@ -43,7 +43,7 @@ test('tạo đơn hai điểm giao, tách đơn, tìm lại theo mã tham chiế
   await dialog.locator('#child-1-weightKg').fill('600');
   await dialog.locator('#child-1-packages').fill('6');
   await dialog.getByRole('button', { name: 'Xác nhận' }).click();
-  await expect(page.getByText('Đơn con')).toBeVisible();
+  await expect(page.getByText('Đơn con', { exact: true })).toBeVisible();
 
   await page.getByRole('menuitem', { name: 'Đơn hàng' }).click();
   const search = page.getByPlaceholder('Tìm theo mã đơn hoặc mã tham chiếu');

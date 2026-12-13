@@ -65,7 +65,7 @@ test('chuyến thuê ngoài được nhập bù hiện trên bảng kê với c�
     (r) => r.request().method() === 'POST' && r.url().endsWith('/api/v1/orders'),
   );
   await page.getByRole('button', { name: 'Lưu đơn' }).click();
-  orderCode = ((await (await created).json()) as { code: string }).code;
+  orderCode = ((await (await created).json()) as { order: { code: string } }).order.code;
 
   await page.getByRole('menuitem', { name: 'Điều phối' }).click();
   await page.getByText('Xe thuê ngoài', { exact: true }).click();
@@ -73,6 +73,9 @@ test('chuyến thuê ngoài được nhập bù hiện trên bảng kê với c�
   await page.locator('.ant-select-item-option').first().click();
   await page.getByLabel('Biển số').fill('51C-999.98');
   await page.getByLabel('Tên tài xế').fill('Bác Sáu');
+  // Có giờ dự kiến thì chuyến mới hiện trong "Sửa số liệu" (danh sách lọc theo ngày dự kiến)
+  await page.getByLabel('Giờ đi dự kiến').fill(vietnamTime(70));
+  await page.getByLabel('Giờ về dự kiến').fill(vietnamTime(-60));
   await page
     .getByRole('row', { name: new RegExp(orderCode) })
     .getByRole('checkbox')
@@ -86,7 +89,7 @@ test('chuyến thuê ngoài được nhập bù hiện trên bảng kê với c�
   await page.getByRole('button', { name: 'Gửi (xe thuê ngoài đi)' }).click();
   await page.getByRole('button', { name: 'Nhập bù' }).click();
   const dialog = page.getByRole('dialog', { name: 'Nhập bù thay tài xế' });
-  await dialog.getByLabel('Giờ xuất phát').fill(vietnamTime(60));
+  // Chuyến thuê ngoài gửi đi là chạy luôn (Đ-42) nên hộp nhập bù không hỏi giờ xuất phát
   for (const [index, minutes] of [50, 25].entries()) {
     await dialog.getByLabel('Giờ tới điểm').nth(index).fill(vietnamTime(minutes));
     await dialog
@@ -126,7 +129,7 @@ test('chốt kỳ, sửa bị chặn, mở lại được duyệt, chốt lại 
   await login(page, ACCOUNTANT);
   await openPeriod(page, 'Đang mở');
   await page.getByRole('button', { name: 'Chốt kỳ' }).click();
-  await page.getByRole('button', { name: 'Xác nhận' }).click();
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(page.getByText('Phiên bản 1').first()).toBeVisible();
 
   await login(page, DISPATCHER);
@@ -163,6 +166,6 @@ test('chốt kỳ, sửa bị chặn, mở lại được duyệt, chốt lại 
   await login(page, ACCOUNTANT);
   await openPeriod(page, 'Đang mở');
   await page.getByRole('button', { name: 'Chốt kỳ' }).click();
-  await page.getByRole('button', { name: 'Xác nhận' }).click();
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(page.getByText('Phiên bản 2').first()).toBeVisible();
 });
