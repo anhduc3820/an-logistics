@@ -20,7 +20,7 @@
     "@tms/ui": "workspace:*",
     "antd": "6.7.2",
     "echarts": "^6.1.0",
-    "maplibre-gl": "^6.20.0",
+    "maplibre-gl": "^6.21.0",
     "pmtiles": "^4.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
