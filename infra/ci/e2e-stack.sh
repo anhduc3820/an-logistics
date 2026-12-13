@@ -55,6 +55,15 @@ up() {
   # Trình duyệt PUT ảnh thẳng lên S3 bằng URL ký sẵn nên bucket cần CORS, như aws_s3_bucket_cors_configuration ở
   # infra/terraform/modules/tms-env/s3.tf (nguồn là địa chỉ Caddy của stack này).
   local bucket cors
+  # s3-init giấu lỗi tạo bucket (2>/dev/null); ở đây kiểm lại và tạo lần nữa, hiện lỗi nếu có.
+  for bucket in tms-local-proofs tms-local-static tms-local-documents; do
+    if ! compose run --rm -T --entrypoint aws s3-init --endpoint-url http://s3:9000 \
+      s3api head-bucket --bucket "$bucket" >/dev/null 2>&1; then
+      echo "bucket $bucket chưa có, tạo lại"
+      compose run --rm -T -e AWS_DEFAULT_REGION=us-east-1 --entrypoint aws s3-init \
+        --endpoint-url http://s3:9000 s3api create-bucket --bucket "$bucket"
+    fi
+  done
   cors='{"CORSRules":[{"AllowedOrigins":["http://localhost:'$site_port'"],"AllowedMethods":["GET","PUT"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3000}]}'
   for bucket in tms-local-proofs tms-local-documents; do
     compose run --rm --entrypoint aws s3-init --endpoint-url http://s3:9000 \

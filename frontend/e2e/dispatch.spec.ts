@@ -69,6 +69,8 @@ test('lập chuyến, xe quá tải bị chặn, gán xe đúng thì gửi đư�
   await page.keyboard.press('Escape');
 
   await (await searchOption(dialog, '#assign-vehicle', '51C-900.15')).click();
+  // Danh sách xe đóng hẳn rồi mới mở danh sách tài xế, kẻo bấm nhầm vào danh sách xe đang khép
+  await expect(page.locator('.ant-select-dropdown:visible')).toHaveCount(0);
   await dialog.locator('#assign-driver').click();
   await page
     .locator(
