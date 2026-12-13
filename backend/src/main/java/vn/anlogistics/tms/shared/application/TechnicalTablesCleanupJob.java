@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.shared.application;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
@@ -29,10 +30,12 @@ class TechnicalTablesCleanupJob {
 
     private final JdbcClient jdbc;
     private final Clock clock;
+    private final MeterRegistry meters;
 
-    TechnicalTablesCleanupJob(JdbcClient jdbc, Clock clock) {
+    TechnicalTablesCleanupJob(JdbcClient jdbc, Clock clock, MeterRegistry meters) {
         this.jdbc = jdbc;
         this.clock = clock;
+        this.meters = meters;
     }
 
     @SystemOnly
@@ -50,6 +53,8 @@ class TechnicalTablesCleanupJob {
                 deleteOlder("delete from shared.processed_events where processed_at < :t", now.minus(PROCESSED_EVENTS));
         // Bucket4j không lưu thời điểm; bộ đếm đầy lại sau tối đa 1 phút nên xoá hết là vô hại (Đ-13).
         int buckets = jdbc.sql("delete from shared.rate_limit_buckets").update();
+        // cảnh báo "việc dọn không chạy 48 giờ" (tab 7, tab 8) dựa vào số đo này
+        meters.counter("tms.cleanup.runs", "job", "technical").increment();
         log.info(
                 "Cleanup shared: idempotency_keys={}, export_jobs={}, event_publication={}, processed_events={}, rate_limit_buckets={}",
                 keys,

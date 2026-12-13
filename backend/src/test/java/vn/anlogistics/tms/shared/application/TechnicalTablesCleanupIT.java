@@ -2,6 +2,7 @@ package vn.anlogistics.tms.shared.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -24,7 +25,7 @@ class TechnicalTablesCleanupIT extends IntegrationTestBase {
 
     @BeforeEach
     void setUp() {
-        job = new TechnicalTablesCleanupJob(jdbc, Clock.fixed(NOW, ZoneOffset.UTC));
+        job = new TechnicalTablesCleanupJob(jdbc, Clock.fixed(NOW, ZoneOffset.UTC), new SimpleMeterRegistry());
     }
 
     @Test
