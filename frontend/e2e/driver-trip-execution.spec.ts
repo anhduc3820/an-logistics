@@ -17,7 +17,15 @@ test.use({
 
 async function takePhoto(page: Page, label: RegExp): Promise<void> {
   await page.getByRole('button', { name: label }).click();
-  await page.getByRole('button', { name: 'Chụp', exact: true }).click();
+  // Chờ camera giả có khung hình: chụp lúc videoWidth = 0 thì canvas rỗng, không ra ảnh
+  await expect
+    .poll(() =>
+      page.locator('video.camera-preview').evaluate((v: HTMLVideoElement) => v.videoWidth),
+    )
+    .toBeGreaterThan(0);
+  const shutter = page.getByRole('button', { name: 'Chụp', exact: true });
+  await shutter.click();
+  await expect(shutter).toBeEnabled(); // nút bật lại khi đã nén và lưu xong ảnh
   await page.getByRole('button', { name: 'Đóng camera' }).click();
 }
 
