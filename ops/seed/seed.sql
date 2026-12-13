@@ -374,6 +374,17 @@ where t.code = 'CX-DEMO-0001'
     select 1 from dispatch.trip_assignments x where x.trip_id = t.id and x.action = a.action
   );
 
+-- Nhà xe thuê ngoài giả lập (MDM-07) cho luồng chuyến thuê ngoài, nhập bù và bảng kê (DSP-05, DSP-06, RPT-01)
+with c as (select id from shared.companies where code = 'ANL')
+insert into masterdata.carriers (company_id, code, name, contact_name, contact_phone)
+select c.id, n.code, n.name, n.contact, n.phone
+from c
+cross join (values
+  ('NX-DEMO-01', 'Nhà xe giả lập 01', 'Liên hệ nhà xe 01', '+84900004001'),
+  ('NX-DEMO-02', 'Nhà xe giả lập 02', 'Liên hệ nhà xe 02', '+84900004002')
+) as n(code, name, contact, phone)
+on conflict (company_id, code) do nothing;
+
 update identity.authz_policy_version set version = version + 1, updated_at = now() where id = 1;
 
 commit;

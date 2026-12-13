@@ -110,11 +110,14 @@ export async function createOrder(dispatcher: Session, customerId: string): Prom
 
 let slot = 0;
 
-/** Mỗi chuyến một khoảng giờ riêng để không vướng cảnh báo trùng lịch (BR-09). */
+/**
+ * Mỗi chuyến một khoảng giờ riêng để không vướng cảnh báo trùng lịch (BR-09). Giữ trong khoảng ~130 ngày tới: giấy tờ
+ * xe của `ops/seed` hết hạn 30/06/2027, chuyến xa hơn bị chặn gán (BR-07, DOCUMENT_EXPIRED).
+ */
 export async function createTrip(dispatcher: Session, ...orderIds: string[]): Promise<string> {
   slot += 1;
   const start = new Date(
-    Date.now() + (3 + slot * 2 + Math.floor(Math.random() * 300) * 2) * 86_400_000,
+    Date.now() + (3 + slot * 2 + Math.floor(Math.random() * 60) * 2) * 86_400_000,
   );
   const res = await post(
     dispatcher,

@@ -39,6 +39,15 @@ wait_for() { # wait_for "mô tả" số-giây lệnh…
   return 1
 }
 
+admin_has_permissions() {
+  local jar=$work/admin.cookies
+  rm -f "$jar"
+  curl -fs -c "$jar" -H 'Content-Type: application/json' \
+    -d '{"phone":"+84900000001","password":"AnLog!2026#Demo","client":"WEB"}' \
+    http://localhost:8080/api/v1/auth/login >/dev/null &&
+    curl -fs -b "$jar" http://localhost:8080/api/v1/me | grep -q '"order.read"'
+}
+
 up() {
   mkdir -p "$work" "$logs"
   compose up -d db redis s3
@@ -73,6 +82,11 @@ up() {
 
   DATABASE_URL="postgres://tms_app:$TMS_APP_PASSWORD@localhost:5432/tms" TMS_ENV=local \
     bash "$repo/ops/seed/run.sh"
+  # Seed ghi casbin_rule thẳng vào bảng và tăng authz_policy_version; ứng dụng chỉ nạp lại chính sách sau lần so
+  # phiên bản kế tiếp (tối đa 60 s, ADR-21). Chờ tới khi Quản trị thật sự có quyền, kẻo luồng đầu bị 403.
+  if ! wait_for "chính sách quyền đã nạp lại sau seed" 120 admin_has_permissions; then
+    return 1
+  fi
 
   # Caddyfile thật, chỉ đổi upstream "app:8080" thành ứng dụng chạy trên máy runner.
   sed 's/app:8080/127.0.0.1:8080/g' "$repo/infra/Caddyfile" >"$work/Caddyfile"
