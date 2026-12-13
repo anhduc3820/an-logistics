@@ -24,6 +24,7 @@ jobs:
       frontend: ${{ steps.scope.outputs.frontend }}
       terraform: ${{ steps.scope.outputs.terraform }}
       containers: ${{ steps.scope.outputs.containers }}
+      e2e: ${{ steps.scope.outputs.e2e }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -43,6 +44,7 @@ jobs:
             echo "frontend=$(pick '^(frontend|api)/')"
             echo "terraform=$(pick '^(infra|[.]github)/')"
             echo "containers=$(pick '^(infra|backend|[.]github)/|^[.]trivyignore$')"
+            echo "e2e=$(pick '^(backend|frontend|api|infra|ops)/')"
           } >> "$GITHUB_OUTPUT"
 
   backend: # bước 1
@@ -261,3 +263,59 @@ jobs:
           ignore-unfixed: true
           exit-code: '0'
           trivyignores: .trivyignore
+
+  e2e: # P17-T05: 10 luồng đầu cuối của tab 9 (Playwright) trên stack thật dựng ngay trong runner
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: corretto
+          java-version: '25'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          package_json_file: frontend/package.json
+          cache: true
+          cache_dependency_path: frontend/pnpm-lock.yaml
+      - name: đóng gói JAR
+        working-directory: backend
+        run: ./mvnw -B -q package -DskipTests
+      - name: build web quản trị và app tài xế
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm -r build
+      - name: Chromium cho Playwright
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps chromium
+      - name: dựng stack (PostGIS, Redis, RustFS, ứng dụng, ops/seed, Caddy)
+        run: bash infra/ci/e2e-stack.sh up
+      - name: Playwright (frontend/e2e)
+        working-directory: frontend
+        env:
+          E2E_BASE_URL: http://localhost:8088
+          E2E_DRIVER_URL: http://localhost:8088/driver/
+          E2E_API_URL: http://localhost:8088
+        run: pnpm exec playwright test -c e2e/playwright.config.ts
+      - name: nhật ký stack
+        if: always()
+        run: bash infra/ci/e2e-stack.sh logs
+      - name: báo cáo Playwright, trace, video và nhật ký
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-report
+          path: |
+            frontend/e2e/playwright-report/
+            frontend/e2e/test-results/
+            e2e-logs/
+          retention-days: 14
+          if-no-files-found: ignore
