@@ -16,3 +16,16 @@ TMS_ENV=local bash ops/seed/run.sh
 ```
 
 > Lưu ý: Nhập danh mục từ file Excel của khách hàng đang **chặn** chờ file mẫu thật từ chủ dự án (P05-T08).
+
+## Dữ liệu một năm (P17-T03)
+
+Để đo hiệu năng truy vấn (`ops/perf/explain.sql`) và thử bảng kê trên khối lượng thật, nạp thêm dữ liệu giả lập một năm sau khi đã chạy seed thường:
+
+```bash
+export TMS_OWNER_DATABASE_URL="postgres://tms_owner:<password>@localhost:5432/tms"
+TMS_ENV=local bash ops/seed/run.sh --days=365            # 250 chuyến/ngày mặc định
+TMS_ENV=local bash ops/seed/run.sh --days=30 --trips-per-day=50   # bản nhẹ
+psql "$TMS_OWNER_DATABASE_URL" -f ops/seed/seed-year-clean.sql      # xoá dữ liệu SIM-*
+```
+
+Mỗi chuyến có một đơn, một điểm giao, một việc giao (mã `SIM-*`); vị trí thiết bị của 30 xe mỗi 15 giây trong 10 giờ/ngày (khoảng 26 triệu dòng cho 365 ngày), nội suy giữa hai địa điểm trong danh mục: **không phải đường đi thật**. Chưa có sự kiện tài xế, ảnh, bảng kê. 250 chuyến/ngày trên 30 xe là con số của tab 9, nên mỗi xe chạy khoảng 8 chuyến ngắn mỗi ngày.
