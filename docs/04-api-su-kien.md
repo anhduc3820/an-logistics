@@ -137,6 +137,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET | `/settlement/reopen-requests` | Danh sách đề nghị mở lại (Đ-43) | `statement.read` | RPT-02 |
 | GET | `/settlement/periods/{id}/versions`, `/versions/{a}/diff/{b}` | Xem và so sánh phiên bản | `statement.read` | RPT-02 |
 | GET | `/reports/operations?from=&to=&groupBy=` · `/reports/kpis?from=&to=` | Báo cáo vận hành theo `groupBy` = `DAY` \| `VEHICLE` \| `DRIVER` \| `CUSTOMER`, bảng chỉ số cả kỳ. Thiếu ngày thì lấy từ đầu tháng tới hôm nay; kỳ tối đa 366 ngày (Đ-44) | `report.read` | RPT-03 |
+| POST | `/drivers/{id}/data-export` | Xuất ZIP dữ liệu một tài xế (hồ sơ, giấy tờ, chuyến, vị trí, đồng ý), tạo ngay trong yêu cầu, tải qua `GET /exports/{id}`; ghi `PERSONAL_DATA_EXPORTED` (Đ-45) | `user.manage` | tab 7 |
 | GET | `/reports/operations/export?from=&to=&groupBy=` | Xuất Excel hai sheet (theo nhóm và chỉ số), tạo ngay trong yêu cầu, tải qua `GET /exports/{id}` (Đ-44) | `report.export` | RPT-03 |
 | GET | `/p/{code}` (ngoài `/api`) | Ảnh trong bảng kê: trả 302 tới URL S3 ký sẵn 5 phút; mã hết hạn hoặc không tồn tại đều trả 404 (Đ-25) | công khai, giới hạn 30 lần/phút/IP | RPT-01 |
 
