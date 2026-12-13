@@ -21,7 +21,7 @@ class DriverDataExportController {
 
     @PostMapping("/{id}/data-export")
     @UseCaseEndpoint(ExportDriverDataUseCase.class)
-    ExportDriverDataUseCase.DriverDataExportJob export(@PathVariable UUID id) {
+    ExportDriverDataUseCase.DriverDataExportJob exportDriverData(@PathVariable UUID id) {
         return export.handle(id);
     }
 }

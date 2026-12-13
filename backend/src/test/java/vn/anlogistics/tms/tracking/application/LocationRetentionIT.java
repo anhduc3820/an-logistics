@@ -38,7 +38,7 @@ class LocationRetentionIT extends IntegrationTestBase {
         owner.sql("create table tracking." + OLD_PARTITION
                         + " partition of tracking.location_points for values from ('2024-01-01') to ('2024-02-01')")
                 .update();
-        jdbc.sql("delete from tracking.trip_tracks").update();
+        owner.sql("delete from tracking.trip_tracks").update(); // tms_app không có quyền DELETE bảng này
         job = new LocationRetentionJob(jdbc, settings, Clock.fixed(NOW, ZoneOffset.UTC), new SimpleMeterRegistry());
     }
 

@@ -2302,6 +2302,28 @@ paths:
       x-permission:
         allOf:
         - fleet.write
+  /api/v1/drivers/{id}/data-export:
+    post:
+      tags:
+      - driver-data-export-controller
+      operationId: exportDriverData
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DriverDataExportJob"
+      x-permission:
+        allOf:
+        - user.manage
   /api/v1/driver/uploads:
     post:
       tags:
@@ -6425,6 +6447,14 @@ components:
             type: string
       required:
       - docType
+    DriverDataExportJob:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        status:
+          type: string
     DriverUploadRequest:
       type: object
       properties:
