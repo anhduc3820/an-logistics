@@ -54,7 +54,7 @@ public class DriverDataQueries {
                         .param("d", driverId)
                         .query((ResultSet rs) -> {
                             appendRows(csv, rs);
-                            return null;
+                            return Boolean.TRUE; // JdbcClient.query(extractor) từ chối kết quả null
                         });
                 zip.write(csv.toString().getBytes(StandardCharsets.UTF_8));
                 zip.closeEntry();
