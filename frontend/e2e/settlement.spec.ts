@@ -126,7 +126,7 @@ test('chốt kỳ, sửa bị chặn, mở lại được duyệt, chốt lại 
   await login(page, ACCOUNTANT);
   await openPeriod(page, 'Đang mở');
   await page.getByRole('button', { name: 'Chốt kỳ' }).click();
-  await page.getByRole('button', { name: 'Xác nhận' }).click();
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(page.getByText('Phiên bản 1').first()).toBeVisible();
 
   await login(page, DISPATCHER);
@@ -163,6 +163,6 @@ test('chốt kỳ, sửa bị chặn, mở lại được duyệt, chốt lại 
   await login(page, ACCOUNTANT);
   await openPeriod(page, 'Đang mở');
   await page.getByRole('button', { name: 'Chốt kỳ' }).click();
-  await page.getByRole('button', { name: 'Xác nhận' }).click();
+  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(page.getByText('Phiên bản 2').first()).toBeVisible();
 });
