@@ -15,7 +15,7 @@ Nguồn tin: cảnh báo CloudWatch (`docs/08-ha-tang-van-hanh.md` § Giám sát
 | Khoá bí mật lộ (SSM, khoá GitHub, mật khẩu Redis) | Xoay khoá trong SSM Parameter Store, triển khai lại bằng `deploy-prod` để ứng dụng nạp khoá mới; thu hồi khoá cũ ở nơi phát hành |
 | Đường dẫn ảnh `/p/{code}` bị chia sẻ rộng | Đường dẫn tự hết hạn; muốn thu hồi ngay: xoá dòng của mã đó trong `settlement.photo_links` (bảng kỹ thuật, `tms_app` được xoá) |
 | IP tấn công đăng nhập | Chặn ở Security Group hoặc Caddy; giới hạn 20 lần/phút/IP đã có sẵn (Đ-13) |
-| Nghi cả máy chủ bị xâm nhập | Không xoá bằng chứng: chụp snapshot ổ đĩa (`Snapshot=incident`), rồi dựng lại máy theo `restore.md` § 1 |
+| Nghi cả máy chủ bị xâm nhập | Không xoá bằng chứng: chụp snapshot ổ đĩa thủ công (không gắn thẻ `Snapshot=daily` để DLM không tự xoá), rồi dựng lại máy theo `restore.md` § 1 |
 
 ## 3. Đánh giá dữ liệu bị ảnh hưởng
 
