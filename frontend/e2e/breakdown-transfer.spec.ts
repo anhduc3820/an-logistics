@@ -27,7 +27,7 @@ test('xe hỏng giữa đường, chuyển các điểm còn lại sang xe khác
     login(DISPATCHER_PHONE),
     login(driverPhone(4), 'DRIVER_PWA'),
   ]);
-  const { tripId } = await dispatchedTrip(dispatcher, admin, 3, driverPhone(4));
+  const { tripId } = await dispatchedTrip(dispatcher, admin, '51C-900.28', driverPhone(4));
   const t0 = Date.now() - 60_000;
   const results = await sendEvents(
     driver,
@@ -53,7 +53,11 @@ test('xe hỏng giữa đường, chuyển các điểm còn lại sang xe khác
   const newTripId = transferred.newTrip.id as string;
 
   // Gán xe và tài xế khác rồi gửi chuyến mới
-  const { vehicleId, driverId } = await pickVehicleAndDriver(dispatcher, 4, driverPhone(5));
+  const { vehicleId, driverId } = await pickVehicleAndDriver(
+    dispatcher,
+    '51C-900.14',
+    driverPhone(5),
+  );
   await assign(dispatcher, newTripId, vehicleId, driverId);
   await dispatchTrip(dispatcher, newTripId);
   expect((await get(dispatcher, `/api/v1/trips/${newTripId}`)).status).toBe('DISPATCHED');

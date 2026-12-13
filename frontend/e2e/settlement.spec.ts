@@ -65,7 +65,7 @@ test('chuyến thuê ngoài được nhập bù hiện trên bảng kê với c�
     (r) => r.request().method() === 'POST' && r.url().endsWith('/api/v1/orders'),
   );
   await page.getByRole('button', { name: 'Lưu đơn' }).click();
-  orderCode = ((await (await created).json()) as { code: string }).code;
+  orderCode = ((await (await created).json()) as { order: { code: string } }).order.code;
 
   await page.getByRole('menuitem', { name: 'Điều phối' }).click();
   await page.getByText('Xe thuê ngoài', { exact: true }).click();

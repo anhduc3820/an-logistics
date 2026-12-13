@@ -136,17 +136,25 @@ export async function tripVersion(dispatcher: Session, tripId: string): Promise<
   return (await get(dispatcher, `/api/v1/trips/${tripId}`)).version as number;
 }
 
-/** Xe và tài xế của seed: xe thứ `vehicleIndex` trong danh sách, tài xế theo số điện thoại. */
+/**
+ * Xe và tài xế của seed, chọn theo biển số và số điện thoại (thứ tự danh sách không cố định). Dùng xe tải 1,5 tấn
+ * hoặc 3,5 tấn còn giấy tờ: seed xếp loại xe xoay vòng theo số xe (01 đầu kéo, 02 rơ-moóc, 03 1,5 tấn, 04 3,5 tấn,
+ * 05 8 tấn…), 51C-900.05 hết hạn đăng kiểm, 51C-900.10 sắp hết hạn.
+ */
 export async function pickVehicleAndDriver(
   dispatcher: Session,
-  vehicleIndex: number,
+  plate: string,
   phone: string,
 ): Promise<{ vehicleId: string; driverId: string }> {
   const vehicles = await get(dispatcher, '/api/v1/vehicles?size=50');
   const drivers = await get(dispatcher, '/api/v1/drivers?size=100');
+  const vehicle = (vehicles.items as { id: string; plate: string }[]).find(
+    (v) => v.plate === plate,
+  );
   const driver = (drivers.items as { id: string; phone: string }[]).find((d) => d.phone === phone);
+  expect(vehicle, `xe ${plate} trong seed`).toBeDefined();
   expect(driver, `tài xế ${phone} trong seed`).toBeDefined();
-  return { vehicleId: vehicles.items[vehicleIndex].id as string, driverId: driver!.id };
+  return { vehicleId: vehicle!.id, driverId: driver!.id };
 }
 
 export async function assign(
@@ -209,7 +217,7 @@ export async function uploadPhoto(driver: Session): Promise<string> {
     headers: presigned.headers as Record<string, string>,
     body: JPEG,
   });
-  expect(put.ok, 'PUT ảnh lên S3').toBe(true);
+  expect(put.ok, `PUT ảnh lên S3 (${put.status}): ${await put.text()}`).toBe(true);
   return key;
 }
 
@@ -230,12 +238,12 @@ export interface TripView {
 export async function dispatchedTrip(
   dispatcher: Session,
   admin: Session,
-  vehicleIndex: number,
+  plate: string,
   phone: string,
 ): Promise<{ tripId: string; orderId: string }> {
   const orderId = await createOrder(dispatcher, await createCustomer(admin));
   const tripId = await createTrip(dispatcher, orderId);
-  const { vehicleId, driverId } = await pickVehicleAndDriver(dispatcher, vehicleIndex, phone);
+  const { vehicleId, driverId } = await pickVehicleAndDriver(dispatcher, plate, phone);
   await assign(dispatcher, tripId, vehicleId, driverId);
   await dispatchTrip(dispatcher, tripId);
   return { tripId, orderId };

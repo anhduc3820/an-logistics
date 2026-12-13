@@ -99,6 +99,7 @@ test('bắt đầu chuyến rồi làm hết các điểm với đủ bằng ch�
     /google\.com\/maps\/dir\/\?api=1&destination=/,
   );
   const big = (name: string) => page.getByRole('button', { name, exact: true });
+  await expect(big('Đã tới điểm')).toBeVisible();
   for (let guard = 0; guard < 40; guard += 1) {
     if (await big('Đã tới điểm').isVisible()) {
       await big('Đã tới điểm').click();

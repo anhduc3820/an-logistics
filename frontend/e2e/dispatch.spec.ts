@@ -30,8 +30,8 @@ async function createOrder(page: Page): Promise<string> {
     (r) => r.request().method() === 'POST' && r.url().endsWith('/api/v1/orders'),
   );
   await page.getByRole('button', { name: 'Lưu đơn' }).click();
-  const order = (await (await created).json()) as { code: string };
-  return order.code;
+  const res = (await (await created).json()) as { order: { code: string } };
+  return res.order.code;
 }
 
 /** Ngày khác nhau giữa các lần chạy để xe và tài xế không bị trùng lịch. */

@@ -25,7 +25,7 @@ test('giao thiếu, giao thất bại tạo đơn trả, khách hẹn lại', as
     login(DISPATCHER_PHONE),
     login(driverPhone(3), 'DRIVER_PWA'),
   ]);
-  const { tripId, orderId } = await dispatchedTrip(dispatcher, admin, 2, driverPhone(3));
+  const { tripId, orderId } = await dispatchedTrip(dispatcher, admin, '51C-900.23', driverPhone(3));
   const view = await get<TripView>(driver, `/api/v1/driver/trips/${tripId}`);
   const [pickup, delivery] = view.stops;
   const t0 = Date.now() - 120_000;

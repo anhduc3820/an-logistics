@@ -52,6 +52,15 @@ up() {
   mkdir -p "$work" "$logs"
   compose up -d db redis s3
   compose run --rm s3-init   # tạo bucket rồi thoát
+  # Trình duyệt PUT ảnh thẳng lên S3 bằng URL ký sẵn nên bucket cần CORS, như aws_s3_bucket_cors_configuration ở
+  # infra/terraform/modules/tms-env/s3.tf (nguồn là địa chỉ Caddy của stack này).
+  local bucket cors
+  cors='{"CORSRules":[{"AllowedOrigins":["http://localhost:'$site_port'"],"AllowedMethods":["GET","PUT"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3000}]}'
+  for bucket in tms-local-proofs tms-local-documents; do
+    compose run --rm --entrypoint aws s3-init --endpoint-url http://s3:9000 \
+      s3api put-bucket-cors --bucket "$bucket" --cors-configuration "$cors" ||
+      echo "::warning::RustFS không nhận CORS cho $bucket"
+  done
   wait_for "PostgreSQL sẵn sàng" 90 compose exec -T db pg_isready -U postgres -d tms
 
   local jar
