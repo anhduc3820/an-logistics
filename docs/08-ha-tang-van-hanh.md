@@ -151,10 +151,10 @@ Khôi phục thử trên một máy tạm trước khi vận hành chính thức
 | Nguồn vị trí thiết bị | Không có dữ liệu mới 15 phút trong giờ chạy | Cao |
 | Đồng bộ từ tài xế | Tỷ lệ sự kiện `REJECTED` > 1% trong 1 giờ (đếm bằng Micrometer, vì `REJECTED` không lưu trong DB, Đ-02) | Cao |
 | Redis | Không kết nối được > 5 phút (Đ-22) | Cao |
-| Việc dọn dữ liệu quá hạn | Không chạy thành công trong 48 giờ | Thường |
+| Việc dọn dữ liệu quá hạn | Không chạy thành công trong 48 giờ (số đo `tms.cleanup.runs`; chỉ `prod`, vì `staging` tắt ban đêm) | Thường |
 | Chi phí AWS | 80% và 100% mức ước tính | Thường |
 
-Cảnh báo gửi email qua SNS tới người vận hành (cảnh báo health check qua một kênh SNS riêng ở `us-east-1`, nơi duy nhất có số đo của Route 53). `staging` tắt ban đêm nên không có cảnh báo health check và đẩy WAL (Đ-33). Thời gian phản hồi theo mức độ lỗi trong cam kết bảo hành (kế hoạch, mục 13.1). Health indicator của Redis không làm `/actuator/health` chuyển sang DOWN, vì ứng dụng vẫn chạy đúng khi mất Redis.
+Cảnh báo gửi email qua SNS tới người vận hành (cảnh báo health check qua một kênh SNS riêng ở `us-east-1`, nơi duy nhất có số đo của Route 53). `staging` tắt ban đêm nên không có cảnh báo health check, đẩy WAL và việc dọn dữ liệu (Đ-33). Thời gian phản hồi theo mức độ lỗi trong cam kết bảo hành (kế hoạch, mục 13.1). Health indicator của Redis không làm `/actuator/health` chuyển sang DOWN, vì ứng dụng vẫn chạy đúng khi mất Redis.
 
 ## Báo cáo vận hành hằng tháng
 

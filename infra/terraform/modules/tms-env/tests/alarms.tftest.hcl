@@ -157,7 +157,7 @@ run "staging_has_no_night_alarms" {
   # staging tắt ban đêm: health check và tuổi WAL sẽ báo giả
   assert {
     condition = (length(aws_cloudwatch_metric_alarm.health) == 0 && length(aws_cloudwatch_metric_alarm.wal_archive) == 0
-    && length(aws_sns_topic.alerts_use1) == 0)
+    && length(aws_cloudwatch_metric_alarm.cleanup_stale) == 0 && length(aws_sns_topic.alerts_use1) == 0)
     error_message = "staging không có cảnh báo health check và WAL"
   }
 }
@@ -208,5 +208,18 @@ run "prod_health_and_wal" {
       && aws_cloudwatch_metric_alarm.wal_archive[0].ok_actions == toset(["arn:aws:sns:ap-southeast-1:123456789012:tms-alerts"])
     && aws_cloudwatch_metric_alarm.wal_archive[0].treat_missing_data == "breaching")
     error_message = "WAL quá 30 phút chưa có bản mới, hoặc không đo được, thì báo mức nghiêm trọng"
+  }
+  # P17-T01c: việc dọn 03:00 không chạy thành công trong 48 giờ (tab 8, mức Thường); không có số đo cũng là lỗi
+  assert {
+    condition = (aws_cloudwatch_metric_alarm.cleanup_stale[0].alarm_name == "tms-prod-sev3-cleanup-stale"
+      && aws_cloudwatch_metric_alarm.cleanup_stale[0].namespace == "TMS/App"
+      && aws_cloudwatch_metric_alarm.cleanup_stale[0].metric_name == "tms.cleanup.runs.count"
+      && aws_cloudwatch_metric_alarm.cleanup_stale[0].dimensions == tomap({ env = "prod", job = "technical" })
+      && aws_cloudwatch_metric_alarm.cleanup_stale[0].statistic == "Sum"
+      && aws_cloudwatch_metric_alarm.cleanup_stale[0].comparison_operator == "LessThanThreshold"
+      && aws_cloudwatch_metric_alarm.cleanup_stale[0].threshold == 1
+      && aws_cloudwatch_metric_alarm.cleanup_stale[0].period * aws_cloudwatch_metric_alarm.cleanup_stale[0].evaluation_periods == 172800
+    && aws_cloudwatch_metric_alarm.cleanup_stale[0].treat_missing_data == "breaching")
+    error_message = "Việc dọn dữ liệu không chạy thành công trong 48 giờ thì báo mức Thường"
   }
 }
