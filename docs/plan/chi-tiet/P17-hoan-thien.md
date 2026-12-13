@@ -1,6 +1,6 @@
 # P17 · Plan chi tiết: dọn dữ liệu, tải, 10 luồng, khôi phục thử, tài liệu
 
-> Viết ngày 2026-12-13, **chờ chủ dự án duyệt trước khi viết mã**. Plan phase: `docs/plan/P17-hoan-thien.md`. Nhánh: `chore/P17-<tên>`, mỗi task một PR (< ~400 dòng không tính mã sinh).
+> Viết ngày 2026-12-13; chủ dự án chốt các điểm hỏi ngày 2026-12-13 (xem Đ-45) và yêu cầu làm hết P17. Plan phase: `docs/plan/P17-hoan-thien.md`. Nhánh: `chore/P17-<tên>`, mỗi task một PR (< ~400 dòng không tính mã sinh).
 
 **Goal:** đưa hệ thống tới trạng thái phát hành M6: dữ liệu quá hạn được dọn đúng giờ và có cảnh báo, xuất được dữ liệu một tài xế, truy vấn chính chạy tốt trên dữ liệu 1 năm, k6 đạt, đủ 10 luồng Playwright, khôi phục thử đạt RTO, tài liệu khớp mã.
 
@@ -30,7 +30,7 @@
 
 ## Hiện trạng mã (đã dò)
 
-- Đã có: `PhotoLinkCleanupJob` (03:00, `photo_links`); `LocationPartitionJob` (02:00, tạo phân vùng + xoá `provider_raw_samples` > 7 ngày, **nhầm giờ/chỗ so với tab 1 nhưng chạy được**); `EventLocationPartitionJob` (02:00); `tracking.drop_location_partition` đã có nhưng **chỉ từ chối nếu thiếu `trip_tracks`, chưa kiểm đã lưu đường đi cho các chuyến trong tháng**; `tracking.trip_tracks` đã có (V202612111000).
+- Đã có: `PhotoLinkCleanupJob` (03:00, `photo_links`); `LocationPartitionJob` (02:00, tạo phân vùng + xoá `provider_raw_samples` > 7 ngày, **nhầm giờ/chỗ so với tab 1 nhưng chạy được**); `EventLocationPartitionJob` (02:00); `tracking.drop_location_partition` đã từ chối xoá khi còn chuyến chưa có `trip_tracks` (V202612111000), nên không cần migration mới; `tracking.trip_tracks` đã có (V202612111000).
 - Chưa có: dọn `idempotency_keys` hàng loạt (hiện chỉ xoá lẻ trong `IdempotencyStore`), `export_jobs`, `user_sessions`, `rate_limit_buckets`, `event_publication`, `processed_events`; xoá phân vùng `location_points` và `event_locations`; xoá ảnh S3; số đo/cảnh báo dọn; `DRIVER_DATA_ZIP`; `ops/seed --days`; k6; Playwright luồng 4, 5, 6, 7 (và chạy thật luồng 1–3, 8–10).
 
 ## Task
@@ -48,7 +48,7 @@
 1. Đỏ: `P17_dropLocationPartitionSavesSimplifiedTrackFirst` (phân vùng cũ có điểm của 2 chuyến → sau dọn có 2 dòng `trip_tracks`, `ST_NumPoints` ≤ gốc, phân vùng mất); `P17_keepsPartitionWithinRetention`; `P17_refusesDropWhenTripHasNoTrack` (hàm SQL từ chối khi có chuyến trong tháng chưa có `trip_tracks`).
 2. Migration mới (không sửa cũ): thay `tracking.drop_location_partition` để kiểm mọi `trip_id` có điểm trong tháng đã có `trip_tracks`; thêm hàm `tracking.save_trip_tracks(month)` `SECURITY DEFINER` nếu cần (`ST_Simplify` ~20 m, ghi `tolerance_m`, `point_count`). **Điểm hỏi:** làm `ST_Simplify` trên `geometry` rồi ép `geography`; cần xác nhận cách với PostGIS 3.6 (kiểm bằng Context7/IT thật vì PG16 tạm không có PostGIS → IT này chỉ chạy được trên CI).
 3. `EventLocationPartitionJob`/job mới: gọi `execution.drop_event_location_partition` cho tháng cũ hơn `retention.photo_months` (hàm đã có theo Đ-29).
-4. Ảnh S3 quá `retention.photo_months`, bỏ qua khách có hạn riêng: xem **Lệch/Điểm hỏi #2**.
+4. Ảnh S3 quá `retention.photo_months`, bỏ qua khách có hạn riêng: **chưa làm, xem Điểm hỏi #2 (cập nhật)**.
 5. Số đo `tms.cleanup.last_success_epoch` (gauge theo `job`) đẩy qua `CloudWatchMetricsConfig`.
 
 **T01c · Cảnh báo 48 giờ** (`chore/P17-cleanup-alarm`)
@@ -88,8 +88,9 @@ T01a → T01b → T01c (một chuỗi, cùng chạm job/migration); T02 độc l
 
 ## Lệch so với đặc tả / Điểm cần chủ dự án quyết
 
+0. **Đã làm trong PR (T01a–T05):** xem Đ-45. Nhật ký phần còn lại ở cuối README P17.
 1. **Giờ xoá `provider_raw_samples`:** hiện ở job 02:00 của `tracking`, tab 1 ghi 03:00 → chuyển sang job 03:00 (không cần Đ-xx, chỉ khớp tab).
-2. **Xoá ảnh S3 + "khách có hạn riêng":** tab 3 nói "việc nền xoá theo danh sách, bỏ qua khách có hạn riêng", nhưng `customers` chưa có cột hạn riêng và `settings` chưa có khoá. Cần quyết: thêm cột `customers.photo_retention_months` (migration + Đ-xx) hay phase 1 chỉ dùng `retention.photo_months` chung?
+2. **Xoá ảnh S3 + "khách có hạn riêng" (CÒN MỞ):** cột `masterdata.customers.photo_retention_months` đã có (Đ-05), nhưng `execution.proofs` (append-only, không có khách) không biết hạn riêng của khách và `execution` không được gọi `masterdata`; `FileStorage` cũng chưa có thao tác xoá. Cần chủ dự án quyết cách: sao chép hạn riêng vào `StopTask` lúc lập chuyến (như yêu cầu bằng chứng, Đ-22) rồi `execution` đọc qua sự kiện, hay để quy tắc vòng đời S3 lo phần ảnh. Chưa làm; ảnh hiện không bị xoá bởi ứng dụng.
 3. **Quyền xuất dữ liệu tài xế:** mã quyền nào (có trong 32 quyền hay thêm mới → ảnh hưởng ma trận 5 × 32)?
 4. **Tuyến thật cho seed:** dùng nội suy đường thẳng/hình học giữa các địa điểm (đơn giản, kém thật) hay có file tuyến (OSRM/GPX) chủ dự án cung cấp?
 5. **`ST_Simplify` ở PG16 tạm:** IT liên quan PostGIS chỉ chạy trên CI.

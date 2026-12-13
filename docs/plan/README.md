@@ -53,7 +53,7 @@ Mỗi đợt ở tab 10 được chia thành 1–4 phase cho vừa sức một a
 | [P14](P14-gsht-thue-ngoai-nhap-bu-chung-tu.md) | Thiết bị GSHT, xe thuê ngoài, nhập bù, chứng từ gốc | 5 | | TRK-02, DSP-05, DSP-06, DOC-01 | P13 | ĐANG LÀM (T01–T05 CI xanh, PR #70 merge vào `master` 2026-12-10; còn chạy Playwright, T06 thực địa) |
 | [P15](P15-doi-soat-chot-ky.md) | Bảng kê, sửa số liệu, chốt kỳ có phiên bản | 6 | | RPT-01, RPT-02 | P14 | ĐANG LÀM (T01–T05 CI xanh, PR #71 merge vào `master` 2026-12-11; còn Playwright luồng 8, 9) |
 | [P16](P16-bao-cao-giay-van-tai-pdf.md) | Báo cáo vận hành, giấy vận tải PDF | 6 | | RPT-03 (+ PDF của DSP-01) | P15-T04 (thư viện PDF) | ĐANG LÀM (mã T01…T04 xong 2026-12-11, nhánh `feat/RPT-03-reports`; chờ CI, `EXPLAIN ANALYZE` trên dữ liệu 1 năm ở P17, đối chiếu NĐ 158/2024) |
-| [P17](P17-hoan-thien.md) | Dọn dữ liệu, kiểm thử tải, đủ 10 luồng đầu cuối, khôi phục thử, tài liệu | 7 | M6 | (đủ 40) | P00…P16 | TODO |
+| [P17](P17-hoan-thien.md) | Dọn dữ liệu, kiểm thử tải, đủ 10 luồng đầu cuối, khôi phục thử, tài liệu | 7 | M6 | (đủ 40) | P00…P16 | ĐANG LÀM (mã T01a/b/c, T02, T03 seed + EXPLAIN, T04 kịch bản k6, T05 luồng 4–7 + kiểm phủ BR xong 2026-12-13, nhánh `chore/P17-*`/`feat/P17-*`, chờ CI `*IT`; còn: dọn ảnh S3 (chờ quyết hạn riêng của khách), chạy EXPLAIN/k6/khôi phục thử/Playwright trên stack thật, phát hành) |
 
 Trạng thái dùng: `TODO`, `ĐANG LÀM (task Pxx-Tyy)`, `CHẶN (lý do)`, `XONG (ngày)`. Agent cập nhật cột này trong PR của task cuối mỗi phase.
 

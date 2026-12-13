@@ -1895,3 +1895,7 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 4. **Hạn lưu phân vùng** (`location_points`, `event_locations`) là chung cho mọi công ty nên lấy hạn dài nhất trong các công ty (`retention.location_months`, `retention.photo_months`). Trước khi xoá phân vùng vị trí, đường đi rút gọn (`ST_Simplify` 20 m trên UTM 48N) của từng chuyến được lưu vào `tracking.trip_tracks`; `drop_location_partition` vẫn từ chối nếu còn chuyến chưa có đường đi.
 5. **Cảnh báo "việc dọn không chạy 48 giờ"** dùng số đo `tms.cleanup.runs` (chiều `job=technical`), mức Thường, chỉ `prod`.
 6. **Xuất dữ liệu tài xế** nằm ở phân hệ `reporting` (đọc qua các view `reporting.v_driver_data_*`, ngoại lệ JOIN xuyên schema duy nhất); khác view báo cáo, các view này có dữ liệu cá nhân nên thu hồi `SELECT` của `tms_readonly`. Mỗi lần xuất ghi `PERSONAL_DATA_EXPORTED` (`entity_type = Driver`) cùng giao dịch với việc tạo `export_jobs`. File ở `exports/drivers/<companyId>/<jobId>.zip` (bucket `…-proofs`, tự xoá sau 7 ngày, Đ-35).
+
+Còn mở:
+
+- **Xoá ảnh S3 quá hạn (`retention.photo_months`, bỏ qua khách có hạn riêng):** `customers.photo_retention_months` đã có nhưng `execution.proofs` không mang khách và `execution` không được gọi `masterdata` (Đ-24); `FileStorage` chưa có thao tác xoá. Cần chốt cách sao chép hạn riêng của khách vào `StopTask` lúc lập chuyến (Đ-22) hay để quy tắc vòng đời S3 lo. Chưa làm.
