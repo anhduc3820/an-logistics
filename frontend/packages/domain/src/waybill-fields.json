@@ -1,0 +1,22 @@
+{
+  "trip": [
+    { "key": "tripCode", "label": "Mã chuyến" },
+    { "key": "operatorName", "label": "Đơn vị kinh doanh vận tải" },
+    { "key": "transportLicenseNo", "label": "Số giấy phép kinh doanh vận tải" },
+    { "key": "operatorAddress", "label": "Địa chỉ đơn vị" },
+    { "key": "operatorPhone", "label": "Điện thoại đơn vị" },
+    { "key": "vehiclePlate", "label": "Biển số xe" },
+    { "key": "trailerPlate", "label": "Biển số rơ-moóc" },
+    { "key": "driverName", "label": "Họ tên lái xe" },
+    { "key": "plannedStartAt", "label": "Thời gian đi dự kiến" },
+    { "key": "plannedEndAt", "label": "Thời gian đến dự kiến" }
+  ],
+  "order": [
+    { "key": "customerName", "label": "Người thuê vận tải" },
+    { "key": "contractCode", "label": "Số hợp đồng" },
+    { "key": "cargoDescription", "label": "Loại hàng" },
+    { "key": "totalWeightKg", "label": "Khối lượng" },
+    { "key": "totalVolumeM3", "label": "Thể tích" },
+    { "key": "totalPackages", "label": "Số kiện" }
+  ]
+}

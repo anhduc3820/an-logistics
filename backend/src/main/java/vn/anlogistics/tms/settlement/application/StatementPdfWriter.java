@@ -1,38 +1,31 @@
 package vn.anlogistics.tms.settlement.application;
 
-import com.openhtmltopdf.outputdevice.helper.BaseRendererBuilder.FontStyle;
-import com.openhtmltopdf.pdfboxout.PdfRendererBuilder;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 import org.springframework.stereotype.Component;
 import org.thymeleaf.TemplateEngine;
 import org.thymeleaf.context.Context;
 import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import vn.anlogistics.tms.settlement.domain.StatementTemplate.Cell;
+import vn.anlogistics.tms.shared.PdfRenderer;
 
 /**
- * Dựng bảng kê PDF: mẫu HTML Thymeleaf rồi openhtmltopdf, nhúng DejaVu Sans để đủ dấu tiếng Việt (ADR-17). Giá trị
- * chỉ đi vào HTML qua {@code th:text} và {@code th:href} nên được thoát ký tự.
+ * Dựng bảng kê PDF: mẫu HTML Thymeleaf rồi {@link PdfRenderer} (ADR-17). Giá trị chỉ đi vào HTML qua {@code th:text}
+ * và {@code th:href} nên được thoát ký tự.
  */
 @Component
 class StatementPdfWriter {
-
-    private static final String FONT_FAMILY = "DejaVu Sans";
-    private static final String FONT_PATH = "net/sf/jasperreports/fonts/dejavu/";
 
     record Link(String url, String label) {}
 
     record Td(String text, boolean numeric, List<Link> links) {}
 
     private final TemplateEngine engine;
+    private final PdfRenderer renderer;
 
-    StatementPdfWriter() {
+    StatementPdfWriter(PdfRenderer renderer) {
+        this.renderer = renderer;
         var resolver = new ClassLoaderTemplateResolver();
         resolver.setPrefix("statement/");
         resolver.setSuffix(".html");
@@ -47,19 +40,7 @@ class StatementPdfWriter {
         context.setVariable("titles", document.headerLines());
         context.setVariable("headers", document.template().headers());
         context.setVariable("rows", cells(document));
-        String html = engine.process("statement", context);
-        try (var out = new ByteArrayOutputStream()) {
-            var builder = new PdfRendererBuilder();
-            builder.useFastMode();
-            builder.useFont(() -> font("DejaVuSans.ttf"), FONT_FAMILY, 400, FontStyle.NORMAL, true);
-            builder.useFont(() -> font("DejaVuSans-Bold.ttf"), FONT_FAMILY, 700, FontStyle.NORMAL, true);
-            builder.withHtmlContent(html, null);
-            builder.toStream(out);
-            builder.run();
-            return out.toByteArray();
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
+        return renderer.render(engine.process("statement", context));
     }
 
     private static List<List<Td>> cells(StatementDocument document) {
@@ -91,11 +72,5 @@ class StatementPdfWriter {
             rows.add(tds);
         }
         return rows;
-    }
-
-    private static InputStream font(String file) {
-        return Objects.requireNonNull(
-                StatementPdfWriter.class.getClassLoader().getResourceAsStream(FONT_PATH + file),
-                "Missing font " + file);
     }
 }

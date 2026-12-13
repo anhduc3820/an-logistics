@@ -1,4 +1,5 @@
 import { formatDateTime, formatNumber, formatVolumeM3, formatWeightKg } from './format.js';
+import fields from './waybill-fields.json' with { type: 'json' };
 
 /**
  * Mẫu giấy vận tải hiển thị trên app (Đ-18). Danh sách trường đang là DỰ KIẾN, chờ đối chiếu nguyên văn
@@ -53,33 +54,35 @@ export interface Waybill {
 
 const GONE = new Set(['CANCELLED', 'TRANSFERRED', 'SKIPPED']);
 
-const TRIP_FIELDS: ReadonlyArray<[string, (trip: WaybillTrip) => string | null]> = [
-  ['Mã chuyến', (t) => t.code],
-  ['Đơn vị kinh doanh vận tải', (t) => t.operator.name],
-  ['Số giấy phép kinh doanh vận tải', (t) => t.operator.transportLicenseNo],
-  ['Địa chỉ đơn vị', (t) => t.operator.addressText],
-  ['Điện thoại đơn vị', (t) => t.operator.phone],
-  ['Biển số xe', (t) => t.vehiclePlate],
-  ['Biển số rơ-moóc', (t) => t.trailerPlate],
-  ['Họ tên lái xe', (t) => t.driverName],
-  ['Thời gian đi dự kiến', (t) => (t.plannedStartAt ? formatDateTime(t.plannedStartAt) : null)],
-  ['Thời gian đến dự kiến', (t) => (t.plannedEndAt ? formatDateTime(t.plannedEndAt) : null)],
-];
+// Khoá, thứ tự và nhãn nằm trong waybill-fields.json, dùng chung với giấy vận tải PDF ở máy chủ (Đ-18)
+const TRIP_READERS: Record<string, (trip: WaybillTrip) => string | null> = {
+  tripCode: (t) => t.code,
+  operatorName: (t) => t.operator.name,
+  transportLicenseNo: (t) => t.operator.transportLicenseNo,
+  operatorAddress: (t) => t.operator.addressText,
+  operatorPhone: (t) => t.operator.phone,
+  vehiclePlate: (t) => t.vehiclePlate,
+  trailerPlate: (t) => t.trailerPlate,
+  driverName: (t) => t.driverName,
+  plannedStartAt: (t) => (t.plannedStartAt ? formatDateTime(t.plannedStartAt) : null),
+  plannedEndAt: (t) => (t.plannedEndAt ? formatDateTime(t.plannedEndAt) : null),
+};
 
-const ORDER_FIELDS: ReadonlyArray<[string, (order: WaybillOrder) => string | null]> = [
-  ['Người thuê vận tải', (o) => o.customerName],
-  ['Số hợp đồng', (o) => o.contractCode],
-  ['Loại hàng', (o) => o.cargoDescription],
-  ['Khối lượng', (o) => (o.totalWeightKg === null ? null : formatWeightKg(o.totalWeightKg))],
-  ['Thể tích', (o) => (o.totalVolumeM3 === null ? null : formatVolumeM3(o.totalVolumeM3))],
-  ['Số kiện', (o) => (o.totalPackages === null ? null : formatNumber(o.totalPackages))],
-];
+const ORDER_READERS: Record<string, (order: WaybillOrder) => string | null> = {
+  customerName: (o) => o.customerName,
+  contractCode: (o) => o.contractCode,
+  cargoDescription: (o) => o.cargoDescription,
+  totalWeightKg: (o) => (o.totalWeightKg === null ? null : formatWeightKg(o.totalWeightKg)),
+  totalVolumeM3: (o) => (o.totalVolumeM3 === null ? null : formatVolumeM3(o.totalVolumeM3)),
+  totalPackages: (o) => (o.totalPackages === null ? null : formatNumber(o.totalPackages)),
+};
 
 function rows<T>(
-  fields: ReadonlyArray<[string, (source: T) => string | null]>,
+  fields: ReadonlyArray<{ key: string; label: string }>,
+  readers: Record<string, (source: T) => string | null>,
   source: T,
 ): WaybillRow[] {
-  return fields.map(([label, read]) => ({ label, value: read(source) ?? '—' }));
+  return fields.map(({ key, label }) => ({ label, value: readers[key]?.(source) ?? '—' }));
 }
 
 export function buildWaybill(trip: WaybillTrip): Waybill {
@@ -89,10 +92,10 @@ export function buildWaybill(trip: WaybillTrip): Waybill {
   );
   return {
     version: trip.waybillVersion,
-    rows: rows(TRIP_FIELDS, trip),
+    rows: rows(fields.trip, TRIP_READERS, trip),
     route: stops.map((s) => s.addressText ?? '—'),
     orders: trip.orders
       .filter((o) => carried.has(o.id))
-      .map((o) => ({ code: o.code, rows: rows(ORDER_FIELDS, o) })),
+      .map((o) => ({ code: o.code, rows: rows(fields.order, ORDER_READERS, o) })),
   };
 }

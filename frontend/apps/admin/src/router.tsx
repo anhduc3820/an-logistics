@@ -3,6 +3,7 @@ import { Card, Typography } from 'antd';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { CorrectionsPage } from './features/corrections/CorrectionsPage';
 import { SettlementPage } from './features/settlement/SettlementPage';
+import { ReportsPage } from './features/reports/ReportsPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { DispatchBoardPage } from './features/dispatch/DispatchBoardPage';
 import { FleetMapPage } from './features/map/FleetMapPage';
@@ -275,6 +276,12 @@ const settlementRoute = createRoute({
   component: SettlementPage,
 });
 
+const reportsRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/reports',
+  component: ReportsPage,
+});
+
 const correctionsRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/corrections',
@@ -308,6 +315,7 @@ const routeTree = rootRoute.addChildren([
     paperworkRoute,
     settlementRoute,
     correctionsRoute,
+    reportsRoute,
     deviceMappingsRoute,
   ]),
 ]);

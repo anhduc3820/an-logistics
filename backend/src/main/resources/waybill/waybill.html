@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <style>
+    @page { size: A4; margin: 18mm 16mm; }
+    body { font-family: 'DejaVu Sans'; font-size: 10pt; color: #000; }
+    h1 { font-size: 15pt; text-align: center; margin: 0 0 4px; }
+    h2 { font-size: 11pt; margin: 14px 0 4px; }
+    p.sub { text-align: center; margin: 0; }
+    p.banner { text-align: center; font-weight: 700; font-size: 13pt; border: 2px solid #000; padding: 4px; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    td { border: 1px solid #000; padding: 3px 6px; vertical-align: top; word-wrap: break-word; }
+    td.label { width: 38%; font-weight: 700; }
+    ol { margin: 0; padding-left: 20px; }
+  </style>
+</head>
+<body>
+  <h1>GIẤY VẬN TẢI</h1>
+  <p class="sub" th:text="'Phiên bản ' + ${document.version}"></p>
+  <p class="banner" th:if="${banner != null}" th:text="${banner}"></p>
+
+  <table>
+    <tr th:each="row : ${document.rows}">
+      <td class="label" th:text="${row.label}"></td>
+      <td th:text="${row.value}"></td>
+    </tr>
+  </table>
+
+  <h2>Hành trình</h2>
+  <ol>
+    <li th:each="address : ${document.route}" th:text="${address}"></li>
+  </ol>
+
+  <th:block th:each="order : ${document.orders}">
+    <h2 th:text="'Đơn ' + ${order.code}"></h2>
+    <table>
+      <tr th:each="row : ${order.rows}">
+        <td class="label" th:text="${row.label}"></td>
+        <td th:text="${row.value}"></td>
+      </tr>
+    </table>
+  </th:block>
+</body>
+</html>

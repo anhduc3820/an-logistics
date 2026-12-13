@@ -30,6 +30,7 @@ export const LAYOUT_VI = {
     drivers: 'Tài xế & GPLX',
     expiringDocuments: 'Giấy tờ sắp hết hạn',
     paperwork: 'Chứng từ gốc',
+    reports: 'Báo cáo',
     settlement: 'Đối soát',
     corrections: 'Sửa số liệu',
     deviceMappings: 'Thiết bị hành trình',

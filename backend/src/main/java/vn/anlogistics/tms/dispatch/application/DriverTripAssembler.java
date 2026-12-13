@@ -15,6 +15,7 @@ import vn.anlogistics.tms.dispatch.DispatchApi.DriverTripOrder;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverTripStop;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverTripTask;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
+import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
@@ -80,7 +81,9 @@ class DriverTripAssembler {
                                 .map(t -> task(t, points.get(t.orderPointId())))
                                 .toList()))
                 .toList();
+        // chuyến thuê ngoài không có xe, tài xế trong danh mục: lấy biển số và tên của nhà vận tải (giấy vận tải)
         UUID driverId = trip.driverId();
+        var carrier = trip.kind() == TripKind.OUTSOURCED ? store.findCarrier(companyId, trip.id()) : null;
         return new DriverTrip(
                 trip.id(),
                 trip.code(),
@@ -92,11 +95,13 @@ class DriverTripAssembler {
                 trip.completedAt(),
                 trip.odometerStartKm(),
                 operator,
-                plate(companyId, trip.vehicleId()),
+                carrier != null ? carrier.plate() : plate(companyId, trip.vehicleId()),
                 plate(companyId, trip.trailerId()),
-                driverId == null
-                        ? null
-                        : fleet.findDriverName(companyId, driverId).orElse(null),
+                carrier != null
+                        ? carrier.driverName()
+                        : driverId == null
+                                ? null
+                                : fleet.findDriverName(companyId, driverId).orElse(null),
                 views.stream().map(o -> order(companyId, o)).toList(),
                 stops);
     }

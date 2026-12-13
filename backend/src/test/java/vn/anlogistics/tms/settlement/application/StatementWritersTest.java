@@ -52,7 +52,8 @@ class StatementWritersTest {
         for (var code : List.of("STANDARD", "BY_STOP")) {
             var document = document(StatementTemplate.of(code), 600);
             long started = System.nanoTime();
-            byte[] file = new StatementPdfWriter().write(document);
+            byte[] file = new StatementPdfWriter(new vn.anlogistics.tms.shared.infrastructure.OpenHtmlPdfRenderer())
+                    .write(document);
             long millis = (System.nanoTime() - started) / 1_000_000;
             try (var pdf = Loader.loadPDF(file)) {
                 var stripper = new PDFTextStripper();

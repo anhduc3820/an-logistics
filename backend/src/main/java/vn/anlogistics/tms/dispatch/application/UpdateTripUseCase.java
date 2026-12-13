@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -101,14 +102,16 @@ public class UpdateTripUseCase {
         boolean reordered = reorder(trip, cmd.stopSequence(), now);
         var added = addOrders(trip, cmd.orderIds(), before, now, actorId);
         // đổi nhà xe, biển số chỉ khi còn nháp; kind của chuyến không đổi
+        boolean recarried = false;
         if (cmd.outsource() != null) {
             var carrier = outsourceCheck.require(companyId, trip.kind(), cmd.outsource());
             if (carrier != null) {
+                recarried = !samePaper(store.findCarrier(companyId, trip.id()), carrier);
                 store.setCarrier(companyId, trip.id(), carrier);
             }
         }
 
-        boolean changed = removed || reordered || !added.isEmpty();
+        boolean changed = removed || reordered || recarried || !added.isEmpty();
         boolean retimed =
                 !same(trip.plannedStartAt(), cmd.plannedStartAt()) || !same(trip.plannedEndAt(), cmd.plannedEndAt());
         store.applyEdit(companyId, trip.id(), cmd.plannedStartAt(), cmd.plannedEndAt(), changed, now, actorId);
@@ -122,6 +125,13 @@ public class UpdateTripUseCase {
         }
         events.publishEvent(new AuditRecord(companyId, "TRIP_UPDATED", "Trip", trip.id(), before, view, null, null));
         return view;
+    }
+
+    /** Phần của nhà xe được in trên giấy vận tải (Đ-18); số điện thoại không in. */
+    private static boolean samePaper(TripStore.Carrier before, TripStore.Carrier after) {
+        return Objects.equals(before.carrierId(), after.carrierId())
+                && Objects.equals(before.plate(), after.plate())
+                && Objects.equals(before.driverName(), after.driverName());
     }
 
     private static boolean isEditable(TripStatus status) {
