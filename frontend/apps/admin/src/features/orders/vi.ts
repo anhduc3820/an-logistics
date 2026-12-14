@@ -2,6 +2,7 @@ export const ORDERS_VI = {
   title: 'Đơn hàng',
   create: 'Tạo đơn',
   createTitle: 'Tạo đơn hàng',
+  createSimilar: 'Tạo đơn tương tự',
   editTitle: 'Sửa đơn hàng',
   save: 'Lưu đơn',
   back: 'Quay lại',

@@ -168,6 +168,17 @@ export function toFormValues(detail: OrderDetail): OrderFormValues {
   };
 }
 
+/** "Tạo đơn tương tự": giữ nội dung đơn, bỏ những gì chỉ đúng cho lần đặt cũ. */
+export function copyFormValues(detail: OrderDetail): OrderFormValues {
+  const values = toFormValues(detail);
+  return {
+    ...values,
+    customerRef: '',
+    notes: '',
+    points: values.points.map((p) => ({ ...p, windowFrom: '', windowTo: '' })),
+  };
+}
+
 /** Bỏ các trường rỗng: máy chủ coi thiếu trường và `null` như nhau. */
 function compact<T extends object>(value: T): { [K in keyof T]?: Exclude<T[K], null | undefined> } {
   return Object.fromEntries(

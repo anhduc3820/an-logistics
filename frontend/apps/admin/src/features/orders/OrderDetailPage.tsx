@@ -128,6 +128,13 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
       extra={
         <Can permission="order.write">
           <Space>
+            <Button
+              onClick={() => {
+                void navigate({ to: '/orders/new', search: { from: orderId } });
+              }}
+            >
+              {ORDERS_VI.createSimilar}
+            </Button>
             {open && children.length === 0 ? (
               <Button
                 onClick={() => {

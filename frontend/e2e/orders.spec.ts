@@ -50,4 +50,13 @@ test('tạo đơn hai điểm giao, tách đơn, tìm lại theo mã tham chiế
   await search.fill(reference);
   await search.press('Enter');
   await expect(page.getByRole('cell', { name: reference })).toHaveCount(3);
+
+  // ORD-01: tạo đơn tương tự giữ điểm giao, bỏ mã tham chiếu
+  await page.getByRole('button', { name: 'Tạo đơn tương tự' }).first().click();
+  await expect(page.getByTestId('point-0').getByLabel('Địa chỉ', { exact: true })).toHaveValue(
+    'Kho tổng, Bình Dương',
+  );
+  await expect(page.getByLabel('Mã tham chiếu của khách')).toHaveValue('');
+  await page.getByRole('button', { name: 'Lưu đơn' }).click();
+  await expect(page.getByText('Chưa xếp chuyến').first()).toBeVisible();
 });
