@@ -3,6 +3,7 @@ package vn.anlogistics.tms.execution.application;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -65,7 +66,8 @@ class TripDistanceListener {
         var facts = BillableFactsCalculator.calculate(
                 input(trip),
                 new BillableFactsCalculator.Distance(event.totalKm(), km(event, true), km(event, false)),
-                settings.get(event.companyId(), SettingKey.ODOMETER_DEVIATION_PCT));
+                settings.get(event.companyId(), SettingKey.ODOMETER_DEVIATION_PCT),
+                LocalTime.parse(settings.get(event.companyId(), SettingKey.BUSINESS_DAY_CUTOFF_TIME)));
         Instant now = Instant.now(clock);
         // có thể chạy sau một lần sửa số liệu: revision phải tăng để settlement không bỏ qua (Đ-08)
         int revision = store.findByTrip(event.companyId(), event.tripId()).stream()

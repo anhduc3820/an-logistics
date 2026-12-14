@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.ZoneId;
+import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -13,11 +13,11 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import vn.anlogistics.tms.shared.BusinessTime;
 
 /** Tính dữ kiện phát sinh của một chuyến đã kết thúc (tab 2 § Dữ kiện phát sinh, BR-14, Đ-41). Hàm thuần. */
 public final class BillableFactsCalculator {
 
-    private static final ZoneId BUSINESS_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private static final String FLAG_UNAVAILABLE = "distance_unavailable";
     private static final String FLAG_FROM_DEVICE = "odometer_from_device";
     private static final String FLAG_ANOMALY = "odometer_anomaly";
@@ -71,7 +71,8 @@ public final class BillableFactsCalculator {
             @Nullable String text,
             List<String> flags) {}
 
-    public static List<Fact> calculate(Trip trip, Distance distance, int deviationPct) {
+    /** @param dayCutoff giờ cắt ngày nghiệp vụ: chuyến còn chạy qua giờ này mới tính qua đêm (Đ-48) */
+    public static List<Fact> calculate(Trip trip, Distance distance, int deviationPct, LocalTime dayCutoff) {
         var facts = new ArrayList<Fact>();
         Fact total = totalKm(trip, distance, deviationPct);
         facts.add(total);
@@ -79,7 +80,7 @@ public final class BillableFactsCalculator {
         facts.add(distanceFact("EMPTY_KM", distance.emptyKm()));
         facts.add(
                 number(null, null, "STOP_COUNT", BigDecimal.valueOf(trip.stops().size())));
-        facts.add(number(null, null, "OVERNIGHT_COUNT", overnights(trip)));
+        facts.add(number(null, null, "OVERNIGHT_COUNT", overnights(trip, dayCutoff)));
         UUID vehicleType = trip.vehicleTypeId();
         if (vehicleType != null) {
             facts.add(new Fact(null, null, "VEHICLE_TYPE_USED", null, vehicleType.toString(), List.of()));
@@ -121,15 +122,14 @@ public final class BillableFactsCalculator {
         return new Fact(orderId, stopId, type, value, null, List.of());
     }
 
-    private static BigDecimal overnights(Trip trip) {
+    private static BigDecimal overnights(Trip trip, LocalTime dayCutoff) {
         var from = trip.startedAt();
         var to = trip.completedAt();
         if (from == null || to == null) {
             return BigDecimal.ZERO;
         }
         long days = ChronoUnit.DAYS.between(
-                from.atZone(BUSINESS_ZONE).toLocalDate(),
-                to.atZone(BUSINESS_ZONE).toLocalDate());
+                BusinessTime.businessDate(from, dayCutoff), BusinessTime.businessDate(to, dayCutoff));
         return BigDecimal.valueOf(Math.max(0, days));
     }
 

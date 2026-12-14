@@ -1,4 +1,4 @@
--- Dữ liệu khởi tạo 24 khoá cài đặt và 11 nhóm lý do theo Đ-12 (chỉ thêm khi chưa có, không ghi đè sửa đổi của quản trị).
+-- Dữ liệu khởi tạo 25 khoá cài đặt và 11 nhóm lý do theo Đ-12 (chỉ thêm khi chưa có, không ghi đè sửa đổi của quản trị).
 -- Tiền tố R__zz_ để chạy sau R__shared_seed_company.sql (Đ-32).
 
 with company as (
@@ -29,7 +29,8 @@ default_settings(key, value) as (
     ('sos.hotline', '""'::jsonb),
     ('sos.escalate_after_min', '5'::jsonb),
     ('paperwork.on_time_days', '1'::jsonb),
-    ('dispatch.max_customers_per_trip', '2'::jsonb)
+    ('dispatch.max_customers_per_trip', '2'::jsonb),
+    ('business_day.cutoff_time', '"04:00"'::jsonb)
 )
 insert into settings.settings (company_id, key, value)
 select company.id, s.key, s.value

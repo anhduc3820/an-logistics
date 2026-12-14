@@ -2,6 +2,7 @@ package vn.anlogistics.tms.settlement.domain;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.function.Predicate;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
@@ -46,12 +47,13 @@ public final class PeriodAssigner {
             AssignmentDates dates,
             PeriodRule rule,
             PeriodBoundsCalculator calculator,
-            Predicate<MasterdataApi.PeriodBounds> isClosed) {
+            Predicate<MasterdataApi.PeriodBounds> isClosed,
+            LocalTime dayCutoff) {
         Instant reference = resolveReferenceInstant(dates, rule.assignmentRule());
         if (reference == null) {
             return new Assignment(null, false);
         }
-        LocalDate businessDate = LocalDate.ofInstant(reference, BusinessTime.BUSINESS_ZONE);
+        LocalDate businessDate = BusinessTime.businessDate(reference, dayCutoff);
         var current = calculator.calculate(businessDate, rule.periodType(), rule.anchorDay());
         boolean late = false;
         while (isClosed.test(current)) {

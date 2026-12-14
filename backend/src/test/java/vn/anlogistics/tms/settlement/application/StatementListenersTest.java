@@ -71,6 +71,7 @@ class StatementListenersTest {
         publisher = mock(ApplicationEventPublisher.class);
 
         when(settings.get(any(), eq(SettingKey.SETTLEMENT_DEFAULT_PERIOD_TYPE))).thenReturn("MONTH");
+        when(settings.get(any(), eq(SettingKey.BUSINESS_DAY_CUTOFF_TIME))).thenReturn("04:00");
         when(settings.get(any(), eq(SettingKey.SETTLEMENT_DEFAULT_ASSIGNMENT_RULE)))
                 .thenReturn("LAST_DELIVERY_DONE");
         when(masterdata.calculatePeriod(any(), any(), any(Integer.class))).thenAnswer(inv -> {

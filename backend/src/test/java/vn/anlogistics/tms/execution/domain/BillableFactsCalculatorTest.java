@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -11,6 +12,8 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 class BillableFactsCalculatorTest {
+
+    private static final LocalTime CUTOFF = LocalTime.of(4, 0);
 
     private static final Instant START = Instant.parse("2026-12-10T15:00:00Z");
 
@@ -48,7 +51,7 @@ class BillableFactsCalculatorTest {
 
     @Test
     void BR14_flagsDeviationOver15Pct() {
-        var facts = BillableFactsCalculator.calculate(trip("1116"), device("100"), 15);
+        var facts = BillableFactsCalculator.calculate(trip("1116"), device("100"), 15, CUTOFF);
 
         assertThat(fact(facts, "TOTAL_KM", null).flags()).containsExactly("odometer_anomaly");
         assertThat(BillableFactsCalculator.isAnomaly(facts)).isTrue();
@@ -56,7 +59,7 @@ class BillableFactsCalculatorTest {
 
     @Test
     void BR14_noFlagWithinThreshold() {
-        var facts = BillableFactsCalculator.calculate(trip("1115"), device("100"), 15);
+        var facts = BillableFactsCalculator.calculate(trip("1115"), device("100"), 15, CUTOFF);
 
         assertThat(fact(facts, "TOTAL_KM", null).number()).isEqualByComparingTo("115");
         assertThat(BillableFactsCalculator.isAnomaly(facts)).isFalse();
@@ -64,7 +67,7 @@ class BillableFactsCalculatorTest {
 
     @Test
     void BR14_brokenOdometerUsesDeviceKm() {
-        var facts = BillableFactsCalculator.calculate(trip(null), device("98.5"), 15);
+        var facts = BillableFactsCalculator.calculate(trip(null), device("98.5"), 15, CUTOFF);
 
         assertThat(fact(facts, "TOTAL_KM", null).number()).isEqualByComparingTo("98.5");
         assertThat(fact(facts, "TOTAL_KM", null).flags()).containsExactly("odometer_from_device");
@@ -72,7 +75,7 @@ class BillableFactsCalculatorTest {
 
     @Test
     void missingDistanceLeavesKmEmptyWithFlag() {
-        var facts = BillableFactsCalculator.calculate(trip(null), device(null), 15);
+        var facts = BillableFactsCalculator.calculate(trip(null), device(null), 15, CUTOFF);
 
         assertThat(fact(facts, "TOTAL_KM", null).number()).isNull();
         assertThat(fact(facts, "LOADED_KM", null).number()).isNull();
@@ -81,7 +84,7 @@ class BillableFactsCalculatorTest {
 
     @Test
     void recordsStopTimesAndDefaultHandler() {
-        var facts = BillableFactsCalculator.calculate(trip("1100"), device(null), 15);
+        var facts = BillableFactsCalculator.calculate(trip("1100"), device(null), 15, CUTOFF);
 
         assertThat(fact(facts, "WAIT_MIN", null).number()).isEqualByComparingTo("10");
         assertThat(fact(facts, "HANDLING_MIN", null).number()).isEqualByComparingTo("1.5");
@@ -89,11 +92,22 @@ class BillableFactsCalculatorTest {
     }
 
     @Test
-    void countsVietnamMidnights() {
-        // 22:00 đến 01:00 giờ Việt Nam
-        var facts = BillableFactsCalculator.calculate(trip("1100"), device(null), 15);
+    void nightShiftEndingBeforeCutoffIsNotOvernight() {
+        // 17:00 đến 01:30 hôm sau, giờ Việt Nam
+        assertThat(overnights("2026-12-10T10:00:00Z", "2026-12-10T18:30:00Z")).isEqualByComparingTo("0");
+    }
 
-        assertThat(fact(facts, "OVERNIGHT_COUNT", null).number()).isEqualByComparingTo("1");
+    @Test
+    void tripStillRunningAtCutoffIsOvernight() {
+        // 17:00 đến 05:00 hôm sau
+        assertThat(overnights("2026-12-10T10:00:00Z", "2026-12-10T22:00:00Z")).isEqualByComparingTo("1");
+    }
+
+    private static BigDecimal overnights(String startedAt, String completedAt) {
+        var trip = new BillableFactsCalculator.Trip(
+                null, null, null, Instant.parse(startedAt), Instant.parse(completedAt), List.of(), List.of());
+        return fact(BillableFactsCalculator.calculate(trip, device(null), 15, CUTOFF), "OVERNIGHT_COUNT", null)
+                .number();
     }
 
     @Test
@@ -101,7 +115,7 @@ class BillableFactsCalculatorTest {
         var input = new BillableFactsCalculator.Order(
                 order, new BigDecimal("500"), null, 12, null, true, true, Map.of(point, "CUSTOMER"));
 
-        var facts = BillableFactsCalculator.calculate(trip("1100", input), device(null), 15);
+        var facts = BillableFactsCalculator.calculate(trip("1100", input), device(null), 15, CUTOFF);
 
         assertThat(fact(facts, "WEIGHT_KG", order).number()).isEqualByComparingTo("500");
         assertThat(fact(facts, "PACKAGES", order).number()).isEqualByComparingTo("12");

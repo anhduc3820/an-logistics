@@ -2,6 +2,7 @@ package vn.anlogistics.tms.settlement.application;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -134,7 +135,8 @@ class SettlementLineMaterializer {
                     masterdata::calculatePeriod,
                     bounds -> store.findPeriod(companyId, order.customerId(), order.contractId(), bounds.start())
                             .map(p -> p.status().isClosed())
-                            .orElse(false));
+                            .orElse(false),
+                    LocalTime.parse(settings.get(companyId, SettingKey.BUSINESS_DAY_CUTOFF_TIME)));
             if (assignment.awaitingPaperwork()) {
                 periodId = null;
                 lateEntry = false;
