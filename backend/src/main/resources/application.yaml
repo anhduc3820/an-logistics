@@ -63,6 +63,12 @@ tms:
   tracking:
     # nguồn vị trí thiết bị: none | simulated; bản của nhà cung cấp thật chờ ADR-08
     provider: ${TMS_TRACKING_PROVIDER:none}
+  geocoding:
+    # tìm địa chỉ: none | fake; bản của nhà cung cấp thật chờ ADR-15
+    provider: ${TMS_GEOCODING_PROVIDER:none}
+  push:
+    # gửi thông báo đẩy: none | memory
+    sender: ${TMS_PUSH_SENDER:none}
   storage:
     mode: ${TMS_STORAGE_MODE:local}
     local-dir: ${TMS_STORAGE_LOCAL_DIR:${java.io.tmpdir}/tms-storage}
