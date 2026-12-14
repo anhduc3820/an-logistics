@@ -3,6 +3,7 @@ package vn.anlogistics.tms.reporting.application;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.HashMap;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -14,6 +15,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 import vn.anlogistics.tms.reporting.domain.GroupBy;
 import vn.anlogistics.tms.reporting.domain.ReportPeriod;
+import vn.anlogistics.tms.settings.SettingKey;
+import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.BusinessTime;
 import vn.anlogistics.tms.shared.CompanyContext;
@@ -42,6 +45,7 @@ public class ExportReportUseCase {
     private final FileStorage storage;
     private final IdGenerator ids;
     private final Clock clock;
+    private final SettingsApi settings;
     private final JsonMapper json;
     private final TransactionTemplate write;
     private final TransactionTemplate read;
@@ -54,7 +58,9 @@ public class ExportReportUseCase {
             IdGenerator ids,
             Clock clock,
             JsonMapper json,
-            PlatformTransactionManager transactions) {
+            PlatformTransactionManager transactions,
+            SettingsApi settings) {
+        this.settings = settings;
         this.context = context;
         this.reader = reader;
         this.jobs = jobs;
@@ -71,7 +77,8 @@ public class ExportReportUseCase {
     public ReportExportJob handle(@Nullable LocalDate from, @Nullable LocalDate to, GroupBy groupBy) {
         var companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
-        var period = ReportPeriod.of(from, to, LocalDate.now(clock.withZone(BusinessTime.BUSINESS_ZONE)));
+        var cutoff = LocalTime.parse(settings.get(companyId, SettingKey.BUSINESS_DAY_CUTOFF_TIME));
+        var period = ReportPeriod.of(from, to, BusinessTime.businessDate(clock.instant(), cutoff));
 
         UUID jobId = ids.newId();
         var params = new HashMap<String, Object>();
