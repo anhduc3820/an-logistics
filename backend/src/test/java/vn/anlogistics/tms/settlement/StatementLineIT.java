@@ -63,7 +63,9 @@ class StatementLineIT extends TripScenario {
         var dispatcher = login("DISPATCHER");
         var accountant = login("ACCOUNTANT");
         UUID customerId = customer();
-        LocalDate today = LocalDate.now(vn.anlogistics.tms.shared.BusinessTime.BUSINESS_ZONE);
+        // cùng cách tính ngày với PeriodAssigner: trước 04:00 còn là ngày hôm trước
+        LocalDate today = vn.anlogistics.tms.shared.BusinessTime.businessDate(
+                java.time.Instant.now(), java.time.LocalTime.of(4, 0));
         LocalDate start = today.withDayOfMonth(1);
         LocalDate end = today.withDayOfMonth(today.lengthOfMonth());
 
