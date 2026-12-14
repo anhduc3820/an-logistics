@@ -62,7 +62,7 @@ Lập ngày 2026-12-14 từ câu trả lời khảo sát (bản scan 68 câu) v�
 | Phase | Tên | Chức năng | Cần xong trước | Trước phát hành? | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
 | [P18](P18-chot-yeu-cau-khao-sat.md) | Chốt yêu cầu với khách, sửa giả định, đặc tả chức năng kéo lên, ADR-27/28 | (tài liệu) | – | Có | XONG (2026-12-14; Đ-46…Đ-51, ADR-27/28 theo quyết định tạm, khách **chưa** xác nhận bằng văn bản: xem `docs/khao-sat/2026-12-quyet-dinh.md` § Khách chưa quyết) |
-| [P19](P19-sua-nhanh-theo-van-hanh.md) | Sửa nhanh: WeChat, tài xế mặc định, tạo đơn tương tự, hạn chứng từ, ngày nghiệp vụ ca đêm, người bốc xếp, số khách/chuyến | ORD-01, DSP-02, DOC-01, RPT-03, DSP-06 | T01–T04: không; T05–T07: P18-T05 | Có (T01–T07) | TODO |
+| [P19](P19-sua-nhanh-theo-van-hanh.md) | Sửa nhanh: WeChat, tài xế mặc định, tạo đơn tương tự, hạn chứng từ, ngày nghiệp vụ ca đêm, người bốc xếp, số khách/chuyến | ORD-01, DSP-02, DOC-01, RPT-03, DSP-06 | T01–T04: không; T05–T07: P18-T05 | Có (T01–T07) | ĐANG LÀM (P19-T01) |
 | [P20](P20-vietmap-web-push-that.md) | Adapter thật: Vietmap tìm địa chỉ và GSHT, Web Push; thử đúng máy tài xế | TRK-02, MDM-06, PLT-03 | P03 (`staging`), đầu mối Vietmap | Có | TODO |
 | [P21](P21-don-dinh-ky-tuyen-co-dinh.md) | Đơn định kỳ cho tuyến cố định (60% chuyến) | ORD-06 | P18-T05, P19-T03 | Sau phát hành | TODO |
 | [P22](P22-thong-bao-khach-duong-dan-theo-doi.md) | Đường dẫn theo dõi đơn, email, nút sao chép cho Zalo/WeChat, Zalo ZNS | (GĐ2 kéo lên) | P18-T04/T05, P20-T01, P03 | Sau phát hành | TODO |
