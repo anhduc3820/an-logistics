@@ -143,8 +143,17 @@ public class BackfillEventsUseCase {
                 reasons,
                 cmd.documentPhotoKeys(),
                 cmd.events().stream()
-                        .map(e -> new BackfillPolicy.Entry(e.type(), e.deviceTime()))
+                        .map(e -> new BackfillPolicy.Entry(
+                                e.type(),
+                                e.deviceTime(),
+                                e.stopId(),
+                                e.payload().get("handledBy") instanceof String s ? s : null))
                         .toList(),
+                dispatch.billableTrip(companyId, cmd.tripId()).stream()
+                        .flatMap(t -> t.stops().stream())
+                        .filter(s -> s.handledBy() != null)
+                        .map(DispatchApi.BillableStop::stopId)
+                        .collect(Collectors.toSet()),
                 now);
         if (violations.isEmpty()) {
             return;

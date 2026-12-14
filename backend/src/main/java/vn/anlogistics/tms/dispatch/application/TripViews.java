@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import vn.anlogistics.tms.dispatch.domain.HandledBy;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
@@ -25,7 +26,8 @@ public final class TripViews {
             @Nullable Double lat,
             @Nullable Double lng,
             StopStatus status,
-            List<TripTaskView> tasks) {}
+            List<TripTaskView> tasks,
+            @Nullable HandledBy handledBy) {}
 
     public record TripDetailView(
             UUID id,
@@ -106,7 +108,8 @@ public final class TripViews {
                         tasks.stream()
                                 .filter(t -> t.stopId().equals(s.id()))
                                 .map(t -> new TripTaskView(t.id(), t.orderId(), t.orderPointId(), t.status()))
-                                .toList()))
+                                .toList(),
+                        s.handledBy()))
                 .toList();
         return new TripDetailView(
                 trip.id(),

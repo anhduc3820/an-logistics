@@ -192,7 +192,7 @@ Giai đoạn 1 không tính tiền, nhưng phải ghi đủ các dữ kiện dư
 | Số điểm dừng | Chuyến, đơn | Đếm điểm không bị huỷ và không chuyển xe (`CANCELLED`, `TRANSFERRED` không tính) | – |
 | Thời gian chờ | Điểm dừng | `WORK_STARTED` − `ARRIVED` (phút) | Để trống nếu thiếu mốc |
 | Thời gian bốc/dỡ | Điểm dừng | Việc cuối cùng xong − `WORK_STARTED` | Để trống |
-| Người bốc xếp | Điểm dừng | Tài xế chọn: tài xế, kho, thuê ngoài | Nhập bù và thuê ngoài bắt buộc chọn (Đ-48) |
+| Người bốc xếp | Điểm dừng | Tài xế chọn: tài xế, kho, thuê ngoài | Nhập bù và thuê ngoài bắt buộc chọn (Đ-48): thiếu thì máy chủ từ chối cả lần nhập bù (`HANDLED_BY_REQUIRED`) |
 | Qua đêm | Chuyến | Số lần chuyến đang chạy qua giờ cắt ngày [business_day.cutoff_time], giờ Việt Nam (Đ-48) | – |
 | Giao lại | Đơn | Số điểm giao có `attempt_no > 1`, tách theo bên gây ra (khách / công ty) | – |
 | Huỷ muộn | Đơn, chuyến | Cờ `late_cancel` kèm km đã chạy | – |

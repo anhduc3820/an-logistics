@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import vn.anlogistics.tms.shared.FieldViolation;
 
@@ -43,10 +45,45 @@ class BackfillPolicyTest {
                 null,
                 REASONS,
                 PHOTOS,
-                List.of(new BackfillPolicy.Entry("STOP_ARRIVED", NOW.plusSeconds(60))),
+                List.of(new BackfillPolicy.Entry("STOP_ARRIVED", NOW.plusSeconds(60), null, null)),
+                Set.of(),
                 NOW);
 
         assertThat(violations).extracting(FieldViolation::code).containsExactly("EVENT_TIME_IN_FUTURE");
+    }
+
+    @Test
+    void BR18_backfillRequiresHandledBy() {
+        UUID stop = UUID.randomUUID();
+        var done = entry("TASK_COMPLETED", stop, null);
+
+        assertThat(violationsOf(Set.of(), done)).containsExactly("HANDLED_BY_REQUIRED");
+        assertThat(violationsOf(Set.of(), done, entry("STOP_WORK_STARTED", stop, " ")))
+                .containsExactly("HANDLED_BY_REQUIRED");
+        assertThat(violationsOf(Set.of(), done, entry("STOP_WORK_STARTED", UUID.randomUUID(), "HIRED")))
+                .containsExactly("HANDLED_BY_REQUIRED");
+    }
+
+    @Test
+    void BR18_allowsHandledByFromBatchOrServerAndSkipsFailedStops() {
+        UUID stop = UUID.randomUUID();
+        var done = entry("TASK_COMPLETED", stop, null);
+
+        assertThat(violationsOf(Set.of(), done, entry("STOP_WORK_STARTED", stop, "WAREHOUSE")))
+                .isEmpty();
+        assertThat(violationsOf(Set.of(stop), done)).isEmpty();
+        assertThat(violationsOf(Set.of(), entry("TASK_FAILED", stop, null))).isEmpty();
+    }
+
+    private static BackfillPolicy.Entry entry(String type, UUID stopId, String handledBy) {
+        return new BackfillPolicy.Entry(type, NOW.minusSeconds(60), stopId, handledBy);
+    }
+
+    private static List<String> violationsOf(Set<UUID> stopsWithHandledBy, BackfillPolicy.Entry... events) {
+        return BackfillPolicy.check("NO_PHONE", null, REASONS, PHOTOS, List.of(events), stopsWithHandledBy, NOW)
+                .stream()
+                .map(FieldViolation::code)
+                .toList();
     }
 
     private static List<String> codes(String reason, String note, List<String> photos, String type) {
@@ -55,7 +92,8 @@ class BackfillPolicyTest {
                         note,
                         REASONS,
                         photos,
-                        List.of(new BackfillPolicy.Entry(type, NOW.minusSeconds(60))),
+                        List.of(new BackfillPolicy.Entry(type, NOW.minusSeconds(60), null, null)),
+                        Set.of(),
                         NOW)
                 .stream()
                 .map(FieldViolation::code)

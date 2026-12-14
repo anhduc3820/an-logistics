@@ -1932,6 +1932,8 @@ export interface components {
             /** @enum {string} */
             status?: "PENDING" | "EN_ROUTE" | "ARRIVED" | "IN_SERVICE" | "DONE" | "DONE_WITH_ISSUES" | "FAILED" | "SKIPPED" | "CANCELLED" | "TRANSFERRED";
             tasks?: components["schemas"]["TripTaskView"][];
+            /** @enum {string} */
+            handledBy?: "DRIVER" | "WAREHOUSE" | "HIRED";
         };
         TripTaskView: {
             /** Format: uuid */

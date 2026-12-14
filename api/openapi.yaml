@@ -4297,6 +4297,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TripTaskView"
+        handledBy:
+          type: string
+          enum:
+          - DRIVER
+          - WAREHOUSE
+          - HIRED
     TripTaskView:
       type: object
       properties:

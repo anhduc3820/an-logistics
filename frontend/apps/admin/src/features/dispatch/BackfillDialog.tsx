@@ -15,6 +15,7 @@ import {
   EMPTY_TASK,
   stableIds,
   type StopEntry,
+  stopsMissingHandledBy,
   type TaskEntry,
 } from './backfillForm';
 import type { TripDetail } from './tripEdit';
@@ -131,7 +132,9 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
   const [idFor] = useState(stableIds);
   const events = buildEvents(trip, draft, idFor);
   const needsNote = backfillReasons.some((r) => r.value === reasonCode && r.requiresNote);
+  const missingHandledBy = stopsMissingHandledBy(trip, draft);
   const complete =
+    missingHandledBy.size === 0 &&
     Boolean(reasonCode) &&
     (!needsNote || Boolean(note.trim())) &&
     files.length > 0 &&
@@ -267,7 +270,9 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
                   <Select
                     aria-label={VI.handledBy}
                     style={{ width: 150 }}
-                    value={entry.handledBy}
+                    placeholder={VI.handledBy}
+                    status={missingHandledBy.has(stopId) ? 'error' : ''}
+                    value={entry.handledBy || null}
                     options={Object.entries(VI.handledByOptions).map(([value, label]) => ({
                       value: value as StopEntry['handledBy'],
                       label,
@@ -284,6 +289,9 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
                     }}
                   />
                 </Space>
+                {missingHandledBy.has(stopId) ? (
+                  <Alert type="error" title={VI.handledByRequired} />
+                ) : null}
                 <Space wrap>
                   <TimeInput
                     label={VI.skippedAt}
