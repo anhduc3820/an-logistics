@@ -38,7 +38,15 @@
 
 ## Kết quả
 
-*(Chưa có. Điền ở Đợt 0: phiên bản đã thử, kết quả từng tiêu chí, thư viện được chọn.)*
+Đã dùng trong mã (P20-T03, 2026-12-14): `com.zerodeplibs:zerodep-web-push-java` 2.1.5. Trạng thái vẫn là chờ thử nghiệm vì chưa gửi thử tới máy thật.
+
+| Tiêu chí | Kết quả |
+| --- | --- |
+| Còn được duy trì | `dev.blanke.webpush` bị loại: kho `andreblanke/webpush-java` đã lưu trữ từ 2024-10-30 |
+| Java 25 / Spring Boot 4 | Biên dịch và kiểm thử đơn vị xanh với JDK 25, Boot 4.1; không kéo theo phụ thuộc khi dùng `java.net.http` |
+| RFC 8291, VAPID, `TTL`, `Urgency` | Đạt, `WebPushSenderTest` kiểm header và nội dung đã mã hoá |
+| Giấy phép | MIT |
+| Gửi thử Chrome Android và Safari iOS 16.4+ | **Chưa làm**: cần `staging` và máy thật |
 
 ## Hệ quả
 

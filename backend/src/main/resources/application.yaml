@@ -67,8 +67,13 @@ tms:
     # tìm địa chỉ: none | fake; bản của nhà cung cấp thật chờ ADR-15
     provider: ${TMS_GEOCODING_PROVIDER:none}
   push:
-    # gửi thông báo đẩy: none | memory
+    # gửi thông báo đẩy: none | memory | webpush
     sender: ${TMS_PUSH_SENDER:none}
+    # khoá VAPID (ADR-16): công khai = điểm 65 byte base64url, bí mật = PKCS#8 base64
+    vapid:
+      public-key: ${TMS_VAPID_PUBLIC_KEY:}
+      private-key: ${TMS_VAPID_PRIVATE_KEY:}
+      subject: ${TMS_VAPID_SUBJECT:}
   storage:
     mode: ${TMS_STORAGE_MODE:local}
     local-dir: ${TMS_STORAGE_LOCAL_DIR:${java.io.tmpdir}/tms-storage}
