@@ -218,6 +218,12 @@
                 </exclusion>
             </exclusions>
         </dependency>
+        <!-- Ngắt mạch khi gọi nhà cung cấp ngoài (ADR-15) -->
+        <dependency>
+            <groupId>io.github.resilience4j</groupId>
+            <artifactId>resilience4j-circuitbreaker</artifactId>
+            <version>${resilience4j.version}</version>
+        </dependency>
         <!-- Web Push: mã hoá RFC 8291 và ký VAPID (ADR-16) -->
         <dependency>
             <groupId>com.zerodeplibs</groupId>

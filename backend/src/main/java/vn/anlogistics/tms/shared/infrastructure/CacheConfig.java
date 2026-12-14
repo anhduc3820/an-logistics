@@ -20,8 +20,8 @@ import vn.anlogistics.tms.shared.CacheKeys;
 
 /**
  * Redis là cache dùng chung cho mọi máy chủ (ADR-20): JSON, {@code transactionAware()} (chỉ xoá sau commit), khoá theo
- * {@link CacheKeys}, TTL theo bảng ở báo cáo công nghệ § 2.7. Chỉ các cache trong bảng đó được dùng; cache
- * {@code geocode} thêm khi chốt ADR-15 (TTL theo điều khoản nhà cung cấp).
+ * {@link CacheKeys}, TTL theo bảng ở báo cáo công nghệ § 2.7. Chỉ các cache trong bảng đó được dùng; TTL của
+ * {@code geocode} rà lại theo điều khoản nhà cung cấp khi chốt ADR-15.
  */
 @Configuration(proxyBeanMethods = false)
 @EnableCaching

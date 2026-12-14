@@ -64,8 +64,10 @@ tms:
     # nguồn vị trí thiết bị: none | simulated; bản của nhà cung cấp thật chờ ADR-08
     provider: ${TMS_TRACKING_PROVIDER:none}
   geocoding:
-    # tìm địa chỉ: none | fake; bản của nhà cung cấp thật chờ ADR-15
+    # tìm địa chỉ: none | fake | vietmap (ADR-15)
     provider: ${TMS_GEOCODING_PROVIDER:none}
+    vietmap:
+      api-key: ${TMS_VIETMAP_API_KEY:}
   push:
     # gửi thông báo đẩy: none | memory | webpush
     sender: ${TMS_PUSH_SENDER:none}
