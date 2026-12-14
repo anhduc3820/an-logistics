@@ -219,7 +219,11 @@ const ordersRoute = createRoute({
 const newOrderRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/orders/new',
-  component: NewOrderPage,
+  validateSearch: (search: Record<string, unknown>) => ({ from: text(search['from']) }),
+  component: function NewOrderRouteComponent() {
+    const { from } = newOrderRoute.useSearch();
+    return <NewOrderPage from={from} />;
+  },
 });
 
 const orderDetailRoute = createRoute({

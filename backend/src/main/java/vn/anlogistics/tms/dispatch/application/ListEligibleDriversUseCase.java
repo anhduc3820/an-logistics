@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.dispatch.application;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -20,7 +21,8 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 @Component
 public class ListEligibleDriversUseCase {
 
-    public record EligibleDriverView(UUID driverId, String fullName, List<String> reasons, List<String> warnings) {}
+    public record EligibleDriverView(
+            UUID driverId, String fullName, List<String> reasons, List<String> warnings, boolean defaultForVehicle) {}
 
     private final CompanyContext context;
     private final TripStore store;
@@ -49,8 +51,11 @@ public class ListEligibleDriversUseCase {
                             d.id(),
                             fleet.findDriverName(companyId, d.id()).orElse(""),
                             result.reasons(),
-                            result.warnings());
+                            result.warnings(),
+                            vehicle != null && d.id().equals(vehicle.defaultDriverId()));
                 })
+                .sorted(Comparator.comparing(EligibleDriverView::defaultForVehicle)
+                        .reversed())
                 .toList();
     }
 

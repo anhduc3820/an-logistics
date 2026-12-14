@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -12,6 +13,8 @@ import vn.anlogistics.tms.masterdata.domain.PeriodCalculator;
 import vn.anlogistics.tms.masterdata.domain.PeriodType;
 
 class PeriodAssignerTest {
+
+    private static final LocalTime CUTOFF = LocalTime.of(4, 0);
 
     private static final PeriodAssigner.PeriodBoundsCalculator CALCULATOR = (date, type, anchor) -> {
         var b = PeriodCalculator.periodContaining(date, PeriodType.parse(type), anchor);
@@ -29,10 +32,23 @@ class PeriodAssignerTest {
                 Instant.parse("2026-11-30T23:35:00Z"));
         var rule = PeriodAssigner.PeriodRule.fromDefaults("MONTH", "LAST_DELIVERY_DONE");
 
-        var assigned = PeriodAssigner.assign(dates, rule, CALCULATOR, p -> false);
+        var assigned = PeriodAssigner.assign(dates, rule, CALCULATOR, p -> false, CUTOFF);
 
         assertThat(assigned.awaitingPaperwork()).isFalse();
         assertThat(assigned.lateEntry()).isFalse();
+        assertThat(assigned.period())
+                .isEqualTo(new MasterdataApi.PeriodBounds(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)));
+    }
+
+    @Test
+    void BR23_lastNightOfMonthStaysInPeriod() {
+        // giao lúc 01:30 ngày 01/01 giờ Việt Nam: ca đêm của ngày 31/12
+        var dates = new PeriodAssigner.AssignmentDates(
+                Instant.parse("2026-12-31T18:30:00Z"), null, null, false, Instant.parse("2026-12-31T18:35:00Z"));
+        var rule = PeriodAssigner.PeriodRule.fromDefaults("MONTH", "LAST_DELIVERY_DONE");
+
+        var assigned = PeriodAssigner.assign(dates, rule, CALCULATOR, p -> false, CUTOFF);
+
         assertThat(assigned.period())
                 .isEqualTo(new MasterdataApi.PeriodBounds(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)));
     }
@@ -45,14 +61,14 @@ class PeriodAssignerTest {
 
         var nov27 = new PeriodAssigner.AssignmentDates(
                 Instant.parse("2026-11-27T03:00:00Z"), null, null, false, Instant.parse("2026-11-27T03:05:00Z"));
-        var assignedAfterCutoff = PeriodAssigner.assign(nov27, rule, CALCULATOR, p -> false);
+        var assignedAfterCutoff = PeriodAssigner.assign(nov27, rule, CALCULATOR, p -> false, CUTOFF);
         assertThat(assignedAfterCutoff.period())
                 .isEqualTo(new MasterdataApi.PeriodBounds(LocalDate.of(2026, 11, 26), LocalDate.of(2026, 12, 25)));
         assertThat(assignedAfterCutoff.lateEntry()).isFalse();
 
         var nov25 = new PeriodAssigner.AssignmentDates(
                 Instant.parse("2026-11-25T10:00:00Z"), null, null, false, Instant.parse("2026-11-25T10:05:00Z"));
-        var assignedOnEndDay = PeriodAssigner.assign(nov25, rule, CALCULATOR, p -> false);
+        var assignedOnEndDay = PeriodAssigner.assign(nov25, rule, CALCULATOR, p -> false, CUTOFF);
         assertThat(assignedOnEndDay.period())
                 .isEqualTo(new MasterdataApi.PeriodBounds(LocalDate.of(2026, 10, 26), LocalDate.of(2026, 11, 25)));
     }
@@ -67,7 +83,7 @@ class PeriodAssignerTest {
                 Instant.parse("2026-11-15T08:00:00Z"), null, null, false, Instant.parse("2026-11-15T08:05:00Z"));
         var rule = PeriodAssigner.PeriodRule.fromDefaults("MONTH", "LAST_DELIVERY_DONE");
 
-        var assigned = PeriodAssigner.assign(dates, rule, CALCULATOR, closed::contains);
+        var assigned = PeriodAssigner.assign(dates, rule, CALCULATOR, closed::contains, CUTOFF);
 
         assertThat(assigned.lateEntry()).isTrue();
         assertThat(assigned.period())
@@ -84,7 +100,7 @@ class PeriodAssignerTest {
                 Instant.parse("2026-11-18T08:05:00Z"));
         var rule = PeriodAssigner.PeriodRule.fromDefaults("SEMI_MONTH", "FIRST_PICKUP_DONE");
 
-        var assigned = PeriodAssigner.assign(dates, rule, CALCULATOR, p -> false);
+        var assigned = PeriodAssigner.assign(dates, rule, CALCULATOR, p -> false, CUTOFF);
 
         // Lấy hàng ngày 14/11 -> kỳ nửa đầu tháng 1..15/11 (dù giao xong 18/11)
         assertThat(assigned.period())
@@ -100,7 +116,7 @@ class PeriodAssignerTest {
 
         var pending = new PeriodAssigner.AssignmentDates(
                 Instant.parse("2026-11-28T09:00:00Z"), null, null, false, Instant.parse("2026-11-28T09:05:00Z"));
-        var waiting = PeriodAssigner.assign(pending, rule, CALCULATOR, p -> false);
+        var waiting = PeriodAssigner.assign(pending, rule, CALCULATOR, p -> false, CUTOFF);
         assertThat(waiting.awaitingPaperwork()).isTrue();
         assertThat(waiting.period()).isNull();
         assertThat(waiting.lateEntry()).isFalse();
@@ -112,7 +128,7 @@ class PeriodAssignerTest {
                 Instant.parse("2026-12-02T03:00:00Z"),
                 false,
                 Instant.parse("2026-11-28T09:05:00Z"));
-        var assigned = PeriodAssigner.assign(received, rule, CALCULATOR, p -> false);
+        var assigned = PeriodAssigner.assign(received, rule, CALCULATOR, p -> false, CUTOFF);
         assertThat(assigned.awaitingPaperwork()).isFalse();
         assertThat(assigned.period())
                 .isEqualTo(new MasterdataApi.PeriodBounds(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)));
@@ -120,7 +136,7 @@ class PeriodAssignerTest {
         // Đơn không yêu cầu chứng từ gốc (NOT_REQUIRED) thì rơi về ngày giao cuối
         var notRequired = new PeriodAssigner.AssignmentDates(
                 Instant.parse("2026-11-28T09:00:00Z"), null, null, true, Instant.parse("2026-11-28T09:05:00Z"));
-        var fallback = PeriodAssigner.assign(notRequired, rule, CALCULATOR, p -> false);
+        var fallback = PeriodAssigner.assign(notRequired, rule, CALCULATOR, p -> false, CUTOFF);
         assertThat(fallback.period())
                 .isEqualTo(new MasterdataApi.PeriodBounds(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30)));
     }

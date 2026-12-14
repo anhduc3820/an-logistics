@@ -13,7 +13,14 @@ vi.mock('../../lib/api', () => ({
 }));
 
 import { BackfillDialog } from './BackfillDialog';
-import { buildEvents, EMPTY_DRAFT, EMPTY_TASK, stableIds } from './backfillForm';
+import {
+  buildEvents,
+  EMPTY_DRAFT,
+  EMPTY_STOP,
+  EMPTY_TASK,
+  stableIds,
+  stopsMissingHandledBy,
+} from './backfillForm';
 import type { TripDetail } from './tripEdit';
 import { DISPATCH_VI } from './vi';
 
@@ -54,6 +61,29 @@ describe('nhập bù (BR-18)', () => {
       expect(submit).toBeEnabled();
     });
     expect(post).not.toHaveBeenCalled();
+  });
+
+  it('BR18_backfillRequiresHandledBy', () => {
+    const tasks = { k1: { ...EMPTY_TASK, at: '2026-12-10T09:30' } };
+    const started = { ...EMPTY_STOP, workStartedAt: '2026-12-10T09:00' };
+
+    expect(stopsMissingHandledBy(trip, { ...EMPTY_DRAFT, tasks })).toEqual(new Set(['s1']));
+    expect(stopsMissingHandledBy(trip, { ...EMPTY_DRAFT, tasks, stops: { s1: started } })).toEqual(
+      new Set(['s1']),
+    );
+    expect(
+      stopsMissingHandledBy(trip, {
+        ...EMPTY_DRAFT,
+        tasks,
+        stops: { s1: { ...started, handledBy: 'HIRED' } },
+      }),
+    ).toEqual(new Set());
+    expect(
+      stopsMissingHandledBy(trip, {
+        ...EMPTY_DRAFT,
+        tasks: { k1: { ...tasks.k1, result: 'FAILED' } },
+      }),
+    ).toEqual(new Set());
   });
 
   it('BR15_gửi lại giữ nguyên eventId của từng mốc', () => {

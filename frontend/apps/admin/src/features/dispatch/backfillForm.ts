@@ -15,7 +15,7 @@ export interface StopEntry {
   readonly arrivedAt: string;
   readonly workStartedAt: string;
   readonly departedAt: string;
-  readonly handledBy: 'DRIVER' | 'WAREHOUSE' | 'HIRED';
+  readonly handledBy: '' | 'DRIVER' | 'WAREHOUSE' | 'HIRED';
   readonly skippedAt: string;
   readonly skipReasonCode?: string;
 }
@@ -33,7 +33,7 @@ export const EMPTY_STOP: StopEntry = {
   arrivedAt: '',
   workStartedAt: '',
   departedAt: '',
-  handledBy: 'WAREHOUSE',
+  handledBy: '',
   skippedAt: '',
 };
 
@@ -106,7 +106,12 @@ export function buildEvents(
     const entry = draft.stops[stopId] ?? EMPTY_STOP;
     add('STOP_SKIPPED', entry.skippedAt, { reasonCode: entry.skipReasonCode }, stopId);
     add('STOP_ARRIVED', entry.arrivedAt, {}, stopId);
-    add('STOP_WORK_STARTED', entry.workStartedAt, { handledBy: entry.handledBy }, stopId);
+    add(
+      'STOP_WORK_STARTED',
+      entry.workStartedAt,
+      entry.handledBy ? { handledBy: entry.handledBy } : {},
+      stopId,
+    );
     for (const task of stop.tasks ?? []) {
       const taskId = task.id ?? '';
       const done = draft.tasks[taskId] ?? EMPTY_TASK;
@@ -130,4 +135,25 @@ export function buildEvents(
   }
   add('TRIP_COMPLETED', draft.completedAt, km(draft.endKm));
   return events;
+}
+
+/**
+ * Đ-48: điểm có việc đã nhập kết quả phải ghi người bốc xếp, không mặc định hộ. Trả về mã các điểm còn thiếu giờ bắt
+ * đầu làm hàng hoặc người bốc xếp.
+ */
+export function stopsMissingHandledBy(trip: TripDetail, draft: BackfillDraft): Set<string> {
+  return new Set(
+    (trip.stops ?? [])
+      .filter((stop) => {
+        const entry = draft.stops[stop.id ?? ''] ?? EMPTY_STOP;
+        const hasResult = (stop.tasks ?? []).some((task) => {
+          const done = draft.tasks[task.id ?? ''];
+          return done?.at && done.result === 'DONE';
+        });
+        const started = entry.workStartedAt && entry.handledBy;
+        const half = Boolean(entry.workStartedAt) !== Boolean(entry.handledBy);
+        return !stop.handledBy && (half || (hasResult && !started));
+      })
+      .map((stop) => stop.id ?? ''),
+  );
 }

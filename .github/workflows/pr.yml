@@ -109,10 +109,11 @@ jobs:
         run: |
           git fetch --depth=1 origin master
           if git show origin/master:api/openapi.yaml > /tmp/base-openapi.yaml 2>/dev/null; then
-            # tufin/oasdiff v1.39.0, ghim digest
+            # tufin/oasdiff v1.39.0, ghim digest. api/oasdiff-err-ignore.txt: thay đổi đã được chủ dự án cho qua (Đ-48)
             docker run --rm -v /tmp:/base:ro -v "$PWD/api:/head:ro" \
               tufin/oasdiff@sha256:004bef22058ace818b61f0eb2f05efb89fc6a3882f68bf4db0b6a86f40723fe0 \
-              breaking /base/base-openapi.yaml /head/openapi.yaml --fail-on ERR
+              breaking /base/base-openapi.yaml /head/openapi.yaml --fail-on ERR \
+              --err-ignore /head/oasdiff-err-ignore.txt
           else
             echo "master chưa có api/openapi.yaml, bỏ qua so sánh"
           fi

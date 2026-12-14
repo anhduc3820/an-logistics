@@ -54,7 +54,7 @@ Mã lý do khi gán (Đ-27):
 | --- | --- |
 | 422 `VEHICLE_NOT_ELIGIBLE` (BR-07) | `OVER_CAPACITY`, `OVER_VOLUME`, `BODY_TYPE_MISMATCH`, `DOCUMENT_EXPIRED`, `VEHICLE_UNAVAILABLE` |
 | 422 `DRIVER_NOT_ELIGIBLE` (BR-08) | `LICENSE_EXPIRED`, `LICENSE_CLASS_MISMATCH`, `MISSING_VEHICLE_WEIGHT`, `DRIVER_SUSPENDED` |
-| 409 `WARNINGS_NOT_ACKNOWLEDGED` (BR-09) | `SCHEDULE_OVERLAP`, `NO_SHARE_CUSTOMER`, `OVER_PALLET_CAPACITY`, `DRIVER_ON_LEAVE`. Không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings` |
+| 409 `WARNINGS_NOT_ACKNOWLEDGED` (BR-09) | `SCHEDULE_OVERLAP`, `NO_SHARE_CUSTOMER`, `MAX_CUSTOMERS_PER_TRIP` (Đ-48), `OVER_PALLET_CAPACITY`, `DRIVER_ON_LEAVE`. Không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings` |
 | 422 `VALIDATION_FAILED` (Đ-38) | `TRIP_TIME_REQUIRED` (gán, xem `eligible-*`, sửa hoặc gửi chuyến đã gán mà chưa có giờ dự kiến), `STOP_SEQUENCE_INVALID` (thứ tự điểm khi sửa chuyến) |
 
 ## Danh mục endpoint
@@ -111,7 +111,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET | `/outbound-messages?orderId=` | Lịch sử thông báo đã gửi cho khách | `order.read` | PLT-07 |
 | GET, PUT | `/customers/{id}/notification-settings` | Bật email, danh sách nhận, sự việc gửi | đọc: `masterdata.read`; ghi: `masterdata.write` | PLT-07 |
 | GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm. Tạo từ `orderIds`: gộp và sắp điểm theo Đ-37; đơn không gán được trả `ORDER_NOT_ASSIGNABLE`. Lọc `?date=&status=`; `PUT` kiểm lại BR-07/08/09 với chuyến đã gán; thân `{version, orderIds, stopSequence?, plannedStartAt, plannedEndAt, acknowledgedWarnings?, outsource?}` (Đ-38). Chuyến thuê ngoài: `POST` thêm `kind: OUTSOURCED` và `outsource {carrierId, carrierPlate, driverName, driverPhone?}`, sửa được khi còn `DRAFT`; `/dispatch` đưa thẳng sang `IN_PROGRESS`, không gán và không nhận chuyến (Đ-42) | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
-| GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27). Tham số `?trailerId=`; `eligible-drivers` thêm `?vehicleId=` (Đ-38) | `trip.dispatch` | DSP-02 |
+| GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27). Tham số `?trailerId=`; `eligible-drivers` thêm `?vehicleId=` (Đ-38). `eligible-drivers` trả `defaultForVehicle`, tài xế mặc định của xe đứng đầu; web chỉ chọn sẵn khi họ không bị loại và không nghỉ | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/assign` | Gán xe, rơ-moóc, tài xế (xác nhận cảnh báo bằng `acknowledgedWarnings`) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/dispatch` · `/trips/{id}/recall` · `/trips/{id}/cancel` | Gửi tài xế (`TRIP_NOT_ASSIGNED`, `TRIP_HAS_NO_TASK`); thu hồi về Nháp; huỷ (bắt buộc lý do nhóm `CANCEL`, Đ-38). `dispatch` kiểm lại BR-07, BR-08 | `trip.dispatch` | DSP-01 |
 | POST | `/trips/{id}/transfer` | Chuyển các điểm chưa làm sang chuyến mới; thân `{version, reasonCode (nhóm INCIDENT), reasonNote?}`, trả `{oldTrip, newTrip}` (Đ-40) | `trip.dispatch` | DSP-04 |

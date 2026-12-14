@@ -19,7 +19,7 @@ async function login(page: Page) {
 /** Đơn 2.000 kg: quá tải với xe 1,5 tấn, vừa với xe 8 tấn. Trả về mã đơn. */
 async function createOrder(page: Page): Promise<string> {
   await page.getByRole('menuitem', { name: 'Đơn hàng' }).click();
-  await page.getByRole('button', { name: 'Tạo đơn' }).click();
+  await page.getByRole('button', { name: 'Tạo đơn', exact: true }).click();
   await page.getByLabel('Khách hàng').click();
   await page.locator('.ant-select-item-option').first().click();
   await page.getByLabel('Khối lượng (kg)').first().fill('2000');

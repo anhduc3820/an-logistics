@@ -1,0 +1,8 @@
+GET /api/v1/orders added the new `WECHAT` enum value to the `items/items/sourceChannel` response property for the response status `200`
+POST /api/v1/orders added the new `WECHAT` enum value to the `children/items/sourceChannel` response property for the response status `201` (shared schema: `OrderSummaryView`, also at `order/sourceChannel`)
+GET /api/v1/orders/{id} added the new `WECHAT` enum value to the `children/items/sourceChannel` response property for the response status `200` (shared schema: `OrderSummaryView`, also at `order/sourceChannel`)
+PUT /api/v1/orders/{id} added the new `WECHAT` enum value to the `children/items/sourceChannel` response property for the response status `200` (shared schema: `OrderSummaryView`, also at `order/sourceChannel`)
+POST /api/v1/orders/{id}/cancel added the new `WECHAT` enum value to the `children/items/sourceChannel` response property for the response status `200` (shared schema: `OrderSummaryView`, also at `order/sourceChannel`)
+POST /api/v1/orders/{id}/reschedule added the new `WECHAT` enum value to the `children/items/sourceChannel` response property for the response status `200` (shared schema: `OrderSummaryView`, also at `order/sourceChannel`)
+POST /api/v1/orders/{id}/return added the new `WECHAT` enum value to the `children/items/sourceChannel` response property for the response status `201` (shared schema: `OrderSummaryView`, also at `order/sourceChannel`)
+POST /api/v1/orders/{id}/split added the new `WECHAT` enum value to the `items/sourceChannel` response property for the response status `201`

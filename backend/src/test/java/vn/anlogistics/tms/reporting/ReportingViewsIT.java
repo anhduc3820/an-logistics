@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.UUID;
@@ -177,18 +178,44 @@ class ReportingViewsIT extends IntegrationTestBase {
     }
 
     @Test
-    void rpt03_paperworkOnTimeWithinSevenDays() {
+    void rpt03_businessDateCutsAtConfiguredTime() {
+        // 01:30 ngày 11/12 giờ Việt Nam: vẫn là ca đêm của ngày 10/12
+        assertThat(businessDate("2026-12-10T18:30:00Z")).isEqualTo(LocalDate.of(2026, 12, 10));
+        assertThat(businessDate("2026-12-10T21:00:00Z")).isEqualTo(LocalDate.of(2026, 12, 11));
+
+        jdbc.sql("insert into settings.settings (company_id, key, value)"
+                        + " values (?, 'business_day.cutoff_time', '\"00:00\"'::jsonb)")
+                .params(data.companyId)
+                .update();
+        assertThat(businessDate("2026-12-10T18:30:00Z")).isEqualTo(LocalDate.of(2026, 12, 11));
+    }
+
+    private LocalDate businessDate(String instant) {
+        return jdbc.sql("select reporting.business_date(?, ?::timestamptz)")
+                .params(data.companyId, instant)
+                .query(LocalDate.class)
+                .single();
+    }
+
+    @Test
+    void rpt03_paperworkOnTimeFollowsSetting() {
         UUID customer = data.customer("Khách A");
         UUID trip = completedTrip(data.vehicle("51C-100.00"), null, null);
         UUID stop = data.stop(trip, after(10), false);
-        UUID onTime = paperworkOrder(customer, stop, after(20).plus(Duration.ofDays(7)));
-        UUID late = paperworkOrder(customer, stop, after(21).plus(Duration.ofDays(7)));
+        UUID nextDay = paperworkOrder(customer, stop, after(20).plus(Duration.ofDays(1)));
+        UUID threeDays = paperworkOrder(customer, stop, after(20).plus(Duration.ofDays(3)));
         UUID missing = paperworkOrder(customer, stop, null);
 
-        assertThat(orderColumn(onTime, "paperwork_required")).isTrue();
-        assertThat(orderColumn(onTime, "paperwork_on_time")).isTrue();
-        assertThat(orderColumn(late, "paperwork_on_time")).isFalse();
+        assertThat(orderColumn(nextDay, "paperwork_required")).isTrue();
+        assertThat(orderColumn(nextDay, "paperwork_on_time")).isTrue();
+        assertThat(orderColumn(threeDays, "paperwork_on_time")).isFalse();
         assertThat(orderColumn(missing, "paperwork_on_time")).isFalse();
+
+        jdbc.sql("insert into settings.settings (company_id, key, value)"
+                        + " values (?, 'paperwork.on_time_days', '7'::jsonb)")
+                .params(data.companyId)
+                .update();
+        assertThat(orderColumn(threeDays, "paperwork_on_time")).isTrue();
     }
 
     private UUID paperworkOrder(UUID customer, UUID stop, Instant receivedAt) {

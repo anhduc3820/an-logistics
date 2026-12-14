@@ -118,6 +118,23 @@ class EligibilityPolicyTest {
     }
 
     @Test
+    void BR09_warnsWhenMoreThanMaxCustomers() {
+        var customers = Map.of(UUID.randomUUID(), false, UUID.randomUUID(), false, UUID.randomUUID(), false);
+
+        assertWarns(
+                EligibilityPolicy.vehicle(TRUCK, trip("1", "1", 0, Set.of(), customers), false),
+                "MAX_CUSTOMERS_PER_TRIP");
+    }
+
+    @Test
+    void BR09_noWarningAtCustomerLimit() {
+        var customers = Map.of(UUID.randomUUID(), false, UUID.randomUUID(), false);
+
+        assertThat(EligibilityPolicy.vehicle(TRUCK, trip("1", "1", 0, Set.of(), customers), false))
+                .isEqualTo(new Eligibility.Eligible());
+    }
+
+    @Test
     void BR09_warnsScheduleOverlap() {
         assertWarns(EligibilityPolicy.vehicle(TRUCK, trip("1", "1", 0, Set.of()), true), "SCHEDULE_OVERLAP");
     }
@@ -192,6 +209,7 @@ class EligibilityPolicyTest {
         return new EligibilityPolicy.TripFacts(
                 new TripLoad(new BigDecimal(kg), new BigDecimal(m3), pallets),
                 bodyTypes,
-                noShareByCustomer == null ? Map.of() : noShareByCustomer);
+                noShareByCustomer == null ? Map.of() : noShareByCustomer,
+                2);
     }
 }

@@ -3,6 +3,7 @@ package vn.anlogistics.tms.execution.application;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.context.ApplicationEventPublisher;
@@ -73,7 +74,10 @@ class CorrectionAppliedListener {
 
         var distance = extractPreviousDeviceDistance(existing);
         var calculated = BillableFactsCalculator.calculate(
-                toInput(found.get()), distance, settings.get(event.companyId(), SettingKey.ODOMETER_DEVIATION_PCT));
+                toInput(found.get()),
+                distance,
+                settings.get(event.companyId(), SettingKey.ODOMETER_DEVIATION_PCT),
+                LocalTime.parse(settings.get(event.companyId(), SettingKey.BUSINESS_DAY_CUTOFF_TIME)));
 
         Instant now = Instant.now(clock);
         var eventFacts = new ArrayList<BillableFactsRecorded.Fact>(calculated.size());

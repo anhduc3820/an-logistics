@@ -87,7 +87,7 @@ export function OrdersPage({ q, status, customerId, page }: OrdersPageProps) {
             <Button
               type="primary"
               onClick={() => {
-                void navigate({ to: '/orders/new' });
+                void navigate({ to: '/orders/new', search: { from: undefined } });
               }}
             >
               {ORDERS_VI.create}
@@ -197,6 +197,20 @@ export function OrdersPage({ q, status, customerId, page }: OrdersPageProps) {
             render: (_, row) => formatWeightKg(row.totalWeightKg),
           },
           { title: ORDERS_VI.createdAt, render: (_, row) => formatDateTime(row.createdAt) },
+          {
+            render: (_, row) => (
+              <Can permission="order.write">
+                <Button
+                  size="small"
+                  onClick={() => {
+                    void navigate({ to: '/orders/new', search: { from: row.id } });
+                  }}
+                >
+                  {ORDERS_VI.createSimilar}
+                </Button>
+              </Can>
+            ),
+          },
         ]}
       />
     </Card>

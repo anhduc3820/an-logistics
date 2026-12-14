@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   reschedulableDeliveries,
+  copyFormValues,
   emptyPoint,
   orderFormDefaults,
   orderFormSchema,
@@ -28,6 +29,10 @@ function messages(value: unknown): string[] {
 describe('order form (BR-01, BR-02)', () => {
   it('BR01_acceptsManualAddress', () => {
     expect(messages(valid())).toEqual([]);
+  });
+
+  it('ORD01_acceptsWeChatChannel', () => {
+    expect(messages({ ...valid(), sourceChannel: 'WECHAT' })).toEqual([]);
   });
 
   it('BR01_requiresCustomerAndAddress', () => {
@@ -111,5 +116,35 @@ describe('split remaining (BR-03)', () => {
       [{ weightKg: 3.2, volumeM3: null, packages: 1, pallets: null }],
     );
     expect(remaining).toEqual({ weightKg: 3.7, volumeM3: null, packages: 5, pallets: null });
+  });
+});
+
+describe('tạo đơn tương tự (ORD-01)', () => {
+  it('giữ khách, điểm, hàng; bỏ mã tham chiếu, ghi chú, khung giờ', () => {
+    const copy = copyFormValues({
+      order: { customerId: 'c1', contractId: 'k1', customerRef: 'PO-1', totalWeightKg: 100 },
+      notes: 'gọi trước',
+      requiredVehicleTypeId: 'vt1',
+      points: [
+        {
+          seq: 1,
+          type: 'PICKUP',
+          addressText: 'Kho A',
+          windowFrom: '2026-12-01T01:00:00Z',
+          windowTo: '2026-12-01T03:00:00Z',
+        },
+      ],
+      items: [{ seq: 1, name: 'Gạo', unit: 'bao', quantity: 10 }],
+    });
+    expect(copy).toMatchObject({
+      customerId: 'c1',
+      contractId: 'k1',
+      requiredVehicleTypeId: 'vt1',
+      totalWeightKg: 100,
+      customerRef: '',
+      notes: '',
+      points: [{ addressText: 'Kho A', windowFrom: '', windowTo: '' }],
+      items: [{ name: 'Gạo', quantity: 10 }],
+    });
   });
 });

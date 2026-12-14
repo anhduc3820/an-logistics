@@ -50,7 +50,7 @@ export const orderFormSchema = z
     customerId: z.string().min(1, E.customerRequired),
     contractId: z.string(),
     customerRef: z.string().max(100),
-    sourceChannel: z.enum(['PHONE', 'ZALO', 'EMAIL', 'OTHER']),
+    sourceChannel: z.enum(['PHONE', 'ZALO', 'WECHAT', 'EMAIL', 'OTHER']),
     requestedBy: z.string().max(120),
     requiredVehicleTypeId: z.string(),
     requiredBodyType: z.string().max(60),
@@ -165,6 +165,17 @@ export function toFormValues(detail: OrderDetail): OrderFormValues {
       weightKg: i.weightKg ?? null,
       volumeM3: i.volumeM3 ?? null,
     })),
+  };
+}
+
+/** "Tạo đơn tương tự": giữ nội dung đơn, bỏ những gì chỉ đúng cho lần đặt cũ. */
+export function copyFormValues(detail: OrderDetail): OrderFormValues {
+  const values = toFormValues(detail);
+  return {
+    ...values,
+    customerRef: '',
+    notes: '',
+    points: values.points.map((p) => ({ ...p, windowFrom: '', windowTo: '' })),
   };
 }
 

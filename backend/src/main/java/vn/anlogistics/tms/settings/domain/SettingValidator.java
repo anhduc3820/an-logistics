@@ -9,10 +9,12 @@ import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
 
-/** Kiểm tra kiểu và giới hạn giá trị của 22 khoá cài đặt (PLT-05, Đ-12). */
+/** Kiểm tra kiểu và giới hạn giá trị của các khoá cài đặt (PLT-05, Đ-12). */
 public final class SettingValidator {
 
     private static final Pattern SEMVER = Pattern.compile("^\\d+\\.\\d+\\.\\d+$");
+
+    private static final Pattern TIME_OF_DAY = Pattern.compile("^([01]\\d|2[0-3]):[0-5]\\d$");
 
     private SettingValidator() {}
 
@@ -56,6 +58,10 @@ public final class SettingValidator {
         if (SettingKey.DRIVER_MIN_APP_VERSION.key().equals(key.key())
                 && !SEMVER.matcher(trimmed).matches()) {
             throw violation(key.key(), "INVALID_SEMVER", "Phiên bản ứng dụng phải có dạng X.Y.Z");
+        }
+        if (SettingKey.BUSINESS_DAY_CUTOFF_TIME.key().equals(key.key())
+                && !TIME_OF_DAY.matcher(trimmed).matches()) {
+            throw violation(key.key(), "INVALID_TIME", "Giờ phải có dạng HH:mm");
         }
         if (key.max() != null && trimmed.length() > key.max()) {
             throw violation(key.key(), "TOO_LONG", "Chuỗi vượt quá " + key.max() + " ký tự");

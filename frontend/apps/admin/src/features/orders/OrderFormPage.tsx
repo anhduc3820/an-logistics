@@ -29,6 +29,7 @@ import {
 } from 'react-hook-form';
 import { api } from '../../lib/api';
 import {
+  copyFormValues,
   emptyPoint,
   headerRequest,
   itemRequests,
@@ -160,9 +161,12 @@ function SelectField({
 
 function OrderForm({
   detail,
+  initial,
   onReload,
 }: {
   readonly detail: OrderDetail | null;
+  /** Giá trị đầu của biểu mẫu tạo ("Tạo đơn tương tự"). */
+  readonly initial?: OrderFormValues;
   readonly onReload?: () => void;
 }) {
   const navigate = useNavigate();
@@ -178,7 +182,7 @@ function OrderForm({
 
   const form = useForm<OrderFormValues>({
     resolver: zodResolver(orderFormSchema),
-    defaultValues: detail ? toFormValues(detail) : orderFormDefaults(),
+    defaultValues: detail ? toFormValues(detail) : (initial ?? orderFormDefaults()),
   });
   const { control } = form;
   const points = useFieldArray({ control, name: 'points' });
@@ -646,8 +650,25 @@ function OrderForm({
   );
 }
 
-export function NewOrderPage() {
-  return <OrderForm detail={null} />;
+export function NewOrderPage({ from }: { readonly from?: string | undefined }) {
+  return from ? <CopyOrderForm key={from} from={from} /> : <OrderForm detail={null} />;
+}
+
+function CopyOrderForm({ from }: { readonly from: string }) {
+  const query = useQuery({
+    queryKey: ['order', from],
+    refetchOnWindowFocus: false,
+    queryFn: async () =>
+      unwrapResponse(await api.GET('/api/v1/orders/{id}', { params: { path: { id: from } } })),
+  });
+  if (!query.data) {
+    return query.error instanceof ApiError ? (
+      <FieldErrorsAlert problem={query.error.problem} />
+    ) : (
+      <Spin />
+    );
+  }
+  return <OrderForm detail={null} initial={copyFormValues(query.data)} />;
 }
 
 export function EditOrderPage({ orderId }: { readonly orderId: string }) {

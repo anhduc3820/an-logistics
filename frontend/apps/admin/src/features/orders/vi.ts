@@ -2,6 +2,7 @@ export const ORDERS_VI = {
   title: 'Đơn hàng',
   create: 'Tạo đơn',
   createTitle: 'Tạo đơn hàng',
+  createSimilar: 'Tạo đơn tương tự',
   editTitle: 'Sửa đơn hàng',
   save: 'Lưu đơn',
   back: 'Quay lại',
@@ -90,5 +91,5 @@ export const ORDERS_VI = {
     reasonRequired: 'Vui lòng chọn lý do.',
   },
   types: { DELIVERY: 'Giao hàng', RETURN: 'Trả hàng', TRANSFER: 'Trung chuyển' },
-  channels: { PHONE: 'Điện thoại', ZALO: 'Zalo', EMAIL: 'Email', OTHER: 'Khác' },
+  channels: { PHONE: 'Điện thoại', ZALO: 'Zalo', WECHAT: 'WeChat', EMAIL: 'Email', OTHER: 'Khác' },
 } as const;

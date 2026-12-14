@@ -83,6 +83,7 @@ export const DISPATCH_VI = {
     skippedAt: 'Giờ bỏ qua điểm',
     skipReason: 'Lý do bỏ qua',
     handledBy: 'Người bốc dỡ',
+    handledByRequired: 'Nhập giờ bắt đầu làm hàng và chọn người bốc dỡ cho điểm này',
     handledByOptions: { DRIVER: 'Tài xế', WAREHOUSE: 'Kho', HIRED: 'Thuê ngoài' },
     taskAt: 'Giờ xong việc',
     result: 'Kết quả',

@@ -78,6 +78,7 @@ class FleetFacade implements FleetApi {
                 payload,
                 gross,
                 v.availability(),
+                v.defaultDriverId(),
                 v.archivedAt() != null);
     }
 

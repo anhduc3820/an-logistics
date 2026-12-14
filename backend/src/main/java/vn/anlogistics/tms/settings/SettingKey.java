@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Danh mục đúng 22 khoá cài đặt của hệ thống (PLT-05, Đ-12). Khai báo trong mã kèm kiểu, giới hạn và mặc định; cơ sở
+ * Danh mục đúng 25 khoá cài đặt của hệ thống (PLT-05, Đ-12). Khai báo trong mã kèm kiểu, giới hạn và mặc định; cơ sở
  * dữ liệu chỉ giữ giá trị JSONB. Ngưỡng bảo mật không nằm ở đây (biến môi trường).
  */
 public final class SettingKey<T> {
@@ -67,6 +67,15 @@ public final class SettingKey<T> {
             new SettingKey<>("sos.hotline", ValueType.STRING, "", null, 30, List.of());
     public static final SettingKey<Integer> SOS_ESCALATE_AFTER_MIN = integer("sos.escalate_after_min", 5, 1, 120);
 
+    public static final SettingKey<Integer> PAPERWORK_ON_TIME_DAYS = integer("paperwork.on_time_days", 1, 1, 60);
+
+    public static final SettingKey<Integer> DISPATCH_MAX_CUSTOMERS_PER_TRIP =
+            integer("dispatch.max_customers_per_trip", 2, 1, 20);
+
+    /** Giờ cắt ngày nghiệp vụ {@code HH:mm}, giờ Việt Nam (BR-23, Đ-48). */
+    public static final SettingKey<String> BUSINESS_DAY_CUTOFF_TIME =
+            new SettingKey<>("business_day.cutoff_time", ValueType.STRING, "04:00", null, null, List.of());
+
     private static final List<SettingKey<?>> ALL = List.of(
             GEOFENCE_DEFAULT_RADIUS_M,
             ODOMETER_DEVIATION_PCT,
@@ -89,7 +98,10 @@ public final class SettingKey<T> {
             DISPATCH_RETURN_AUTO_ATTACH,
             SOS_ONCALL_USER_IDS,
             SOS_HOTLINE,
-            SOS_ESCALATE_AFTER_MIN);
+            SOS_ESCALATE_AFTER_MIN,
+            PAPERWORK_ON_TIME_DAYS,
+            DISPATCH_MAX_CUSTOMERS_PER_TRIP,
+            BUSINESS_DAY_CUTOFF_TIME);
 
     private static final Map<String, SettingKey<?>> BY_KEY =
             ALL.stream().collect(Collectors.toUnmodifiableMap(SettingKey::key, Function.identity()));

@@ -124,6 +124,7 @@ export const ASSIGNMENT_REASON = {
   DRIVER_SUSPENDED: 'Tài xế đang tạm ngưng',
   SCHEDULE_OVERLAP: 'Trùng lịch với chuyến khác',
   NO_SHARE_CUSTOMER: 'Khách hàng không cho ghép chung',
+  MAX_CUSTOMERS_PER_TRIP: 'Số khách trên chuyến vượt mức cho phép',
   OVER_PALLET_CAPACITY: 'Vượt sức chứa pallet',
   DRIVER_ON_LEAVE: 'Tài xế đang nghỉ',
 } as const satisfies Record<string, string>;

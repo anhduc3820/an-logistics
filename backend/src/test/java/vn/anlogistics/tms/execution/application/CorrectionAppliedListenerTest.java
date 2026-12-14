@@ -46,6 +46,7 @@ class CorrectionAppliedListenerTest {
         UUID orderId = UUID.randomUUID();
 
         when(settings.get(companyId, SettingKey.ODOMETER_DEVIATION_PCT)).thenReturn(15);
+        when(settings.get(companyId, SettingKey.BUSINESS_DAY_CUTOFF_TIME)).thenReturn("04:00");
         when(store.findByTrip(companyId, tripId))
                 .thenReturn(List.of(
                         new BillableFactStore.StoredFact(

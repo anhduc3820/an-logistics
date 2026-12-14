@@ -13,8 +13,8 @@ import vn.anlogistics.tms.shared.ErrorCode;
 class SettingValidatorTest {
 
     @Test
-    void registryContainsExactly22KeysOfD12And11ReasonGroups() {
-        assertThat(SettingKey.all()).hasSize(22);
+    void registryContainsExactly25KeysOfD12And11ReasonGroups() {
+        assertThat(SettingKey.all()).hasSize(25);
         assertThat(ReasonGroup.values()).hasSize(11);
         assertThat(ReasonGroup.parse("CANCEL")).isEqualTo(ReasonGroup.CANCEL);
         assertThatThrownBy(() -> ReasonGroup.parse("UNKNOWN"))
@@ -71,5 +71,15 @@ class SettingValidatorTest {
         assertThatThrownBy(() ->
                         SettingValidator.validateAndNormalize(SettingKey.SOS_ONCALL_USER_IDS, List.of("not-a-uuid")))
                 .isInstanceOf(BusinessRuleViolation.class);
+    }
+
+    @Test
+    void BR23_cutoffTimeMustBeHourAndMinute() {
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.BUSINESS_DAY_CUTOFF_TIME, " 05:30 "))
+                .isEqualTo("05:30");
+        for (var bad : List.of("24:00", "4:00", "04:60", "04:00:00")) {
+            assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.BUSINESS_DAY_CUTOFF_TIME, bad))
+                    .isInstanceOf(BusinessRuleViolation.class);
+        }
     }
 }

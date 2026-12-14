@@ -1932,6 +1932,8 @@ export interface components {
             /** @enum {string} */
             status?: "PENDING" | "EN_ROUTE" | "ARRIVED" | "IN_SERVICE" | "DONE" | "DONE_WITH_ISSUES" | "FAILED" | "SKIPPED" | "CANCELLED" | "TRANSFERRED";
             tasks?: components["schemas"]["TripTaskView"][];
+            /** @enum {string} */
+            handledBy?: "DRIVER" | "WAREHOUSE" | "HIRED";
         };
         TripTaskView: {
             /** Format: uuid */
@@ -2038,7 +2040,7 @@ export interface components {
             contractId?: string;
             customerRef?: string;
             /** @enum {string} */
-            sourceChannel: "PHONE" | "ZALO" | "EMAIL" | "OTHER";
+            sourceChannel: "PHONE" | "ZALO" | "WECHAT" | "EMAIL" | "OTHER";
             requestedBy?: string;
             /** Format: date-time */
             requestedAt?: string;
@@ -2136,7 +2138,7 @@ export interface components {
             contractId?: string;
             customerRef?: string;
             /** @enum {string} */
-            sourceChannel?: "PHONE" | "ZALO" | "EMAIL" | "OTHER";
+            sourceChannel?: "PHONE" | "ZALO" | "WECHAT" | "EMAIL" | "OTHER";
             totalWeightKg?: number;
             totalVolumeM3?: number;
             /** Format: int32 */
@@ -2828,7 +2830,7 @@ export interface components {
             contractId?: string;
             customerRef?: string;
             /** @enum {string} */
-            sourceChannel: "PHONE" | "ZALO" | "EMAIL" | "OTHER";
+            sourceChannel: "PHONE" | "ZALO" | "WECHAT" | "EMAIL" | "OTHER";
             requestedBy?: string;
             /** Format: date-time */
             requestedAt?: string;
@@ -3224,6 +3226,7 @@ export interface components {
             fullName?: string;
             reasons?: string[];
             warnings?: string[];
+            defaultForVehicle?: boolean;
         };
         DeviceMappingView: {
             deviceId?: string;
