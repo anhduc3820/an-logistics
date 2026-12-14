@@ -4,15 +4,17 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.jspecify.annotations.Nullable;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.masterdata.domain.LatLng;
 
 /**
- * Bản giả lập tìm địa chỉ cho kiểm thử và môi trường chưa chọn nhà cung cấp thật (ADR-15, tab 6).
+ * Bản giả lập tìm địa chỉ cho kiểm thử và chạy cục bộ (ADR-15, tab 6); prod cấm.
  * Kết quả đệm trong Redis cache {@code geocode}.
  */
 @Component
+@ConditionalOnProperty(name = "tms.geocoding.provider", havingValue = "fake")
 public class FakeGeocodingProvider implements GeocodingProvider {
 
     private static final List<AddressCandidate> CATALOG = List.of(

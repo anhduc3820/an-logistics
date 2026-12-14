@@ -75,6 +75,15 @@ printf '/tms/staging/redis/url\trediss://:x@cache.internal:6379\n' >>"$PARAMS"
 check "có redis/url thì dùng" render
 check "REDIS_URL lấy từ tham số" line "REDIS_URL='rediss://:x@cache.internal:6379'"
 
+# tham số tích hợp ngoài là tuỳ chọn (P20): không có thì không có dòng
+params >"$PARAMS"
+render >/dev/null 2>&1
+check "chưa cấu hình Web Push thì không có dòng" fails grep -q '^TMS_PUSH_SENDER=' "$work/env"
+printf '/tms/staging/%s\t%s\n' config/push-sender webpush push/vapid-public-key BKey >>"$PARAMS"
+check "có tham số tuỳ chọn thì chạy" render
+check "TMS_PUSH_SENDER lấy từ tham số" line "TMS_PUSH_SENDER='webpush'"
+check "khoá VAPID công khai lấy từ tham số" line "TMS_VAPID_PUBLIC_KEY='BKey'"
+
 rm -f "$work/env"
 params | grep -v db/app-password >"$PARAMS"
 check "thiếu tham số bắt buộc thì dừng" fails render

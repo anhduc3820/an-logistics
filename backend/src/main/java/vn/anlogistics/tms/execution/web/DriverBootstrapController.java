@@ -64,7 +64,8 @@ public class DriverBootstrapController {
             DriverBootstrapSettingsView settings,
             List<DriverBootstrapReasonCodeView> reasonCodes,
             DriverBootstrapConsentView consent,
-            Instant serverTime) {}
+            Instant serverTime,
+            @Nullable String vapidPublicKey) {}
 
     public record DriverClientLogEntryRequest(
             @NotBlank String level,
@@ -113,7 +114,8 @@ public class DriverBootstrapController {
                         result.consent().policyVersion(),
                         result.consent().grantedAt(),
                         result.consent().withdrawnAt()),
-                result.serverTime());
+                result.serverTime(),
+                result.vapidPublicKey());
     }
 
     @PostMapping("/client-logs")

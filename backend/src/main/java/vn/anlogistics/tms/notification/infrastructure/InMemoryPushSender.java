@@ -3,14 +3,16 @@ package vn.anlogistics.tms.notification.infrastructure;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.identity.IdentityApi;
 import vn.anlogistics.tms.notification.application.PushSender;
 
 /**
- * Bản giả: giữ lại vài thông báo gần nhất trong bộ nhớ, không gửi đi đâu. Dùng tới khi ADR-16 được duyệt (P09-T04c).
+ * Bản giả: giữ lại vài thông báo gần nhất trong bộ nhớ, không gửi đi đâu. Chỉ cho kiểm thử và chạy cục bộ.
  */
 @Component
+@ConditionalOnProperty(name = "tms.push.sender", havingValue = "memory")
 class InMemoryPushSender implements PushSender {
 
     private static final int KEPT = 100;

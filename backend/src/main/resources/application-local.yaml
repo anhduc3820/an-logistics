@@ -19,6 +19,10 @@ server:
 
 # S3 giả lập bằng RustFS (Đ-30); P05 (FileStorage) đọc các khoá này
 tms:
+  geocoding:
+    provider: ${TMS_GEOCODING_PROVIDER:fake}
+  push:
+    sender: ${TMS_PUSH_SENDER:memory}
   storage:
     s3:
       endpoint: ${S3_ENDPOINT}

@@ -34,7 +34,12 @@ Thử cùng **50 địa chỉ thật** của khách (lấy từ khảo sát) tr�
 
 ## Kết quả
 
-*(Chưa có. Điền sau khi thử ở M1: bảng tỷ lệ đúng, chi phí, điều khoản của từng nhà cung cấp, và nhà cung cấp được chọn.)*
+**Chưa chốt:** chưa thử 50 địa chỉ thật (thiếu khoá API và danh sách địa chỉ).
+
+Đã viết adapter Vietmap (P20-T01, 2026-12-14), bật bằng `tms.geocoding.provider=vietmap`, theo tài liệu công khai, chưa gọi thử API thật:
+- `autocomplete/v4` không trả toạ độ; máy chủ gọi thêm `place/v4` cho tối đa 5 kết quả đầu, tức tới 6 giao dịch mỗi lần tìm. Không thấy session token.
+- Retry một lần khi 5xx hoặc hết giờ (không retry khi 4xx hay hết hạn mức), có circuit breaker, hết giờ 3 giây mỗi lời gọi.
+- Cache `geocode` 1 giờ; chưa thấy điều khoản lưu kết quả của Vietmap, rà lại khi chốt.
 
 ## Hệ quả
 

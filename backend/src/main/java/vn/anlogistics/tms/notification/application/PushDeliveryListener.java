@@ -45,8 +45,10 @@ class PushDeliveryListener {
         var delivery = new PushSender.Delivery(event.urgent(), event.type().startsWith("SOS") ? SOS_TTL : TRIP_TTL);
         for (var subscription : identity.pushSubscriptionsOf(event.companyId(), event.userId())) {
             try {
-                if (sender.send(subscription, message, delivery) == PushSender.PushResult.GONE) {
-                    identity.removePushSubscription(event.companyId(), subscription.id());
+                switch (sender.send(subscription, message, delivery)) {
+                    case GONE -> identity.removePushSubscription(event.companyId(), subscription.id());
+                    case FAILED -> log.warn("push_failed subscriptionId={} type={}", subscription.id(), event.type());
+                    case SENT -> {}
                 }
             } catch (RuntimeException e) {
                 // không ghi endpoint hay khoá vào log

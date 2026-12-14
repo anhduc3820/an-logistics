@@ -48,7 +48,7 @@ Thay ba adapter giả còn lại bằng bản thật, vì khi phát hành mà th
 
 - [ ] ADR-08, ADR-15, ADR-16 ở trạng thái "Đã chốt" trong `docs/11-adr.md`.
 - [ ] Trên `staging`: tìm địa chỉ Vietmap, xe thật hiện trên bản đồ, tài xế nhận thông báo chuyến mới trên Android và iPhone.
-- [ ] Không adapter giả nào được nạp ở profile `prod` (kiểm thử khởi động với profile `prod` cấm bean giả).
+- [ ] Không adapter giả nào được nạp ở profile `prod` (môi trường `prod` là `tms.env=prod`, mã không có profile `prod`: `FakeAdapterGuard` chặn khởi động).
 
 ## Điểm chặn / câu hỏi
 

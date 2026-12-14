@@ -1,9 +1,6 @@
 import { registerPushSubscription } from '../api/driverApi.js';
 import { driverDb, getOrCreateDbDeviceId } from '../db/driverDb.js';
 
-/** Khoá công khai VAPID. Chưa cấu hình thì chưa đăng ký được (gửi thật chờ P09-T04c, ADR-16). */
-export const VAPID_PUBLIC_KEY: string | null = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? null;
-
 function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
   const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
   const raw = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
@@ -14,12 +11,23 @@ function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
+function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
+  return a.length === b.length && a.every((byte, i) => byte === b[i]);
+}
+
 /** Đăng ký thiết bị này; chỉ gọi khi quyền thông báo đã được cấp. */
 export async function subscribeToPush(publicKey: string): Promise<void> {
   const registration = await navigator.serviceWorker.ready;
+  const applicationServerKey = keyBytes(publicKey);
+  // Đăng ký gắn với khoá cũ (đã đổi khoá VAPID) phải gỡ trước, nếu không trình duyệt từ chối đăng ký mới
+  const existing = await registration.pushManager.getSubscription();
+  const oldKey = existing?.options.applicationServerKey;
+  if (existing && oldKey && !sameBytes(new Uint8Array(oldKey), applicationServerKey)) {
+    await existing.unsubscribe();
+  }
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: keyBytes(publicKey),
+    applicationServerKey,
   });
   const { endpoint, keys } = subscription.toJSON();
   if (!endpoint || !keys?.['p256dh'] || !keys['auth']) {

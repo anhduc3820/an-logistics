@@ -72,9 +72,9 @@ Sửa những chỗ hệ thống đang lệch với thực tế khách vừa tr�
 
 ## Tiêu chí ra phase
 
-- [ ] T01…T04 merge, CI xanh, `api/openapi.yaml` và tab liên quan cập nhật trong cùng PR.
-- [ ] T05…T07 merge sau khi Đ-xx đã có; mỗi BR sửa có ca đúng và ca vi phạm.
-- [ ] Playwright luồng 1 có bước "tạo đơn tương tự".
+- [x] T01…T04 merge, CI xanh, `api/openapi.yaml` và tab liên quan cập nhật trong cùng PR.
+- [x] T05…T07 merge sau khi Đ-xx đã có; mỗi BR sửa có ca đúng và ca vi phạm.
+- [x] Playwright luồng 1 có bước "tạo đơn tương tự".
 
 ## Điểm chặn / câu hỏi
 

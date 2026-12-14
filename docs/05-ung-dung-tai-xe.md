@@ -140,7 +140,7 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 
 ## Thông báo đẩy
 
-- Web Push với khoá VAPID (khoá riêng trong SSM Parameter Store). Mỗi thiết bị một đăng ký, lưu ở `identity.push_subscriptions`; đăng ký trả về `404/410` thì xoá.
+- Web Push với khoá VAPID (khoá riêng trong SSM Parameter Store; ứng dụng tài xế lấy khoá công khai từ `/driver/bootstrap`, không nhúng lúc build, Đ-52). Mỗi thiết bị một đăng ký, lưu ở `identity.push_subscriptions`; đăng ký trả về `404/410` thì xoá.
 - Nội dung thông báo không chứa dữ liệu cá nhân hay địa chỉ: `{type, tripId, title}` ("Bạn có chuyến mới CX-2612-00045"). Bấm vào thì mở đúng chuyến; ứng dụng tự đồng bộ để lấy chi tiết.
 - Trên iPhone, đăng ký thông báo chỉ được khi ứng dụng đã thêm vào màn hình chính (iOS 16.4+) và phải xin quyền từ một lần bấm nút của tài xế.
 - Thông báo đẩy không đảm bảo tới nơi. Nếu tài xế chưa mở chuyến sau 15 phút, điều phối được báo để gọi điện (BR-29).

@@ -60,6 +60,8 @@ export interface DriverBootstrapData {
     withdrawnAt: string | null;
   };
   serverTime: string;
+  /** Khoá công khai VAPID; null khi máy chủ chưa cấu hình, thiếu ở bản đã lưu từ trước. */
+  vapidPublicKey?: string | null;
 }
 
 export interface DriverMeData {

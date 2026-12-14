@@ -48,4 +48,47 @@ describe('Đăng xuất khi còn dữ liệu trên máy (tab 5)', () => {
     expect(screen.getByText(vi.home.logoutBlockedRejected)).toBeInTheDocument();
     expect(onLogout).not.toHaveBeenCalled();
   });
+
+  it('nút bật thông báo dùng khoá máy chủ trả trong bootstrap', () => {
+    vitest.stubGlobal('Notification', { permission: 'default', requestPermission: vitest.fn() });
+    const props = {
+      driverName: 'Tài xế Thử',
+      isOnline: true,
+      pendingCount: 0,
+      rejectedCount: 0,
+      pendingOverdue: false,
+      isSyncing: false,
+      swUpdate: null,
+      onSyncNow: vitest.fn(),
+      onEndShift: vitest.fn(),
+      onConsentChanged: vitest.fn(),
+      onLogout: vitest.fn(),
+      onOpenTrip: vitest.fn(),
+      conflict: false,
+      onDismissConflict: vitest.fn(),
+      captureLocation: () => Promise.resolve(null),
+      onQueued: vitest.fn(),
+    };
+    const bootstrap = {
+      openShift: null,
+      settings: {
+        syncPendingWarnMin: 30,
+        driverMinAppVersion: '1.0.0',
+        sosHotline: '',
+        driverHistoryDays: 7,
+        shiftAutoCloseIdleH: 2,
+      },
+      reasonCodes: [],
+      consent: { active: false, policyVersion: null, grantedAt: null, withdrawnAt: null },
+      serverTime: '2026-12-08T00:00:00Z',
+    };
+    const { rerender } = render(
+      <DriverHomeScreen {...props} bootstrap={{ ...bootstrap, vapidPublicKey: 'BKey' }} />,
+    );
+    expect(screen.getByRole('button', { name: vi.push.enable })).toBeInTheDocument();
+
+    rerender(<DriverHomeScreen {...props} bootstrap={{ ...bootstrap, vapidPublicKey: null }} />);
+    expect(screen.queryByRole('button', { name: vi.push.enable })).not.toBeInTheDocument();
+    vitest.unstubAllGlobals();
+  });
 });

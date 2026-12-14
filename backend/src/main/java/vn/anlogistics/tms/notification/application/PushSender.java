@@ -6,7 +6,7 @@ import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.identity.IdentityApi;
 
 /**
- * Cổng gửi thông báo đẩy (tab 6 § Web Push). Bản gửi thật chờ chọn thư viện (ADR-16); đổi thư viện chỉ sửa một lớp.
+ * Cổng gửi thông báo đẩy (tab 6 § Web Push). Bản gửi thật là {@code WebPushSender} (ADR-16); đổi thư viện chỉ sửa một lớp.
  */
 public interface PushSender {
 
