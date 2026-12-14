@@ -15,7 +15,8 @@ concurrency:
 
 jobs:
   # Chỉ chạy job liên quan tới thư mục đã đổi (tiết kiệm thời gian mỗi lần commit). Job bị bỏ qua tính là đạt khi dùng làm
-  # required check. Sửa chính file này thì chạy hết. `security` luôn chạy vì gitleaks/Trivy quét cả kho.
+  # required check. Sửa chính file này thì chạy hết. `security` luôn chạy vì gitleaks/Trivy quét cả kho. Job chậm nhất
+  # (ảnh tms-postgres ARM64) tách riêng, chỉ chạy khi infra/postgres đổi.
   changes:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -24,6 +25,7 @@ jobs:
       frontend: ${{ steps.scope.outputs.frontend }}
       terraform: ${{ steps.scope.outputs.terraform }}
       containers: ${{ steps.scope.outputs.containers }}
+      postgres: ${{ steps.scope.outputs.postgres }}
       e2e: ${{ steps.scope.outputs.e2e }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -44,6 +46,7 @@ jobs:
             echo "frontend=$(pick '^(frontend|api)/')"
             echo "terraform=$(pick '^(infra|[.]github)/')"
             echo "containers=$(pick '^(infra|backend|[.]github)/|^[.]trivyignore$')"
+            echo "postgres=$(pick '^infra/postgres/|^infra/tests/postgres[.]test[.]sh$|^[.]trivyignore$')"
             echo "e2e=$(pick '^(backend|frontend|api|infra|ops)/')"
           } >> "$GITHUB_OUTPUT"
 
@@ -221,11 +224,10 @@ jobs:
         run: >
           docker run --rm -i hadolint/hadolint:v2.15.1@sha256:32dac94127fd60b7b7e3fbfc65e1383b9b5e25c9bfd7b8536de7a539fe68a12d
           < infra/postgres/Dockerfile
+      # Chỉ để chạy thử ảnh tms-app ARM64 (vài giây); ảnh tms-postgres ARM64 kiểm ở job postgres-image trên máy ARM thật.
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
         with:
           platforms: arm64
-      - name: ảnh tms-postgres ARM64 (PostGIS, pgBackRest, vai trò)
-        run: bash infra/tests/postgres.test.sh
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: corretto
@@ -254,6 +256,18 @@ jobs:
           severity: HIGH,CRITICAL
           exit-code: '0'
           trivyignores: .trivyignore
+
+  # Ảnh tms-postgres cho máy t4g (ARM64). Build trên runner ARM thật thay cho giả lập QEMU (từ ~4,6 phút xuống ~1 phút),
+  # và chỉ khi infra/postgres đổi: đổi mã Java không đổi ảnh này. Ảnh ứng dụng vẫn chạy thử với Postgres ở job containers.
+  postgres-image:
+    needs: changes
+    if: needs.changes.outputs.postgres == 'true'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: ảnh tms-postgres ARM64 (PostGIS, pgBackRest, vai trò)
+        run: bash infra/tests/postgres.test.sh
       - name: Trivy xem trước tms-postgres:ci (chỉ báo; main.yml mới chặn)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
