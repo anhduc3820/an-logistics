@@ -63,7 +63,7 @@ Ký hiệu: ✅ đáp ứng · 🟡 đáp ứng một phần · ❌ chưa đáp 
 | 25 | Đầu kéo, xe lạnh, bửng nâng: có (xe ngoài) | ✅ | Chuyến thuê ngoài ghi được loại xe thực dùng |
 | 26 | Giờ cấm tải, đường giới hạn tải trọng, kho yêu cầu đặt lịch | 🟡 | Chỉ có giờ nhận hàng của địa điểm (MDM-06). Ràng buộc nâng cao (DSP-08) ở GĐ2 |
 | 27 | Điều 5–10 phút nếu có sẵn xe | ✅ | Có chỉ số "Thời gian điều phối"; cần đảm bảo nhập đơn + gửi chuyến không chậm hơn 10 phút (thử khi nghiệm thu) |
-| 28 | Xe hỏng có xe khác lên thay, bốc hàng sang | 🟡 | BR-26 chuyển việc chưa làm sang chuyến mới ✅; biên bản bàn giao giữa hai xe (ORD-07) ở GĐ2 |
+| 28 | Xe hỏng có xe khác lên thay, bốc hàng sang | 🟡 | BR-26 chuyển việc chưa làm sang chuyến mới ✅; biên bản bàn giao giữa hai xe (DSP-10) ở GĐ2 |
 
 ### D. Thực hiện chuyến
 
@@ -225,7 +225,7 @@ Kết nối kế toán ngoài GĐ1. Cách rẻ: thêm một mẫu xuất Excel c
 - **Kích thước pallet (câu 12):** khách gửi kèm dài × rộng pallet. Có thể thêm vào đơn (tuỳ chọn), chưa cần kiểm tra.
 - **Tối đa 2 khách/xe khi ghép (câu 22):** thêm cảnh báo không chặn, theo tham số.
 - **Ràng buộc giờ cấm tải, kho đặt lịch (câu 26):** dùng tạm ghi chú và giờ nhận hàng ở địa điểm; ràng buộc thật ở GĐ2 (DSP-08).
-- **Biên bản chuyển hàng khi xe hỏng (câu 28):** BR-26 đủ cho vận hành; biên bản ORD-07 ở GĐ2.
+- **Biên bản chuyển hàng khi xe hỏng (câu 28):** BR-26 đủ cho vận hành; biên bản DSP-10 ở GĐ2.
 - **Mặc định người bốc xếp khi nhập bù/thuê ngoài (câu 32):** máy chủ đặt `WAREHOUSE` khi thiếu giá trị, tức "không tính phí". Theo khách, tài xế mới là người bốc thường xuyên; nên bắt buộc chọn khi nhập bù thay vì mặc định.
 - **Đánh giá của khách (câu 6, 7):** không có chức năng nào. Có thể đưa một câu hỏi hài lòng vào đường dẫn theo dõi ở GĐ2.
 

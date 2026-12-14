@@ -2,6 +2,8 @@
 
 > Sau khảo sát · Chức năng: PLT-02 (vai trò, chi nhánh), các màn danh sách ORD/DSP/RPT · Cần xong trước: P18-T01 (bảng người → vai trò, nghĩa của "nhóm khách hàng"), P18-T05 (đặc tả phạm vi khách) · Nhánh gợi ý: `chore/P24-role-mapping`, `feat/PLT-02-branch-scope`, `feat/PLT-02-customer-scope`
 
+> **Cập nhật 2026-12-14 (ưu tiên hơn nội dung bên dưới nếu vênh):** Đ-46: chỉ làm T01 (điều phối thêm `statement.export`; người khác giữ Kế toán). Bỏ T03, hoãn T02 và phần chi nhánh của T04.
+
 ## Mục tiêu
 
 Khách có Ban giám đốc, HCNS và một điều phối viên kiêm lập bảng kê (câu 41, 52); muốn phân quyền theo chi nhánh hoặc nhóm khách hàng (câu 53). Hệ thống hiện có 5 vai trò cố định, quyền đổi được qua màn quản trị, và giới hạn chi nhánh mới làm cho xe và tài xế. Phase này đưa người thật vào vai trò, rồi làm phạm vi xem dữ liệu đúng mức khách cần.

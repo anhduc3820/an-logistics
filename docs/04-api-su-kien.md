@@ -13,7 +13,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 | Chống gửi trùng | `POST` tạo mới nhận header `Idempotency-Key` (UUID); cùng người, cùng khoá trong 24 giờ trả lại kết quả cũ; cùng khoá mà khác thân yêu cầu thì `409 DUPLICATE` (Đ-05). Header không bắt buộc: thiếu thì xử lý như bình thường; khoá không phải UUID thì `400 MALFORMED_REQUEST` (Đ-31). Giao diện luôn gửi khoá qua `packages/api-client`. Sự kiện tài xế dùng `eventId` (BR-15) |
 | Lỗi | Problem Details theo RFC 9457: `{type, title, status, detail, code, errors[], requestId}`. `code` là mã ổn định cho giao diện hiển thị tiếng Việt; `errors[]` là lỗi theo trường `{field, code, message}` |
 | Xác thực | Cookie phiên `HttpOnly; Secure; SameSite=Lax` sau khi đăng nhập; yêu cầu ghi cần header `X-XSRF-TOKEN` (tab 7). Chưa đăng nhập: 401; không đủ quyền: 403; tài xế truy cập chuyến không phải của mình: 404. Quyền do jCasbin quyết định ở tầng use case (Đ-20); mỗi API công bố quyền cần có qua trường `x-permission` trong `openapi.yaml`: `public`, `authenticated`, hoặc `{allOf: […], anyOf: […]}` (bỏ khoá rỗng), lấy từ đánh dấu của use case khai ở controller bằng `@UseCaseEndpoint` (Đ-32) |
-| Đường dẫn ngoài `/api` | Chỉ có `/p/{code}`: đường dẫn ảnh công khai trong bảng kê, có giới hạn số lần gọi (Đ-25) |
+| Đường dẫn ngoài `/api` | `/p/{code}`: ảnh công khai trong bảng kê (Đ-25); `/t/{code}`: trang theo dõi đơn (Đ-47). Cả hai có giới hạn số lần gọi |
 | Phiên bản | Thay đổi trong `v1` chỉ được thêm (trường mới, endpoint mới). Thay đổi phá vỡ thì mở `v2` chạy song song ít nhất một đợt |
 | Tài liệu | springdoc sinh OpenAPI từ mã; kiểm thử `OpenApiExportIT` trong `./mvnw verify` xuất ra `api/openapi.yaml`, CI so sánh với bản trong repo, khác mà không commit thì build lỗi (Đ-21). Giao diện sinh kiểu TypeScript từ file này bằng `openapi-typescript` và gọi qua `openapi-fetch` |
 | Truy vết | Mỗi phản hồi có header `X-Request-Id`; cùng mã này xuất hiện trong log và nhật ký thao tác |
@@ -103,6 +103,13 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới; điểm đang trong chuyến trả `409 INVALID_STATE_TRANSITION`, Đ-37) | `order.write` | ORD-03 |
 | POST | `/orders/{id}/uploads` | Xin URL ký sẵn để văn phòng tải ảnh (JPEG, PNG, tối đa 10 MB, hết hạn 15 phút) cho đơn trả hàng (Đ-36) | `order.write` | ORD-04 |
 | POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại | `order.write` | ORD-04 |
+| GET, POST, PUT | `/recurring-orders` | Mẫu đơn định kỳ và lịch lặp (Đ-49) | đọc: `order.read`; ghi: `order.write` | ORD-06 |
+| POST | `/recurring-orders/{id}/pause` · `/resume` · `/archive` | Tạm dừng, chạy lại, lưu trữ mẫu; thân `{version}` | `order.write` | ORD-06 |
+| GET | `/recurring-orders/{id}/preview?days=` | Các ngày sẽ sinh đơn và lỗi của lần chạy gần đây | `order.read` | ORD-06 |
+| GET, POST | `/tracking-links?orderId=` | Lấy hoặc tạo đường dẫn theo dõi của đơn (Đ-47) | đọc: `order.read`; ghi: `order.write` | TRK-04 |
+| POST | `/tracking-links/{id}/revoke` | Thu hồi đường dẫn | `order.write` | TRK-04 |
+| GET | `/outbound-messages?orderId=` | Lịch sử thông báo đã gửi cho khách | `order.read` | PLT-07 |
+| GET, PUT | `/customers/{id}/notification-settings` | Bật email, danh sách nhận, sự việc gửi | đọc: `masterdata.read`; ghi: `masterdata.write` | PLT-07 |
 | GET, POST, PUT | `/trips` | Lập chuyến, thêm/bớt đơn, sắp thứ tự điểm. Tạo từ `orderIds`: gộp và sắp điểm theo Đ-37; đơn không gán được trả `ORDER_NOT_ASSIGNABLE`. Lọc `?date=&status=`; `PUT` kiểm lại BR-07/08/09 với chuyến đã gán; thân `{version, orderIds, stopSequence?, plannedStartAt, plannedEndAt, acknowledgedWarnings?, outsource?}` (Đ-38). Chuyến thuê ngoài: `POST` thêm `kind: OUTSOURCED` và `outsource {carrierId, carrierPlate, driverName, driverPhone?}`, sửa được khi còn `DRAFT`; `/dispatch` đưa thẳng sang `IN_PROGRESS`, không gán và không nhận chuyến (Đ-42) | đọc: `trip.read`; ghi: `trip.dispatch` | DSP-01 |
 | GET | `/trips/{id}/eligible-vehicles` · `/trips/{id}/eligible-drivers` | Danh sách kèm `reasons[]` (lý do loại) và `warnings[]` (cảnh báo BR-09) cho từng xe, tài xế (Đ-27). Tham số `?trailerId=`; `eligible-drivers` thêm `?vehicleId=` (Đ-38) | `trip.dispatch` | DSP-02 |
 | POST | `/trips/{id}/assign` | Gán xe, rơ-moóc, tài xế (xác nhận cảnh báo bằng `acknowledgedWarnings`) | `trip.dispatch` | DSP-02 |
@@ -139,6 +146,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET | `/reports/operations?from=&to=&groupBy=` · `/reports/kpis?from=&to=` | Báo cáo vận hành theo `groupBy` = `DAY` \| `VEHICLE` \| `DRIVER` \| `CUSTOMER`, bảng chỉ số cả kỳ. Thiếu ngày thì lấy từ đầu tháng tới hôm nay; kỳ tối đa 366 ngày (Đ-44) | `report.read` | RPT-03 |
 | POST | `/drivers/{id}/data-export` | Xuất ZIP dữ liệu một tài xế (hồ sơ, giấy tờ, chuyến, vị trí, đồng ý), tạo ngay trong yêu cầu, tải qua `GET /exports/{id}`; ghi `PERSONAL_DATA_EXPORTED` (Đ-45) | `user.manage` | tab 7 |
 | GET | `/reports/operations/export?from=&to=&groupBy=` | Xuất Excel hai sheet (theo nhóm và chỉ số), tạo ngay trong yêu cầu, tải qua `GET /exports/{id}` (Đ-44) | `report.export` | RPT-03 |
+| GET | `/t/{code}` (ngoài `/api`) | Trang theo dõi một đơn; ảnh qua `/t/{code}/photos/{n}` (302 tới URL S3 ký sẵn); hết hạn, thu hồi, không tồn tại đều 404 (Đ-47) | công khai, giới hạn 30 lần/phút/IP | TRK-04 |
 | GET | `/p/{code}` (ngoài `/api`) | Ảnh trong bảng kê: trả 302 tới URL S3 ký sẵn 5 phút; mã hết hạn hoặc không tồn tại đều trả 404 (Đ-25) | công khai, giới hạn 30 lần/phút/IP | RPT-01 |
 
 ### Dành cho tài xế (`/api/v1/driver`)
@@ -173,15 +181,16 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 
 | Sự kiện | Phát bởi | Khi | Nơi nhận ở giai đoạn 1 |
 | --- | --- | --- | --- |
-| `OrderCreated`, `OrderUpdated`, `OrderSplit` | order | Tạo, sửa, tách đơn | documents (tạo bản ghi chứng từ gốc nếu cần); dispatch nhận `OrderSplit` (huỷ việc còn trỏ tới đơn cha, BR-03); dispatch nhận `OrderUpdated` (đơn đã vào chuyến: sang phiên bản giấy vận tải mới, báo tài xế, huỷ việc trỏ tới điểm đã hẹn lại, Đ-37) |
-| `OrderCancelled` | order | Huỷ đơn | dispatch (huỷ việc tại điểm, báo tài xế), settlement |
-| `OrderStatusChanged` | order | Trạng thái tính lại thay đổi | (chưa có; giai đoạn 2 gửi thông báo cho khách) |
-| `OrderCompleted` | order | Đơn kết thúc (mọi trạng thái cuối); mang mã đơn, khách hàng, hợp đồng, mã tham chiếu, loại đơn, các điểm (địa điểm, khung giờ, kết quả, `attempt_no`, bên gây ra), khối lượng thực giao, cờ huỷ muộn, đơn trả hàng liên kết (Đ-07), đơn cha và đơn gốc nếu có, địa chỉ nhập tay của điểm; `paperworkRequired` (Đ-43); đơn cha đã tách không phát (Đ-35) | settlement (tạo, cập nhật dòng bảng kê, xếp kỳ) |
+| `OrderCreated`, `OrderUpdated`, `OrderSplit` | order | Tạo, sửa, tách đơn | documents (tạo bản ghi chứng từ gốc nếu cần); notification (bản chiếu theo dõi đơn; mang mã đơn và các điểm, Đ-47); dispatch nhận `OrderSplit` (huỷ việc còn trỏ tới đơn cha, BR-03); dispatch nhận `OrderUpdated` (đơn đã vào chuyến: sang phiên bản giấy vận tải mới, báo tài xế, huỷ việc trỏ tới điểm đã hẹn lại, Đ-37) |
+| `OrderCancelled` | order | Huỷ đơn | dispatch (huỷ việc tại điểm, báo tài xế), notification (Đ-47), settlement |
+| `OrderStatusChanged` | order | Trạng thái tính lại thay đổi | notification (trạng thái trên trang theo dõi, Đ-47) |
+| `OrderCompleted` | order | Đơn kết thúc (mọi trạng thái cuối); mang mã đơn, khách hàng, hợp đồng, mã tham chiếu, loại đơn, các điểm (địa điểm, khung giờ, kết quả, `attempt_no`, bên gây ra), khối lượng thực giao, cờ huỷ muộn, đơn trả hàng liên kết (Đ-07), đơn cha và đơn gốc nếu có, địa chỉ nhập tay của điểm; `paperworkRequired` (Đ-43); đơn cha đã tách không phát (Đ-35) | settlement (tạo, cập nhật dòng bảng kê, xếp kỳ); notification (lúc đơn kết thúc, Đ-47) |
 | `TripDispatched`, `TripChanged`, `TripRecalled` | dispatch | Gửi, đổi, thu hồi chuyến; mang `tripId`, `tripCode`, `driverUserId` (Đ-27, Đ-37) | notification (đẩy tới tài xế) |
 | `TripAccepted`, `TripRejected` | dispatch | Tài xế nhận hoặc từ chối; mang `tripId`, `tripCode`, `driverUserId`, `TripRejected` thêm `reasonCode` | notification (báo điều phối khi từ chối) |
 | `TripStarted`, `TripCompleted`, `TripTransferred`, `TripCancelled` | dispatch | Thay đổi vòng đời chuyến. `TripCompleted` mang xe (hoặc nhà xe, biển số thuê ngoài), tài xế, loại xe thực dùng, biển số xe công ty (`vehiclePlate`, Đ-43), km đầu và cuối, mốc đến và rời của từng điểm (Đ-07, Đ-24) | execution (tính dữ kiện phát sinh), tracking (gắn vị trí vào chuyến, đo quãng đường), settlement; notification nhận `TripCancelled` để đẩy tới tài xế (mang `driverUserId`, `Urgency: high`, Đ-27) |
 | `StopTaskChanged` | dispatch | Việc tại điểm được tạo, bỏ khỏi chuyến, chuyển chuyến, huỷ, kết thúc, hoặc chuyến của nó bắt đầu, bị huỷ; mang `orderId`, `orderPointId`, `stopTaskId`, `tripId`, `taskStatus`, `tripStatus` (Đ-29) | order (cập nhật `order_points.status`, tính lại trạng thái đơn) |
-| `StopTaskCompleted` | dispatch | Một việc tại điểm kết thúc; mang kết quả (`status`), mốc giờ, người nhận thực tế, bằng chứng `[{proofId, kind, s3Key}]`, `paperworkCollected`, cờ `backfilled` (Đ-07, Đ-24) | documents (tài xế đã thu chứng từ), settlement. `order` dùng `StopTaskChanged` (Đ-29) |
+| `TripStopPlanChanged` | dispatch | Chuyến đổi trạng thái, đổi điểm hoặc thứ tự, điểm kết thúc hoặc bị bỏ qua; mang `tripId`, `tripStatus`, `vehicleId`, `stops[]` (Đ-47) | notification (vị trí xe trên trang theo dõi) |
+| `StopTaskCompleted` | dispatch | Một việc tại điểm kết thúc; mang kết quả (`status`), mốc giờ, người nhận thực tế, bằng chứng `[{proofId, kind, s3Key}]`, `paperworkCollected`, cờ `backfilled` (Đ-07, Đ-24) | documents (tài xế đã thu chứng từ), settlement, notification (báo khách, Đ-47); mang thêm `palletsDelivered`, `palletsReturned` (Đ-50). `order` dùng `StopTaskChanged` (Đ-29) |
 | `StopIssueReported` | execution | Tài xế ghi ngoại lệ hoặc việc thất bại (`issueType` trống); mang số lượng theo dòng hàng (Đ-17) | dispatch (tạo việc cần xử lý; xử lý hàng còn trên xe theo Đ-17), notification |
 | `IncidentReported`, `SosRaised` | execution | Sự cố, SOS | dispatch (tạo việc cần xử lý; SOS mức `CRITICAL`), notification (đẩy tới người có `workitem.handle` và danh sách trực, Đ-19) |
 | `SosEscalated` | dispatch | SOS chưa có người nhận sau `sos.escalate_after_min` phút (Đ-19, Đ-24) | notification (đẩy thêm cho người có `sos.escalation`) |
@@ -194,7 +203,8 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `PhoneLocationsRecorded` | execution | Tài xế gửi `LOCATION_SAMPLES` khi đang trong ca (Đ-24), mang thêm `vehicleId`, `tripId` của chuyến đang chạy (Đ-40) | tracking (ghi `location_points` nguồn `PHONE` nếu còn đồng ý) |
 | `DocumentExpiring`, `DocumentExpired` | fleet | Việc nhắc hạn hằng ngày; mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId` (chỉ với GPLX) (Đ-38) | notification |
 | `PaperworkStatusChanged` | documents | Chuyển trạng thái chứng từ gốc | settlement (cập nhật cột trạng thái chứng từ) |
-| `PeriodClosed`, `PeriodReopenRequested`, `PeriodReopened` | settlement | Chốt, đề nghị mở, mở lại kỳ. `PeriodClosed` và `PeriodReopened` mang `periodId`, `orderIds`, `tripIds` (Đ-43) | order, dispatch (khoá/mở sửa dữ liệu thuộc kỳ), notification (báo Ban giám đốc) |
+| `PeriodClosed`, `PeriodReopenRequested`, `PeriodReopened` | settlement | Chốt, đề nghị mở, mở lại kỳ. `PeriodClosed` và `PeriodReopened` mang `periodId`, `orderIds`, `tripIds` (Đ-43); `PeriodClosed` thêm `customerId` (Đ-47) | order, dispatch (khoá/mở sửa dữ liệu thuộc kỳ), notification (báo Ban giám đốc; báo khách bảng kê sẵn sàng) |
+| `CustomerNotificationSettingsChanged` | masterdata | Đổi cấu hình thông báo của khách (Đ-47) | notification (giữ bản sao) |
 | `ConsentGranted`, `ConsentWithdrawn` | identity | Tài xế đồng ý hoặc rút đồng ý (Đ-24) | execution và tracking (mỗi bên giữ bảng tra cứu đồng ý; bỏ toạ độ, ngừng nhận vị trí điện thoại khi không còn đồng ý) |
 
 Vị trí từ thiết bị giám sát hành trình (khoảng 2 dòng mỗi giây) **không** đi qua outbox: ghi thẳng vào `location_points` và đẩy ra luồng cập nhật trực tiếp bên dưới.

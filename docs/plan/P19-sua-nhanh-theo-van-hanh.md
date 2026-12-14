@@ -2,6 +2,8 @@
 
 > Sau khảo sát · Chức năng: ORD-01, DSP-02, DOC-01, RPT-01, RPT-03, DSP-06 (sửa nhỏ, không thêm chức năng) · BR-09, BR-18, BR-23 · Cần xong trước: T01…T04 làm ngay; T05…T08 cần Đ-xx của P18-T05 hoặc câu trả lời P18-T01 · Nhánh gợi ý: `fix/ORD-01-wechat-channel`, `feat/DSP-02-default-driver`…
 
+> **Cập nhật 2026-12-14 (ưu tiên hơn nội dung bên dưới nếu vênh):** Đ-48 đã có (T04…T07 không còn chờ). T05 cắt ngày 04:00, tính vào ngày bắt đầu ca. T08 (kích thước pallet) bỏ khỏi đợt này: chưa có quyết định là cần.
+
 ## Mục tiêu
 
 Sửa những chỗ hệ thống đang lệch với thực tế khách vừa trả lời, mà không đổi phạm vi giai đoạn 1. Mỗi task nhỏ (dưới ~200 dòng), một PR. Đây là phần nên xong **trước khi phát hành**.

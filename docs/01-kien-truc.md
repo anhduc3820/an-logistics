@@ -9,7 +9,7 @@ flowchart TB
   office["Điều phối · Kế toán · Ban giám đốc<br/>trình duyệt máy tính"]
   driver["Tài xế<br/>điện thoại · ứng dụng web (PWA)"]
   subgraph ec2["Máy chủ EC2 t4g.medium (Docker Compose)"]
-    caddy["Caddy<br/>HTTPS; phục vụ hai SPA tĩnh; /api/*, /p/* → ứng dụng"]
+    caddy["Caddy<br/>HTTPS; phục vụ hai SPA tĩnh; /api/*, /p/*, /t/* → ứng dụng"]
     app["Ứng dụng Spring Boot (Java 25)<br/>API REST /api/v1 · 14 phân hệ, ranh giới kiểm bằng Modulith<br/>outbox sự kiện trong PostgreSQL · việc nền"]
     db["PostgreSQL 18 + PostGIS<br/>dữ liệu, phiên, sự kiện, khoá việc, chính sách quyền"]
     redis["Redis<br/>cache, kênh tin giữa máy chủ"]
@@ -53,10 +53,10 @@ Tên phân hệ là tên package gốc `vn.anlogistics.tms.<tên>`. Cột cuối
 | `settings` | Tham số vận hành, danh mục lý do | PLT-05 | `shared` (mọi phân hệ được gọi `settings` để đọc) |
 | `identity` | Tài khoản, đăng nhập, phiên theo thiết bị, vai trò và quyền (Casbin), đồng ý xử lý dữ liệu vị trí | PLT-01, PLT-02, PLT-06 | `shared`, `settings` |
 | `audit` | Nhật ký thao tác chỉ ghi thêm | PLT-04 | `shared`, `settings` |
-| `notification` | Thông báo đẩy, danh sách thông báo trong ứng dụng | PLT-03 | `identity`, `settings` |
-| `masterdata` | Loại xe, khách hàng, bên gửi/nhận, hợp đồng, địa điểm, nhà xe thuê ngoài | MDM-01, MDM-04–MDM-07 | `settings` |
+| `notification` | Thông báo đẩy, danh sách thông báo trong ứng dụng; thông báo cho khách và trang theo dõi `/t/` (Đ-47) | PLT-03, PLT-07, TRK-04 | `identity`, `tracking` (chỉ đọc vị trí mới nhất, ADR-28), `settings` |
+| `masterdata` | Loại xe, khách hàng, bên gửi/nhận, hợp đồng, địa điểm, nhà xe thuê ngoài | MDM-01, MDM-04–MDM-07, MDM-09 (một phần) | `settings` |
 | `fleet` | Xe, tài xế, giấy tờ và hạn, ngày nghỉ, trạng thái sẵn sàng, nhắc hạn | MDM-02, MDM-03, FLM-01 | `masterdata`, `settings`, `identity` (chỉ đọc, Đ-14) |
-| `order` | Đơn, điểm lấy/giao, dòng hàng, tách đơn, huỷ, hẹn lại, giao thất bại | ORD-01–ORD-05 | `masterdata`, `settings` |
+| `order` | Đơn, điểm lấy/giao, dòng hàng, tách đơn, huỷ, hẹn lại, giao thất bại | ORD-01–ORD-06 | `masterdata`, `settings` |
 | `dispatch` | Chuyến, điểm dừng, gán xe có ràng buộc, chuyến xe thuê ngoài, việc cần xử lý, sửa số liệu, leo thang SOS | DSP-01–DSP-05 | `order`, `fleet`, `masterdata`, `settings` |
 | `execution` | Nhận và xử lý sự kiện từ tài xế (và nhập bù): ca, mốc giờ, bằng chứng, ngoại lệ, km, sự cố, đồng bộ, dữ kiện phát sinh; các endpoint `/driver/*` trừ đồng ý và đăng ký thông báo | DSP-06, DRV-01, DRV-02, DRV-04–DRV-09 (DRV-03 chỉ ở giao diện, Đ-27) | `dispatch`, `settings` |
 | `tracking` | Điểm vị trí, bản đồ đội xe, kết nối thiết bị giám sát hành trình, đo quãng đường chuyến | TRK-01, TRK-02 | `fleet`, `settings` |
@@ -99,8 +99,9 @@ Tất cả chạy trong cùng tiến trình ứng dụng, dùng `@Scheduled` kè
 | So phiên bản chính sách phân quyền, nạp lại nếu lệch (Đ-23). Chạy trên **mọi** máy chủ, không ShedLock, vì mỗi máy giữ bản chính sách riêng trong bộ nhớ (Đ-32) | 60 giây | identity |
 | Nhắc hạn giấy tờ 30/15/7 ngày | Hằng ngày 06:00 | fleet |
 | Tạo trước phân vùng tháng cho bảng vị trí và bảng toạ độ tại thao tác (qua hàm `SECURITY DEFINER`, Đ-09, Đ-29) | Hằng ngày 02:00 (tạo trước 2 tháng) | tracking, execution |
-| Xoá dữ liệu quá hạn lưu (vị trí > 12 tháng; ảnh và toạ độ tại thao tác > 24 tháng, Đ-29); dọn bảng kỹ thuật: khoá chống gửi trùng > 24 giờ, `event_publication` hoàn tất và `processed_events` > 30 ngày (Đ-31), mẫu phản hồi GSHT > 7 ngày, việc xuất file > 7 ngày, `user_sessions` > 90 ngày, đường dẫn ảnh hết hạn (Đ-09) | Hằng ngày 03:00 | tracking, shared, identity, settlement |
+| Xoá dữ liệu quá hạn lưu (vị trí > 12 tháng; ảnh và toạ độ tại thao tác > 24 tháng, Đ-29); dọn bảng kỹ thuật: khoá chống gửi trùng > 24 giờ, `event_publication` hoàn tất và `processed_events` > 30 ngày (Đ-31), mẫu phản hồi GSHT > 7 ngày, việc xuất file > 7 ngày, `user_sessions` > 90 ngày, đường dẫn ảnh hết hạn (Đ-09) | Hằng ngày 03:00 | tracking, shared, identity, settlement, notification (Đ-47), execution (Đ-51) |
 | Xoá phiên đăng nhập hết hạn | Hằng giờ | identity |
+| Sinh đơn định kỳ (BR-31, BR-32; Đ-49, chưa hiện thực) | Hằng giờ | order |
 
 ## Ngân sách bộ nhớ trên máy chủ mức A
 

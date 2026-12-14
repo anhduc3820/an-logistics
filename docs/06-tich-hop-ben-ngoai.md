@@ -68,6 +68,12 @@ public interface GeocodingProvider {
 - Điều phối trên máy tính cũng đăng ký Web Push để nhận SOS khi đang ở tab khác; trong màn hình điều phối, SOS còn hiện qua SSE kèm âm thanh.
 - SOS được đẩy tới mọi người có quyền `workitem.handle` cộng danh sách trực `sos.oncall_user_ids`; nếu chưa ai nhận sau `sos.escalate_after_min` phút thì `dispatch` phát `SosEscalated` và `notification` đẩy thêm cho người có quyền `sos.escalation` (Đ-19).
 
+## Thông báo ra ngoài (ADR-28, Đ-47; chưa hiện thực, P22)
+
+- `OutboundMessageSender` có bản giả lập. `SesEmailSender` (Amazon SES, mẫu Thymeleaf tiếng Việt, tên miền có DKIM/SPF/DMARC); `ZaloZnsSender` chỉ bật khi khách có Official Account và mẫu tin đã duyệt. WeChat không tích hợp: giao diện có nút sao chép đường dẫn theo dõi.
+- Gửi bất đồng bộ từ listener, idempotent theo `(event_id, recipient, channel)`; thư bị trả về do SES chặn, ứng dụng chưa ghi nhận.
+- Không log địa chỉ email, số điện thoại ở dạng đầy đủ.
+
 ## Xuất file
 
 - Excel: Apache POI chế độ streaming (`SXSSFWorkbook`), định dạng số và ngày kiểu Việt Nam. Mỗi mẫu bảng kê là một lớp `StatementTemplate` (tối đa 2 mẫu ở giai đoạn 1).

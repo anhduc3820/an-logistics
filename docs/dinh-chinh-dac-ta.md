@@ -511,6 +511,12 @@ Danh sách khoá được khai báo trong mã (kiểu dữ liệu, giới hạn,
 | `sos.oncall_user_ids` | `[]` | Đ-19 |
 | `sos.hotline` | (trống, bắt buộc nhập trước khi vận hành) | Đ-19 |
 | `sos.escalate_after_min` | 5 | Đ-19 |
+| `business_day.cutoff_time` | `"04:00"` | BR-23, RPT-03 (Đ-48) |
+| `dispatch.max_customers_per_trip` | 2 | BR-09 (Đ-48) |
+| `paperwork.on_time_days` | 1 | Chỉ số chứng từ (Đ-48) |
+| `shift.types` | xem Đ-48 | RPT-03 (Đ-48) |
+| `order.recurring_lead_days` | 1 | ORD-06 (Đ-49) |
+| `tracking_link.expire_days` | 7 | TRK-04 (Đ-47) |
 
 Các ngưỡng bảo mật (khoá sau 5 lần sai trong 15 phút, 20 lần đăng nhập mỗi phút mỗi IP, phiên web 8 giờ, phiên tài xế 30 ngày) **không** nằm trong bảng này mà là cấu hình môi trường. Lý do: đây là kiểm soát bảo mật, không phải tham số nghiệp vụ, và không nên để ai hạ được qua giao diện quản trị.
 
@@ -1901,3 +1907,127 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 Còn mở:
 
 - **Xoá ảnh S3 quá hạn (`retention.photo_months`, bỏ qua khách có hạn riêng):** `customers.photo_retention_months` đã có nhưng `execution.proofs` không mang khách và `execution` không được gọi `masterdata` (Đ-24); `FileStorage` chưa có thao tác xoá. Cần chốt cách sao chép hạn riêng của khách vào `StopTask` lúc lập chuyến (Đ-22) hay để quy tắc vòng đời S3 lo. Chưa làm.
+
+## Đ-46. Sau khảo sát khách hàng: giả định, phạm vi, vai trò (2026-12-14)
+
+Nguồn: `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md` và `docs/khao-sat/2026-12-quyet-dinh.md`. Chủ dự án giao agent quyết và đã duyệt; **khách chưa xác nhận bằng văn bản**, có biên bản thì đối chiếu và sửa bằng mục Đ mới. Đ-46…Đ-51 là đặc tả trước mã: phần nào chưa hiện thực được ghi kèm phase sẽ làm.
+
+1. **Quy mô:** 7 xe, 7 tài xế, 1 điều phối, 1 bãi, 12–20 chuyến/ngày. Ca ngày 8h–20h, ca đêm 17h–2h. Vietmap cho thiết bị GSHT; kế toán dùng Misa AMIS.
+2. **Kéo lên từ giai đoạn 2:** ORD-06 (Đ-49), TRK-04 và PLT-07 (Đ-47), phần thu hồi vỏ pallet của MDM-09 (Đ-50). Tính cước vẫn ngoài phạm vi.
+3. **Vai trò:** không đổi ma trận mặc định. Ở cài đặt cho khách này, người điều phối kiêm lập bảng kê được cấp thêm `statement.export` qua màn quản trị vai trò; một người khác giữ vai trò Kế toán để người sửa số liệu không tự duyệt (BR-22).
+4. **Phạm vi xem:** chia theo vai trò; không làm phạm vi theo khách hàng; hoãn giới hạn chi nhánh cho đơn và chuyến.
+5. **Mã chức năng:** biên bản bàn giao giữa hai xe là DSP-10 (không phải ORD-07).
+6. **Misa AMIS:** xuất file nhập liệu theo mẫu của kế toán khách (P25-T02), chờ file mẫu; không kết nối API.
+
+## Đ-48. Sửa cho khớp vận hành: ngày nghiệp vụ, kênh nhận đơn, khoá cài đặt (2026-12-14)
+
+Chưa hiện thực (P19, P26).
+
+1. **Ngày nghiệp vụ:** khoá `business_day.cutoff_time` (mặc định `"04:00"`, giờ Việt Nam). Thời điểm trước giờ cắt thuộc ngày hôm trước. Áp cho xếp kỳ (BR-23), báo cáo theo ngày (RPT-03), ngày của ca và dữ kiện "Qua đêm" (đếm số lần chuyến còn chạy qua giờ cắt). Kỳ đã chốt không tính lại (BR-24). Đây là cách gần đúng của "ngày bắt đầu ca": ca đêm kéo quá 04:00 sẽ tính sang ngày sau, chấp nhận.
+2. **Kênh nhận đơn:** `source_channel` thêm `WECHAT` (migration mới).
+3. **Người bốc xếp:** nhập bù và chuyến thuê ngoài bắt buộc gửi `handledBy` cho từng điểm; không còn mặc định `WAREHOUSE`. Sự kiện cũ thiếu giá trị giữ nguyên.
+4. **Ghép khách:** BR-09 thêm cảnh báo `MAX_CUSTOMERS_PER_TRIP`; khoá `dispatch.max_customers_per_trip` (mặc định 2).
+5. **Chứng từ gốc đúng hạn:** khoá `paperwork.on_time_days` (mặc định 1) thay cho 7 ngày cứng.
+6. **Giờ ca:** khoá `shift.types` (mặc định `[{"code":"DAY","start":"08:00","end":"20:00","breakMinutes":60},{"code":"NIGHT","start":"17:00","end":"02:00","breakMinutes":60}]`) cho trang "Giờ ca theo tài xế" của RPT-03. Không tính lương.
+
+## Đ-49. Đơn định kỳ ORD-06 (2026-12-14)
+
+Chưa hiện thực (P21). Phân hệ `order`; dùng quyền `order.write` (ghi) và `order.read` (đọc), không thêm mã quyền.
+
+- **BR-31:** một mẫu sinh tối đa một đơn cho một ngày lấy hàng; chạy lại việc nền không sinh thêm.
+- **BR-32:** mẫu tạm dừng, đã lưu trữ, ngoài khoảng hiệu lực, hợp đồng hết hạn hoặc ngày nằm trong `skip_dates` thì không sinh. Đơn sinh ra qua cùng kiểm tra như đơn nhập tay (BR-01, BR-02); lỗi kiểm tra thì ghi lỗi vào lần chạy, hiện trên màn mẫu đơn, không tạo đơn; lần chạy sau thử lại và cập nhật chính dòng đó khi `order_id` còn trống.
+- Việc nền hằng giờ, sinh trước `order.recurring_lead_days` ngày (mặc định 1). Sửa mẫu không đổi đơn đã sinh.
+- Lịch nghỉ lễ chung chưa có; dùng `skip_dates` của từng mẫu.
+
+```sql
+create table ordering.recurring_orders (
+  <cột chung>,
+  name text not null,
+  customer_id uuid not null, contract_id uuid,
+  template jsonb not null,              -- thân tạo đơn; khung giờ là giờ trong ngày + lệch ngày
+  weekdays smallint[] not null,         -- 1 = Thứ Hai … 7 = Chủ nhật
+  valid_from date not null, valid_to date,
+  skip_dates date[] not null default '{}',
+  paused_at timestamptz, archived_at timestamptz
+);
+create table ordering.recurring_order_runs (
+  <cột chung>,
+  recurring_order_id uuid not null references ordering.recurring_orders(id),
+  pickup_date date not null,            -- ngày lịch của giờ lấy hàng, không áp giờ cắt ngày
+  order_id uuid references ordering.orders(id),
+  error_code text,
+  unique (recurring_order_id, pickup_date)
+);
+```
+
+## Đ-47. Theo dõi đơn (TRK-04) và thông báo cho khách (PLT-07) (2026-12-14)
+
+Chưa hiện thực (P22). Kênh và chiều gọi theo ADR-28. Phân hệ `notification`.
+
+- **Sự việc gửi cho khách hàng hợp đồng:** đã lấy hàng, đã giao (kèm đường dẫn), giao không được, bảng kê tháng sẵn sàng. Không gửi người nhận hàng; không có "xe sắp đến". Bật/tắt và danh sách email theo từng khách, mặc định **tắt**.
+- **Đường dẫn:** `GET /t/{code}` (ngoài `/api`), trang HTML dựng ở máy chủ; mã ngẫu nhiên ≥ 128 bit; giới hạn 30 lần/phút/IP; hết hạn sau `tracking_link.expire_days` (mặc định 7) ngày kể từ khi đơn kết thúc; thu hồi được; hết hạn, thu hồi, không tồn tại đều 404.
+- **Vị trí xe:** "điểm kế tiếp" là điểm chưa xong có thứ tự nhỏ nhất (theo thứ tự thực tế nếu tài xế đã đổi) trong `TripStopPlanChanged` mới nhất; chuyến không còn `IN_PROGRESS` thì không hiện vị trí.
+- **Ảnh:** chỉ bằng chứng `kind = PHOTO`; không hiện chữ ký, ảnh biên bản.
+- **Tin "đã lấy hàng":** không gửi cho đơn loại `RETURN` (việc lấy của đơn trả gắn vào chuyến tự `DONE`, Đ-17); `OrderCreated` đã mang loại đơn.
+- **Hiện:** mã đơn, trạng thái đơn và từng điểm của chính đơn đó, khung giờ, giờ đến và xong (hiện sau khi việc kết thúc, vì không có sự kiện lúc xe đến), ảnh giao hàng sau khi giao; vị trí xe chỉ khi điểm kế tiếp của chuyến thuộc đơn này. Không hiện điểm, hàng của đơn khác, tên và số điện thoại tài xế, chữ ký, tên người nhận.
+- **Dữ liệu:** `notification` giữ bản chiếu từ sự kiện (ADR-22). `OrderCreated`, `OrderUpdated` thêm mã đơn và các điểm `{orderPointId, type, seq, locationName, windowFrom, windowTo}`; `PeriodClosed` thêm `customerId`; sự kiện mới `TripStopPlanChanged` (`dispatch`, phát khi chuyến đổi trạng thái, đổi điểm hoặc thứ tự điểm kể cả do tài xế đổi, hay một điểm kết thúc hoặc bị bỏ qua: `tripId`, `tripStatus`, `vehicleId`, `stops [{stopId, seq, orderIds, finished}]`); `notification` nhận thêm `OrderStatusChanged`, `OrderCompleted`, `OrderCancelled` (trạng thái và lúc đơn kết thúc); sự kiện mới `CustomerNotificationSettingsChanged` (`masterdata`). Thêm trường là thay đổi cộng thêm, có `schemaVersion`.
+- **Gửi một lần:** duy nhất theo `(event_id, recipient, channel)`.
+
+```sql
+create table notification.customer_notification_settings (
+  customer_id uuid primary key, company_id uuid not null,
+  email_enabled boolean not null default false,
+  emails text[] not null default '{}', events text[] not null default '{}',
+  updated_at timestamptz not null default now()
+);
+create table notification.tracking_links (
+  <cột chung>,
+  order_id uuid not null, code text not null unique,
+  expires_at timestamptz, revoked_at timestamptz
+);
+create table notification.tracked_orders (          -- bản chiếu từ sự kiện
+  order_id uuid primary key, company_id uuid not null,
+  customer_id uuid not null, order_code text not null,
+  order_type text not null,
+  status text not null, points jsonb not null,
+  trip_id uuid, vehicle_id uuid,
+  next_stop_is_own boolean not null default false,  -- tính lại mỗi lần nhận TripStopPlanChanged
+  updated_at timestamptz not null default now()
+);
+create table notification.outbound_messages (
+  <cột chung>,
+  event_id uuid not null, order_id uuid, period_id uuid,
+  channel text not null check (channel in ('EMAIL','ZALO_ZNS')),
+  recipient text not null,
+  status text not null check (status in ('PENDING','SENT','FAILED')),
+  error_code text, sent_at timestamptz,
+  unique (event_id, recipient, channel)
+);
+```
+
+Nguồn cấu hình ở `masterdata`, bảng ở `notification` là bản sao:
+
+```sql
+alter table masterdata.customers
+  add column notification_email_enabled boolean not null default false,
+  add column notification_emails text[] not null default '{}',
+  add column notification_events text[] not null default '{}';
+```
+
+- Tin gửi ra ngoài giữ 12 tháng; việc dọn 03:00 của `notification` xoá tin quá hạn, đường dẫn đã hết hạn hơn 90 ngày và bản chiếu đơn đi kèm.
+
+## Đ-50. Thu hồi vỏ pallet (một phần MDM-09) (2026-12-14)
+
+Chưa hiện thực (P25).
+
+- **BR-33:** việc giao của khách bật "thu hồi vỏ pallet" chỉ hoàn thành khi có số pallet giao và số vỏ thu về (số nguyên ≥ 0; thu về 0 hợp lệ), kể cả khi việc kết thúc `DONE_WITH_ISSUES`. Thiếu thì chặn (`PROOF_REQUIRED`).
+- `alter table masterdata.customers add column pallet_return_required boolean not null default false;`
+- `dispatch.stop_tasks` thêm `pallet_return_required boolean not null default false` (chép lúc gửi chuyến, như BR-12), `pallets_delivered int`, `pallets_returned int`.
+- Payload `TASK_COMPLETED` và `TASK_ISSUE_REPORTED` thêm `palletsDelivered`, `palletsReturned` (tuỳ chọn, thay đổi cộng thêm; nhập bù nhập được). `StopTaskCompleted` mang hai số này; bảng kê của khách đó thêm cột giao, thu, chênh lệch. Không theo dõi công nợ vỏ luỹ kế.
+
+## Đ-51. Hạn lưu ảnh riêng theo khách (gỡ điểm còn mở của Đ-45) (2026-12-14)
+
+Chưa hiện thực (P26-T04).
+
+- `dispatch.stop_tasks.photo_retention_months smallint` chép từ khách lúc gửi chuyến (ADR-22); trống thì dùng `retention.photo_months`.
+- Việc dọn của `execution` (đọc hạn qua `DispatchApi`) xoá **đối tượng S3** của ảnh quá hạn; `FileStorage` thêm thao tác xoá. Dòng `execution.proofs` giữ nguyên (chỉ ghi thêm).

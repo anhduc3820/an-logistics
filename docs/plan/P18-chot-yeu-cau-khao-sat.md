@@ -4,6 +4,8 @@
 >
 > Nguồn: báo cáo `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md`. **Không gồm tính cước** (câu 44, 60): chủ dự án tạm gác ngày 2026-12-14.
 
+> **Cập nhật 2026-12-14:** biên bản khách được thay tạm bằng `docs/khao-sat/2026-12-quyet-dinh.md` (chủ dự án duyệt). ADR nào "không làm" thì vẫn ghi quyết định với trạng thái "Đã chốt".
+
 ## Mục tiêu
 
 Biến câu trả lời khảo sát thành quyết định có ghi chép, rồi sửa đặc tả **trước** khi viết mã cho các phase P19…P26. Phase này không viết mã ứng dụng. Mọi chức năng kéo lên từ giai đoạn 2/3 phải có mục trong tab liên quan (bảng, API, quyền, BR) và một mục Đ-xx hoặc ADR, đúng quy tắc "tài liệu không nói thì không đoán".
@@ -77,10 +79,10 @@ Viết vào đúng tab, mỗi chức năng một Đ-xx; dùng tên theo thuật 
 
 ## Tiêu chí ra phase
 
-- [ ] Biên bản khách xác nhận có đáp án cho mọi câu trong bảng của T01 (hoặc ghi rõ "khách chưa quyết" và phase nào bị chặn).
-- [ ] Tab 00 không còn giả định trái với khảo sát.
-- [ ] Mỗi chức năng kéo lên có đủ bảng, API, quyền, BR trong tab và một Đ-xx; ADR-27/28 ở trạng thái "Đã chốt" hoặc "Không làm".
-- [ ] `docs/plan/README.md` cập nhật trạng thái và ước lượng.
+- [x] Mọi câu trong bảng của T01 có quyết định tạm, hoặc ghi "khách chưa quyết" kèm việc bị chặn (`docs/khao-sat/2026-12-quyet-dinh.md`). Biên bản khách ký: chưa có.
+- [x] Tab 00 không còn giả định trái với khảo sát.
+- [x] Mỗi chức năng kéo lên có đủ bảng, API, quyền, BR trong tab và một Đ-xx; ADR-27/28 ở trạng thái "Đã chốt".
+- [x] `docs/plan/README.md` cập nhật trạng thái và quy mô (số task; chưa gắn ngày công).
 
 ## Điểm chặn / câu hỏi
 

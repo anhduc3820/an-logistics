@@ -64,7 +64,7 @@ create table ordering.orders (
   customer_id uuid not null,            -- masterdata.customers
   contract_id uuid,                     -- masterdata.contracts, không bắt buộc
   customer_ref text,                    -- PO, số phiếu xuất kho của khách
-  source_channel text not null check (source_channel in ('PHONE','ZALO','EMAIL','OTHER')),
+  source_channel text not null check (source_channel in ('PHONE','ZALO','WECHAT','EMAIL','OTHER')),  -- WECHAT: Đ-48
   requested_by text, requested_at timestamptz,
   required_vehicle_type_id uuid, required_body_type text,
   cargo_description text,               -- tên, loại hàng; in trên giấy vận tải (Đ-18)
@@ -171,7 +171,10 @@ create table dispatch.stop_tasks (
   document_photo_required boolean not null default false,
   recipient_name_required boolean not null default false,
   paperwork_collect_required boolean not null default false,
-  origin_event_id uuid   -- việc lấy tự DONE của đơn trả gắn vào chuyến (Đ-17)
+  origin_event_id uuid,  -- việc lấy tự DONE của đơn trả gắn vào chuyến (Đ-17)
+  pallet_return_required boolean not null default false,  -- chép lúc gửi chuyến (Đ-50)
+  pallets_delivered int, pallets_returned int,            -- Đ-50
+  photo_retention_months smallint                         -- chép lúc gửi chuyến (Đ-51)
 );
 -- mỗi điểm của đơn chỉ có một việc đang hiệu lực
 create unique index uq_stop_tasks_active on dispatch.stop_tasks (order_point_id)
@@ -362,6 +365,10 @@ DDL của các bảng dưới đây nằm trong [file đính chính](dinh-chinh-
 | `tracking` | `active_trips` (chuyến đang chạy, dựng từ sự kiện; `stale_notified_at`), `poll_state` (con trỏ nguồn thiết bị) | Đ-42 |
 | `documents` | `paperwork` | Đ-05 |
 | `settlement` | `period_reopen_requests`, `photo_links` | Đ-05 |
+| `ordering` | `recurring_orders`, `recurring_order_runs` | Đ-49 |
+| `notification` | `customer_notification_settings`, `tracking_links`, `tracked_orders`, `outbound_messages` | Đ-47 |
+
+Các cột và bảng gắn Đ-47…Đ-51 chưa có migration (P19, P21, P22, P25, P26).
 
 ## Khối lượng, phân vùng và thời hạn lưu
 
@@ -371,7 +378,7 @@ Với 30 xe, thiết bị gửi 15 giây một lần và 10 giờ chạy mỗi n
 | --- | --- | --- | --- |
 | `tracking.location_points` | Phân vùng theo tháng, tạo trước 2 tháng | 12 tháng chi tiết (`retention.location_months`) | Trước khi xoá phân vùng: lưu đường đi rút gọn của từng chuyến vào `tracking.trip_tracks` (`ST_Simplify`, sai số khoảng 20 m), rồi `DROP` cả phân vùng qua hàm `SECURITY DEFINER` (Đ-09) |
 | `execution.event_locations` (toạ độ tại thao tác, gồm cả toạ độ của ảnh) | Phân vùng theo tháng, tạo trước 2 tháng | Cùng hạn với ảnh: 24 tháng (`retention.photo_months`, Đ-29) | Xoá phân vùng quá hạn qua hàm `SECURITY DEFINER`; `driver_events` không bị sửa |
-| Ảnh, chữ ký (S3) | Khoá `proofs/{company}/{yyyy}/{mm}/{proof_id}.{jpg\|png}` | 24 tháng (`retention.photo_months`; dài hơn nếu hợp đồng yêu cầu) | Quy tắc vòng đời S3: sang Standard-IA sau 90 ngày; việc nền xoá theo danh sách, bỏ qua khách có hạn riêng |
+| Ảnh, chữ ký (S3) | Khoá `proofs/{company}/{yyyy}/{mm}/{proof_id}.{jpg\|png}` | 24 tháng (`retention.photo_months`; dài hơn nếu hợp đồng yêu cầu) | Quy tắc vòng đời S3: sang Standard-IA sau 90 ngày; việc nền xoá đối tượng quá hạn theo `stop_tasks.photo_retention_months` hoặc hạn chung (Đ-51) |
 | Đơn, chuyến, bảng kê đã chốt, nhật ký | Bảng thường | Không giới hạn | Không dọn |
 | `shared.event_publication` | Bảng của Modulith | 30 ngày sau khi hoàn tất | Xoá bản ghi đã hoàn tất cũ hơn 30 ngày |
 | `shared.processed_events` | Dấu "đã xử lý" của nơi nhận sự kiện (Đ-31) | 30 ngày, như `event_publication` | Xoá dòng cũ hơn 30 ngày |
@@ -397,7 +404,7 @@ Kiểm tra bằng `EXPLAIN ANALYZE` cho mọi truy vấn màn hình chính trên
 | Vai trò | Dùng cho | Quyền |
 | --- | --- | --- |
 | `tms_owner` | Flyway khi triển khai | Sở hữu mọi schema; không dùng cho ứng dụng |
-| `tms_app` | Ứng dụng lúc chạy | `SELECT, INSERT, UPDATE` trên bảng nghiệp vụ; chỉ `SELECT, INSERT` trên `audit.audit_log`, `execution.driver_events`, `execution.proofs`, `settlement.statement_versions`, `dispatch.trip_assignments` (Đ-37); `DELETE` chỉ trên bảng kỹ thuật (phiên, `shedlock`, `event_publication`, `processed_events`, `push_subscriptions`, `user_sessions`, `idempotency_keys`, `rate_limit_buckets`, `provider_raw_samples`, `export_jobs`, `photo_links`), `identity.casbin_rule` (Đ-09, Đ-23) và `identity.user_branches` (Đ-34); `EXECUTE` trên các hàm phân vùng `tracking.ensure_location_partitions`, `tracking.drop_location_partition`, `execution.ensure_event_location_partitions`, `execution.drop_event_location_partition` (Đ-29); `SELECT, INSERT` trên `execution.event_locations` |
+| `tms_app` | Ứng dụng lúc chạy | `SELECT, INSERT, UPDATE` trên bảng nghiệp vụ; chỉ `SELECT, INSERT` trên `audit.audit_log`, `execution.driver_events`, `execution.proofs`, `settlement.statement_versions`, `dispatch.trip_assignments` (Đ-37); `DELETE` chỉ trên bảng kỹ thuật (phiên, `shedlock`, `event_publication`, `processed_events`, `push_subscriptions`, `user_sessions`, `idempotency_keys`, `rate_limit_buckets`, `provider_raw_samples`, `export_jobs`, `photo_links`, `outbound_messages`, `tracking_links`, `tracked_orders`), `identity.casbin_rule` (Đ-09, Đ-23) và `identity.user_branches` (Đ-34); `EXECUTE` trên các hàm phân vùng `tracking.ensure_location_partitions`, `tracking.drop_location_partition`, `execution.ensure_event_location_partitions`, `execution.drop_event_location_partition` (Đ-29); `SELECT, INSERT` trên `execution.event_locations` |
 | `tms_readonly` | Truy vấn hỗ trợ, báo cáo ad-hoc | `SELECT` trên schema `reporting` và các view (trừ `reporting.v_driver_data_*`, có dữ liệu cá nhân, chỉ `tms_app` đọc; Đ-45); không đọc bảng vị trí chi tiết |
 
 Mật khẩu các vai trò nằm trong SSM Parameter Store (SecureString), không nằm trong repo.

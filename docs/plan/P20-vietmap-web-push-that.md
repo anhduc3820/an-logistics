@@ -2,6 +2,8 @@
 
 > Sau khảo sát · Chức năng: TRK-02, MDM-06 (tìm địa chỉ), PLT-03 · Cần xong trước: P14-T01 (interface), P05-T04 (interface), P09 (notification) · Nhánh gợi ý: `feat/TRK-02-vietmap`, `feat/MDM-06-vietmap-geocoding`, `feat/PLT-03-web-push`
 
+> **Cập nhật 2026-12-14 (ưu tiên hơn nội dung bên dưới nếu vênh):** Vietmap và Web Push giữ nguyên; không đổi theo Đ-46.
+
 ## Mục tiêu
 
 Thay ba adapter giả còn lại bằng bản thật, vì khi phát hành mà thiếu chúng thì bản đồ đội xe, km rỗng/km có hàng (báo cáo Ban giám đốc cần, câu 57), tìm địa chỉ và báo chuyến mới cho tài xế đều không dùng được. Khách đã trả lời Vietmap cho cả thiết bị GSHT (câu 46) lẫn bản đồ đang dùng (câu 9), và đồng ý giới thiệu đầu mối kỹ thuật.

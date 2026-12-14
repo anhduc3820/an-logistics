@@ -61,13 +61,13 @@ Lập ngày 2026-12-14 từ câu trả lời khảo sát (bản scan 68 câu) v�
 
 | Phase | Tên | Chức năng | Cần xong trước | Trước phát hành? | Trạng thái |
 | --- | --- | --- | --- | --- | --- |
-| [P18](P18-chot-yeu-cau-khao-sat.md) | Chốt yêu cầu với khách, sửa giả định, đặc tả chức năng kéo lên, ADR-27/28 | (tài liệu) | – | Có | TODO |
-| [P19](P19-sua-nhanh-theo-van-hanh.md) | Sửa nhanh: WeChat, tài xế mặc định, tạo đơn tương tự, hạn chứng từ, ngày nghiệp vụ ca đêm, người bốc xếp, số khách/chuyến, kích thước pallet | ORD-01, DSP-02, DOC-01, RPT-03, DSP-06 | T01–T04: không; T05–T07: P18-T05 | Có (T01–T07) | TODO |
+| [P18](P18-chot-yeu-cau-khao-sat.md) | Chốt yêu cầu với khách, sửa giả định, đặc tả chức năng kéo lên, ADR-27/28 | (tài liệu) | – | Có | XONG (2026-12-14; Đ-46…Đ-51, ADR-27/28 theo quyết định tạm, khách **chưa** xác nhận bằng văn bản: xem `docs/khao-sat/2026-12-quyet-dinh.md` § Khách chưa quyết) |
+| [P19](P19-sua-nhanh-theo-van-hanh.md) | Sửa nhanh: WeChat, tài xế mặc định, tạo đơn tương tự, hạn chứng từ, ngày nghiệp vụ ca đêm, người bốc xếp, số khách/chuyến | ORD-01, DSP-02, DOC-01, RPT-03, DSP-06 | T01–T04: không; T05–T07: P18-T05 | Có (T01–T07) | TODO |
 | [P20](P20-vietmap-web-push-that.md) | Adapter thật: Vietmap tìm địa chỉ và GSHT, Web Push; thử đúng máy tài xế | TRK-02, MDM-06, PLT-03 | P03 (`staging`), đầu mối Vietmap | Có | TODO |
-| [P21](P21-don-dinh-ky-tuyen-co-dinh.md) | Đơn định kỳ cho tuyến cố định (60% chuyến) | ORD-06 | P18-T05, P19-T03 | Nên có | TODO |
+| [P21](P21-don-dinh-ky-tuyen-co-dinh.md) | Đơn định kỳ cho tuyến cố định (60% chuyến) | ORD-06 | P18-T05, P19-T03 | Sau phát hành | TODO |
 | [P22](P22-thong-bao-khach-duong-dan-theo-doi.md) | Đường dẫn theo dõi đơn, email, nút sao chép cho Zalo/WeChat, Zalo ZNS | (GĐ2 kéo lên) | P18-T04/T05, P20-T01, P03 | Sau phát hành | TODO |
-| [P23](P23-ung-dung-tai-xe-tren-kho-ung-dung.md) | Vỏ native: Android TWA, iOS Capacitor, APNs, phát hành lên kho | DRV-01, PLT-03 | ADR-27, P20-T03, P03 | Chỉ nếu khách bắt buộc | TODO |
-| [P24](P24-vai-tro-pham-vi-du-lieu.md) | Người → vai trò, giới hạn chi nhánh cho đơn/chuyến, phạm vi theo khách | PLT-02 | P18-T01/T05 | T01 có; T02–T04 tuỳ khách | TODO |
+| [P23](P23-ung-dung-tai-xe-tren-kho-ung-dung.md) | Vỏ native: Android TWA, iOS Capacitor, APNs, phát hành lên kho | DRV-01, PLT-03 | ADR-27, P20-T03, P03 | Sau phát hành (ADR-27) | TODO |
+| [P24](P24-vai-tro-pham-vi-du-lieu.md) | Người → vai trò, giới hạn chi nhánh cho đơn/chuyến, phạm vi theo khách | PLT-02 | P18-T01/T05 | T01 có; T02 hoãn, T03 bỏ (Đ-46) | TODO |
 | [P25](P25-thu-hoi-pallet-xuat-misa.md) | Thu hồi vỏ pallet (Gaoqi), xuất bảng kê theo mẫu nhập Misa AMIS | MDM-09 (một phần), RPT-01 | P18-T05, file mẫu AMIS | Sau phát hành (trừ khi Gaoqi là khách 70%) | TODO |
 | [P26](P26-van-hanh-ca-dem-ha-tang.md) | Báo cáo giờ ca, trực đêm SOS, giờ bảo trì 03:00–06:00, hạ tầng theo quy mô 7 xe, nơi đặt dữ liệu, Đ-45 | DRV-01, DRV-08, RPT-03 | P18-T01, P03 | T02–T04 có | TODO |
 
@@ -90,10 +90,25 @@ flowchart LR
 
 Thứ tự đề xuất:
 
-1. Làm ngay song song với buổi gặp khách (P18-T01): P19-T01…T04 (không cần quyết định nào).
-2. Sau biên bản: P18-T02…T05, rồi P19-T05…T07, P24-T01, P26-T02.
-3. Khi có P03 và đầu mối Vietmap: P20, P26-T03/T04. **Phát hành** khi P19, P20, P24-T01, P26-T02…T04 xong cùng các tiêu chí còn mở của P17.
-4. Sau phát hành theo giá trị: P21 (đơn định kỳ), P22 (theo dõi và thông báo), P25 (pallet, AMIS), P24-T02/T03. P23 chen lên trước phát hành chỉ khi khách nói ứng dụng trên kho là bắt buộc.
+1. Làm ngay: P19-T01…T04.
+2. Tiếp theo (đặc tả đã có): P18-T02…T05, rồi P19-T05…T07, P24-T01, P26-T02.
+3. Khi có P03 và đầu mối Vietmap: P20, P26-T03/T04. **Phát hành** khi P19, P20, P24-T01, P26-T02…T04 xong cùng các tiêu chí còn mở của P17 (thêm P25-T01 nếu Gaoqi là khách 70%).
+4. Sau phát hành theo giá trị: P21 (đơn định kỳ), P22 (theo dõi và thông báo), P25 (pallet, AMIS), P26-T01, rồi P23 (ADR-27). P24-T02 hoãn, P24-T03 bỏ (Đ-46).
+
+### Quy mô P19…P26
+
+Số task theo file phase (mỗi task khoảng một PR). Chưa gắn ngày công: chưa có số đo tốc độ làm và duyệt để ước lượng; thời gian chờ bên ngoài mới quyết định lịch.
+
+| Phase | Task | Chờ bên ngoài |
+| --- | --- | --- |
+| P19 | 7 (T08 bỏ) | – |
+| P20 | 4 | Đầu mối Vietmap, `staging` (P03), máy tài xế |
+| P21 | 3 | – (nghiệm thu cần danh sách tuyến) |
+| P22 | 5 | AWS, tên miền, SES ra khỏi sandbox; Zalo OA |
+| P23 | 4 | Tài khoản Google, Apple; duyệt kho |
+| P24 | 1 (còn T01) | Tên người giữ vai trò |
+| P25 | 2 | File mẫu AMIS |
+| P26 | 4 | Người trực đêm; AWS (P03); khách đồng ý nơi đặt dữ liệu |
 
 ### Ghi chú lỗi ứng dụng thấy khi chạy Playwright trên CI (2026-12-13, chưa sửa)
 
@@ -148,6 +163,7 @@ Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lậ
 | | | BR-17 | P07 | BR-29 | P09 (từ chối), P10 (cảnh báo chưa xem) |
 | | | BR-18 | P14 | BR-30 | P01 |
 | | | BR-19 | P09 | BR-20 | P14 |
+| BR-31, BR-32 | P21 | BR-33 | P25 | | |
 
 ## Điểm cần chủ dự án quyết hoặc làm (tổng hợp)
 
@@ -157,7 +173,7 @@ Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lậ
 | ~~Ảnh `redis` hay `valkey`~~: đã chốt `redis:8` (2026-11-28) | – | Đ-30 |
 | ~~MinIO hết ảnh Docker~~: đã chốt RustFS cho môi trường cục bộ (2026-11-28) | – | Đ-30 |
 | ~~File xuất lưu ở bucket nào~~: đã chốt bucket `…-proofs`, tiền tố `exports/`, xoá sau 7 ngày (2026-12-07) | – | Đ-35 |
-| Giới hạn chi nhánh cho đơn (và chuyến): tab 7 yêu cầu lọc theo chi nhánh được gán, nhưng `order` không được gọi `identity` (tab 1). Hiện mọi người có `order.read` thấy đơn của mọi chi nhánh | trước khi bật giới hạn chi nhánh; P09, P10 | tab 7 § Quyền, tab 1 bảng phụ thuộc |
+| Giới hạn chi nhánh cho đơn (và chuyến), **hoãn** vì khách có 1 bãi (Đ-46): tab 7 yêu cầu lọc theo chi nhánh được gán, nhưng `order` không được gọi `identity` (tab 1). Hiện mọi người có `order.read` thấy đơn của mọi chi nhánh | trước khi bật giới hạn chi nhánh; P09, P10 | tab 7 § Quyền, tab 1 bảng phụ thuộc |
 | ~~jCasbin `jdbc-adapter` có đặt được schema `identity` và tắt tự tạo bảng không~~: đã thử ở P02-T01, không ghi được cùng giao dịch nên dùng adapter tự viết (2026-12-01) | – | ADR-25, Đ-32 |
 | Thư viện Web Push (ADR-16) | P09 (thử ở P09-T00, dời từ P01 ngày 2026-11-29) | ADR-16 |
 | Tài khoản AWS của khách, tên miền, GitHub OIDC; agent không tự `terraform apply` | P03 | tab 8 |
@@ -175,11 +191,11 @@ Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lậ
 | ~~Thư viện PDF (ADR-17)~~: đã chốt openhtmltopdf (2026-12-10) | – | ADR-17 |
 | Công thức chỉ số vận hành, tiêu chí nghiệm thu từng chức năng (M1) | P16, mọi phase | tab 2 § Chỉ số, tab 10 |
 | ~~Câu trả lời khảo sát (0/68)~~: khách đã trả lời (bản scan, 2026-12); đối chiếu ở `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md`, câu còn mở chuyển sang P18-T01 | P18…P26 | báo cáo khảo sát |
-| Ứng dụng tài xế trên kho ứng dụng có bắt buộc không (ADR-27) | P23 | khảo sát câu 56 |
-| Kênh thông báo ra ngoài: email, Zalo ZNS, WeChat (ADR-28) | P22 | khảo sát câu 55 |
-| Chuyến ca đêm tính vào ngày nào; người trực SOS ban đêm | P19-T05, P26 | khảo sát câu 20, 51 |
-| Nơi đặt dữ liệu (AWS Singapore hay Việt Nam) | P03, P26-T04 | khảo sát câu 63 |
+| ~~Ứng dụng tài xế trên kho ứng dụng~~: phát hành PWA trước, lên kho sau (tạm, 2026-12-14) | – | ADR-27 |
+| ~~Kênh thông báo ra ngoài~~: email, Zalo ZNS khi có OA, không WeChat (tạm) | – | ADR-28, Đ-47 |
+| ~~Ngày của chuyến ca đêm~~: ngày bắt đầu ca, cắt 04:00 (tạm). Còn thiếu tên người trực SOS | P26-T02 | Đ-48 |
+| Nơi đặt dữ liệu: thiết kế theo AWS Singapore; **chờ khách đồng ý bằng văn bản** trước khi đưa dữ liệu thật | P03, P26-T04 | khảo sát câu 63 |
 | Tính cước: tạm gác theo quyết định chủ dự án (2026-12-14) | – | khảo sát câu 44, 60 |
-| Cách xoá ảnh S3 quá hạn khi khách có hạn lưu riêng (`execution` không đọc được `masterdata`) | P17-T01 | Đ-45, tab 3 |
+| Cách xoá ảnh S3 quá hạn khi khách có hạn lưu riêng (`execution` không đọc được `masterdata`) | P26-T04 (đã chốt cách làm ở Đ-51) | Đ-45, Đ-51 |
 
 Thiếu một điểm chặn thì agent vẫn làm được phần không phụ thuộc (interface, bản giả lập, kiểm thử) và đánh dấu task còn lại `CHẶN`.

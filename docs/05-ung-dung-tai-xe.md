@@ -159,6 +159,8 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 
 ## Cài đặt, lưu trữ và cập nhật
 
+Bản phát hành đầu cài từ trình duyệt như dưới đây; đóng gói lên Google Play và App Store làm ở đợt sau với cùng mã nguồn (ADR-27). Ở điểm giao của khách bật thu hồi vỏ pallet, ứng dụng bắt buộc nhập số pallet giao và số vỏ thu về (BR-33, chưa hiện thực); `TASK_COMPLETED` và `TASK_ISSUE_REPORTED` mang thêm `palletsDelivered`, `palletsReturned`.
+
 - `manifest.webmanifest`: tên "An Logistics – Tài xế", `display: standalone`, `orientation: portrait`, `start_url: /driver/`, biểu tượng 192/512 px và maskable.
 - Lần đầu mở: màn hình hướng dẫn thêm vào màn hình chính, có hình minh hoạ cho Android và iPhone. Trên iPhone bắt buộc cài vào màn hình chính mới cho đăng nhập, vì ứng dụng cài vào màn hình chính không bị Safari xoá dữ liệu sau 7 ngày không dùng và mới nhận được thông báo đẩy.
 - Gọi `navigator.storage.persist()` sau khi đăng nhập; nếu bị từ chối thì ghi log về máy chủ qua `POST /driver/client-logs` (Đ-10).

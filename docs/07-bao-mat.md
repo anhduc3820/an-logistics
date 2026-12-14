@@ -23,7 +23,7 @@ Vai trò là tập quyền lưu trong cơ sở dữ liệu. Mã chỉ kiểm tra
 - **Điểm kiểm tra:** ở tầng use case, không ở controller, để việc gọi từ nơi khác cũng được kiểm tra. Mỗi use case có đúng một đánh dấu (Đ-25), ArchUnit kiểm:
   - `@RequiresPermission(Permission.X)` hoặc `anyOf = {…}`: Casbin quyết định;
   - `@AuthenticatedOnly`: mọi người đã đăng nhập (`/me`, đổi mật khẩu, thông báo của mình, đọc tham số);
-  - `@PublicEndpoint`: không cần đăng nhập, bắt buộc có giới hạn số lần gọi (`/auth/login`, `/p/{code}`);
+  - `@PublicEndpoint`: không cần đăng nhập, bắt buộc có giới hạn số lần gọi (`/auth/login`, `/p/{code}`, `/t/{code}`);
   - `@SystemOnly`: chỉ việc nền và nơi nhận sự kiện. `SYSTEM` không phải vai trò trong Casbin.
 - Spring Security chỉ lo xác thực (phiên, cookie, CSRF, khoá đăng nhập).
 
@@ -85,8 +85,11 @@ Hệ thống xử lý dữ liệu cá nhân của tài xế, nhân viên và ng�
 | Ảnh giao hàng, chữ ký, tên người nhận | Bằng chứng giao hàng | `trip.read`, `statement.read`; khách của công ty xem ảnh qua đường dẫn `/p/{code}` có hạn | 24 tháng hoặc theo hợp đồng |
 | Toạ độ điện thoại tại từng thao tác (đến, rời điểm, chụp ảnh, ký nhận) | Bằng chứng giao hàng, kiểm vùng địa lý (BR-10) | `trip.read` | 24 tháng, cùng hạn với ảnh (Đ-29). Lưu ở `execution.event_locations`, tách khỏi `driver_events` để xoá được |
 | Người liên hệ của khách | Liên lạc khi giao nhận | `masterdata.read`; tài xế trong chuyến | Khi còn quan hệ khách hàng |
+| Nội dung và người nhận thông báo gửi khách (Đ-47) | Báo tình trạng đơn | `order.read` | 12 tháng |
 
 Dữ liệu cá nhân **không** được đưa vào cache Redis (ADR-20).
+
+**Gửi ra bên thứ ba và trang công khai (ADR-28, Đ-47):** email người liên hệ của khách qua Amazon SES; số điện thoại qua Zalo (khi bật). Trang `/t/{code}` hiện trạng thái, giờ, ảnh giao hàng và vị trí xe khi đang tới điểm của đơn; không hiện tên, số điện thoại tài xế, chữ ký, tên người nhận, dữ liệu của đơn khác. Khách hàng của công ty cần được pháp chế rà việc này và việc đặt dữ liệu ở nước ngoài trước khi phát hành.
 
 Cơ chế bắt buộc:
 
@@ -108,7 +111,7 @@ Cơ chế bắt buộc:
 | Lộ thông tin qua lỗi | Lỗi 500 chỉ trả `requestId`; tắt stack trace, trang lỗi mặc định và endpoint Actuator ra ngoài (chỉ `/actuator/health`, cho kiểm tra nội bộ và health check Route 53, Đ-33) |
 | Header bảo mật | Caddy thêm `Strict-Transport-Security`, `Content-Security-Policy` chặt (chỉ nguồn của hệ thống, bucket bản đồ và bucket ảnh; `style-src` tạm có `'unsafe-inline'`, Đ-33), `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy: camera=(self), geolocation=(self)` |
 | Gọi từ trang khác | Không bật CORS cho API (cùng tên miền); cookie `SameSite=Lax` + CSRF token |
-| Endpoint công khai | Chỉ `/auth/login` và `/p/{code}` (Đ-25); cả hai có giới hạn số lần gọi. Ngoài API còn `/actuator/health` công khai cho Route 53, chỉ trả trạng thái, kết quả đệm 10 giây (Caddy bỏ chuỗi truy vấn để không lách được đệm) nên gọi lặp lại không đập vào cơ sở dữ liệu; không giới hạn số lần gọi, tạm chấp nhận rủi ro này theo đề xuất của phiên điều phối, chủ dự án chưa xác nhận và đổi được (Đ-33); mã ảnh ngẫu nhiên ≥ 128 bit, hết hạn hoặc không tồn tại đều trả 404 như nhau |
+| Endpoint công khai | Chỉ `/auth/login`, `/p/{code}` (Đ-25) và `/t/{code}` (Đ-47, chưa hiện thực); đều có giới hạn số lần gọi. Ngoài API còn `/actuator/health` công khai cho Route 53, chỉ trả trạng thái, kết quả đệm 10 giây (Caddy bỏ chuỗi truy vấn để không lách được đệm) nên gọi lặp lại không đập vào cơ sở dữ liệu; không giới hạn số lần gọi, tạm chấp nhận rủi ro này theo đề xuất của phiên điều phối, chủ dự án chưa xác nhận và đổi được (Đ-33); mã ảnh ngẫu nhiên ≥ 128 bit, hết hạn hoặc không tồn tại đều trả 404 như nhau |
 | Thư viện có lỗ hổng | Dependabot cho Maven, npm, Docker (Đ-21), chờ 7 ngày sau khi bản mới phát hành (`cooldown`; Đ-30); pnpm chỉ cài bản đã phát hành ≥ 7 ngày, chặn gói phụ thuộc gián tiếp từ nguồn lạ, không nhận bản hạ mức tin cậy (`minimumReleaseAge`, `blockExoticSubdeps`, `trustPolicy`; Đ-30). Bản vá khẩn chưa đủ 7 ngày: thêm đúng bản đó vào `minimumReleaseAgeExclude`, ghi lý do trong PR; Trivy quét ảnh Docker trong CI, lỗi mức High trở lên thì build lỗi (riêng ảnh `tms-postgres` chỉ chặn lỗ hổng đã có bản vá; Đ-33); cập nhật bản vá Spring Boot trong vòng 2 tuần |
 | Khoá bí mật lọt vào repo | gitleaks chạy trước khi commit và trong CI; mọi khoá (kể cả mật khẩu Redis) nằm trong SSM Parameter Store |
 | Log chứa dữ liệu cá nhân | Che số điện thoại (`+84****5678`), không ghi toạ độ, mật khẩu, cookie, URL ký sẵn vào log |
