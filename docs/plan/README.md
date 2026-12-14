@@ -55,6 +55,46 @@ Mỗi đợt ở tab 10 được chia thành 1–4 phase cho vừa sức một a
 | [P16](P16-bao-cao-giay-van-tai-pdf.md) | Báo cáo vận hành, giấy vận tải PDF | 6 | | RPT-03 (+ PDF của DSP-01) | P15-T04 (thư viện PDF) | ĐANG LÀM (mã T01…T04 xong, PR #84 merge vào `master` 2026-12-13; còn: `EXPLAIN ANALYZE` trên dữ liệu 1 năm, đối chiếu NĐ 158/2024) |
 | [P17](P17-hoan-thien.md) | Dọn dữ liệu, kiểm thử tải, đủ 10 luồng đầu cuối, khôi phục thử, tài liệu | 7 | M6 | (đủ 40) | P00…P16 | ĐANG LÀM (mã T01a/b/c, T02, T03, kịch bản T04, T05, tài liệu T06 xong, PR #85 merge vào `master` 2026-12-13, CI xanh 7/7; còn: dọn ảnh S3 (chờ chủ dự án quyết, Đ-45), chạy `EXPLAIN`/k6/khôi phục thử trên stack thật (chờ P03); đủ 10 luồng Playwright xanh trên CI (job `e2e`, PR #87), chưa chạy trên `staging`, phát hành prod) |
 
+### Các phase sau khảo sát khách hàng (P18…P26)
+
+Lập ngày 2026-12-14 từ câu trả lời khảo sát (bản scan 68 câu) và báo cáo `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md`. **Không gồm tính cước** (câu 44, 60): chủ dự án tạm gác. Các chức năng kéo lên từ giai đoạn 2/3 chỉ được viết mã sau khi P18 đã đưa chúng vào tab và Đ-xx/ADR.
+
+| Phase | Tên | Chức năng | Cần xong trước | Trước phát hành? | Trạng thái |
+| --- | --- | --- | --- | --- | --- |
+| [P18](P18-chot-yeu-cau-khao-sat.md) | Chốt yêu cầu với khách, sửa giả định, đặc tả chức năng kéo lên, ADR-27/28 | (tài liệu) | – | Có | TODO |
+| [P19](P19-sua-nhanh-theo-van-hanh.md) | Sửa nhanh: WeChat, tài xế mặc định, tạo đơn tương tự, hạn chứng từ, ngày nghiệp vụ ca đêm, người bốc xếp, số khách/chuyến, kích thước pallet | ORD-01, DSP-02, DOC-01, RPT-03, DSP-06 | T01–T04: không; T05–T07: P18-T05 | Có (T01–T07) | TODO |
+| [P20](P20-vietmap-web-push-that.md) | Adapter thật: Vietmap tìm địa chỉ và GSHT, Web Push; thử đúng máy tài xế | TRK-02, MDM-06, PLT-03 | P03 (`staging`), đầu mối Vietmap | Có | TODO |
+| [P21](P21-don-dinh-ky-tuyen-co-dinh.md) | Đơn định kỳ cho tuyến cố định (60% chuyến) | ORD-06 | P18-T05, P19-T03 | Nên có | TODO |
+| [P22](P22-thong-bao-khach-duong-dan-theo-doi.md) | Đường dẫn theo dõi đơn, email, nút sao chép cho Zalo/WeChat, Zalo ZNS | (GĐ2 kéo lên) | P18-T04/T05, P20-T01, P03 | Sau phát hành | TODO |
+| [P23](P23-ung-dung-tai-xe-tren-kho-ung-dung.md) | Vỏ native: Android TWA, iOS Capacitor, APNs, phát hành lên kho | DRV-01, PLT-03 | ADR-27, P20-T03, P03 | Chỉ nếu khách bắt buộc | TODO |
+| [P24](P24-vai-tro-pham-vi-du-lieu.md) | Người → vai trò, giới hạn chi nhánh cho đơn/chuyến, phạm vi theo khách | PLT-02 | P18-T01/T05 | T01 có; T02–T04 tuỳ khách | TODO |
+| [P25](P25-thu-hoi-pallet-xuat-misa.md) | Thu hồi vỏ pallet (Gaoqi), xuất bảng kê theo mẫu nhập Misa AMIS | MDM-09 (một phần), RPT-01 | P18-T05, file mẫu AMIS | Sau phát hành (trừ khi Gaoqi là khách 70%) | TODO |
+| [P26](P26-van-hanh-ca-dem-ha-tang.md) | Báo cáo giờ ca, trực đêm SOS, giờ bảo trì 03:00–06:00, hạ tầng theo quy mô 7 xe, nơi đặt dữ liệu, Đ-45 | DRV-01, DRV-08, RPT-03 | P18-T01, P03 | T02–T04 có | TODO |
+
+```mermaid
+flowchart LR
+  P18 --> P19
+  P18 --> P21
+  P18 --> P22
+  P18 --> P23
+  P18 --> P24
+  P18 --> P25
+  P18 --> P26
+  P19 --> P21
+  P03 --> P20
+  P20 --> P22
+  P20 --> P23
+  P03 --> P22
+  P03 --> P26
+```
+
+Thứ tự đề xuất:
+
+1. Làm ngay song song với buổi gặp khách (P18-T01): P19-T01…T04 (không cần quyết định nào).
+2. Sau biên bản: P18-T02…T05, rồi P19-T05…T07, P24-T01, P26-T02.
+3. Khi có P03 và đầu mối Vietmap: P20, P26-T03/T04. **Phát hành** khi P19, P20, P24-T01, P26-T02…T04 xong cùng các tiêu chí còn mở của P17.
+4. Sau phát hành theo giá trị: P21 (đơn định kỳ), P22 (theo dõi và thông báo), P25 (pallet, AMIS), P24-T02/T03. P23 chen lên trước phát hành chỉ khi khách nói ứng dụng trên kho là bắt buộc.
+
 ### Ghi chú lỗi ứng dụng thấy khi chạy Playwright trên CI (2026-12-13, chưa sửa)
 
 - **Camera app tài xế đôi khi trống** (DRV-04): ở 3 lần chạy, khung `video` không có hình sau 5 giây (luồng 3). Nghi do `apps/driver/src/media/PhotoField.tsx` gán `srcObject` trong `requestAnimationFrame`, có thể chạy trước khi thẻ `video` được vẽ; **chưa kiểm chứng**. Spec đóng rồi mở lại camera (tối đa 3 lần) và ghi `srcObject` ra log; bỏ vòng này khi đã sửa.
@@ -134,7 +174,12 @@ Tab 10 đặt DRV-02 (chuyến của tài xế) ở Đợt 2 nhưng DSP-01 (lậ
 | Mẫu bảng kê khách duyệt (M3) | P15-T04 | tab 10 |
 | ~~Thư viện PDF (ADR-17)~~: đã chốt openhtmltopdf (2026-12-10) | – | ADR-17 |
 | Công thức chỉ số vận hành, tiêu chí nghiệm thu từng chức năng (M1) | P16, mọi phase | tab 2 § Chỉ số, tab 10 |
-| Câu trả lời khảo sát (0/68): có thể thêm giá trị liệt kê → migration mới | mọi phase | file `.xlsx` khảo sát |
+| ~~Câu trả lời khảo sát (0/68)~~: khách đã trả lời (bản scan, 2026-12); đối chiếu ở `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md`, câu còn mở chuyển sang P18-T01 | P18…P26 | báo cáo khảo sát |
+| Ứng dụng tài xế trên kho ứng dụng có bắt buộc không (ADR-27) | P23 | khảo sát câu 56 |
+| Kênh thông báo ra ngoài: email, Zalo ZNS, WeChat (ADR-28) | P22 | khảo sát câu 55 |
+| Chuyến ca đêm tính vào ngày nào; người trực SOS ban đêm | P19-T05, P26 | khảo sát câu 20, 51 |
+| Nơi đặt dữ liệu (AWS Singapore hay Việt Nam) | P03, P26-T04 | khảo sát câu 63 |
+| Tính cước: tạm gác theo quyết định chủ dự án (2026-12-14) | – | khảo sát câu 44, 60 |
 | Cách xoá ảnh S3 quá hạn khi khách có hạn lưu riêng (`execution` không đọc được `masterdata`) | P17-T01 | Đ-45, tab 3 |
 
 Thiếu một điểm chặn thì agent vẫn làm được phần không phụ thuộc (interface, bản giả lập, kiểm thử) và đánh dấu task còn lại `CHẶN`.
