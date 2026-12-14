@@ -22,7 +22,7 @@ test('tạo đơn hai điểm giao, tách đơn, tìm lại theo mã tham chiế
   await login(page);
 
   await page.getByRole('menuitem', { name: 'Đơn hàng' }).click();
-  await page.getByRole('button', { name: 'Tạo đơn' }).click();
+  await page.getByRole('button', { name: 'Tạo đơn', exact: true }).click();
 
   await page.getByLabel('Khách hàng').click();
   await page.locator('.ant-select-item-option').first().click();

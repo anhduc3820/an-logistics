@@ -52,7 +52,7 @@ test('chuyến thuê ngoài được nhập bù hiện trên bảng kê với c�
   await login(page, DISPATCHER);
 
   await page.getByRole('menuitem', { name: 'Đơn hàng' }).click();
-  await page.getByRole('button', { name: 'Tạo đơn' }).click();
+  await page.getByRole('button', { name: 'Tạo đơn', exact: true }).click();
   await page.getByLabel('Khách hàng').click();
   const customer = page.locator('.ant-select-item-option').first();
   customerName = (await customer.innerText()).trim();
@@ -96,6 +96,10 @@ test('chuyến thuê ngoài được nhập bù hiện trên bảng kê với c�
       .getByLabel('Giờ bắt đầu làm hàng')
       .nth(index)
       .fill(vietnamTime(minutes - 5));
+    // BR-18: điểm đã làm hàng phải ghi người bốc dỡ, chọn lựa chọn đầu danh sách
+    const handledBy = dialog.getByLabel('Người bốc dỡ').nth(index);
+    await handledBy.click();
+    await handledBy.press('Enter');
     await dialog
       .getByLabel('Giờ xong việc')
       .nth(index)
