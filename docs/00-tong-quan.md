@@ -6,7 +6,7 @@
 
 ## Cách dùng bộ tài liệu
 
-Bộ tài liệu này, cùng [file đính chính](dinh-chinh-dac-ta.md), là căn cứ để lập trình giai đoạn 1 (40 chức năng). Mỗi tab là một tài liệu, viết đủ chi tiết để người lập trình hoặc AI agent đọc là làm được mà không cần mở lại bản kế hoạch.
+Bộ tài liệu này, cùng [file đính chính](dinh-chinh-dac-ta.md), là căn cứ để lập trình giai đoạn 1 (40 chức năng, cộng các chức năng kéo lên ở Đ-46). Mỗi tab là một tài liệu, viết đủ chi tiết để người lập trình hoặc AI agent đọc là làm được mà không cần mở lại bản kế hoạch.
 
 | Tab | Nội dung | Mở khi |
 | --- | --- | --- |
@@ -36,22 +36,24 @@ Tài liệu đi kèm: [báo cáo công nghệ](bao-cao-cong-nghe.md) (công ngh�
 
 Giai đoạn 1 xây 40 chức năng cho 5 vai trò (Quản trị, Điều phối, Kế toán – Đối soát, Ban giám đốc, Tài xế), gồm 4 thành phần: web điều phối, ứng dụng web cho tài xế (PWA), máy chủ API, kết nối thiết bị giám sát hành trình. Mô hình dữ liệu làm đầy đủ từ đầu; giao diện chỉ làm phần đang cần.
 
-**Không làm ở giai đoạn 1** (nhưng dữ liệu và cấu trúc phải sẵn sàng): 23 chức năng giai đoạn 2, 8 chức năng giai đoạn 3; tính cước, phụ phí, chi phí chuyến, lương chuyến; hoá đơn điện tử, kết nối kế toán, thu hộ (COD); ứng dụng Android/iOS; gửi SMS/Zalo.
+**Kéo lên từ giai đoạn 2 sau khảo sát (Đ-46, chưa hiện thực):** đơn định kỳ ORD-06 (P21), đường dẫn theo dõi cho khách TRK-04 và thông báo cho khách PLT-07 (P22), phần thu hồi vỏ pallet của MDM-09 (P25). Ứng dụng tài xế lên kho ứng dụng sau bản phát hành đầu (ADR-27, P23).
 
-Các giả định dưới đây là mặc định khi thiết kế. Chúng đang chờ khảo sát và bảng câu hỏi gửi khách; cột cuối cho biết phải sửa gì nếu thực tế khác.
+**Không làm ở giai đoạn 1** (nhưng dữ liệu và cấu trúc phải sẵn sàng): các chức năng còn lại của giai đoạn 2, 8 chức năng giai đoạn 3; tính cước, phụ phí, chi phí chuyến, lương chuyến; hoá đơn điện tử, kết nối kế toán, thu hộ (COD); ứng dụng Android/iOS ở bản phát hành đầu; gửi SMS, WeChat (email theo ADR-28; Zalo ZNS chỉ khi khách có Official Account).
+
+Các giả định dưới đây là mặc định khi thiết kế, đã cập nhật theo khảo sát khách hàng (Đ-46; chỗ khách chưa xác nhận bằng văn bản ghi "tạm"); cột cuối cho biết phải sửa gì nếu thực tế khác.
 
 | Giả định | Mặc định trong thiết kế | Chốt ở | Nếu khác thì |
 | --- | --- | --- | --- |
-| Nhà cung cấp thiết bị giám sát hành trình có API lấy vị trí | Một nhà cung cấp, hỏi vị trí định kỳ | M2 | Không có API: bản đồ chỉ hiện vị trí tại thao tác; cân nhắc ứng dụng Android/iOS |
-| Quy mô | 20–30 xe, ≤ 60 tài xế, ≤ 15 người dùng web, ≤ 300 chuyến/ngày | M1 | Gấp 5 lần vẫn chạy mức A; hơn nữa thì lên mức B |
-| Tổ chức | 1 công ty, 1 chi nhánh; vẫn có cột `company_id`, `branch_id` | M1 | Nhiều chi nhánh: bật lọc theo chi nhánh (đã có sẵn cột) |
-| Kỳ bảng kê | Theo tháng, xếp đơn theo ngày hoàn thành điểm giao cuối | M1 | Quy tắc là cấu hình theo hợp đồng, không sửa mã (hỗ trợ tuần, nửa tháng, tháng có ngày cắt kỳ – Đ-14) |
+| Nhà cung cấp thiết bị giám sát hành trình có API lấy vị trí | Vietmap (khách đang dùng), hỏi vị trí định kỳ | M2 | Không có API: bản đồ chỉ hiện vị trí tại thao tác; cân nhắc ứng dụng Android/iOS |
+| Quy mô | Thực tế: 7 xe, 7 tài xế, 1 điều phối, 12–20 chuyến/ngày (Đ-46). Thiết kế vẫn chịu được 20–30 xe, ≤ 300 chuyến/ngày | M1 | Gấp 5 lần vẫn chạy mức A; hơn nữa thì lên mức B |
+| Tổ chức | 1 công ty, 1 chi nhánh, 1 bãi xe; vẫn có cột `company_id`, `branch_id`. Ca ngày 8h–20h, ca đêm 17h–2h | M1 | Nhiều chi nhánh: bật lọc theo chi nhánh (đã có sẵn cột) |
+| Kỳ bảng kê | Theo tháng, xếp đơn theo ngày nghiệp vụ hoàn thành điểm giao cuối (tạm; đổi theo hợp đồng) | M1 | Quy tắc là cấu hình theo hợp đồng, không sửa mã (hỗ trợ tuần, nửa tháng, tháng có ngày cắt kỳ – Đ-14) |
 | Mẫu bảng kê | Tối đa 2 mẫu | M3 | Mỗi mẫu thêm khoảng 2–3 ngày công |
 | Hàng hoá | Mặc định nhập tổng kg, m³, số kiện; dòng hàng là tuỳ chọn theo khách | M1 | Không đổi mô hình, chỉ bật giao diện dòng hàng |
 | Điện thoại tài xế | Android 10+ với Chrome, iOS 16.4+ với Safari | M2 | Máy không đạt thì công ty cấp máy |
-| Dịch vụ tìm địa chỉ | Chọn giữa Google Maps, Vietmap, Goong; mã viết qua một interface | M1 | Chỉ đổi adapter |
-| Nơi đặt dữ liệu | AWS Singapore (ap-southeast-1) | M1 | Nếu bắt buộc đặt tại Việt Nam: đổi nhà cung cấp hạ tầng, phần mềm giữ nguyên nhờ Docker và PostgreSQL chuẩn |
-| Hàng lạnh, niêm phong, vỏ/pallet | Để giai đoạn 2 (MDM-09) | M1 | Đưa lên giai đoạn 1, đánh giá lại tiến độ |
+| Dịch vụ tìm địa chỉ | Ưu tiên Vietmap khi chốt ADR-15; mã viết qua một interface | M1 | Chỉ đổi adapter |
+| Nơi đặt dữ liệu | AWS Singapore (ap-southeast-1), tạm: không đưa dữ liệu thật lên khi khách chưa đồng ý bằng văn bản | M1 | Nếu bắt buộc đặt tại Việt Nam: đổi nhà cung cấp hạ tầng, phần mềm giữ nguyên nhờ Docker và PostgreSQL chuẩn |
+| Hàng lạnh, niêm phong, vỏ/pallet | Chỉ kéo lên phần thu hồi vỏ pallet (BR-33); hàng lạnh, niêm phong để giai đoạn 2 | M1 | Đưa lên giai đoạn 1, đánh giá lại tiến độ |
 
 ## Công nghệ đã chọn
 

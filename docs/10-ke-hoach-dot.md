@@ -63,6 +63,10 @@ Mỗi chức năng giai đoạn 1 gắn với đúng một phân hệ sở hữu
 | ORD-02 | Tách đơn | order | 2 | `/orders/{id}/split` | BR-03 | Chốt ở M1 |
 | ORD-03 | Sửa / huỷ / hẹn lại đơn | order | 2 | `/orders/{id}/cancel`, `/reschedule` | BR-04, BR-05 | Chốt ở M1 |
 | ORD-04 | Giao thất bại & hoàn hàng | order | 2 | `/orders/{id}/return`, `/work-items/{id}/resolve-return` (Đ-17) | BR-06 | Chốt ở M1 |
+| ORD-06 | Đơn định kỳ (kéo lên, Đ-49) | order | P21 | `/recurring-orders` | BR-31, BR-32 | Chốt sau M1 |
+| TRK-04 | Đường dẫn theo dõi cho khách (kéo lên, Đ-47) | notification | P22 | `/tracking-links`, `/t/{code}` | – | Chốt sau M1 |
+| PLT-07 | Thông báo cho khách (kéo lên, Đ-47) | notification | P22 | `/outbound-messages`, `/customers/{id}/notification-settings` | – | Chốt sau M1 |
+| MDM-09 | Thu hồi vỏ pallet, một phần (kéo lên, Đ-50) | masterdata | P25 | `/customers` | BR-33 | Chốt sau M1 |
 | ORD-05 | Tìm kiếm, lọc & xuất Excel | order | 2 | `/orders`, `/orders/export`, `/exports/{id}` | – | Chốt ở M1 |
 | DSP-01 | Lập chuyến | dispatch | 3 | `/trips`, `/dispatch`, `/recall`, `/cancel`, `/trips/{id}/waybill.pdf` | BR-22 | Chốt ở M1 |
 | DSP-02 | Gán xe & tài xế có kiểm tra ràng buộc | dispatch | 3 | `/eligible-vehicles`, `/eligible-drivers`, `/assign` | BR-07, BR-08, BR-09 | Chốt ở M1 |

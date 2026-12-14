@@ -4,6 +4,8 @@
 >
 > Chỉ làm nếu khách xác nhận ứng dụng trên kho là bắt buộc (P18-T01). Nếu khách chấp nhận PWA ở bản đầu, phase này dời sau phát hành.
 
+> **Cập nhật 2026-12-14 (ưu tiên hơn nội dung bên dưới nếu vênh):** ADR-27: làm sau bản phát hành đầu, Android trước.
+
 ## Mục tiêu
 
 Tài xế tải ứng dụng từ Google Play/App Store (câu 56), dùng Samsung và iPhone (câu 48). Giữ **một mã nguồn** là PWA `apps/driver` hiện có (ADR-05), cùng bộ đồng bộ Dexie và sự kiện chỉ ghi thêm; chỉ thêm vỏ native.

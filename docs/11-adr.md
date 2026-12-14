@@ -1,6 +1,6 @@
 # 11. Nhật ký quyết định kiến trúc (ADR)
 
-26 quyết định dưới đây định hình hệ thống. Mỗi ADR là một file trong [`adr/`](adr/), viết theo cùng một mẫu: Bối cảnh, Quyết định, Phương án đã xem xét, Hệ quả, Xem lại khi, Lịch sử. Quy trình viết, các trạng thái và mẫu ở [`adr/README.md`](adr/README.md).
+28 quyết định dưới đây định hình hệ thống. Mỗi ADR là một file trong [`adr/`](adr/), viết theo cùng một mẫu: Bối cảnh, Quyết định, Phương án đã xem xét, Hệ quả, Xem lại khi, Lịch sử. Quy trình viết, các trạng thái và mẫu ở [`adr/README.md`](adr/README.md).
 
 - **ADR-01 đến ADR-17** là bản gốc trong bộ đặc tả (2026-11-25): 13 quyết định chủ dự án đã chốt ngày 2026-11-27 (sớm hơn mốc M1, M2 dự kiến), 4 quyết định còn chờ thử nghiệm.
 - **ADR-18 đến ADR-21** là quyết định của chủ dự án ngày 2026-11-26.
@@ -8,6 +8,7 @@
 - **ADR-24** sửa vòng phụ thuộc giữa phân hệ do nghe sự kiện (Đ-28), chủ dự án chọn ngày 2026-11-27.
 - **ADR-25** thay thư viện adapter của ADR-21 bằng adapter tự viết, sau thử nghiệm ở P02 (Đ-32), chủ dự án duyệt ngày 2026-12-01.
 - **ADR-26** sửa hai điểm của ADR-11 khi dựng hạ tầng ở P03 (Đ-33), chủ dự án duyệt ngày 2026-12-02.
+- **ADR-27, ADR-28** sinh ra từ khảo sát khách hàng (Đ-46, Đ-47), ngày 2026-12-14.
 
 Đổi một quyết định đã chốt thì thêm ADR mới thay thế, không viết lại ADR cũ, để giữ được lý do tại thời điểm quyết định. ADR cũ chỉ sửa dòng Trạng thái, thêm ghi chú `> Thay bởi …` tại đoạn bị thay và thêm một dòng Lịch sử.
 
@@ -41,6 +42,8 @@
 | [ADR-24](adr/ADR-24-hop-dong-su-kien-trong-shared.md) | Sự kiện giữa phân hệ là record thuần trong `shared.events.<phân hệ phát>` | Nghe sự kiện cũng là phụ thuộc trong Modulith; tránh 18 vòng phụ thuộc mà vẫn giữ bảng gọi trực tiếp | Phân hệ `contracts` riêng; đổi chiều từng luồng; lọc lỗi khi verify | Đã chốt (Đ-28) | `shared.events` quá lớn hoặc hay bị sửa nhầm |
 | [ADR-25](adr/ADR-25-casbin-adapter-tu-viet-jdbcclient.md) | Đọc, ghi `identity.casbin_rule` bằng adapter tự viết trên `JdbcClient` | Adapter của thư viện tự `commit()`, không ghi được cùng giao dịch với nhật ký | `jdbc-adapter` qua `TransactionAwareDataSourceProxy`; kế thừa và vá thư viện | Đã chốt (Đ-32) | Thư viện không còn tự giữ kết nối và tự `commit()` |
 | [ADR-26](adr/ADR-26-giu-wal-theo-ban-full-va-snapshot-truoc-trien-khai.md) | Giữ WAL theo 2 bản full (7–14 ngày); snapshot trước triển khai do quy trình triển khai chụp và dọn | pgBackRest hết hạn WAL theo bản full; DLM không chụp theo yêu cầu | Giữ 3 bản full; xoá WAL bằng vòng đời S3 | Đã chốt (Đ-33) | Cần khôi phục theo thời điểm dài hơn 7 ngày |
+| [ADR-27](adr/ADR-27-phat-hanh-pwa-truoc-kho-ung-dung-sau.md) | Phát hành đầu bằng PWA, sau đó đóng gói chính PWA lên kho ứng dụng | Một mã nguồn, không lùi ngày dùng | Lên kho ngay; React Native/Flutter; TWA cả hai nền tảng | Đã chốt (tạm) | Khách không chấp nhận bản đầu không có trên kho |
+| [ADR-28](adr/ADR-28-thong-bao-ra-ngoai-email-zalo-zns.md) | Thông báo cho khách qua SES, Zalo ZNS sau `OutboundMessageSender`; `notification` được gọi `tracking` | Rẻ, đủ cho 3 khách | SMTP công ty; WeChat; vị trí qua outbox | Đã chốt (tạm) | Cần gửi người nhận hàng hoặc WeChat |
 
 ## Quan hệ giữa các ADR
 
@@ -54,6 +57,7 @@
 | ADR-13 | ADR-22 | Sự kiện cho `settlement` mang đủ dữ liệu dựng dòng bảng kê |
 | ADR-18 | ADR-21, ADR-23 | Nơi lưu và nạp lại chính sách; bốn đánh dấu, `SYSTEM` |
 | ADR-21 | ADR-25 | Adapter đọc, ghi `casbin_rule` |
+| ADR-05 | ADR-27 | Thêm vỏ native đưa lên kho ở đợt sau |
 
 ## Việc còn mở
 

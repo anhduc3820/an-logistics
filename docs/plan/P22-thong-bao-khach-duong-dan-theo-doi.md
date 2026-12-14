@@ -1,6 +1,8 @@
 # P22 · Thông báo cho khách và đường dẫn theo dõi đơn
 
-> Sau khảo sát · Chức năng: đường dẫn theo dõi cho khách, thông báo tự động cho khách (kéo lên từ giai đoạn 2) · Cần xong trước: P18-T04 (ADR-28), P18-T05 (đặc tả), P20-T01, P03 (SES, tên miền) · Nhánh gợi ý: `feat/PLT-07-tracking-link`, `feat/notify-email`, `feat/notify-zalo-zns`
+> Sau khảo sát · Chức năng: đường dẫn theo dõi cho khách, thông báo tự động cho khách (kéo lên từ giai đoạn 2) · Cần xong trước: P18-T04 (ADR-28), P18-T05 (đặc tả), P20-T01, P03 (SES, tên miền) · Nhánh gợi ý: `feat/TRK-04-tracking-link`, `feat/notify-email`, `feat/notify-zalo-zns`
+
+> **Cập nhật 2026-12-14 (ưu tiên hơn nội dung bên dưới nếu vênh):** Đ-47, ADR-28. Mã: đường dẫn theo dõi là TRK-04, thông báo là PLT-07. Đường dẫn `/t/{code}`, trang HTML dựng ở máy chủ, phân hệ `notification` (được gọi `tracking`). Không gửi người nhận hàng.
 
 ## Mục tiêu
 

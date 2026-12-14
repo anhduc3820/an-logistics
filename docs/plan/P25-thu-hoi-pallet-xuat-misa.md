@@ -2,6 +2,8 @@
 
 > Sau khảo sát · Chức năng: một phần MDM-09 (kéo lên từ giai đoạn 2), RPT-01 (thêm mẫu xuất) · Cần xong trước: P18-T05 (đặc tả thu hồi pallet), file mẫu nhập liệu AMIS từ kế toán của khách · Nhánh gợi ý: `feat/MDM-09-pallet-return`, `feat/RPT-01-amis-export`
 
+> **Cập nhật 2026-12-14 (ưu tiên hơn nội dung bên dưới nếu vênh):** Đ-50, BR-33: thu ở việc giao, nhập `palletsDelivered` và `palletsReturned`, không theo dõi công nợ vỏ, không thêm `billable_facts`. Lên trước phát hành nếu Gaoqi là khách chiếm 70%.
+
 ## Mục tiêu
 
 - Khách Gaoqi yêu cầu thu hồi vỏ pallet (câu 33). Tài xế ghi số vỏ thu về ngay tại điểm, và bảng kê của khách đó có cột giao/thu/chênh lệch.

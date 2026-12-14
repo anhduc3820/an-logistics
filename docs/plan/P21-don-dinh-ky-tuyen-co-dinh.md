@@ -2,6 +2,8 @@
 
 > Sau khảo sát · Chức năng: ORD-06 (kéo lên từ giai đoạn 2) · BR mới do P18-T05 đặt mã · Cần xong trước: P18-T05 (đặc tả), P19-T03 · Nhánh gợi ý: `feat/ORD-06-*`
 
+> **Cập nhật 2026-12-14 (ưu tiên hơn nội dung bên dưới nếu vênh):** Đ-49, BR-31, BR-32. Quyền dùng `order.write`/`order.read` (không thêm `order.recurring.manage`). Lần chạy ghi ở `ordering.recurring_order_runs`; khoá `order.recurring_lead_days = 1`; ngày nghỉ dùng `skip_dates` của mẫu.
+
 ## Mục tiêu
 
 Khoảng 60% chuyến của khách là tuyến cố định lặp hằng ngày/hằng tuần (câu 14), trong khi chỉ có một điều phối viên (câu 20) nhận đơn qua Zalo, điện thoại, WeChat. Hệ thống tự sinh đơn từ mẫu định kỳ để điều phối chỉ còn xem lại và gán xe, không phải nhập lại.

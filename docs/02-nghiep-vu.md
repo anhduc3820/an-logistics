@@ -1,6 +1,6 @@
 # 2. Nghiệp vụ & mô hình miền
 
-Tab này định nghĩa từ vựng chung, các thực thể, vòng đời trạng thái và 30 quy tắc nghiệp vụ của giai đoạn 1. Mỗi quy tắc có mã BR-xx và phải có ít nhất một kiểm thử tự động mang mã đó trong tên.
+Tab này định nghĩa từ vựng chung, các thực thể, vòng đời trạng thái và 33 quy tắc nghiệp vụ của giai đoạn 1. Mỗi quy tắc có mã BR-xx và phải có ít nhất một kiểm thử tự động mang mã đó trong tên.
 
 ## Thuật ngữ
 
@@ -21,6 +21,9 @@ Tên tiếng Anh là tên bắt buộc trong mã nguồn, API và cơ sở dữ 
 | Ngày nghỉ của tài xế | DriverLeave | driver_leaves | fleet | Khoảng ngày; gán trùng thì cảnh báo (Đ-16) |
 | Đơn | Order | orders | order | Một yêu cầu vận chuyển |
 | Điểm của đơn | OrderPoint (type: PICKUP, DELIVERY) | order_points | order | Một việc lấy hoặc giao tại một địa điểm, có khung giờ |
+| Đơn định kỳ | RecurringOrder | recurring_orders | order | Mẫu đơn kèm lịch lặp (Đ-49) |
+| Đường dẫn theo dõi | TrackingLink | tracking_links | notification | Trang công khai của một đơn (Đ-47) |
+| Tin gửi ra ngoài | OutboundMessage | outbound_messages | notification | Email, Zalo ZNS (ADR-28) |
 | Dòng hàng | OrderItem | order_items | order | Tuỳ chọn; không có thì dùng tổng trên đơn |
 | Lượt giao | attempt (số thứ tự trên OrderPoint) | order_points.attempt_no | order | Hẹn lại tạo OrderPoint mới cùng đơn |
 | Chuyến | Trip | trips | dispatch | Một xe + một tài xế (hoặc xe thuê ngoài) |
@@ -150,7 +153,7 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 | BR-06 | Giao thất bại ghi lý do và ảnh; điều phối chọn tạo đơn trả hàng (liên kết `return_of_order_id`) hoặc lượt giao lại. Hàng còn trên xe (giao thất bại, từ chối một phần, huỷ muộn sau khi đã lấy hàng) xử lý theo một trong ba cách: gắn đơn trả vào chuyến đang chạy (việc lấy `DONE` ngay, số lượng = phần chênh), giao lại, hoặc tạo đơn trả thủ công; tham số [dispatch.return_auto_attach = false] (Đ-17) | Chặn nếu thiếu lý do hoặc ảnh | ORD-04 |
 | BR-07 | Gán xe chỉ cho phép khi: tải trọng và thể tích đủ cho tải lớn nhất tích luỹ theo thứ tự điểm (cả đơn lên ở điểm lấy đầu, xuống sau điểm giao cuối, Đ-38); kiểu thùng đúng yêu cầu đơn; giấy tờ bắt buộc của xe có đủ và còn hạn mọi ngày của chuyến (Đ-38); xe không ở trạng thái bảo dưỡng hoặc tạm ngưng | Chặn (`VEHICLE_NOT_ELIGIBLE`, kèm danh sách lý do) | DSP-02 |
 | BR-08 | Gán tài xế chỉ cho phép khi: GPLX còn hạn mọi ngày của chuyến; một hạng trên GPLX có quy tắc khớp với xe trong bảng `license_class_rules` (khớp loại xe; khớp khối lượng theo đúng cơ sở của quy tắc: khối lượng toàn bộ với bằng luật 2024, trọng tải với bằng cũ; cho phép kéo rơ-moóc nếu chuyến có rơ-moóc); tài xế không tạm ngưng. Xe thiếu số liệu khối lượng thì chặn (Đ-14) | Chặn (`DRIVER_NOT_ELIGIBLE`; `MISSING_VEHICLE_WEIGHT`) | DSP-02, MDM-03 |
-| BR-09 | Cảnh báo (không chặn) khi: xe hoặc tài xế trùng thời gian với chuyến khác (`SCHEDULE_OVERLAP`); ghép đơn của khách có cờ “không ghép chung” (`NO_SHARE_CUSTOMER`); số pallet tích luỹ vượt sức chứa pallet của loại xe, chỉ xét khi cả hai cùng có số liệu (`OVER_PALLET_CAPACITY`, Đ-06); ngày của chuyến trùng ngày nghỉ của tài xế (`DRIVER_ON_LEAVE`, Đ-16). Điều phối xác nhận thì lưu lại lần xác nhận ở `trip_assignments` | Cảnh báo, lưu xác nhận | DSP-02 |
+| BR-09 | Cảnh báo (không chặn) khi: xe hoặc tài xế trùng thời gian với chuyến khác (`SCHEDULE_OVERLAP`); ghép đơn của khách có cờ “không ghép chung” (`NO_SHARE_CUSTOMER`); số khách khác nhau trên chuyến vượt [dispatch.max_customers_per_trip = 2] (`MAX_CUSTOMERS_PER_TRIP`, Đ-48); số pallet tích luỹ vượt sức chứa pallet của loại xe, chỉ xét khi cả hai cùng có số liệu (`OVER_PALLET_CAPACITY`, Đ-06); ngày của chuyến trùng ngày nghỉ của tài xế (`DRIVER_ON_LEAVE`, Đ-16). Điều phối xác nhận thì lưu lại lần xác nhận ở `trip_assignments` | Cảnh báo, lưu xác nhận | DSP-02 |
 | BR-10 | Mốc `ARRIVED` so với vùng địa lý: bán kính riêng của địa điểm, nếu không có thì [geofence.default_radius_m = 200]. Ngoài vùng hoặc không có toạ độ thì vẫn ghi | Cờ `geofence_mismatch` | DRV-04 |
 | BR-11 | Mốc tại điểm theo thứ tự `ARRIVED → WORK_STARTED → (hoàn thành việc) → DEPARTED`. Tài xế được đổi thứ tự điểm hoặc bỏ qua điểm kèm lý do | Chặn trên ứng dụng; máy chủ nhận sự kiện sai thứ tự thì ghi và gắn cờ | DRV-04 |
 | BR-12 | Hoàn thành một việc giao cần đủ bằng chứng theo yêu cầu của khách: số ảnh tối thiểu, chữ ký, ảnh biên bản, tên người nhận thực tế. Yêu cầu được chép từ khách vào từng việc tại điểm lúc gửi chuyến, nên khách đổi yêu cầu sau đó thì chuyến đã gửi vẫn theo yêu cầu cũ (Đ-24). Ảnh phải chụp từ camera trong ứng dụng | Chặn (`PROOF_REQUIRED`) | DRV-05 |
@@ -164,7 +167,7 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 | BR-20 | Chứng từ gốc đi theo trạng thái `NOT_COLLECTED → COLLECTED_BY_DRIVER → RECEIVED_BY_OFFICE → RETURNED_TO_CUSTOMER`; bước cuối chỉ khi khách yêu cầu trả. Khách không yêu cầu chứng từ gốc thì đơn mang `NOT_REQUIRED` | Chặn chuyển bỏ bước | DOC-01 |
 | BR-21 | Giấy tờ xe và GPLX được nhắc trước [fleet.reminder_days = 30,15,7] ngày; hết hạn thì không gán được (BR-07, BR-08). Người nhận nhắc là người có `trip.dispatch`, GPLX gửi thêm chính tài xế (Đ-38) | Thông báo; chặn khi gán | FLM-01 |
 | BR-22 | Sau khi chuyến hoàn thành, điều phối được sửa số liệu khi kỳ chưa chốt, bắt buộc lý do. Km hoặc thời gian chờ đổi quá [edit.approval_threshold_pct = 10] thì chờ Kế toán xác nhận mới có hiệu lực. Người duyệt phải khác người đề nghị sửa (Đ-15) | Dòng mang cờ `edited`; trạng thái `PENDING_APPROVAL`; tự duyệt bị chặn (`FORBIDDEN`) | DSP-01, RPT-01 |
-| BR-23 | Xếp đơn vào kỳ theo quy tắc hợp đồng; mặc định theo ngày (giờ Việt Nam) hoàn thành điểm giao cuối. Kỳ đó đã chốt thì vào kỳ kế tiếp, không mở lại kỳ cũ | Cờ `late_entry` | RPT-01 |
+| BR-23 | Xếp đơn vào kỳ theo quy tắc hợp đồng; mặc định theo ngày nghiệp vụ (giờ Việt Nam, cắt ngày lúc [business_day.cutoff_time = 04:00], Đ-48) hoàn thành điểm giao cuối. Kỳ đó đã chốt thì vào kỳ kế tiếp, không mở lại kỳ cũ | Cờ `late_entry` | RPT-01 |
 | BR-24 | Chốt kỳ sao chép toàn bộ dòng thành phiên bản N bất biến. Sau khi chốt, mọi thay đổi đơn, chuyến, dữ kiện thuộc kỳ bị chặn | Chặn (`PERIOD_CLOSED`) | RPT-02 |
 | BR-25 | Mở lại kỳ: Kế toán đề nghị kèm lý do, Ban giám đốc duyệt. Người đề nghị không tự duyệt được. Chốt lại tạo phiên bản N+1, phiên bản cũ giữ nguyên | Chặn (`FORBIDDEN`) | RPT-02 |
 | BR-26 | Xe hỏng giữa đường: các việc chưa làm chuyển sang chuyến mới (`DRAFT`, liên kết chuyến gốc), chuyến cũ sang `TRANSFERRED`; khi tài xế kết thúc phần đã làm thì chuyến cũ sang `COMPLETED` (Đ-04) | – | DSP-04 |
@@ -172,6 +175,9 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 | BR-28 | Vị trí điện thoại chỉ được ghi khi tài xế đang trong ca và có đồng ý còn hiệu lực. Rút đồng ý thì ngừng ghi từ thời điểm đó; ứng dụng vẫn dùng được, sự kiện không có toạ độ. `execution` và `tracking` biết trạng thái đồng ý qua sự kiện `ConsentGranted`/`ConsentWithdrawn` (Đ-24) | Máy chủ bỏ toạ độ nếu không hợp lệ | PLT-06, DRV-01 |
 | BR-29 | Chuyến đã gửi mà tài xế chưa mở xem sau [dispatch.unseen_alert_min = 15] phút thì báo điều phối, mỗi lần gửi một việc (Đ-38). Tài xế từ chối phải có lý do; chuyến về `DRAFT`, bỏ gán tài xế | WorkItem `TRIP_UNSEEN` | DSP-03, DRV-02 |
 | BR-30 | Mọi thay đổi dữ liệu nghiệp vụ ghi nhật ký: ai, khi nào, đối tượng, giá trị trước và sau, lý do. Nhật ký không sửa, không xoá được, kể cả quản trị | Quyền cơ sở dữ liệu chặn UPDATE/DELETE | PLT-04 |
+| BR-31 | Một mẫu đơn định kỳ sinh tối đa một đơn cho một ngày lấy hàng (Đ-49) | Ràng buộc duy nhất; chạy lại không sinh thêm | ORD-06 |
+| BR-32 | Mẫu tạm dừng, lưu trữ, ngoài hiệu lực, hợp đồng hết hạn hoặc ngày bỏ qua thì không sinh; đơn sinh ra qua cùng kiểm tra BR-01, BR-02 (Đ-49) | Không sinh; lỗi kiểm tra thì ghi vào lần chạy và báo điều phối | ORD-06 |
+| BR-33 | Việc giao của khách bật thu hồi vỏ pallet (chép vào việc lúc gửi chuyến) phải có số pallet giao và số vỏ thu về ≥ 0 (Đ-50) | Chặn (`PROOF_REQUIRED`) | MDM-09 |
 
 Quy tắc về quy trình không do phần mềm kiểm tra (ví dụ “hệ thống là kênh giao việc duy nhất”) được theo dõi bằng chỉ số ở mục dưới, không có mã BR.
 
@@ -186,8 +192,8 @@ Giai đoạn 1 không tính tiền, nhưng phải ghi đủ các dữ kiện dư
 | Số điểm dừng | Chuyến, đơn | Đếm điểm không bị huỷ và không chuyển xe (`CANCELLED`, `TRANSFERRED` không tính) | – |
 | Thời gian chờ | Điểm dừng | `WORK_STARTED` − `ARRIVED` (phút) | Để trống nếu thiếu mốc |
 | Thời gian bốc/dỡ | Điểm dừng | Việc cuối cùng xong − `WORK_STARTED` | Để trống |
-| Người bốc xếp | Điểm dừng | Tài xế chọn: tài xế, kho, thuê ngoài | Mặc định “kho” |
-| Qua đêm | Chuyến | Số lần chuyến đang chạy qua 00:00 giờ Việt Nam | – |
+| Người bốc xếp | Điểm dừng | Tài xế chọn: tài xế, kho, thuê ngoài | Nhập bù và thuê ngoài bắt buộc chọn (Đ-48) |
+| Qua đêm | Chuyến | Số lần chuyến đang chạy qua giờ cắt ngày [business_day.cutoff_time], giờ Việt Nam (Đ-48) | – |
 | Giao lại | Đơn | Số điểm giao có `attempt_no > 1`, tách theo bên gây ra (khách / công ty) | – |
 | Huỷ muộn | Đơn, chuyến | Cờ `late_cancel` kèm km đã chạy | – |
 | Hàng hoàn | Đơn | Có đơn trả hàng liên kết | – |
@@ -196,7 +202,7 @@ Giai đoạn 1 không tính tiền, nhưng phải ghi đủ các dữ kiện dư
 
 ## Chỉ số vận hành
 
-Các chỉ số này hiện trên báo cáo RPT-03, tính theo ngày, xe, tài xế, khách hàng. Công thức dưới đây đã được chủ dự án chốt để hiện thực (Đ-44, gồm cách tính ngày và các chỗ làm rõ); đổi công thức thì sửa view trong schema `reporting`. Mọi chỉ số loại trừ chuyến và đơn đã huỷ (trừ khi ghi rõ).
+Các phần gắn Đ-48…Đ-50 ở tab này chưa hiện thực (P19, P21, P25). Các chỉ số này hiện trên báo cáo RPT-03, tính theo ngày, xe, tài xế, khách hàng. Công thức dưới đây đã được chủ dự án chốt để hiện thực (Đ-44, gồm cách tính ngày và các chỗ làm rõ); đổi công thức thì sửa view trong schema `reporting`. Mọi chỉ số loại trừ chuyến và đơn đã huỷ (trừ khi ghi rõ).
 
 | Chỉ số | Công thức | Mục tiêu tháng đầu |
 | --- | --- | --- |
@@ -209,6 +215,6 @@ Các chỉ số này hiện trên báo cáo RPT-03, tính theo ngày, xe, tài x
 | Thời gian chờ, bốc/dỡ | Trung vị và phân vị 90 theo khách hàng và địa điểm | Lấy mốc |
 | Thời gian điều phối | Thời điểm chuyến `DISPATCHED` − thời điểm tạo đơn (trung vị) | Lấy mốc lần gửi đầu tiên; xe thuê ngoài lấy lúc xuất phát (Đ-44) |
 | Tỷ lệ ngoại lệ | Chuyến có StopIssue, Incident hoặc cờ bất thường ÷ chuyến hoàn thành; chia theo loại và lý do | Lấy mốc |
-| Chứng từ gốc đúng hạn | Đơn `RECEIVED_BY_OFFICE` trong 7 ngày từ khi giao xong ÷ đơn cần chứng từ gốc | Lấy mốc |
+| Chứng từ gốc đúng hạn | Đơn `RECEIVED_BY_OFFICE` trong [paperwork.on_time_days = 1] ngày từ khi giao xong (Đ-48) ÷ đơn cần chứng từ gốc | Lấy mốc |
 | Sử dụng xe | Số ngày xe có chuyến ÷ số ngày trong kỳ; km rỗng ÷ tổng km | Lấy mốc |
 | Độ tin cậy dữ liệu | Phút có vị trí thiết bị trong lúc chuyến chạy ÷ tổng phút chạy; sự kiện đồng bộ trong 2 phút ÷ tổng sự kiện | ≥ 90% vị trí |

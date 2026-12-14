@@ -2,6 +2,8 @@
 
 > Sau khảo sát · Chức năng: DRV-01 (ca), DRV-08 (SOS), RPT-03 · Vận hành, tab 8 · Cần xong trước: P18-T01 (giờ ca, người trực, nơi đặt dữ liệu, hạn lưu ảnh); P03 cho T03/T04 · Nhánh gợi ý: `feat/DRV-01-shift-hours-report`, `chore/P26-ops`
 
+> **Cập nhật 2026-12-14 (ưu tiên hơn nội dung bên dưới nếu vênh):** Đ-48 (khoá `shift.types`, ngày nghiệp vụ), Đ-51 (hạn lưu ảnh: 24 tháng, hạn riêng chép vào `StopTask`). Trực đêm: người trực luân phiên. Nơi đặt dữ liệu: tạm Singapore, chờ khách đồng ý bằng văn bản. T01 làm sau phát hành.
+
 ## Mục tiêu
 
 Khách có ca ngày 8h–20h và ca đêm 17h–2h, tính tăng ca khi quá giờ (câu 51); chỉ một điều phối viên làm từ 8h (câu 20); giờ ảnh hưởng nhất khi hệ thống ngừng là 8h–21h (câu 66); chỉ có 7 xe (câu 2); chưa đồng ý nơi đặt dữ liệu và hạn lưu ảnh (câu 62, 63). Phase này làm cho vận hành thật an toàn ban đêm, và cho hạ tầng khớp quy mô và quyết định dữ liệu.
