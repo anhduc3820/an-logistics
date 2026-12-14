@@ -151,6 +151,55 @@ class TripAssignmentIT extends TripScenario {
                 .body("find { it.driverId == '" + driver.driverId() + "' }.warnings", hasItem("DRIVER_ON_LEAVE"));
     }
 
+    @Test
+    void DSP02_defaultDriverListedFirst() {
+        var dispatcher = login("DISPATCHER");
+        String trip = createTrip(dispatcher, order(dispatcher, customer()));
+        driver();
+        var preferred = driver();
+        UUID vehicle = vehicle();
+        setDefaultDriver(vehicle, preferred);
+
+        as(dispatcher)
+                .get("/api/v1/trips/" + trip + "/eligible-drivers?vehicleId=" + vehicle)
+                .then()
+                .statusCode(200)
+                .body("[0].driverId", equalTo(preferred.driverId().toString()))
+                .body("[0].defaultForVehicle", equalTo(true))
+                .body("[1].defaultForVehicle", equalTo(false));
+    }
+
+    @Test
+    void BR08_defaultDriverStillChecked() {
+        var dispatcher = login("DISPATCHER");
+        String trip = createTrip(dispatcher, order(dispatcher, customer()));
+        var preferred = driver();
+        UUID vehicle = vehicle();
+        setDefaultDriver(vehicle, preferred);
+        jdbc.sql("update fleet.compliance_documents set expires_on = :day where owner_id = :id")
+                .param("day", LocalDate.of(2000, 1, 1))
+                .param("id", preferred.driverId())
+                .update();
+
+        as(dispatcher)
+                .get("/api/v1/trips/" + trip + "/eligible-drivers?vehicleId=" + vehicle)
+                .then()
+                .statusCode(200)
+                .body("[0].defaultForVehicle", equalTo(true))
+                .body("[0].reasons", hasItem("LICENSE_EXPIRED"));
+        assignRequest(dispatcher, trip, preferred, vehicle, List.of())
+                .then()
+                .statusCode(422)
+                .body("code", equalTo("DRIVER_NOT_ELIGIBLE"));
+    }
+
+    private void setDefaultDriver(UUID vehicle, Driver driver) {
+        jdbc.sql("update fleet.vehicles set default_driver_id = :driver where id = :id")
+                .param("driver", driver.driverId())
+                .param("id", vehicle)
+                .update();
+    }
+
     private Response assignRequest(
             Session dispatcher, String trip, Driver driver, UUID vehicle, List<String> acknowledged) {
         return as(dispatcher)

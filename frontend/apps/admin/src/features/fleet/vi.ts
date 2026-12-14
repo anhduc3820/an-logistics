@@ -28,6 +28,7 @@ export const FLEET_VI = {
     allAvailability: 'Mọi trạng thái',
     plate: 'Biển số xe',
     plateRequired: 'Vui lòng nhập biển số xe',
+    defaultDriver: 'Tài xế mặc định',
     vehicleType: 'Loại xe',
     vehicleTypeRequired: 'Vui lòng chọn loại xe',
     ownership: 'Sở hữu',

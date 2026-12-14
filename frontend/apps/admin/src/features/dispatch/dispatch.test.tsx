@@ -30,7 +30,11 @@ async function pick(label: string, option: string) {
   fireEvent.click(await screen.findByTitle(option));
 }
 
-function renderDialog() {
+function renderDialog(
+  drivers: readonly object[] = [
+    { driverId: 'd1', fullName: 'Tài xế A', reasons: [], warnings: [] },
+  ],
+) {
   get.mockImplementation((path: string) =>
     Promise.resolve(
       ok(
@@ -53,7 +57,7 @@ function renderDialog() {
               },
               { vehicleId: 'r1', plate: '51R-1', kind: 'TRAILER', reasons: [], warnings: [] },
             ]
-          : [{ driverId: 'd1', fullName: 'Tài xế A', reasons: [], warnings: [] }],
+          : drivers,
       ),
     ),
   );
@@ -74,6 +78,34 @@ describe('gán xe và tài xế (BR-07, BR-09)', () => {
     });
     fireEvent.mouseDown(screen.getByLabelText(new RegExp(DISPATCH_VI.vehicle)));
     expect(await screen.findByTitle('51C-2 (Quá tải trọng)')).toBeInTheDocument();
+  });
+
+  const preferred = {
+    driverId: 'd9',
+    fullName: 'Tài xế mặc định',
+    reasons: [],
+    warnings: [],
+    defaultForVehicle: true,
+  };
+
+  it('DSP02_chọn xe thì tự chọn tài xế mặc định', async () => {
+    renderDialog([preferred]);
+    await pick(DISPATCH_VI.vehicle, '51C-1');
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: DISPATCH_VI.confirm })).toBeEnabled();
+    });
+  });
+
+  it.each([
+    ['nghỉ phép', { warnings: ['DRIVER_ON_LEAVE'] }],
+    ['không đủ điều kiện', { reasons: ['LICENSE_EXPIRED'] }],
+  ])('BR08_tài xế mặc định %s thì không chọn sẵn', async (_name, override) => {
+    renderDialog([{ ...preferred, ...override }]);
+    await pick(DISPATCH_VI.vehicle, '51C-1');
+    await waitFor(() => {
+      expect(get).toHaveBeenCalledWith('/api/v1/trips/{id}/eligible-drivers', expect.anything());
+    });
+    expect(screen.getByRole('button', { name: DISPATCH_VI.confirm })).toBeDisabled();
   });
 
   it('BR07_đầu kéo chọn được để còn chọn rơ-moóc', async () => {

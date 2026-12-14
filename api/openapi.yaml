@@ -7064,6 +7064,8 @@ components:
           type: array
           items:
             type: string
+        defaultForVehicle:
+          type: boolean
     DeviceMappingView:
       type: object
       properties:

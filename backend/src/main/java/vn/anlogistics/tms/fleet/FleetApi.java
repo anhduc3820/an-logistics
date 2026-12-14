@@ -20,6 +20,7 @@ public interface FleetApi {
             @Nullable BigDecimal effectivePayloadKg,
             @Nullable BigDecimal effectiveGrossWeightKg,
             String availability,
+            @Nullable UUID defaultDriverId,
             boolean archived) {}
 
     record DriverInfo(

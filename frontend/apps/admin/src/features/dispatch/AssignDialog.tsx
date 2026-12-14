@@ -63,6 +63,12 @@ export function AssignDialog({ tripId, version, onClose, onDone, onReload }: Ass
       ),
   });
 
+  /** DSP-02: gợi ý tài xế mặc định của xe, chỉ khi họ đủ điều kiện và không nghỉ. */
+  const suggested = drivers.data?.find(
+    (d) => d.defaultForVehicle && !d.reasons?.length && !d.warnings?.includes('DRIVER_ON_LEAVE'),
+  );
+  const chosenDriverId = driverId ?? suggested?.driverId;
+
   const assign = useMutation({
     mutationFn: async (acknowledgedWarnings: string[]) =>
       unwrapResponse(
@@ -70,7 +76,7 @@ export function AssignDialog({ tripId, version, onClose, onDone, onReload }: Ass
           params: { path: { id: tripId } },
           body: {
             vehicleId: vehicleId ?? '',
-            driverId: driverId ?? '',
+            driverId: chosenDriverId ?? '',
             ...(trailerId ? { trailerId } : {}),
             acknowledgedWarnings,
             version,
@@ -107,7 +113,7 @@ export function AssignDialog({ tripId, version, onClose, onDone, onReload }: Ass
         okText={warnings.length > 0 ? DISPATCH_VI.acknowledge : DISPATCH_VI.confirm}
         cancelText={DISPATCH_VI.close}
         confirmLoading={assign.isPending}
-        okButtonProps={{ disabled: !vehicleId || !driverId }}
+        okButtonProps={{ disabled: !vehicleId || !chosenDriverId }}
         onOk={() => {
           assign.mutate(warnings.map((w) => w.code));
         }}
@@ -137,7 +143,11 @@ export function AssignDialog({ tripId, version, onClose, onDone, onReload }: Ass
               showSearch={{ optionFilterProp: 'label' }}
               loading={vehicles.isLoading}
               value={vehicleId ?? null}
-              onChange={choose(setVehicleId)}
+              onChange={(value: string) => {
+                assign.reset();
+                setVehicleId(value);
+                setDriverId(undefined);
+              }}
               options={carriers.map((v) =>
                 toOption(v.vehicleId ?? '', v.plate ?? '', v, v.kind === 'TRACTOR' && !trailerId),
               )}
@@ -161,7 +171,7 @@ export function AssignDialog({ tripId, version, onClose, onDone, onReload }: Ass
               id="assign-driver"
               showSearch={{ optionFilterProp: 'label' }}
               loading={drivers.isLoading}
-              value={driverId ?? null}
+              value={chosenDriverId ?? null}
               onChange={choose(setDriverId)}
               options={(drivers.data ?? []).map((d) =>
                 toOption(d.driverId ?? '', d.fullName ?? '', d),

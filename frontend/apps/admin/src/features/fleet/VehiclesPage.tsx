@@ -43,10 +43,34 @@ export const vehicleFormSchema = z.object({
   ownership: z.enum(['OWNED', 'LEASED']),
   payloadKg: z.number().positive().optional(),
   grossWeightKg: z.number().positive().optional(),
+  defaultDriverId: z.string().optional(),
   archived: z.boolean(),
 });
 
 export type VehicleFormValues = z.infer<typeof vehicleFormSchema>;
+
+export function toVehicleFormValues(row: VehicleDto): VehicleFormValues {
+  return {
+    plate: row.plate ?? '',
+    vehicleTypeId: row.vehicleTypeId ?? '',
+    ownership: row.ownership === 'LEASED' ? 'LEASED' : 'OWNED',
+    ...(row.payloadKg !== undefined ? { payloadKg: row.payloadKg } : {}),
+    ...(row.grossWeightKg !== undefined ? { grossWeightKg: row.grossWeightKg } : {}),
+    defaultDriverId: row.defaultDriverId,
+    archived: Boolean(row.archivedAt),
+  };
+}
+
+export function toVehicleBody(values: VehicleFormValues) {
+  return {
+    plate: values.plate,
+    vehicleTypeId: values.vehicleTypeId,
+    ownership: values.ownership,
+    ...(values.payloadKg !== undefined ? { payloadKg: values.payloadKg } : {}),
+    ...(values.grossWeightKg !== undefined ? { grossWeightKg: values.grossWeightKg } : {}),
+    ...(values.defaultDriverId ? { defaultDriverId: values.defaultDriverId } : {}),
+  };
+}
 
 const availabilitySchema = z.object({
   availability: z.enum(['AVAILABLE', 'MAINTENANCE', 'SUSPENDED']),
@@ -152,18 +176,18 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
 
   const saveMutation = useMutation({
     mutationFn: async (values: VehicleFormValues) => {
-      const base = {
-        plate: values.plate,
-        vehicleTypeId: values.vehicleTypeId,
-        ownership: values.ownership,
-        ...(values.payloadKg !== undefined ? { payloadKg: values.payloadKg } : {}),
-        ...(values.grossWeightKg !== undefined ? { grossWeightKg: values.grossWeightKg } : {}),
-      };
+      const base = toVehicleBody(values);
       if (editing?.id) {
         return unwrapResponse(
           await api.PUT('/api/v1/vehicles/{id}', {
             params: { path: { id: editing.id } },
-            body: { ...base, archived: values.archived, version: editing.version ?? 0 },
+            body: {
+              ...base,
+              // PUT ghi đè cả bản ghi: giữ chi nhánh mà biểu mẫu không sửa.
+              ...(editing.branchId ? { branchId: editing.branchId } : {}),
+              archived: values.archived,
+              version: editing.version ?? 0,
+            },
           }),
         );
       }
@@ -225,6 +249,20 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
       await qc.invalidateQueries({ queryKey: ['vehicle-docs', docsTarget?.id] });
     },
   });
+
+  const driversQuery = useQuery({
+    queryKey: ['drivers', 'options'],
+    enabled: modalOpen,
+    queryFn: async () =>
+      unwrapResponse(
+        await api.GET('/api/v1/drivers', { params: { query: { page: 0, size: 200 } } }),
+      ),
+  });
+
+  const driverOptions = (driversQuery.data?.items ?? []).map((d) => ({
+    value: d.id ?? '',
+    label: d.fullName ?? d.employeeCode ?? '',
+  }));
 
   const vtOptions = (vehicleTypesQuery.data ?? []).map((vt) => ({
     value: vt.id ?? '',
@@ -388,16 +426,7 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
                     onClick={() => {
                       saveMutation.reset();
                       setEditing(row);
-                      form.reset({
-                        plate: row.plate ?? '',
-                        vehicleTypeId: row.vehicleTypeId ?? '',
-                        ownership: row.ownership === 'LEASED' ? 'LEASED' : 'OWNED',
-                        ...(row.payloadKg !== undefined ? { payloadKg: row.payloadKg } : {}),
-                        ...(row.grossWeightKg !== undefined
-                          ? { grossWeightKg: row.grossWeightKg }
-                          : {}),
-                        archived: Boolean(row.archivedAt),
-                      });
+                      form.reset(toVehicleFormValues(row));
                       setModalOpen(true);
                     }}
                   >
@@ -462,6 +491,25 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
                     value,
                     label,
                   }))}
+                />
+              )}
+            />
+          </Form.Item>
+          <Form.Item label={FLEET_VI.vehicles.defaultDriver} htmlFor="vehicle-default-driver">
+            <Controller
+              name="defaultDriverId"
+              control={form.control}
+              render={({ field }) => (
+                <Select
+                  id="vehicle-default-driver"
+                  allowClear
+                  showSearch={{ optionFilterProp: 'label' }}
+                  loading={driversQuery.isLoading}
+                  value={field.value ?? null}
+                  onChange={(value: string | undefined) => {
+                    field.onChange(value);
+                  }}
+                  options={driverOptions}
                 />
               )}
             />

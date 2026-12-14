@@ -3224,6 +3224,7 @@ export interface components {
             fullName?: string;
             reasons?: string[];
             warnings?: string[];
+            defaultForVehicle?: boolean;
         };
         DeviceMappingView: {
             deviceId?: string;
