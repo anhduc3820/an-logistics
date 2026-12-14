@@ -13,8 +13,8 @@ import vn.anlogistics.tms.shared.ErrorCode;
 class SettingValidatorTest {
 
     @Test
-    void registryContainsExactly23KeysOfD12And11ReasonGroups() {
-        assertThat(SettingKey.all()).hasSize(23);
+    void registryContainsExactly24KeysOfD12And11ReasonGroups() {
+        assertThat(SettingKey.all()).hasSize(24);
         assertThat(ReasonGroup.values()).hasSize(11);
         assertThat(ReasonGroup.parse("CANCEL")).isEqualTo(ReasonGroup.CANCEL);
         assertThatThrownBy(() -> ReasonGroup.parse("UNKNOWN"))

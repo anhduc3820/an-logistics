@@ -24,8 +24,12 @@ public final class EligibilityPolicy {
             boolean available,
             boolean documentsValid) {}
 
-    /** @param noShareByCustomer khách của các đơn trong chuyến và cờ "không ghép chung" */
-    public record TripFacts(TripLoad peak, Set<String> requiredBodyTypes, Map<UUID, Boolean> noShareByCustomer) {}
+    /**
+     * @param noShareByCustomer khách của các đơn trong chuyến và cờ "không ghép chung"
+     * @param maxCustomers số khách tối đa trên một chuyến trước khi cảnh báo (Đ-48)
+     */
+    public record TripFacts(
+            TripLoad peak, Set<String> requiredBodyTypes, Map<UUID, Boolean> noShareByCustomer, int maxCustomers) {}
 
     /**
      * @param licenseReason mã {@code fleet} trả khi GPLX không đạt ({@code LICENSE_EXPIRED},
@@ -60,6 +64,9 @@ public final class EligibilityPolicy {
         }
         if (trip.noShareByCustomer().size() > 1 && trip.noShareByCustomer().containsValue(true)) {
             warnings.add("NO_SHARE_CUSTOMER");
+        }
+        if (trip.noShareByCustomer().size() > trip.maxCustomers()) {
+            warnings.add("MAX_CUSTOMERS_PER_TRIP");
         }
         Integer palletCapacity = vehicle.palletCapacity();
         if (palletCapacity != null && load.pallets() > palletCapacity) {

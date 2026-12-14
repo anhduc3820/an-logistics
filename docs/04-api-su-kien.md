@@ -54,7 +54,7 @@ Mã lý do khi gán (Đ-27):
 | --- | --- |
 | 422 `VEHICLE_NOT_ELIGIBLE` (BR-07) | `OVER_CAPACITY`, `OVER_VOLUME`, `BODY_TYPE_MISMATCH`, `DOCUMENT_EXPIRED`, `VEHICLE_UNAVAILABLE` |
 | 422 `DRIVER_NOT_ELIGIBLE` (BR-08) | `LICENSE_EXPIRED`, `LICENSE_CLASS_MISMATCH`, `MISSING_VEHICLE_WEIGHT`, `DRIVER_SUSPENDED` |
-| 409 `WARNINGS_NOT_ACKNOWLEDGED` (BR-09) | `SCHEDULE_OVERLAP`, `NO_SHARE_CUSTOMER`, `OVER_PALLET_CAPACITY`, `DRIVER_ON_LEAVE`. Không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings` |
+| 409 `WARNINGS_NOT_ACKNOWLEDGED` (BR-09) | `SCHEDULE_OVERLAP`, `NO_SHARE_CUSTOMER`, `MAX_CUSTOMERS_PER_TRIP` (Đ-48), `OVER_PALLET_CAPACITY`, `DRIVER_ON_LEAVE`. Không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings` |
 | 422 `VALIDATION_FAILED` (Đ-38) | `TRIP_TIME_REQUIRED` (gán, xem `eligible-*`, sửa hoặc gửi chuyến đã gán mà chưa có giờ dự kiến), `STOP_SEQUENCE_INVALID` (thứ tự điểm khi sửa chuyến) |
 
 ## Danh mục endpoint

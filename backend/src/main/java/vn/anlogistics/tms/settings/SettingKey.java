@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Danh mục đúng 23 khoá cài đặt của hệ thống (PLT-05, Đ-12). Khai báo trong mã kèm kiểu, giới hạn và mặc định; cơ sở
+ * Danh mục đúng 24 khoá cài đặt của hệ thống (PLT-05, Đ-12). Khai báo trong mã kèm kiểu, giới hạn và mặc định; cơ sở
  * dữ liệu chỉ giữ giá trị JSONB. Ngưỡng bảo mật không nằm ở đây (biến môi trường).
  */
 public final class SettingKey<T> {
@@ -69,6 +69,9 @@ public final class SettingKey<T> {
 
     public static final SettingKey<Integer> PAPERWORK_ON_TIME_DAYS = integer("paperwork.on_time_days", 1, 1, 60);
 
+    public static final SettingKey<Integer> DISPATCH_MAX_CUSTOMERS_PER_TRIP =
+            integer("dispatch.max_customers_per_trip", 2, 1, 20);
+
     private static final List<SettingKey<?>> ALL = List.of(
             GEOFENCE_DEFAULT_RADIUS_M,
             ODOMETER_DEVIATION_PCT,
@@ -92,7 +95,8 @@ public final class SettingKey<T> {
             SOS_ONCALL_USER_IDS,
             SOS_HOTLINE,
             SOS_ESCALATE_AFTER_MIN,
-            PAPERWORK_ON_TIME_DAYS);
+            PAPERWORK_ON_TIME_DAYS,
+            DISPATCH_MAX_CUSTOMERS_PER_TRIP);
 
     private static final Map<String, SettingKey<?>> BY_KEY =
             ALL.stream().collect(Collectors.toUnmodifiableMap(SettingKey::key, Function.identity()));

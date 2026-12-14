@@ -23,6 +23,8 @@ import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
 import vn.anlogistics.tms.order.OrderApi;
+import vn.anlogistics.tms.settings.SettingKey;
+import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.BusinessTime;
 import vn.anlogistics.tms.shared.ErrorCode;
@@ -74,6 +76,7 @@ class AssignmentCheck {
             Map.entry("DRIVER_SUSPENDED", "Tài xế đang tạm ngưng"),
             Map.entry("SCHEDULE_OVERLAP", "Trùng thời gian với chuyến khác"),
             Map.entry("NO_SHARE_CUSTOMER", "Có khách hàng không cho ghép chung"),
+            Map.entry("MAX_CUSTOMERS_PER_TRIP", "Số khách trên chuyến vượt mức cho phép"),
             Map.entry("DRIVER_ON_LEAVE", "Tài xế có ngày nghỉ trong thời gian chuyến"));
 
     private final TripStore store;
@@ -81,7 +84,10 @@ class AssignmentCheck {
     private final FleetApi fleet;
     private final MasterdataApi masterdata;
 
-    AssignmentCheck(TripStore store, OrderApi orders, FleetApi fleet, MasterdataApi masterdata) {
+    private final SettingsApi settings;
+
+    AssignmentCheck(TripStore store, OrderApi orders, FleetApi fleet, MasterdataApi masterdata, SettingsApi settings) {
+        this.settings = settings;
         this.store = store;
         this.orders = orders;
         this.fleet = fleet;
@@ -150,7 +156,11 @@ class AssignmentCheck {
                         pickups.contains(t.orderPointId()),
                         t.status() == StopTaskStatus.FAILED))
                 .toList();
-        return new EligibilityPolicy.TripFacts(TripLoad.peak(visits, cargo), bodyTypes, noShare);
+        return new EligibilityPolicy.TripFacts(
+                TripLoad.peak(visits, cargo),
+                bodyTypes,
+                noShare,
+                settings.get(companyId, SettingKey.DISPATCH_MAX_CUSTOMERS_PER_TRIP));
     }
 
     /** Có rơ-moóc thì sức chở, kiểu thùng lấy của rơ-moóc; giấy tờ và trạng thái xét cả hai (Đ-14). */
