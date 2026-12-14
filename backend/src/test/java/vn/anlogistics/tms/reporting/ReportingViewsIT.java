@@ -177,18 +177,24 @@ class ReportingViewsIT extends IntegrationTestBase {
     }
 
     @Test
-    void rpt03_paperworkOnTimeWithinSevenDays() {
+    void rpt03_paperworkOnTimeFollowsSetting() {
         UUID customer = data.customer("Khách A");
         UUID trip = completedTrip(data.vehicle("51C-100.00"), null, null);
         UUID stop = data.stop(trip, after(10), false);
-        UUID onTime = paperworkOrder(customer, stop, after(20).plus(Duration.ofDays(7)));
-        UUID late = paperworkOrder(customer, stop, after(21).plus(Duration.ofDays(7)));
+        UUID nextDay = paperworkOrder(customer, stop, after(20).plus(Duration.ofDays(1)));
+        UUID threeDays = paperworkOrder(customer, stop, after(20).plus(Duration.ofDays(3)));
         UUID missing = paperworkOrder(customer, stop, null);
 
-        assertThat(orderColumn(onTime, "paperwork_required")).isTrue();
-        assertThat(orderColumn(onTime, "paperwork_on_time")).isTrue();
-        assertThat(orderColumn(late, "paperwork_on_time")).isFalse();
+        assertThat(orderColumn(nextDay, "paperwork_required")).isTrue();
+        assertThat(orderColumn(nextDay, "paperwork_on_time")).isTrue();
+        assertThat(orderColumn(threeDays, "paperwork_on_time")).isFalse();
         assertThat(orderColumn(missing, "paperwork_on_time")).isFalse();
+
+        jdbc.sql("insert into settings.settings (company_id, key, value)"
+                        + " values (?, 'paperwork.on_time_days', '7'::jsonb)")
+                .params(data.companyId)
+                .update();
+        assertThat(orderColumn(threeDays, "paperwork_on_time")).isTrue();
     }
 
     private UUID paperworkOrder(UUID customer, UUID stop, Instant receivedAt) {

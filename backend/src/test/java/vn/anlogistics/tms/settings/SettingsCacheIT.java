@@ -19,7 +19,7 @@ import vn.anlogistics.tms.identity.infrastructure.PolicyReloader;
 import vn.anlogistics.tms.settings.application.UpdateSettingsUseCase;
 import vn.anlogistics.tms.shared.CacheKeys;
 
-/** Kiểm thử tích hợp 22 khoá cài đặt, 11 nhóm lý do và làm mới cache Redis sau commit (PLT-05, P04-T04). */
+/** Kiểm thử tích hợp 23 khoá cài đặt, 11 nhóm lý do và làm mới cache Redis sau commit (PLT-05, P04-T04). */
 class SettingsCacheIT extends IntegrationTestBase {
 
     @Autowired
@@ -54,7 +54,7 @@ class SettingsCacheIT extends IntegrationTestBase {
                 .param("c", company)
                 .query(Long.class)
                 .single();
-        assertThat(settingCount).isEqualTo(22);
+        assertThat(settingCount).isEqualTo(23);
         assertThat(reasonGroups).isEqualTo(11);
 
         assertThat(settingsApi.get(company, SettingKey.GEOFENCE_DEFAULT_RADIUS_M))
