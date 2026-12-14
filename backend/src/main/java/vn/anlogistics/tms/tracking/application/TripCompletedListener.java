@@ -5,8 +5,12 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
@@ -15,16 +19,25 @@ import vn.anlogistics.tms.shared.ProcessedEventRegistry;
 import vn.anlogistics.tms.shared.events.dispatch.TripCompleted;
 import vn.anlogistics.tms.shared.events.tracking.TripDistanceMeasured;
 import vn.anlogistics.tms.shared.security.SystemOnly;
+import vn.anlogistics.tms.tracking.domain.VehiclePositionProvider;
+import vn.anlogistics.tms.tracking.infrastructure.DeviceStore;
 import vn.anlogistics.tms.tracking.infrastructure.TrackingLocationStore;
 
-/** Đo quãng đường cả chuyến và từng chặng từ điểm của thiết bị GSHT (tab 6); điểm điện thoại không đủ dày để đo. */
+/**
+ * Đo quãng đường cả chuyến và từng chặng (tab 6): lấy số của nhà cung cấp GSHT trước, không có thì tính từ điểm của
+ * thiết bị; điểm điện thoại không đủ dày để đo.
+ */
 @Component
 class TripCompletedListener {
 
     private static final String LISTENER_NAME = "tracking.trip-completed";
 
+    private static final Logger log = LoggerFactory.getLogger(TripCompletedListener.class);
+
     private final ProcessedEventRegistry processedEvents;
     private final TrackingLocationStore store;
+    private final DeviceStore devices;
+    private final @Nullable VehiclePositionProvider provider;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
@@ -32,11 +45,15 @@ class TripCompletedListener {
     TripCompletedListener(
             ProcessedEventRegistry processedEvents,
             TrackingLocationStore store,
+            DeviceStore devices,
+            ObjectProvider<VehiclePositionProvider> providers,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events) {
         this.processedEvents = processedEvents;
         this.store = store;
+        this.devices = devices;
+        this.provider = providers.getIfAvailable();
         this.ids = ids;
         this.clock = clock;
         this.events = events;
@@ -82,6 +99,24 @@ class TripCompletedListener {
         if (vehicleId == null || from == null || to == null) {
             return null;
         }
-        return store.deviceDistanceKm(event.companyId(), vehicleId, from, to).orElse(null);
+        return providerDistance(event.companyId(), vehicleId, from, to)
+                .or(() -> store.deviceDistanceKm(event.companyId(), vehicleId, from, to))
+                .orElse(null);
+    }
+
+    private Optional<BigDecimal> providerDistance(UUID companyId, UUID vehicleId, Instant from, Instant to) {
+        var source = provider;
+        if (source == null) {
+            return Optional.empty();
+        }
+        try {
+            return devices.activeMappings(companyId).stream()
+                    .filter(mapping -> mapping.vehicleId().equals(vehicleId))
+                    .findFirst()
+                    .flatMap(mapping -> source.distanceKm(mapping.deviceId(), from, to));
+        } catch (RuntimeException e) {
+            log.warn("provider_distance_failed error={}", e.getClass().getSimpleName());
+            return Optional.empty();
+        }
     }
 }

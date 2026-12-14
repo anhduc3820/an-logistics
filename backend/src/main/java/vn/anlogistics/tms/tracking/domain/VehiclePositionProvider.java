@@ -12,7 +12,10 @@ public interface VehiclePositionProvider {
     /** Vị trí mới từ sau con trỏ; nhà cung cấp không hỗ trợ con trỏ thì trả vị trí hiện tại của mọi xe. */
     PositionBatch fetch(ProviderCursor cursor);
 
-    /** Quãng đường nhà cung cấp đo được; rỗng thì tự tính từ các điểm đã lưu. */
+    /**
+     * Quãng đường nhà cung cấp đo được; rỗng thì tự tính từ các điểm đã lưu. Được gọi trong giao dịch của nơi nhận
+     * {@code TripCompleted}: bản gọi ra ngoài phải đặt hết giờ ngắn.
+     */
     Optional<BigDecimal> distanceKm(String deviceId, Instant from, Instant to);
 
     record ProviderCursor(@Nullable String value) {}
