@@ -1921,7 +1921,7 @@ Nguồn: `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md` và `docs/k
 
 ## Đ-48. Sửa cho khớp vận hành: ngày nghiệp vụ, kênh nhận đơn, khoá cài đặt (2026-12-14)
 
-Điểm 1–5 đã hiện thực (P19); điểm 6 (`shift.types`) chưa (P26).
+Điểm 1–5 đã hiện thực (P19); điểm 6 (`shift.types`) chưa (P26). Thêm `WECHAT` vào `sourceChannel` bị `oasdiff` coi là phá vỡ v1 vì enum có trong phản hồi; chủ dự án cho qua (2026-12-14): đúng 8 lỗi đó nằm trong `api/oasdiff-err-ignore.txt`, nơi dùng trường này (web quản trị) triển khai cùng máy chủ.
 
 1. **Ngày nghiệp vụ:** khoá `business_day.cutoff_time` (mặc định `"04:00"`, giờ Việt Nam). Thời điểm trước giờ cắt thuộc ngày hôm trước. Áp cho xếp kỳ (BR-23), báo cáo theo ngày (RPT-03), ngày của ca và dữ kiện "Qua đêm" (đếm số lần chuyến còn chạy qua giờ cắt). Kỳ đã chốt không tính lại (BR-24). Đây là cách gần đúng của "ngày bắt đầu ca": ca đêm kéo quá 04:00 sẽ tính sang ngày sau, chấp nhận.
 2. **Kênh nhận đơn:** `source_channel` thêm `WECHAT` (migration mới).
