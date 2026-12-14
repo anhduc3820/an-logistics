@@ -2038,7 +2038,7 @@ export interface components {
             contractId?: string;
             customerRef?: string;
             /** @enum {string} */
-            sourceChannel: "PHONE" | "ZALO" | "EMAIL" | "OTHER";
+            sourceChannel: "PHONE" | "ZALO" | "WECHAT" | "EMAIL" | "OTHER";
             requestedBy?: string;
             /** Format: date-time */
             requestedAt?: string;
@@ -2136,7 +2136,7 @@ export interface components {
             contractId?: string;
             customerRef?: string;
             /** @enum {string} */
-            sourceChannel?: "PHONE" | "ZALO" | "EMAIL" | "OTHER";
+            sourceChannel?: "PHONE" | "ZALO" | "WECHAT" | "EMAIL" | "OTHER";
             totalWeightKg?: number;
             totalVolumeM3?: number;
             /** Format: int32 */
@@ -2828,7 +2828,7 @@ export interface components {
             contractId?: string;
             customerRef?: string;
             /** @enum {string} */
-            sourceChannel: "PHONE" | "ZALO" | "EMAIL" | "OTHER";
+            sourceChannel: "PHONE" | "ZALO" | "WECHAT" | "EMAIL" | "OTHER";
             requestedBy?: string;
             /** Format: date-time */
             requestedAt?: string;

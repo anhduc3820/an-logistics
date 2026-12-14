@@ -350,4 +350,19 @@ class OrderApiIT extends IntegrationTestBase {
                 .body("status", equalTo("DONE"))
                 .body("kind", equalTo("ORDERS_XLSX"));
     }
+
+    @Test
+    void ORD01_createsOrderFromWeChat() {
+        var body = new java.util.HashMap<>(orderBody(customer(), "PO-WECHAT"));
+        body.put("sourceChannel", "WECHAT");
+
+        String id = api().body(body)
+                .post("/api/v1/orders")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("order.id");
+
+        api().get("/api/v1/orders/" + id).then().statusCode(200).body("order.sourceChannel", equalTo("WECHAT"));
+    }
 }

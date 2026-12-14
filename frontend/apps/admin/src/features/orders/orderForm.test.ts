@@ -30,6 +30,10 @@ describe('order form (BR-01, BR-02)', () => {
     expect(messages(valid())).toEqual([]);
   });
 
+  it('ORD01_acceptsWeChatChannel', () => {
+    expect(messages({ ...valid(), sourceChannel: 'WECHAT' })).toEqual([]);
+  });
+
   it('BR01_requiresCustomerAndAddress', () => {
     const value = valid();
     value.customerId = '';

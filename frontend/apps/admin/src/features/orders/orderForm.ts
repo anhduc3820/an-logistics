@@ -50,7 +50,7 @@ export const orderFormSchema = z
     customerId: z.string().min(1, E.customerRequired),
     contractId: z.string(),
     customerRef: z.string().max(100),
-    sourceChannel: z.enum(['PHONE', 'ZALO', 'EMAIL', 'OTHER']),
+    sourceChannel: z.enum(['PHONE', 'ZALO', 'WECHAT', 'EMAIL', 'OTHER']),
     requestedBy: z.string().max(120),
     requiredVehicleTypeId: z.string(),
     requiredBodyType: z.string().max(60),

@@ -4520,6 +4520,7 @@ components:
           enum:
           - PHONE
           - ZALO
+          - WECHAT
           - EMAIL
           - OTHER
         requestedBy:
@@ -4715,6 +4716,7 @@ components:
           enum:
           - PHONE
           - ZALO
+          - WECHAT
           - EMAIL
           - OTHER
         totalWeightKg:
@@ -6177,6 +6179,7 @@ components:
           enum:
           - PHONE
           - ZALO
+          - WECHAT
           - EMAIL
           - OTHER
         requestedBy:
