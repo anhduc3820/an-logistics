@@ -34,7 +34,11 @@ openssl ec -in vapid.pem -pubout -outform DER 2>/dev/null | tail -c 65 | openssl
 
 Đặt trong SSM dưới `/tms/{env}/`: `push/vapid-private-key` (SecureString), `push/vapid-public-key`, `push/vapid-subject` (`mailto:…` hoặc `https://…`), `config/push-sender` = `webpush`. Xoá `vapid.pem`. Triển khai lại để sinh `.env`.
 
-**Đổi khoá làm mất mọi đăng ký:** mỗi tài xế phải mở ứng dụng để đăng ký lại.
+**Đổi khoá làm mất mọi đăng ký:** ứng dụng đăng ký lại khi tài xế mở màn hình chính lúc có mạng; trước đó tài xế không nhận được thông báo.
+
+## Khoá tìm địa chỉ Vietmap
+
+Đặt `/tms/{env}/geocoding/vietmap-api-key` (SecureString) và `config/geocoding-provider` = `vietmap`, rồi triển khai lại. Chưa đặt thì ô tìm địa chỉ không gợi ý gì.
 
 ## Triển khai
 

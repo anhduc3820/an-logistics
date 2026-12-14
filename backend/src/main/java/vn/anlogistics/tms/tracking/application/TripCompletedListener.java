@@ -111,7 +111,9 @@ class TripCompletedListener {
         }
         try {
             return devices.activeMappings(companyId).stream()
-                    .filter(mapping -> mapping.vehicleId().equals(vehicleId))
+                    // thiết bị ghép sau lúc bắt đầu đo thì số km của nó có phần của xe khác
+                    .filter(mapping -> mapping.vehicleId().equals(vehicleId)
+                            && !mapping.activeFrom().isAfter(from))
                     .findFirst()
                     .flatMap(mapping -> source.distanceKm(mapping.deviceId(), from, to));
         } catch (RuntimeException e) {

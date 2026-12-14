@@ -33,6 +33,7 @@ class TripCompletedListenerTest {
 
     private final UUID company = UUID.randomUUID();
     private final UUID vehicle = UUID.randomUUID();
+    private Instant mappedFrom = Instant.EPOCH;
 
     @Test
     void usesTheProviderDistance() {
@@ -54,6 +55,15 @@ class TripCompletedListenerTest {
         assertThat(measure(null)).isEqualTo(FROM_POINTS);
     }
 
+    @Test
+    void aDeviceMappedAfterTheStartIsNotUsed() {
+        var source = mock(VehiclePositionProvider.class);
+        when(source.distanceKm(any(), any(), any())).thenReturn(Optional.of(FROM_PROVIDER));
+        mappedFrom = Instant.parse("2026-12-14T02:00:00Z");
+
+        assertThat(measure(source)).isEqualTo(FROM_POINTS);
+    }
+
     private @Nullable BigDecimal measure(@Nullable VehiclePositionProvider source) {
         var processed = mock(ProcessedEventRegistry.class);
         when(processed.firstTime(any(), any())).thenReturn(true);
@@ -61,8 +71,8 @@ class TripCompletedListenerTest {
         when(store.deviceDistanceKm(any(), any(), any(), any())).thenReturn(Optional.of(FROM_POINTS));
         var devices = mock(DeviceStore.class);
         when(devices.activeMappings(company))
-                .thenReturn(List.of(new DeviceStore.Mapping(
-                        UUID.randomUUID(), company, "DEV-1", vehicle, "51C12345", Instant.EPOCH)));
+                .thenReturn(List.of(
+                        new DeviceStore.Mapping(UUID.randomUUID(), company, "DEV-1", vehicle, "51C12345", mappedFrom)));
         @SuppressWarnings("unchecked")
         ObjectProvider<VehiclePositionProvider> providers = mock(ObjectProvider.class);
         when(providers.getIfAvailable()).thenReturn(source);

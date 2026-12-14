@@ -5,6 +5,7 @@ import { PushOptIn } from '../screens/PushOptIn.js';
 import { forgetSession } from '../session/sessionCache.js';
 import { vi } from '../vi.js';
 import { readPushMessage, tripIdFromUrl } from './pushMessage.js';
+import { subscribeToPush } from './pushRegistration.js';
 
 describe('Thông báo đẩy (P09-T05c, PLT-03)', () => {
   afterEach(() => {
@@ -64,6 +65,23 @@ describe('Thông báo đẩy (P09-T05c, PLT-03)', () => {
 
     expect(unsubscribe).toHaveBeenCalled();
     await db.delete();
+    Reflect.deleteProperty(navigator, 'serviceWorker');
+  });
+
+  it('đổi khoá VAPID thì gỡ đăng ký cũ rồi mới đăng ký lại', async () => {
+    const unsubscribe = vitest.fn(() => Promise.resolve(true));
+    const subscribe = vitest.fn(() => Promise.resolve({ toJSON: () => ({}) }));
+    const old = { unsubscribe, options: { applicationServerKey: new Uint8Array([9]).buffer } };
+    const getSubscription = vitest.fn(() => Promise.resolve(old));
+    Object.defineProperty(navigator, 'serviceWorker', {
+      configurable: true,
+      value: { ready: Promise.resolve({ pushManager: { getSubscription, subscribe } }) },
+    });
+
+    await subscribeToPush('BKey');
+
+    expect(unsubscribe).toHaveBeenCalled();
+    expect(subscribe).toHaveBeenCalled();
     Reflect.deleteProperty(navigator, 'serviceWorker');
   });
 

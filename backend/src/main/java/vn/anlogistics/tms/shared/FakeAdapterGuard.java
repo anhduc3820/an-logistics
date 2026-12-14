@@ -18,7 +18,8 @@ class FakeAdapterGuard {
             return;
         }
         FAKES.forEach((key, fake) -> {
-            if (fake.equals(environment.getProperty(key))) {
+            // @ConditionalOnProperty so havingValue không phân biệt hoa thường
+            if (fake.equalsIgnoreCase(environment.getProperty(key))) {
                 throw new IllegalStateException("Môi trường prod không được dùng bản giả: " + key + "=" + fake);
             }
         });

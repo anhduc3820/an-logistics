@@ -38,7 +38,7 @@ Thử cùng **50 địa chỉ thật** của khách (lấy từ khảo sát) tr�
 
 Đã viết adapter Vietmap (P20-T01, 2026-12-14), bật bằng `tms.geocoding.provider=vietmap`, theo tài liệu công khai, chưa gọi thử API thật:
 - `autocomplete/v4` không trả toạ độ; máy chủ gọi thêm `place/v4` cho tối đa 5 kết quả đầu, tức tới 6 giao dịch mỗi lần tìm. Không thấy session token.
-- Không retry (khác câu "retry và circuit breaker" ở § Quyết định): mỗi lần thử tốn giao dịch và người dùng đang chờ gõ. Có circuit breaker, hết giờ 3 giây mỗi lời gọi.
+- Retry một lần khi 5xx hoặc hết giờ (không retry khi 4xx hay hết hạn mức), có circuit breaker, hết giờ 3 giây mỗi lời gọi.
 - Cache `geocode` 1 giờ; chưa thấy điều khoản lưu kết quả của Vietmap, rà lại khi chốt.
 
 ## Hệ quả

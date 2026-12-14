@@ -62,7 +62,11 @@ class WebPushSenderTest {
             PUSH.stubFor(post("/sub").willReturn(status(code)));
             assertThat(send(false, Duration.ofHours(1))).isEqualTo(PushResult.GONE);
         }
-        PUSH.stubFor(post("/sub").willReturn(status(500)));
+        for (int code : new int[] {429, 500}) {
+            PUSH.stubFor(post("/sub").willReturn(status(code)));
+            assertThat(send(false, Duration.ofHours(1))).isEqualTo(PushResult.FAILED);
+        }
+        PUSH.stubFor(post("/sub").willReturn(status(201).withFixedDelay(6000)));
         assertThat(send(false, Duration.ofHours(1))).isEqualTo(PushResult.FAILED);
     }
 

@@ -4,12 +4,15 @@ import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryConfig;
 import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,12 +22,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import vn.anlogistics.tms.masterdata.domain.LatLng;
 
 /**
  * Tìm địa chỉ qua Vietmap Maps API v4 (ADR-15). {@code autocomplete} không trả toạ độ nên gọi thêm {@code place} cho
- * tối đa {@value #MAX_RESULTS} kết quả đầu. Không thử lại: mỗi lần gọi tốn giao dịch và người dùng đang chờ.
+ * tối đa {@value #MAX_RESULTS} kết quả đầu. Lỗi 5xx hoặc hết giờ thử lại một lần; bị từ chối (4xx, hết hạn mức) thì
+ * không, vì chỉ tốn thêm giao dịch.
  * Nhà cung cấp lỗi thì không có gợi ý, điều phối đặt ghim tay.
  */
 @Component
@@ -45,6 +51,14 @@ class VietmapGeocodingProvider implements GeocodingProvider {
                     .waitDurationInOpenState(Duration.ofSeconds(30))
                     .build());
 
+    private final Retry retry = Retry.of(
+            "vietmap-geocoding",
+            RetryConfig.custom()
+                    .maxAttempts(2)
+                    .waitDuration(Duration.ofMillis(200))
+                    .retryExceptions(HttpServerErrorException.class, ResourceAccessException.class)
+                    .build());
+
     @JsonIgnoreProperties(ignoreUnknown = true)
     record Hit(@JsonProperty("ref_id") String refId, String name, String display) {}
 
@@ -59,6 +73,9 @@ class VietmapGeocodingProvider implements GeocodingProvider {
     }
 
     VietmapGeocodingProvider(String baseUrl, String apiKey, Duration timeout) {
+        if (apiKey.isBlank()) {
+            throw new IllegalStateException("Thiếu tms.geocoding.vietmap.api-key khi provider=vietmap");
+        }
         var factory = new JdkClientHttpRequestFactory(
                 HttpClient.newBuilder().connectTimeout(timeout).build());
         factory.setReadTimeout(timeout);
@@ -70,7 +87,7 @@ class VietmapGeocodingProvider implements GeocodingProvider {
     @Override
     @Cacheable(
             cacheNames = "geocode",
-            key = "T(vn.anlogistics.tms.shared.CacheKeys).global(#query.trim().toLowerCase())",
+            key = "T(vn.anlogistics.tms.shared.CacheKeys).global(#query.trim().toLowerCase() + '|' + #near)",
             unless = "#result == null || #result.isEmpty()")
     public List<AddressCandidate> search(String query, @Nullable LatLng near, @Nullable String sessionToken) {
         try {
@@ -85,10 +102,10 @@ class VietmapGeocodingProvider implements GeocodingProvider {
     @Override
     public Optional<AddressCandidate> reverse(LatLng point) {
         try {
-            Hit[] hits = breaker.executeSupplier(() -> http.get()
+            Hit[] hits = breaker.executeSupplier(() -> retrying(() -> http.get()
                     .uri("/api/reverse/v4?apikey={key}&lat={lat}&lng={lng}", apiKey, point.lat(), point.lng())
                     .retrieve()
-                    .body(Hit[].class));
+                    .body(Hit[].class)));
             if (hits == null || hits.length == 0) {
                 return Optional.empty();
             }
@@ -101,7 +118,7 @@ class VietmapGeocodingProvider implements GeocodingProvider {
     }
 
     private List<AddressCandidate> fetch(String query, @Nullable LatLng near) {
-        Hit[] hits = http.get()
+        Hit[] hits = retrying(() -> http.get()
                 .uri(uri -> {
                     uri.path("/api/autocomplete/v4")
                             .queryParam("apikey", "{key}")
@@ -112,7 +129,7 @@ class VietmapGeocodingProvider implements GeocodingProvider {
                     return uri.build(apiKey, query);
                 })
                 .retrieve()
-                .body(Hit[].class);
+                .body(Hit[].class));
         if (hits == null) {
             return List.of();
         }
@@ -120,10 +137,14 @@ class VietmapGeocodingProvider implements GeocodingProvider {
     }
 
     private AddressCandidate locate(Hit hit) {
-        Place place = Objects.requireNonNull(http.get()
+        Place place = Objects.requireNonNull(retrying(() -> http.get()
                 .uri("/api/place/v4?apikey={key}&refid={ref}", apiKey, hit.refId())
                 .retrieve()
-                .body(Place.class));
+                .body(Place.class)));
         return new AddressCandidate(hit.name(), hit.display(), place.lat(), place.lng(), PROVIDER);
+    }
+
+    private <T> T retrying(Supplier<T> call) {
+        return Retry.decorateSupplier(retry, call).get();
     }
 }

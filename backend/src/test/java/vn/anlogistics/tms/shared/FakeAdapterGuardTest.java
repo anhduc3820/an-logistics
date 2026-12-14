@@ -12,6 +12,7 @@ class FakeAdapterGuardTest {
     void prodRefusesEveryFakeAdapter() {
         assertRefused("tms.geocoding.provider", "fake");
         assertRefused("tms.push.sender", "memory");
+        assertRefused("tms.push.sender", "Memory");
         assertRefused("tms.tracking.provider", "simulated");
     }
 

@@ -55,12 +55,34 @@ class VietmapGeocodingProviderTest {
                 okJson("[]"),
                 status(401),
                 status(423),
+                status(429),
                 status(500),
                 okJson("[]").withFixedDelay(1500));
         for (var response : failures) {
             API.stubFor(get(urlPathEqualTo("/api/autocomplete/v4")).willReturn(response));
             assertThat(provider().search("tran phu", null, null)).isEmpty();
         }
+    }
+
+    @Test
+    void aServerErrorIsRetriedOnceButAQuotaRefusalIsNot() {
+        API.stubFor(get(urlPathEqualTo("/api/autocomplete/v4")).willReturn(status(503)));
+        provider().search("tran phu", null, null);
+        API.verify(2, getRequestedFor(urlPathEqualTo("/api/autocomplete/v4")));
+
+        API.resetRequests();
+        API.stubFor(get(urlPathEqualTo("/api/autocomplete/v4")).willReturn(status(429)));
+        provider().search("tran phu", null, null);
+        API.verify(1, getRequestedFor(urlPathEqualTo("/api/autocomplete/v4")));
+    }
+
+    @Test
+    void aPlaceWithoutCoordinatesGivesNoSuggestions() {
+        API.stubFor(get(urlPathEqualTo("/api/autocomplete/v4"))
+                .willReturn(okJson("[{\"ref_id\":\"auto:1\",\"name\":\"N\",\"display\":\"D\"}]")));
+        API.stubFor(get(urlPathEqualTo("/api/place/v4")).willReturn(okJson("{\"display\":\"D\"}")));
+
+        assertThat(provider().search("tran phu", null, null)).isEmpty();
     }
 
     @Test

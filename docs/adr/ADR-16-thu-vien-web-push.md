@@ -44,7 +44,7 @@
 | --- | --- |
 | Còn được duy trì | `dev.blanke.webpush` bị loại: kho `andreblanke/webpush-java` đã lưu trữ từ 2024-10-30 |
 | Java 25 / Spring Boot 4 | Biên dịch và kiểm thử đơn vị xanh với JDK 25, Boot 4.1; không kéo theo phụ thuộc khi dùng `java.net.http` |
-| RFC 8291, VAPID, `TTL`, `Urgency` | Đạt, `WebPushSenderTest` kiểm header và nội dung đã mã hoá |
+| RFC 8291, VAPID, `TTL`, `Urgency` | `WebPushSenderTest` kiểm header và nội dung không ở dạng rõ; chưa giải mã để kiểm, việc đó chờ gửi thử máy thật |
 | Giấy phép | MIT |
 | Gửi thử Chrome Android và Safari iOS 16.4+ | **Chưa làm**: cần `staging` và máy thật |
 
