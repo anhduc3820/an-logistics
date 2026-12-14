@@ -8041,6 +8041,8 @@ components:
         serverTime:
           type: string
           format: date-time
+        vapidPublicKey:
+          type: string
     DriverBootstrapSettingsView:
       type: object
       properties:

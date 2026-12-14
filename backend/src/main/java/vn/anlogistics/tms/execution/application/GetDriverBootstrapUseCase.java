@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.execution.domain.AppVersionComparator;
@@ -30,13 +31,19 @@ public class GetDriverBootstrapUseCase {
     private final ConsentLookupStore consentLookupStore;
     private final SettingsApi settingsApi;
     private final Clock clock;
+    private final @Nullable String vapidPublicKey;
 
     public GetDriverBootstrapUseCase(
-            ShiftStore shiftStore, ConsentLookupStore consentLookupStore, SettingsApi settingsApi, Clock clock) {
+            ShiftStore shiftStore,
+            ConsentLookupStore consentLookupStore,
+            SettingsApi settingsApi,
+            Clock clock,
+            @Value("${tms.push.vapid.public-key:}") String vapidPublicKey) {
         this.shiftStore = shiftStore;
         this.consentLookupStore = consentLookupStore;
         this.settingsApi = settingsApi;
         this.clock = clock;
+        this.vapidPublicKey = vapidPublicKey.isBlank() ? null : vapidPublicKey;
     }
 
     public record OpenShiftInfo(UUID id, Instant startedAt, Instant lastActivityAt) {}
@@ -59,7 +66,8 @@ public class GetDriverBootstrapUseCase {
             DriverAppSettings settings,
             List<SettingsApi.ReasonCodeSummary> reasonCodes,
             ConsentInfo consent,
-            Instant serverTime) {}
+            Instant serverTime,
+            @Nullable String vapidPublicKey) {}
 
     @RequiresPermission(Permission.DRIVER_SELF)
     @Transactional(readOnly = true)
@@ -94,6 +102,6 @@ public class GetDriverBootstrapUseCase {
                 .map(row -> new ConsentInfo(row.isActive(), row.policyVersion(), row.grantedAt(), row.withdrawnAt()))
                 .orElse(new ConsentInfo(false, null, null, null));
 
-        return new BootstrapResult(openShift, settings, reasonCodes, consent, Instant.now(clock));
+        return new BootstrapResult(openShift, settings, reasonCodes, consent, Instant.now(clock), vapidPublicKey);
     }
 }

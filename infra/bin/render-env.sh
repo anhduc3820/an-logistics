@@ -85,4 +85,15 @@ put POSTGRES_PASSWORD "${param[db/postgres-password]}"
 put TMS_READONLY_PASSWORD "${param[db/readonly-password]}"
 put REDIS_PASSWORD "${param[redis/password]}"
 
+# Tích hợp ngoài: tham số tuỳ chọn, không có thì ứng dụng dùng mặc định "none" (P20).
+optional() { # tên biến, tên tham số
+  if [ -n "${param[$2]:-}" ]; then put "$1" "${param[$2]}"; fi
+}
+optional TMS_PUSH_SENDER config/push-sender
+optional TMS_VAPID_PUBLIC_KEY push/vapid-public-key
+optional TMS_VAPID_PRIVATE_KEY push/vapid-private-key
+optional TMS_VAPID_SUBJECT push/vapid-subject
+optional TMS_GEOCODING_PROVIDER config/geocoding-provider
+optional TMS_VIETMAP_API_KEY geocoding/vietmap-api-key
+
 mv "$tmp" "$out"

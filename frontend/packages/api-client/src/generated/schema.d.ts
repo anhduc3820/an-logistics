@@ -3764,6 +3764,7 @@ export interface components {
             consent?: components["schemas"]["DriverBootstrapConsentView"];
             /** Format: date-time */
             serverTime?: string;
+            vapidPublicKey?: string;
         };
         DriverBootstrapSettingsView: {
             /** Format: int32 */

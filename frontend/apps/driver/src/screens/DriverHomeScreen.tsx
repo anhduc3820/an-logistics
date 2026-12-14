@@ -5,7 +5,6 @@ import {
   submitConsent,
 } from '../api/driverApi.js';
 import { driverDb } from '../db/driverDb.js';
-import { VAPID_PUBLIC_KEY } from '../pwa/pushRegistration.js';
 import { type SwUpdateHandle } from '../pwa/registerSw.js';
 import { vi } from '../vi.js';
 import { CONSENT_POLICY_VERSION } from './ConsentScreen.js';
@@ -189,7 +188,7 @@ export function DriverHomeScreen({
           )}
         </section>
 
-        <PushOptIn publicKey={VAPID_PUBLIC_KEY} />
+        <PushOptIn publicKey={bootstrap.vapidPublicKey ?? null} />
         <TripList db={driverDb} onOpen={onOpenTrip} />
       </main>
 

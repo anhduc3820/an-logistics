@@ -2031,3 +2031,9 @@ Chưa hiện thực (P26-T04).
 
 - `dispatch.stop_tasks.photo_retention_months smallint` chép từ khách lúc gửi chuyến (ADR-22); trống thì dùng `retention.photo_months`.
 - Việc dọn của `execution` (đọc hạn qua `DispatchApi`) xoá **đối tượng S3** của ảnh quá hạn; `FileStorage` thêm thao tác xoá. Dòng `execution.proofs` giữ nguyên (chỉ ghi thêm).
+
+## Đ-52. Khoá công khai VAPID lấy lúc chạy (2026-12-14)
+
+- Một gói phát hành dùng cho cả `staging` và `prod`, nên khoá không nhúng vào PWA lúc build (bỏ `VITE_VAPID_PUBLIC_KEY`).
+- `GET /driver/bootstrap` thêm `vapidPublicKey` (thay đổi cộng thêm); không có khi máy chủ chưa cấu hình, lúc đó ứng dụng không hiện nút bật thông báo.
+- Sửa: tab 4, tab 5.

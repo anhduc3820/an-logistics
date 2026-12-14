@@ -1,9 +1,6 @@
 import { registerPushSubscription } from '../api/driverApi.js';
 import { driverDb, getOrCreateDbDeviceId } from '../db/driverDb.js';
 
-/** Khoá công khai VAPID. Chưa cấu hình thì chưa đăng ký được (gửi thật chờ P09-T04c, ADR-16). */
-export const VAPID_PUBLIC_KEY: string | null = import.meta.env.VITE_VAPID_PUBLIC_KEY ?? null;
-
 function keyBytes(base64Url: string): Uint8Array<ArrayBuffer> {
   const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
   const raw = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));

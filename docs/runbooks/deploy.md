@@ -20,6 +20,22 @@ Quy tắc ở `docs/08-ha-tang-van-hanh.md` § Quy trình CI/CD. `staging` tự 
 | `PROD_DOMAIN` | miền của `production` |
 | `AWS_PROD_DEPLOY_ENABLED` | `true`, đặt sau cùng |
 
+## Khoá VAPID cho thông báo đẩy (một lần mỗi môi trường)
+
+Chủ dự án chạy trên máy mình (Git Bash, cần `openssl`); không gửi khoá qua chat, không commit.
+
+```bash
+openssl ecparam -name prime256v1 -genkey -noout -out vapid.pem
+# bí mật: PKCS#8, base64 một dòng
+openssl pkcs8 -topk8 -nocrypt -in vapid.pem -outform DER | openssl base64 -A; echo
+# công khai: điểm 65 byte, base64url
+openssl ec -in vapid.pem -pubout -outform DER 2>/dev/null | tail -c 65 | openssl base64 -A | tr '+/' '-_' | tr -d '='; echo
+```
+
+Đặt trong SSM dưới `/tms/{env}/`: `push/vapid-private-key` (SecureString), `push/vapid-public-key`, `push/vapid-subject` (`mailto:…` hoặc `https://…`), `config/push-sender` = `webpush`. Xoá `vapid.pem`. Triển khai lại để sinh `.env`.
+
+**Đổi khoá làm mất mọi đăng ký:** mỗi tài xế phải mở ứng dụng để đăng ký lại.
+
 ## Triển khai
 
 1. Chọn commit trên `master` mà job `deploy-staging` đã xanh, và đã kiểm trên `staging`.
