@@ -32,6 +32,7 @@ export const LAYOUT_VI = {
     expiringDocuments: 'Giấy tờ sắp hết hạn',
     paperwork: 'Chứng từ gốc',
     reports: 'Báo cáo',
+    shiftHours: 'Giờ ca tài xế',
     settlement: 'Đối soát',
     corrections: 'Sửa số liệu',
     deviceMappings: 'Thiết bị hành trình',

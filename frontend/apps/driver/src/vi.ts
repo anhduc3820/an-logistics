@@ -96,6 +96,7 @@ export const vi = {
     proofDocument: 'ảnh biên bản',
     proofRecipient: 'tên người nhận',
     proofPaperwork: 'thu chứng từ',
+    proofPallets: 'số pallet giao và vỏ thu về',
   },
   actions: {
     accept: 'Nhận chuyến',
@@ -200,6 +201,9 @@ export const vi = {
     document: 'Ảnh biên bản',
     recipient: 'Tên người nhận',
     paperwork: 'Đã thu chứng từ',
+    palletsDelivered: 'Số pallet đã giao',
+    palletsReturned: 'Số vỏ pallet thu về',
+    palletsHint: 'Nhập 0 nếu không thu được vỏ.',
     capture: 'Chụp ảnh',
     takePhoto: 'Chụp',
     closeCamera: 'Đóng camera',
@@ -215,6 +219,7 @@ export const vi = {
       SIGNATURE: 'Thiếu chữ ký',
       DOCUMENT_PHOTO: 'Thiếu ảnh biên bản',
       RECIPIENT_NAME: 'Thiếu tên người nhận',
+      PALLETS: 'Thiếu số pallet giao hoặc vỏ thu về',
     },
   },
   waybill: {

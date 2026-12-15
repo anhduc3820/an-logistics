@@ -11,7 +11,7 @@ Lần đầu ứng dụng hỏi đồng ý thu vị trí **trong ca làm việc*
 ## Một chuyến
 1. **Nhận chuyến** (hoặc từ chối kèm lý do). Mở **Giấy vận tải**, xem được cả khi không có mạng.
 2. **Bắt đầu chuyến:** nhập số km trên đồng hồ và chụp ảnh đồng hồ.
-3. Tại mỗi điểm: **Dẫn đường** (mở Google Maps) → **Đã tới điểm** → **Bắt đầu bốc/dỡ hàng** → **Hoàn thành việc** → **Rời điểm**. Khi hoàn thành cần đủ bằng chứng khách yêu cầu: ảnh hàng, ảnh biên bản, chữ ký, tên người nhận.
+3. Tại mỗi điểm: **Dẫn đường** (mở Google Maps) → **Đã tới điểm** → **Bắt đầu bốc/dỡ hàng** → **Hoàn thành việc** → **Rời điểm**. Khi hoàn thành cần đủ bằng chứng khách yêu cầu: ảnh hàng, ảnh biên bản, chữ ký, tên người nhận. Với khách thu hồi vỏ pallet, nhập thêm **số pallet đã giao** và **số vỏ thu về** (nhập 0 nếu không thu được vỏ).
 4. **Báo vấn đề** nếu giao thiếu, sai hàng, hàng hỏng hoặc không giao được (chọn lý do, chụp ảnh).
 5. **Kết thúc chuyến:** nhập km cuối và chụp ảnh đồng hồ.
 

@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -346,7 +347,7 @@ public class TripStore {
                         select t.id, t.stop_id, t.order_id, t.order_point_id, t.status, t.completed_at,
                                t.recipient_name, t.required_photos,
                                t.signature_required, t.document_photo_required, t.recipient_name_required,
-                               t.paperwork_collect_required
+                               t.paperwork_collect_required, t.pallet_return_required
                         from dispatch.stop_tasks t join dispatch.stops s on s.id = t.stop_id
                         where t.company_id = :companyId and s.trip_id = :tripId
                         order by s.seq, t.created_at, t.id""")
@@ -365,7 +366,8 @@ public class TripStore {
                                 rs.getBoolean("signature_required"),
                                 rs.getBoolean("document_photo_required"),
                                 rs.getBoolean("recipient_name_required"),
-                                rs.getBoolean("paperwork_collect_required"))))
+                                rs.getBoolean("paperwork_collect_required"),
+                                rs.getBoolean("pallet_return_required"))))
                 .list();
     }
 
@@ -704,7 +706,8 @@ public class TripStore {
                         update dispatch.stop_tasks
                         set required_photos = :photos, signature_required = :signature,
                             document_photo_required = :documentPhoto, recipient_name_required = :recipientName,
-                            paperwork_collect_required = :paperwork, updated_at = :now, updated_by = :actorId,
+                            paperwork_collect_required = :paperwork, pallet_return_required = :palletReturn,
+                            updated_at = :now, updated_by = :actorId,
                             version = version + 1
                         where company_id = :companyId and id = :id""")
                 .param("companyId", companyId)
@@ -714,9 +717,64 @@ public class TripStore {
                 .param("documentPhoto", proof.documentPhotoRequired())
                 .param("recipientName", proof.recipientNameRequired())
                 .param("paperwork", proof.paperworkCollectRequired())
+                .param("palletReturn", proof.palletReturnRequired())
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+    }
+
+    /** Đ-51: hạn lưu ảnh riêng của khách, chép vào việc cùng lúc với yêu cầu bằng chứng. */
+    public void updatePhotoRetention(UUID companyId, UUID taskId, @Nullable Short photoRetentionMonths) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks set photo_retention_months = :months
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("months", photoRetentionMonths)
+                .update();
+    }
+
+    /** Đ-51: hạn lưu ảnh riêng của các việc; việc không có hạn riêng không xuất hiện. */
+    public Map<UUID, Short> photoRetentionOverrides(UUID companyId, Collection<UUID> taskIds) {
+        if (taskIds.isEmpty()) {
+            return Map.of();
+        }
+        var result = new HashMap<UUID, Short>();
+        jdbc.sql("""
+                        select id, photo_retention_months from dispatch.stop_tasks
+                        where company_id = :companyId and id in (:ids) and photo_retention_months is not null""")
+                .param("companyId", companyId)
+                .param("ids", taskIds)
+                .query((rs, n) -> {
+                    result.put(rs.getObject("id", UUID.class), rs.getShort("photo_retention_months"));
+                    return null;
+                })
+                .list();
+        return result;
+    }
+
+    /** Đ-51: việc có hạn riêng ngắn hơn hạn chung và đã quá hạn riêng (tính từ lúc hoàn thành). */
+    public Map<UUID, Short> tasksPastShortRetention(UUID companyId, int defaultMonths, Instant now, int limit) {
+        var result = new HashMap<UUID, Short>();
+        jdbc.sql("""
+                        select id, photo_retention_months from dispatch.stop_tasks
+                        where company_id = :companyId
+                          and photo_retention_months is not null and photo_retention_months < :defaultMonths
+                          and completed_at is not null
+                          and completed_at < (:now at time zone 'Asia/Ho_Chi_Minh'
+                                              - make_interval(months => photo_retention_months::int))
+                                             at time zone 'Asia/Ho_Chi_Minh'
+                        order by completed_at limit :limit""")
+                .param("companyId", companyId)
+                .param("defaultMonths", defaultMonths)
+                .param("now", Timestamp.from(now))
+                .param("limit", limit)
+                .query((rs, n) -> {
+                    result.put(rs.getObject("id", UUID.class), rs.getShort("photo_retention_months"));
+                    return null;
+                })
+                .list();
+        return result;
     }
 
     /** Chuyến chưa kết thúc đang chứa việc hiệu lực của đơn, theo thứ tự ID để khoá không chéo nhau. */
@@ -789,6 +847,8 @@ public class TripStore {
             UUID taskId,
             StopTaskStatus status,
             @Nullable String recipientName,
+            @Nullable Integer palletsDelivered,
+            @Nullable Integer palletsReturned,
             boolean backfilled,
             Instant completedAt,
             Instant now,
@@ -798,6 +858,8 @@ public class TripStore {
                         set status = :status,
                             completed_at = :completedAt,
                             recipient_name = :recipientName,
+                            pallets_delivered = :palletsDelivered,
+                            pallets_returned = :palletsReturned,
                             backfilled = :backfilled,
                             updated_at = :now,
                             updated_by = :actorId,
@@ -808,6 +870,8 @@ public class TripStore {
                 .param("status", status.name())
                 .param("completedAt", Timestamp.from(completedAt))
                 .param("recipientName", recipientName)
+                .param("palletsDelivered", palletsDelivered)
+                .param("palletsReturned", palletsReturned)
                 .param("backfilled", backfilled)
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)

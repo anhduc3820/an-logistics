@@ -10,6 +10,7 @@ Quy định: `docs/03-co-so-du-lieu.md` § Khối lượng, phân vùng và th�
 | `PhotoLinkCleanupJob` (settlement) | `photo_links` | hết hạn |
 | `LocationRetentionJob` (tracking) | phân vùng `location_points` (lưu `trip_tracks` trước) | `retention.location_months` (mặc định 12) |
 | `EventLocationRetentionJob` (execution) | phân vùng `event_locations` | `retention.photo_months` (mặc định 24) |
+| `ProofObjectRetentionJob` (execution, 03:05) | đối tượng S3 của ảnh (`proofs`), ghi `proof_purges` | `retention.photo_months`, hoặc hạn riêng của khách (Đ-51) |
 
 Không bao giờ dọn: `driver_events`, `audit_log`, `statement_versions` (`tms_app` không có `DELETE`; kiểm bởi `ImmutableTablesProtectedIT`). `spring_session` do Spring Session tự dọn.
 

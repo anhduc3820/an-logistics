@@ -80,6 +80,7 @@ class CustomerController {
             @Nullable Boolean recipientNameRequired,
             @Nullable Boolean paperworkRequired,
             @Nullable Boolean paperworkReturnRequired,
+            @Nullable Boolean palletReturnRequired,
             @Nullable Boolean noShare,
             @Nullable Short photoRetentionMonths) {}
 
@@ -98,6 +99,7 @@ class CustomerController {
             boolean recipientNameRequired,
             boolean paperworkRequired,
             boolean paperworkReturnRequired,
+            @Nullable Boolean palletReturnRequired,
             boolean noShare,
             @Nullable Short photoRetentionMonths,
             boolean archived,
@@ -160,6 +162,7 @@ class CustomerController {
                 body.recipientNameRequired(),
                 body.paperworkRequired(),
                 body.paperworkReturnRequired(),
+                body.palletReturnRequired(),
                 body.noShare(),
                 body.photoRetentionMonths()));
     }
@@ -183,6 +186,7 @@ class CustomerController {
                 body.recipientNameRequired(),
                 body.paperworkRequired(),
                 body.paperworkReturnRequired(),
+                body.palletReturnRequired(),
                 body.noShare(),
                 body.photoRetentionMonths(),
                 body.archived(),

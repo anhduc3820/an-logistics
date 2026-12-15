@@ -101,4 +101,40 @@ class StatementTemplateTest {
         assertThat(StatementTemplate.isKnown("X")).isFalse();
         assertThatThrownBy(() -> StatementTemplate.of("X")).isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void BR33_palletColumnsAppearOnlyWhenStatementHasPalletCounts() {
+        var plain = List.of(StatementSamples.line(1));
+        var withPallets = List.of(StatementSamples.line(1, 12, 10));
+        for (var template : List.of(new ByOrderTemplate(), new ByStopTemplate())) {
+            assertThat(template.headers(plain)).isEqualTo(template.headers());
+            assertThat(template.headers(withPallets))
+                    .hasSize(template.headers().size() + 3)
+                    .containsSequence("Pallet giao", "Vỏ pallet thu về", "Chênh lệch vỏ");
+            assertThat(template.headers(withPallets).getLast()).isEqualTo("Ghi chú dữ liệu");
+            assertThat(template.rows(plain).getFirst()).hasSameSizeAs(template.headers(plain));
+            assertThat(template.rows(withPallets).getFirst()).hasSameSizeAs(template.headers(withPallets));
+        }
+    }
+
+    @Test
+    void BR33_showsDeliveredReturnedAndDifference() {
+        var rows = new ByStopTemplate().rows(List.of(StatementSamples.line(1, 12, 10)));
+        var row = rows.getFirst();
+        int at = row.size() - 4;
+        assertThat(row.subList(at, at + 3)).containsExactly(new Cell.Count(12), new Cell.Count(10), new Cell.Count(2));
+        var byOrder = new ByOrderTemplate()
+                .rows(List.of(StatementSamples.line(1, 12, 0)))
+                .getFirst();
+        assertThat(byOrder.subList(byOrder.size() - 4, byOrder.size() - 1))
+                .containsExactly(new Cell.Count(12), new Cell.Count(0), new Cell.Count(12));
+    }
+
+    @Test
+    void BR33_missingCountsLeaveDifferenceEmpty() {
+        var row = new ByStopTemplate()
+                .rows(List.of(StatementSamples.line(1, 5, null)))
+                .getFirst();
+        assertThat(row.get(row.size() - 2)).isEqualTo(Cell.EMPTY);
+    }
 }

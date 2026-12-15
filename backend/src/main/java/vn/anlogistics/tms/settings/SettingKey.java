@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Danh mục đúng 26 khoá cài đặt của hệ thống (PLT-05, Đ-12). Khai báo trong mã kèm kiểu, giới hạn và mặc định; cơ sở
+ * Danh mục đúng 28 khoá cài đặt của hệ thống (PLT-05, Đ-12). Khai báo trong mã kèm kiểu, giới hạn và mặc định; cơ sở
  * dữ liệu chỉ giữ giá trị JSONB. Ngưỡng bảo mật không nằm ở đây (biến môi trường).
  */
 public final class SettingKey<T> {
@@ -19,7 +19,8 @@ public final class SettingKey<T> {
         STRING,
         ENUM,
         INTEGER_LIST,
-        UUID_LIST
+        UUID_LIST,
+        OBJECT_LIST
     }
 
     public static final SettingKey<Integer> GEOFENCE_DEFAULT_RADIUS_M =
@@ -82,6 +83,17 @@ public final class SettingKey<T> {
     /** Số ngày đường dẫn theo dõi đơn còn hiệu lực sau khi đơn kết thúc (TRK-04, Đ-47). */
     public static final SettingKey<Integer> TRACKING_LINK_EXPIRE_DAYS = integer("tracking_link.expire_days", 7, 1, 90);
 
+    /** Kiểu ca để báo cáo "Giờ ca theo tài xế" (RPT-03, Đ-48 điểm 6): mỗi phần tử {@code code,start,end,breakMinutes}. */
+    public static final SettingKey<List<Map<String, Object>>> SHIFT_TYPES = new SettingKey<>(
+            "shift.types",
+            ValueType.OBJECT_LIST,
+            List.of(
+                    Map.of("code", "DAY", "start", "08:00", "end", "20:00", "breakMinutes", 60),
+                    Map.of("code", "NIGHT", "start", "17:00", "end", "02:00", "breakMinutes", 60)),
+            null,
+            null,
+            List.of());
+
     private static final List<SettingKey<?>> ALL = List.of(
             GEOFENCE_DEFAULT_RADIUS_M,
             ODOMETER_DEVIATION_PCT,
@@ -109,7 +121,8 @@ public final class SettingKey<T> {
             DISPATCH_MAX_CUSTOMERS_PER_TRIP,
             BUSINESS_DAY_CUTOFF_TIME,
             ORDER_RECURRING_LEAD_DAYS,
-            TRACKING_LINK_EXPIRE_DAYS);
+            TRACKING_LINK_EXPIRE_DAYS,
+            SHIFT_TYPES);
 
     private static final Map<String, SettingKey<?>> BY_KEY =
             ALL.stream().collect(Collectors.toUnmodifiableMap(SettingKey::key, Function.identity()));

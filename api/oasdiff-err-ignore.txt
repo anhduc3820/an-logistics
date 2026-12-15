@@ -6,3 +6,5 @@ POST /api/v1/orders/{id}/cancel added the new `WECHAT` enum value to the `childr
 POST /api/v1/orders/{id}/reschedule added the new `WECHAT` enum value to the `children/items/sourceChannel` response property for the response status `200` (shared schema: `OrderSummaryView`, also at `order/sourceChannel`)
 POST /api/v1/orders/{id}/return added the new `WECHAT` enum value to the `children/items/sourceChannel` response property for the response status `201` (shared schema: `OrderSummaryView`, also at `order/sourceChannel`)
 POST /api/v1/orders/{id}/split added the new `WECHAT` enum value to the `items/sourceChannel` response property for the response status `201`
+GET /api/v1/settings added the new `OBJECT_LIST` enum value to the `items/type` response property for the response status `200`
+PUT /api/v1/settings added the new `OBJECT_LIST` enum value to the `items/type` response property for the response status `200`

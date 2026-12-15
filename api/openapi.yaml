@@ -3589,6 +3589,34 @@ paths:
       x-permission:
         allOf:
         - user.manage
+  /api/v1/reports/shift-hours:
+    get:
+      tags:
+      - report-controller
+      operationId: shiftHours
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShiftHoursReport"
+      x-permission:
+        allOf:
+        - report.read
   /api/v1/reports/operations:
     get:
       tags:
@@ -4719,6 +4747,7 @@ components:
           - ENUM
           - INTEGER_LIST
           - UUID_LIST
+          - OBJECT_LIST
         value: {}
         defaultValue: {}
         min:
@@ -5613,6 +5642,8 @@ components:
           type: boolean
         paperworkReturnRequired:
           type: boolean
+        palletReturnRequired:
+          type: boolean
         noShare:
           type: boolean
         photoRetentionMonths:
@@ -5662,6 +5693,8 @@ components:
         paperworkRequired:
           type: boolean
         paperworkReturnRequired:
+          type: boolean
+        palletReturnRequired:
           type: boolean
         noShare:
           type: boolean
@@ -7344,6 +7377,8 @@ components:
           type: boolean
         paperworkReturnRequired:
           type: boolean
+        palletReturnRequired:
+          type: boolean
         noShare:
           type: boolean
         photoRetentionMonths:
@@ -8010,6 +8045,12 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProofRef"
+        palletsDelivered:
+          type: integer
+          format: int32
+        palletsReturned:
+          type: integer
+          format: int32
     TripSummary:
       type: object
       properties:
@@ -8115,6 +8156,68 @@ components:
             type: string
           uniqueItems: true
         version:
+          type: integer
+          format: int64
+    DriverShiftHours:
+      type: object
+      properties:
+        driverUserId:
+          type: string
+          format: uuid
+        driverName:
+          type: string
+        shifts:
+          type: integer
+          format: int64
+        openShifts:
+          type: integer
+          format: int64
+        workedMinutes:
+          type: integer
+          format: int64
+        overtimeMinutes:
+          type: integer
+          format: int64
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftLine"
+    ShiftHoursReport:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        drivers:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverShiftHours"
+    ShiftLine:
+      type: object
+      properties:
+        shiftId:
+          type: string
+          format: uuid
+        businessDate:
+          type: string
+          format: date
+        shiftType:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        endReason:
+          type: string
+        workedMinutes:
+          type: integer
+          format: int64
+        overtimeMinutes:
           type: integer
           format: int64
     OperationsReport:
@@ -8662,6 +8765,8 @@ components:
         recipientNameRequired:
           type: boolean
         paperworkCollectRequired:
+          type: boolean
+        palletReturnRequired:
           type: boolean
         contactName:
           type: string

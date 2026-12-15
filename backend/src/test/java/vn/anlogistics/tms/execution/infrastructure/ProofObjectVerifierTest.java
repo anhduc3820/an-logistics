@@ -110,6 +110,11 @@ class ProofObjectVerifierTest {
         }
 
         @Override
+        public void deleteObject(Bucket bucket, String key) {
+            files.remove(bucket.name() + ":" + key);
+        }
+
+        @Override
         public boolean exists(Bucket bucket, String key) {
             return files.containsKey(bucket.name() + ":" + key);
         }

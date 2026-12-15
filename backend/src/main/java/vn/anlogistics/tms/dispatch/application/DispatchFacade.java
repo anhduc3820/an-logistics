@@ -3,7 +3,9 @@ package vn.anlogistics.tms.dispatch.application;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -184,11 +186,23 @@ class DispatchFacade implements DispatchApi {
             UUID stopId,
             UUID stopTaskId,
             @Nullable String recipientName,
+            @Nullable Integer palletsDelivered,
+            @Nullable Integer palletsReturned,
             boolean paperworkCollected,
             List<CompletedProofInput> proofs,
             Instant at) {
         return stopActions.completeTask(
-                companyId, performer, tripId, stopId, stopTaskId, recipientName, paperworkCollected, proofs, at);
+                companyId,
+                performer,
+                tripId,
+                stopId,
+                stopTaskId,
+                recipientName,
+                palletsDelivered,
+                palletsReturned,
+                paperworkCollected,
+                proofs,
+                at);
     }
 
     @Override
@@ -200,6 +214,16 @@ class DispatchFacade implements DispatchApi {
     @Override
     public DriverMilestoneOutcome closeTaskWithResult(TaskResultInput input) {
         return stopActions.closeTaskWithResult(input);
+    }
+
+    @Override
+    public Map<UUID, Short> photoRetentionOverrides(UUID companyId, Collection<UUID> stopTaskIds) {
+        return store.photoRetentionOverrides(companyId, stopTaskIds);
+    }
+
+    @Override
+    public Map<UUID, Short> stopTasksPastShortRetention(UUID companyId, int defaultMonths, Instant now, int limit) {
+        return store.tasksPastShortRetention(companyId, defaultMonths, now, limit);
     }
 
     @Override

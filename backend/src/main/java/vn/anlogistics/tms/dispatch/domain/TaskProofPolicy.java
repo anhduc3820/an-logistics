@@ -33,6 +33,20 @@ public final class TaskProofPolicy {
         return null;
     }
 
+    /**
+     * BR-33: việc giao của khách bật thu hồi vỏ pallet chỉ hoàn thành khi có số pallet giao và số vỏ thu về, số nguyên
+     * không âm (thu về 0 hợp lệ). Áp cho cả {@code DONE_WITH_ISSUES} và nhập bù.
+     */
+    public static @Nullable String validatePallets(
+            ProofRequirements requirements, @Nullable Integer palletsDelivered, @Nullable Integer palletsReturned) {
+        if (!requirements.palletReturnRequired()) {
+            return null;
+        }
+        boolean valid =
+                palletsDelivered != null && palletsDelivered >= 0 && palletsReturned != null && palletsReturned >= 0;
+        return valid ? null : ERROR_PROOF_REQUIRED;
+    }
+
     /** Nhập bù (BR-18, Đ-42): ảnh chứng từ của lô thay ảnh, chữ ký, biên bản; tên người nhận vẫn bắt buộc. */
     public static @Nullable String validateBackfill(ProofRequirements requirements, @Nullable String recipientName) {
         if (requirements.recipientNameRequired() && (recipientName == null || recipientName.isBlank())) {

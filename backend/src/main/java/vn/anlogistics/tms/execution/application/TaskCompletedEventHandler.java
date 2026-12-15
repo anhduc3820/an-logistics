@@ -47,6 +47,7 @@ class TaskCompletedEventHandler implements DriverEventHandler {
         }
 
         String recipientName = text(ctx, "recipientName");
+        var pallets = PalletCounts.from(ctx);
         boolean paperworkCollected = ctx.event().payload().get("paperworkCollected") instanceof Boolean b && b;
 
         var reqOpt = dispatch.findTaskRequirements(ctx.companyId(), ctx.performer(), tripId, stopId, stopTaskId);
@@ -88,6 +89,8 @@ class TaskCompletedEventHandler implements DriverEventHandler {
                 stopId,
                 stopTaskId,
                 recipientName,
+                pallets.delivered(),
+                pallets.returned(),
                 paperworkCollected,
                 verified.inputs(),
                 ctx.event().deviceTime());

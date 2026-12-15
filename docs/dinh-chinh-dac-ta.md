@@ -49,6 +49,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-37 | P09 (2026-12-07): chặn hẹn lại điểm đang trong chuyến; `GET /driver/trips/{id}`, `visibleTripIds`; sự kiện tài xế đến muộn là `CONFLICT`; `waybill_version`; `dispatch` nghe `OrderUpdated`; quy tắc gộp điểm dừng | 2, 3, 4, 5 | Chốt · gộp dần theo task |
 | Đ-38 | P10 (2026-12-08): luật tải khi gán, giấy tờ thiếu, giờ dự kiến bắt buộc, kiểm lại khi sửa và gửi; sửa, huỷ chuyến; nhắc hạn; việc cần xử lý; màn hình điều phối | 2, 4 | Chốt · đã gộp |
 | Đ-39 | P11 (2026-12-09): cột `stops.actual_seq` và lý do `STOPS_REORDERED`; quy tắc tiến mốc sai thứ tự (BR-11); hợp đồng `POST /driver/uploads`; `captureFallbackKeys` và `reasonCode` trong `events:batch`; chuyển `EN_ROUTE` tự động | 2, 3, 4, 5 | Chốt · đã gộp |
+| Đ-56 | P26 (2026-12-15): khung triển khai và bảo trì 03:00–06:00 (thay 22:00–05:00), sao lưu full và differential dời 02:00 → 03:30 | 8 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -514,7 +515,7 @@ Danh sách khoá được khai báo trong mã (kiểu dữ liệu, giới hạn,
 | `business_day.cutoff_time` | `"04:00"` | BR-23, RPT-03 (Đ-48) |
 | `dispatch.max_customers_per_trip` | 2 | BR-09 (Đ-48) |
 | `paperwork.on_time_days` | 1 | Chỉ số chứng từ (Đ-48) |
-| `shift.types` | xem Đ-48 | RPT-03 (Đ-48) |
+| `shift.types` | xem Đ-48; kiểu `OBJECT_LIST`: 1..6 phần tử `{code, start HH:mm, end HH:mm, breakMinutes 0..480}`, mã duy nhất | RPT-03 (Đ-48) |
 | `order.recurring_lead_days` | 1 | ORD-06 (Đ-49) |
 | `tracking_link.expire_days` | 7 | TRK-04 (Đ-47) |
 
@@ -677,6 +678,7 @@ create table masterdata.customers (
   -- chứng từ gốc (BR-20)
   paperwork_required boolean not null default false,
   paperwork_return_required boolean not null default false,
+  pallet_return_required boolean not null default false,  -- thu hồi vỏ pallet ở việc giao (BR-33, Đ-50)
   no_share boolean not null default false,     -- "không ghép chung" (BR-09)
   photo_retention_months smallint,             -- null = retention.photo_months
   archived_at timestamptz,
@@ -1906,7 +1908,7 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 
 Còn mở:
 
-- **Xoá ảnh S3 quá hạn (`retention.photo_months`, bỏ qua khách có hạn riêng):** `customers.photo_retention_months` đã có nhưng `execution.proofs` không mang khách và `execution` không được gọi `masterdata` (Đ-24); `FileStorage` chưa có thao tác xoá. Cần chốt cách sao chép hạn riêng của khách vào `StopTask` lúc lập chuyến (Đ-22) hay để quy tắc vòng đời S3 lo. Chưa làm.
+- **Xoá ảnh S3 quá hạn (`retention.photo_months`, bỏ qua khách có hạn riêng):** `customers.photo_retention_months` đã có nhưng `execution.proofs` không mang khách và `execution` không được gọi `masterdata` (Đ-24); `FileStorage` chưa có thao tác xoá. Đã chốt và làm ở Đ-51 (2026-12-15): chép hạn riêng vào `StopTask` lúc gửi chuyến, việc dọn của `execution` xoá đối tượng S3.
 
 ## Đ-46. Sau khảo sát khách hàng: giả định, phạm vi, vai trò (2026-12-14)
 
@@ -1921,14 +1923,14 @@ Nguồn: `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md` và `docs/k
 
 ## Đ-48. Sửa cho khớp vận hành: ngày nghiệp vụ, kênh nhận đơn, khoá cài đặt (2026-12-14)
 
-Điểm 1–5 đã hiện thực (P19); điểm 6 (`shift.types`) chưa (P26). Thêm `WECHAT` vào `sourceChannel` bị `oasdiff` coi là phá vỡ v1 vì enum có trong phản hồi; chủ dự án cho qua (2026-12-14): đúng 8 lỗi đó nằm trong `api/oasdiff-err-ignore.txt`, nơi dùng trường này (web quản trị) triển khai cùng máy chủ.
+Điểm 1–5 đã hiện thực (P19); điểm 6 (`shift.types`, trang "Giờ ca theo tài xế") đã hiện thực ở P26-T01 (2026-12-16; còn chờ HCNS đối chiếu một tháng với bảng chấm công). Thêm `WECHAT` vào `sourceChannel` bị `oasdiff` coi là phá vỡ v1 vì enum có trong phản hồi; chủ dự án cho qua (2026-12-14): đúng 8 lỗi đó nằm trong `api/oasdiff-err-ignore.txt`, nơi dùng trường này (web quản trị) triển khai cùng máy chủ.
 
 1. **Ngày nghiệp vụ:** khoá `business_day.cutoff_time` (mặc định `"04:00"`, giờ Việt Nam). Thời điểm trước giờ cắt thuộc ngày hôm trước. Áp cho xếp kỳ (BR-23), báo cáo theo ngày (RPT-03), ngày của ca và dữ kiện "Qua đêm" (đếm số lần chuyến còn chạy qua giờ cắt). Kỳ đã chốt không tính lại (BR-24). Đây là cách gần đúng của "ngày bắt đầu ca": ca đêm kéo quá 04:00 sẽ tính sang ngày sau, chấp nhận.
 2. **Kênh nhận đơn:** `source_channel` thêm `WECHAT` (migration mới).
 3. **Người bốc xếp:** nhập bù và chuyến thuê ngoài bắt buộc gửi `handledBy` cho từng điểm; không còn mặc định `WAREHOUSE`. Sự kiện cũ thiếu giá trị giữ nguyên. Máy chủ bắt buộc với điểm có `TASK_COMPLETED` hoặc `TASK_ISSUE_REPORTED`; điểm chỉ giao thất bại hoặc bỏ qua không có bốc xếp nên không hỏi, dữ kiện của điểm đó vẫn ghi `WAREHOUSE` (không tính phí).
 4. **Ghép khách:** BR-09 thêm cảnh báo `MAX_CUSTOMERS_PER_TRIP`; khoá `dispatch.max_customers_per_trip` (mặc định 2).
 5. **Chứng từ gốc đúng hạn:** khoá `paperwork.on_time_days` (mặc định 1) thay cho 7 ngày cứng.
-6. **Giờ ca:** khoá `shift.types` (mặc định `[{"code":"DAY","start":"08:00","end":"20:00","breakMinutes":60},{"code":"NIGHT","start":"17:00","end":"02:00","breakMinutes":60}]`) cho trang "Giờ ca theo tài xế" của RPT-03. Không tính lương.
+6. **Giờ ca:** khoá `shift.types` (mặc định `[{"code":"DAY","start":"08:00","end":"20:00","breakMinutes":60},{"code":"NIGHT","start":"17:00","end":"02:00","breakMinutes":60}]`) cho trang "Giờ ca theo tài xế" của RPT-03. Không tính lương. Cách tính (P26-T01): ca xếp vào kiểu có giờ bắt đầu gần giờ mở ca nhất (vòng 24 giờ), nên mọi ca đều có kiểu; giờ làm = (đóng − mở) − nghỉ; chuẩn ca = độ dài ca (qua nửa đêm thì cộng 24 giờ) − nghỉ; vượt chuẩn = phần dương của giờ làm − chuẩn ca. Ngày nghiệp vụ tính theo giờ mở ca và `business_day.cutoff_time`. Ca đang mở chưa có giờ đóng thì đếm riêng, không cộng giờ; ca tự đóng (BR-27) có giờ đóng nên tính như thường. Báo cáo là view `reporting.v_shifts` + `GET /reports/shift-hours` (quyền `report.read`); xuất Excel chưa làm.
 
 ## Đ-49. Đơn định kỳ ORD-06 (2026-12-14)
 
@@ -2032,7 +2034,7 @@ alter table masterdata.customers
 
 ## Đ-50. Thu hồi vỏ pallet (một phần MDM-09) (2026-12-14)
 
-Chưa hiện thực (P25).
+Đã hiện thực phần P25-T01 (2026-12-15): cờ trên khách (`palletReturnRequired` ở API khách; PUT không gửi thì giữ giá trị cũ), chép lúc gửi chuyến, kiểm BR-33 ở `dispatch` (`TaskProofPolicy.validatePallets`, kể cả nhập bù và `DONE_WITH_ISSUES`), `StopTaskCompleted` mang hai số, bảng kê thêm ba cột "Pallet giao", "Vỏ pallet thu về", "Chênh lệch vỏ" **chỉ khi** bảng kê có điểm mang số pallet (mẫu của khách khác không đổi). Việc **lấy** không có số pallet. Chưa làm: danh sách chênh lệch theo khách/tài xế ở `reporting` (tuỳ chọn).
 
 - **BR-33:** việc giao của khách bật "thu hồi vỏ pallet" chỉ hoàn thành khi có số pallet giao và số vỏ thu về (số nguyên ≥ 0; thu về 0 hợp lệ), kể cả khi việc kết thúc `DONE_WITH_ISSUES`. Thiếu thì chặn (`PROOF_REQUIRED`).
 - `alter table masterdata.customers add column pallet_return_required boolean not null default false;`
@@ -2041,7 +2043,7 @@ Chưa hiện thực (P25).
 
 ## Đ-51. Hạn lưu ảnh riêng theo khách (gỡ điểm còn mở của Đ-45) (2026-12-14)
 
-Chưa hiện thực (P26-T04).
+Đã hiện thực (P26-T04, 2026-12-15). Cách làm: `dispatch.stop_tasks.photo_retention_months` chép lúc gửi chuyến (`TripPlanning.copyProofRequirements`); `DispatchApi.photoRetentionOverrides` và `stopTasksPastShortRetention` cho `execution` đọc hạn riêng; job `ProofObjectRetentionJob` (03:05, ShedLock `execution.proofObjectRetention`) xoá đối tượng S3 rồi ghi `execution.proof_purges` (bảng chỉ ghi thêm, vì `proofs` cấm UPDATE); hạn riêng dài hơn hạn chung thì giữ, ngắn hơn thì xoá sớm (tính từ lúc chụp, hoặc lúc hoàn thành việc với hạn ngắn); S3 lỗi thì không ghi `proof_purges` và thử lại đêm sau; `FileStorage.deleteObject` mới (IAM của máy đã có `s3:DeleteObject`, bucket bật versioning nên bản cũ còn 30 ngày). Việc ảnh cũ trước khi có cột này (hạn riêng trống) dùng hạn chung.
 
 - `dispatch.stop_tasks.photo_retention_months smallint` chép từ khách lúc gửi chuyến (ADR-22); trống thì dùng `retention.photo_months`.
 - Việc dọn của `execution` (đọc hạn qua `DispatchApi`) xoá **đối tượng S3** của ảnh quá hạn; `FileStorage` thêm thao tác xoá. Dòng `execution.proofs` giữ nguyên (chỉ ghi thêm).
@@ -2082,3 +2084,15 @@ Chốt khi làm P22 (đề xuất trong kế hoạch chi tiết, chủ dự án 
 - `ApnsPushSender` dùng HTTP/2 và JWT ES256 sẵn có trong JDK (không thêm thư viện), bật bằng `tms.push.apns.enabled=true`; APNs trả `410`, hoặc `400 BadDeviceToken`, thì xoá đăng ký. Nội dung vẫn `{type, tripId, title}` (tab 5).
 - Cấu hình `tms.push.apns.*` (khoá `.p8` một dòng PKCS#8 base64, Key ID, Team ID, bundle id) lấy từ SSM qua `render-env.sh`. Không có bản giả APNs ở prod ngoài bản `memory` chung của `tms.push.sender`.
 - Mã APNs là định danh thiết bị: không ghi log, không vào cache (tab 7). Sửa: tab 4, tab 5, tab 6, tab 7, tab 8; `api/openapi.yaml`.
+
+## Đ-56. Giờ bảo trì và sao lưu theo ca thật (2026-12-15)
+
+Nguồn: khảo sát câu 51, 66 (ca ngày 8h–20h, ca đêm 17h–2h; giờ cần ổn định nhất 8h–21h). Quyết định tạm của chủ dự án, khách chưa xác nhận.
+
+1. **Khung triển khai và bảo trì chính thức: 03:00–06:00 giờ Việt Nam** (trước là 22:00–05:00, trùng ca đêm). `deploy-window.sh` vẫn **chặn** ngoài khung (không chỉ cảnh báo) và vẫn cho vượt khung khi vá lỗi nghiêm trọng kèm lý do; giữ cơ chế chặn đã có để không hạ một kiểm soát đang chạy.
+2. **Sao lưu full (chủ nhật) và differential (các ngày khác) dời từ 02:00 sang 03:30.** Việc dọn dữ liệu chạy 03:00 (Đ-45) nên không dùng 03:00; 03:30 vẫn trong khung bảo trì. Tạo phân vùng 02:00 (tab 1) giữ nguyên (nhẹ). Snapshot ổ đĩa DLM 01:00 giữ nguyên (đổi giờ là việc Terraform riêng, chưa `apply`).
+3. Triển khai gặp sao lưu đang chạy vẫn chờ khoá `.backup.lock` tối đa 10 phút (`deploy.sh`), nên không đụng nhau.
+4. Với khách: RPO 15 phút, RTO 4 giờ; ứng dụng tài xế vẫn lưu thao tác khi máy chủ ngừng. RTO ngắn hơn trong 8h–21h cần ADR mới (máy dự phòng) và chi phí.
+5. ADR-10 còn câu "khả dụng trong khung 5:00–22:00": không sửa ADR; Đ-56 thay cho phần giờ.
+
+Sửa: tab 8, `infra/bin/deploy-window.sh`, `infra/systemd/tms-backup-*.timer`, `docs/runbooks/deploy.md`, `.github/workflows/deploy-prod.yml`.

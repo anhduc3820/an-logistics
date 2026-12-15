@@ -49,7 +49,13 @@ public final class ByStopTemplate implements StatementTemplate {
     }
 
     @Override
+    public List<String> headers(List<StatementVersionLine> lines) {
+        return StatementCells.withPalletHeaders(HEADERS, StatementTemplate.hasPallets(lines));
+    }
+
+    @Override
     public List<List<Cell>> rows(List<StatementVersionLine> lines) {
+        boolean pallets = StatementTemplate.hasPallets(lines);
         var rows = new ArrayList<List<Cell>>();
         for (var line : lines) {
             var d = line.data();
@@ -62,7 +68,7 @@ public final class ByStopTemplate implements StatementTemplate {
                 empty.set(4, StatementCells.text(d.vehiclePlate()));
                 empty.set(15, new Cell.Text(StatementCells.result(d.orderStatus())));
                 empty.set(17, StatementCells.notes(line.flags(), d.factFlags()));
-                rows.add(List.copyOf(empty));
+                rows.add(StatementCells.withPalletCells(List.copyOf(empty), pallets, null, null));
                 continue;
             }
             for (var s : d.stops()) {
@@ -72,25 +78,29 @@ public final class ByStopTemplate implements StatementTemplate {
                 if (s.backfilled()) {
                     flags.add(LineFlags.BACKFILLED);
                 }
-                rows.add(List.of(
-                        new Cell.Count(rows.size() + 1L),
-                        new Cell.Text(d.orderCode()),
-                        StatementCells.text(d.customerRef()),
-                        StatementCells.text(s.tripCode()),
-                        StatementCells.text(s.vehiclePlate()),
-                        new Cell.Text(StatementCells.pointType(s.pointType())),
-                        new Cell.Text(s.placeName()),
-                        new Cell.Count(s.attemptNo()),
-                        StatementCells.time(s.arrivedAt()),
-                        StatementCells.time(s.workStartedAt()),
-                        StatementCells.time(s.departedAt()),
-                        StatementCells.count(s.waitMin()),
-                        StatementCells.count(s.handlingMin()),
-                        new Cell.Text(StatementCells.handledBy(s.handledBy())),
-                        StatementCells.text(s.recipientName()),
-                        new Cell.Text(StatementCells.result(s.result())),
-                        new Cell.Photos(s.proofs()),
-                        StatementCells.notes(flags, d.factFlags())));
+                rows.add(StatementCells.withPalletCells(
+                        List.of(
+                                new Cell.Count(rows.size() + 1L),
+                                new Cell.Text(d.orderCode()),
+                                StatementCells.text(d.customerRef()),
+                                StatementCells.text(s.tripCode()),
+                                StatementCells.text(s.vehiclePlate()),
+                                new Cell.Text(StatementCells.pointType(s.pointType())),
+                                new Cell.Text(s.placeName()),
+                                new Cell.Count(s.attemptNo()),
+                                StatementCells.time(s.arrivedAt()),
+                                StatementCells.time(s.workStartedAt()),
+                                StatementCells.time(s.departedAt()),
+                                StatementCells.count(s.waitMin()),
+                                StatementCells.count(s.handlingMin()),
+                                new Cell.Text(StatementCells.handledBy(s.handledBy())),
+                                StatementCells.text(s.recipientName()),
+                                new Cell.Text(StatementCells.result(s.result())),
+                                new Cell.Photos(s.proofs()),
+                                StatementCells.notes(flags, d.factFlags())),
+                        pallets,
+                        s.palletsDelivered(),
+                        s.palletsReturned()));
             }
         }
         return rows;

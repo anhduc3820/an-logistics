@@ -55,6 +55,7 @@ function proofLine(task: DriverTripTask): string {
     task.documentPhotoRequired ? vi.trips.proofDocument : null,
     task.recipientNameRequired ? vi.trips.proofRecipient : null,
     task.paperworkCollectRequired ? vi.trips.proofPaperwork : null,
+    task.palletReturnRequired ? vi.trips.proofPallets : null,
   ]
     .filter(Boolean)
     .join(', ');

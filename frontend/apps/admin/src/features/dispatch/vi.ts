@@ -95,6 +95,8 @@ export const DISPATCH_VI = {
     failurePartyOptions: { CUSTOMER: 'Khách hàng', COMPANY: 'Công ty', OTHER: 'Khác' },
     recipientName: 'Người nhận',
     paperworkCollected: 'Đã thu chứng từ gốc',
+    palletsDelivered: 'Số pallet giao',
+    palletsReturned: 'Số vỏ pallet thu về',
     reason: 'Lý do nhập bù',
     documents: 'Ảnh chứng từ (bắt buộc)',
     uploadFailed: 'Tải ảnh lên không thành công',

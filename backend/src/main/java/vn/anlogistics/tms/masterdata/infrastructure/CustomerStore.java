@@ -34,6 +34,7 @@ public class CustomerStore {
             boolean recipientNameRequired,
             boolean paperworkRequired,
             boolean paperworkReturnRequired,
+            boolean palletReturnRequired,
             boolean noShare,
             @Nullable Short photoRetentionMonths,
             @Nullable Instant archivedAt,
@@ -77,7 +78,8 @@ public class CustomerStore {
                         select id, company_id, code, name, tax_code, contact_name, contact_phone, contact_email,
                                billing_address_text, pickup_min_photos, delivery_min_photos, signature_required,
                                document_photo_required, recipient_name_required, paperwork_required,
-                               paperwork_return_required, no_share, photo_retention_months, archived_at, version
+                               paperwork_return_required, pallet_return_required, no_share, photo_retention_months,
+                               archived_at, version
                         from masterdata.customers
                         """ + " " + where + " order by code asc limit :limit offset :offset")
                 .param("companyId", companyId)
@@ -98,7 +100,8 @@ public class CustomerStore {
                         select id, company_id, code, name, tax_code, contact_name, contact_phone, contact_email,
                                billing_address_text, pickup_min_photos, delivery_min_photos, signature_required,
                                document_photo_required, recipient_name_required, paperwork_required,
-                               paperwork_return_required, no_share, photo_retention_months, archived_at, version
+                               paperwork_return_required, pallet_return_required, no_share, photo_retention_months,
+                               archived_at, version
                         from masterdata.customers
                         where company_id = :companyId and id = :id""")
                 .param("companyId", companyId)
@@ -122,6 +125,7 @@ public class CustomerStore {
                         c.recipientNameRequired(),
                         c.paperworkRequired(),
                         c.paperworkReturnRequired(),
+                        c.palletReturnRequired(),
                         c.noShare(),
                         c.photoRetentionMonths()))
                 .orElse(null);
@@ -151,12 +155,12 @@ public class CustomerStore {
                             (id, company_id, created_at, created_by, updated_at, updated_by, version,
                              code, name, tax_code, contact_name, contact_phone, contact_email, billing_address_text,
                              pickup_min_photos, delivery_min_photos, signature_required, document_photo_required,
-                             recipient_name_required, paperwork_required, paperwork_return_required, no_share,
-                             photo_retention_months)
+                             recipient_name_required, paperwork_required, paperwork_return_required,
+                             pallet_return_required, no_share, photo_retention_months)
                         values (:id, :companyId, :now, :actor, :now, :actor, 0,
                                 :code, :name, :taxCode, :contactName, :contactPhone, :contactEmail, :billingAddress,
                                 :pickupMin, :deliveryMin, :sigReq, :docPhotoReq,
-                                :recipReq, :pwReq, :pwRetReq, :noShare, :photoRetention)""")
+                                :recipReq, :pwReq, :pwRetReq, :palletRetReq, :noShare, :photoRetention)""")
                 .param("id", c.id())
                 .param("companyId", c.companyId())
                 .param("now", Timestamp.from(now))
@@ -175,6 +179,7 @@ public class CustomerStore {
                 .param("recipReq", c.recipientNameRequired())
                 .param("pwReq", c.paperworkRequired())
                 .param("pwRetReq", c.paperworkReturnRequired())
+                .param("palletRetReq", c.palletReturnRequired())
                 .param("noShare", c.noShare())
                 .param("photoRetention", c.photoRetentionMonths())
                 .update();
@@ -200,6 +205,7 @@ public class CustomerStore {
                             recipient_name_required = :recipReq,
                             paperwork_required = :pwReq,
                             paperwork_return_required = :pwRetReq,
+                            pallet_return_required = :palletRetReq,
                             no_share = :noShare,
                             photo_retention_months = :photoRetention,
                             archived_at = :archivedAt,
@@ -221,6 +227,7 @@ public class CustomerStore {
                 .param("recipReq", c.recipientNameRequired())
                 .param("pwReq", c.paperworkRequired())
                 .param("pwRetReq", c.paperworkReturnRequired())
+                .param("palletRetReq", c.palletReturnRequired())
                 .param("noShare", c.noShare())
                 .param("photoRetention", c.photoRetentionMonths())
                 .param("archivedAt", c.archivedAt() == null ? null : Timestamp.from(c.archivedAt()))
@@ -382,6 +389,7 @@ public class CustomerStore {
                 rs.getBoolean("recipient_name_required"),
                 rs.getBoolean("paperwork_required"),
                 rs.getBoolean("paperwork_return_required"),
+                rs.getBoolean("pallet_return_required"),
                 rs.getBoolean("no_share"),
                 retention,
                 Optional.ofNullable(rs.getTimestamp("archived_at"))

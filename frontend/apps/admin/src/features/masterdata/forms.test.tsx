@@ -37,6 +37,7 @@ describe('P06 complex form schemas & flows', () => {
       recipientNameRequired: true,
       paperworkRequired: true,
       paperworkReturnRequired: false,
+      palletReturnRequired: true,
       noShare: false,
       archived: false,
     });
@@ -52,6 +53,7 @@ describe('P06 complex form schemas & flows', () => {
       recipientNameRequired: true,
       paperworkRequired: false,
       paperworkReturnRequired: false,
+      palletReturnRequired: true,
       noShare: false,
       archived: false,
     });

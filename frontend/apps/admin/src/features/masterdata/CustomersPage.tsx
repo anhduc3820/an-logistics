@@ -46,6 +46,7 @@ export const customerFormSchema = z.object({
   recipientNameRequired: z.boolean(),
   paperworkRequired: z.boolean(),
   paperworkReturnRequired: z.boolean(),
+  palletReturnRequired: z.boolean(),
   noShare: z.boolean(),
   archived: z.boolean(),
 });
@@ -122,6 +123,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
       recipientNameRequired: true,
       paperworkRequired: false,
       paperworkReturnRequired: false,
+      palletReturnRequired: false,
       noShare: false,
       archived: false,
     },
@@ -149,6 +151,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
         recipientNameRequired: values.recipientNameRequired,
         paperworkRequired: values.paperworkRequired,
         paperworkReturnRequired: values.paperworkReturnRequired,
+        palletReturnRequired: values.palletReturnRequired,
         noShare: values.noShare,
       };
       if (editing?.id) {
@@ -210,6 +213,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
       recipientNameRequired: true,
       paperworkRequired: false,
       paperworkReturnRequired: false,
+      palletReturnRequired: false,
       noShare: false,
       archived: false,
     });
@@ -234,6 +238,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
       recipientNameRequired: row.recipientNameRequired ?? true,
       paperworkRequired: Boolean(row.paperworkRequired),
       paperworkReturnRequired: Boolean(row.paperworkReturnRequired),
+      palletReturnRequired: Boolean(row.palletReturnRequired),
       noShare: Boolean(row.noShare),
       archived: Boolean(row.archivedAt),
     });
@@ -494,6 +499,15 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
               <Form.Item label={MASTERDATA_VI.customers.paperworkReturnRequired}>
                 <Controller
                   name="paperworkReturnRequired"
+                  control={form.control}
+                  render={({ field }) => <Switch checked={field.value} onChange={field.onChange} />}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={12}>
+              <Form.Item label={MASTERDATA_VI.customers.palletReturnRequired}>
+                <Controller
+                  name="palletReturnRequired"
                   control={form.control}
                   render={({ field }) => <Switch checked={field.value} onChange={field.onChange} />}
                 />

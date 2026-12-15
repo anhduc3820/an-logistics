@@ -3,6 +3,8 @@ package vn.anlogistics.tms.reporting.infrastructure;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -235,5 +237,38 @@ public class ReportQueries {
                 .param("companyId", companyId)
                 .param("from", period.from())
                 .param("to", period.to());
+    }
+
+    /** Một ca trong kỳ (theo ngày nghiệp vụ của giờ mở ca); {@code endedAt} trống là ca còn mở. */
+    public record ShiftRow(
+            UUID shiftId,
+            UUID driverUserId,
+            String driverName,
+            Instant startedAt,
+            @Nullable Instant endedAt,
+            @Nullable String endReason,
+            LocalDate businessDate) {}
+
+    public List<ShiftRow> shifts(UUID companyId, ReportPeriod period) {
+        return jdbc.sql("""
+                        select v.shift_id, v.driver_user_id, v.driver_name, v.started_at, v.ended_at, v.end_reason,
+                               v.business_date
+                        from reporting.v_shifts v
+                        where v.company_id = :companyId and v.business_date between :from and :to
+                        order by v.driver_name, v.started_at, v.shift_id""")
+                .param("companyId", companyId)
+                .param("from", java.sql.Date.valueOf(period.from()))
+                .param("to", java.sql.Date.valueOf(period.to()))
+                .query((rs, n) -> new ShiftRow(
+                        rs.getObject("shift_id", UUID.class),
+                        rs.getObject("driver_user_id", UUID.class),
+                        rs.getString("driver_name"),
+                        rs.getTimestamp("started_at").toInstant(),
+                        rs.getTimestamp("ended_at") == null
+                                ? null
+                                : rs.getTimestamp("ended_at").toInstant(),
+                        rs.getString("end_reason"),
+                        rs.getDate("business_date").toLocalDate()))
+                .list();
     }
 }

@@ -111,7 +111,9 @@ class CustomerMessageListenerTest {
                 null,
                 List.of(),
                 false,
-                false);
+                false,
+                null,
+                null);
     }
 
     @Test
@@ -216,7 +218,9 @@ class CustomerMessageListenerTest {
                 null,
                 List.of(),
                 false,
-                false);
+                false,
+                null,
+                null);
 
         listener.on(failed);
 

@@ -14,7 +14,7 @@ class SettingValidatorTest {
 
     @Test
     void registryContainsExactly25KeysOfD12And11ReasonGroups() {
-        assertThat(SettingKey.all()).hasSize(27);
+        assertThat(SettingKey.all()).hasSize(28);
         assertThat(ReasonGroup.values()).hasSize(11);
         assertThat(ReasonGroup.parse("CANCEL")).isEqualTo(ReasonGroup.CANCEL);
         assertThatThrownBy(() -> ReasonGroup.parse("UNKNOWN"))
@@ -103,6 +103,28 @@ class SettingValidatorTest {
                 .isEqualTo("05:30");
         for (var bad : List.of("24:00", "4:00", "04:60", "04:00:00")) {
             assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.BUSINESS_DAY_CUTOFF_TIME, bad))
+                    .isInstanceOf(BusinessRuleViolation.class);
+        }
+    }
+
+    private static Object type(String code, String start, String end, Object breakMinutes) {
+        return java.util.Map.of("code", code, "start", start, "end", end, "breakMinutes", breakMinutes);
+    }
+
+    @Test
+    void shiftTypesAcceptsDefaultsAndNormalizes() {
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.SHIFT_TYPES, SettingKey.SHIFT_TYPES.defaultValue()))
+                .isEqualTo(SettingKey.SHIFT_TYPES.defaultValue());
+    }
+
+    @Test
+    void shiftTypesRejectsBadTimeNegativeBreakDuplicateCodeAndEmptyList() {
+        for (Object bad : List.of(
+                List.of(type("A", "25:00", "02:00", 60)),
+                List.of(type("A", "08:00", "20:00", -1)),
+                List.of(type("A", "08:00", "20:00", 60), type("A", "17:00", "02:00", 60)),
+                List.of())) {
+            assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.SHIFT_TYPES, bad))
                     .isInstanceOf(BusinessRuleViolation.class);
         }
     }

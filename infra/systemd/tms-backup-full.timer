@@ -1,8 +1,8 @@
 [Unit]
-Description=TMS: full chủ nhật 02:00 (tab 8)
+Description=TMS: full chủ nhật 03:30 (tab 8)
 
 [Timer]
-OnCalendar=Sun *-*-* 02:00:00 Asia/Ho_Chi_Minh
+OnCalendar=Sun *-*-* 03:30:00 Asia/Ho_Chi_Minh
 Persistent=true
 
 [Install]

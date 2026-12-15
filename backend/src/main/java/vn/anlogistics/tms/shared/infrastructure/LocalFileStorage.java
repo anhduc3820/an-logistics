@@ -88,6 +88,15 @@ final class LocalFileStorage implements FileStorage {
     }
 
     @Override
+    public void deleteObject(Bucket bucket, String key) {
+        try {
+            Files.deleteIfExists(resolve(bucket, key));
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Không xoá được tệp trong thư mục cục bộ", ex);
+        }
+    }
+
+    @Override
     public boolean exists(Bucket bucket, String key) {
         return Files.isRegularFile(resolve(bucket, key));
     }
