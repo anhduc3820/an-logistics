@@ -24,6 +24,18 @@ class SettingValidatorTest {
     }
 
     @Test
+    void recurringLeadDaysAcceptsZeroToFourteenOnly() {
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, 0))
+                .isEqualTo(0);
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, 14))
+                .isEqualTo(14);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, 15))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, -1))
+                .isInstanceOf(BusinessRuleViolation.class);
+    }
+
+    @Test
     void validatesEverySettingType() {
         assertThat(SettingValidator.validateAndNormalize(SettingKey.GEOFENCE_DEFAULT_RADIUS_M, 250))
                 .isEqualTo(250);

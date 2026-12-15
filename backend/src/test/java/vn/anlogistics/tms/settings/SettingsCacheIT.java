@@ -19,7 +19,7 @@ import vn.anlogistics.tms.identity.infrastructure.PolicyReloader;
 import vn.anlogistics.tms.settings.application.UpdateSettingsUseCase;
 import vn.anlogistics.tms.shared.CacheKeys;
 
-/** Kiểm thử tích hợp 25 khoá cài đặt, 11 nhóm lý do và làm mới cache Redis sau commit (PLT-05, P04-T04). */
+/** Kiểm thử tích hợp 26 khoá cài đặt, 11 nhóm lý do và làm mới cache Redis sau commit (PLT-05, P04-T04). */
 class SettingsCacheIT extends IntegrationTestBase {
 
     @Autowired

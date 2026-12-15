@@ -8,7 +8,7 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Danh mục đúng 25 khoá cài đặt của hệ thống (PLT-05, Đ-12). Khai báo trong mã kèm kiểu, giới hạn và mặc định; cơ sở
+ * Danh mục đúng 26 khoá cài đặt của hệ thống (PLT-05, Đ-12). Khai báo trong mã kèm kiểu, giới hạn và mặc định; cơ sở
  * dữ liệu chỉ giữ giá trị JSONB. Ngưỡng bảo mật không nằm ở đây (biến môi trường).
  */
 public final class SettingKey<T> {
