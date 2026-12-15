@@ -49,6 +49,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-37 | P09 (2026-12-07): chặn hẹn lại điểm đang trong chuyến; `GET /driver/trips/{id}`, `visibleTripIds`; sự kiện tài xế đến muộn là `CONFLICT`; `waybill_version`; `dispatch` nghe `OrderUpdated`; quy tắc gộp điểm dừng | 2, 3, 4, 5 | Chốt · gộp dần theo task |
 | Đ-38 | P10 (2026-12-08): luật tải khi gán, giấy tờ thiếu, giờ dự kiến bắt buộc, kiểm lại khi sửa và gửi; sửa, huỷ chuyến; nhắc hạn; việc cần xử lý; màn hình điều phối | 2, 4 | Chốt · đã gộp |
 | Đ-39 | P11 (2026-12-09): cột `stops.actual_seq` và lý do `STOPS_REORDERED`; quy tắc tiến mốc sai thứ tự (BR-11); hợp đồng `POST /driver/uploads`; `captureFallbackKeys` và `reasonCode` trong `events:batch`; chuyển `EN_ROUTE` tự động | 2, 3, 4, 5 | Chốt · đã gộp |
+| Đ-56 | P26 (2026-12-15): khung triển khai và bảo trì 03:00–06:00 (thay 22:00–05:00), sao lưu full và differential dời 02:00 → 03:30 | 8 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2082,3 +2083,15 @@ Chốt khi làm P22 (đề xuất trong kế hoạch chi tiết, chủ dự án 
 - `ApnsPushSender` dùng HTTP/2 và JWT ES256 sẵn có trong JDK (không thêm thư viện), bật bằng `tms.push.apns.enabled=true`; APNs trả `410`, hoặc `400 BadDeviceToken`, thì xoá đăng ký. Nội dung vẫn `{type, tripId, title}` (tab 5).
 - Cấu hình `tms.push.apns.*` (khoá `.p8` một dòng PKCS#8 base64, Key ID, Team ID, bundle id) lấy từ SSM qua `render-env.sh`. Không có bản giả APNs ở prod ngoài bản `memory` chung của `tms.push.sender`.
 - Mã APNs là định danh thiết bị: không ghi log, không vào cache (tab 7). Sửa: tab 4, tab 5, tab 6, tab 7, tab 8; `api/openapi.yaml`.
+
+## Đ-56. Giờ bảo trì và sao lưu theo ca thật (2026-12-15)
+
+Nguồn: khảo sát câu 51, 66 (ca ngày 8h–20h, ca đêm 17h–2h; giờ cần ổn định nhất 8h–21h). Quyết định tạm của chủ dự án, khách chưa xác nhận.
+
+1. **Khung triển khai và bảo trì chính thức: 03:00–06:00 giờ Việt Nam** (trước là 22:00–05:00, trùng ca đêm). `deploy-window.sh` vẫn **chặn** ngoài khung (không chỉ cảnh báo) và vẫn cho vượt khung khi vá lỗi nghiêm trọng kèm lý do; giữ cơ chế chặn đã có để không hạ một kiểm soát đang chạy.
+2. **Sao lưu full (chủ nhật) và differential (các ngày khác) dời từ 02:00 sang 03:30.** Việc dọn dữ liệu chạy 03:00 (Đ-45) nên không dùng 03:00; 03:30 vẫn trong khung bảo trì. Tạo phân vùng 02:00 (tab 1) giữ nguyên (nhẹ). Snapshot ổ đĩa DLM 01:00 giữ nguyên (đổi giờ là việc Terraform riêng, chưa `apply`).
+3. Triển khai gặp sao lưu đang chạy vẫn chờ khoá `.backup.lock` tối đa 10 phút (`deploy.sh`), nên không đụng nhau.
+4. Với khách: RPO 15 phút, RTO 4 giờ; ứng dụng tài xế vẫn lưu thao tác khi máy chủ ngừng. RTO ngắn hơn trong 8h–21h cần ADR mới (máy dự phòng) và chi phí.
+5. ADR-10 còn câu "khả dụng trong khung 5:00–22:00": không sửa ADR; Đ-56 thay cho phần giờ.
+
+Sửa: tab 8, `infra/bin/deploy-window.sh`, `infra/systemd/tms-backup-*.timer`, `docs/runbooks/deploy.md`, `.github/workflows/deploy-prod.yml`.

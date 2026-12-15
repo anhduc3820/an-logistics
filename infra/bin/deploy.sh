@@ -58,7 +58,7 @@ done
 docker info >/dev/null
 
 mkdir -p "$tms/bin" "$tms/web"
-# không đụng container khi đang sao lưu (backup.sh giữ cùng khoá): khung triển khai prod trùm lên 02:00
+# không đụng container khi đang sao lưu (backup.sh giữ cùng khoá): khung triển khai prod 03:00–06:00 trùm lên giờ sao lưu 03:30
 if command -v flock >/dev/null; then
   exec 9>"$tms/.backup.lock"
   if ! flock -w 600 9; then

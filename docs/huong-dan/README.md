@@ -10,5 +10,6 @@ Mỗi vai trò một file, viết theo màn hình và việc hằng ngày. Quy�
 | Ban giám đốc | [ban-giam-doc.md](ban-giam-doc.md) |
 | Tài xế | [tai-xe.md](tai-xe.md) |
 | Người giữ vai trò (bản cho khách xác nhận) | [nguoi-vai-tro.md](nguoi-vai-tro.md) |
+| Người trực đêm | [truc-dem.md](truc-dem.md) |
 
 Mở web quản trị ở địa chỉ gốc của hệ thống; ứng dụng tài xế ở `/driver/` (thêm vào màn hình chính điện thoại để dùng như ứng dụng).

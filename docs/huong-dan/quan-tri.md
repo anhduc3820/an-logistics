@@ -22,6 +22,11 @@ Menu **Nhật ký thao tác**: tìm theo người, đối tượng, khoảng th�
 - Khi một tài xế yêu cầu bản sao dữ liệu của mình, Quản trị tạo file xuất ZIP (hồ sơ, giấy tờ, chuyến, vị trí, đồng ý): `POST /api/v1/drivers/{id}/data-export`, tải bằng `GET /api/v1/exports/{id}`. Lần xuất được ghi nhật ký. Giao diện cho thao tác này chưa có; dùng API.
 - Dữ liệu vị trí và ảnh quá hạn được xoá tự động mỗi đêm; không cần làm gì.
 
+## Trực đêm và SOS
+- Menu **Tham số vận hành**: `sos.oncall_user_ids` (người trực, đổi khi luân phiên), `sos.hotline` (số do khách cấp, để trống thì ứng dụng tài xế ẩn nút gọi), `sos.escalate_after_min` (mặc định 5). Mọi thay đổi ghi nhật ký.
+- Người có quyền `sos.escalation` (mặc định Ban giám đốc) nhận thông báo khi SOS quá hạn chưa ai nhận. Hướng dẫn cho người trực: [truc-dem.md](truc-dem.md).
+- Khung triển khai và bảo trì 03:00–06:00; sao lưu đầy đủ lúc 03:30 (Đ-56).
+
 ## Khi có sự cố
 Xem `docs/runbooks/su-co-bao-mat.md` và `docs/runbooks/restore.md`.
 

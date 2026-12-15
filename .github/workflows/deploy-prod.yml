@@ -15,7 +15,7 @@ on:
         required: true
         type: string
       out_of_window_reason:
-        description: Chỉ điền khi vá lỗi nghiêm trọng ngoài khung 22:00–05:00 (kho công khai, không ghi dữ liệu riêng)
+        description: Chỉ điền khi vá lỗi nghiêm trọng ngoài khung 03:00–06:00 (kho công khai, không ghi dữ liệu riêng)
         required: false
         type: string
 

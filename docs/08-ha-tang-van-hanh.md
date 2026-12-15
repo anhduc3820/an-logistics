@@ -108,7 +108,7 @@ GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong G
 **Triển khai chính thức:**
 
 1. Gắn tag phiên bản `vX.Y.Z` trên commit đã chạy ổn trên `staging`.
-2. Workflow `deploy-prod` dừng chờ duyệt tay (GitHub Environments) và chỉ chạy trong khung 22:00–05:00, ngoài khung cam kết khả dụng 5:00–22:00. Ngoại lệ: bản vá lỗi nghiêm trọng, chạy tay kèm lý do. Cách làm ở `docs/runbooks/deploy.md` (Đ-33).
+2. Workflow `deploy-prod` dừng chờ duyệt tay (GitHub Environments) và chỉ chạy trong khung bảo trì 03:00–06:00 (sau ca đêm kết thúc 02:00, trước ca ngày 08:00; Đ-56). Ngoại lệ: bản vá lỗi nghiêm trọng, chạy tay kèm lý do. Cách làm ở `docs/runbooks/deploy.md` (Đ-33).
 3. Chụp snapshot EBS trước khi triển khai, rồi triển khai như `staging` với đúng tag ảnh đã kiểm thử (không build lại).
 4. Gián đoạn khi khởi động lại khoảng 20–40 giây; ứng dụng tài xế vẫn lưu thao tác trong hàng chờ nên không mất dữ liệu.
 
@@ -123,7 +123,7 @@ Mục tiêu: mất tối đa 15 phút dữ liệu (RPO) và chạy lại trong 4
 | Lớp | Cách làm | Giữ |
 | --- | --- | --- |
 | Nhật ký giao dịch (WAL) | pgBackRest đẩy lên S3 mỗi khi đầy một file hoặc tối đa 15 phút (`archive_timeout=900`) | Theo 2 bản full gần nhất: khôi phục theo thời điểm 7–14 ngày (ADR-26) |
-| Bản đầy đủ / chênh lệch | Full chủ nhật 02:00, differential các ngày khác 02:00 (hẹn giờ systemd, chạy bù khi máy vừa bật; Đ-33) | 2 bản full gần nhất |
+| Bản đầy đủ / chênh lệch | Full chủ nhật 03:30, differential các ngày khác 03:30 (Đ-33, Đ-56) (hẹn giờ systemd, chạy bù khi máy vừa bật; Đ-33) | 2 bản full gần nhất |
 | Snapshot ổ đĩa | Data Lifecycle Manager 01:00 hằng ngày; thêm một bản trước mỗi lần triển khai chính thức, do `deploy-prod` tạo và tự dọn (Đ-33) | 14 bản mỗi loại |
 | Ảnh trên S3 | Versioning của bucket | Phiên bản cũ 30 ngày |
 | Hạ tầng | Terraform trong repo; cấu hình máy bằng script `infra/bootstrap.sh` | Theo Git |
@@ -167,7 +167,7 @@ Script `ops/monthly-report` chạy ngày 1 hằng tháng, gom số liệu tự �
 | Phần | Nguồn số liệu |
 | --- | --- |
 | Chi phí AWS theo dịch vụ, so với ước tính và tháng trước | Cost Explorer API |
-| Khả dụng trong khung 5:00–22:00, sự cố | Route 53 health check, sổ sự cố |
+| Khả dụng ngoài khung bảo trì 03:00–06:00, sự cố | Route 53 health check, sổ sự cố |
 | Sao lưu, lần khôi phục thử gần nhất | `pgbackrest info`, sổ vận hành |
 | Dung lượng cơ sở dữ liệu, ảnh, ổ đĩa, dự báo | `pg_database_size`, S3 Storage Lens cơ bản, CloudWatch |
 | Bản vá đã cài, cảnh báo bảo mật | Dependabot, lịch sử triển khai |
