@@ -274,6 +274,23 @@ public class RecurringOrderStore {
                 .list();
     }
 
+    /** Đơn nào sinh từ mẫu nào, cho các đơn đã cho (danh sách và chi tiết đơn đánh dấu "định kỳ"). */
+    public java.util.Map<UUID, UUID> findRecurringLinks(UUID companyId, java.util.Collection<UUID> orderIds) {
+        var map = new java.util.HashMap<UUID, UUID>();
+        if (orderIds.isEmpty()) {
+            return map;
+        }
+        jdbc.sql("""
+                        select order_id, recurring_order_id from ordering.recurring_order_runs
+                         where company_id = :c and order_id in (:ids)""")
+                .param("c", companyId)
+                .param("ids", orderIds)
+                .query((rs, n) ->
+                        map.put(rs.getObject("order_id", UUID.class), rs.getObject("recurring_order_id", UUID.class)))
+                .list();
+        return map;
+    }
+
     // ---- ánh xạ ----
 
     private RecurringRow mapRow(ResultSet rs, int n) throws SQLException {

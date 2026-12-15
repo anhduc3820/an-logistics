@@ -167,9 +167,12 @@ export function OrdersPage({ q, status, customerId, page }: OrdersPageProps) {
           {
             title: ORDERS_VI.code,
             render: (_, row) => (
-              <Link to="/orders/$orderId" params={{ orderId: row.id ?? '' }}>
-                {row.code}
-              </Link>
+              <Space size={4}>
+                <Link to="/orders/$orderId" params={{ orderId: row.id ?? '' }}>
+                  {row.code}
+                </Link>
+                {row.recurringOrderId ? <Tag>{ORDERS_VI.recurringBadge}</Tag> : null}
+              </Space>
             ),
           },
           {

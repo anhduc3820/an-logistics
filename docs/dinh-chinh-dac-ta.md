@@ -1932,7 +1932,7 @@ Nguồn: `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md` và `docs/k
 
 ## Đ-49. Đơn định kỳ ORD-06 (2026-12-14)
 
-Chưa hiện thực (P21). Phân hệ `order`; dùng quyền `order.write` (ghi) và `order.read` (đọc), không thêm mã quyền.
+Đã có mã (P21, chi tiết hiện thực ở Đ-53). Phân hệ `order`; dùng quyền `order.write` (ghi) và `order.read` (đọc), không thêm mã quyền.
 
 - **BR-31:** một mẫu sinh tối đa một đơn cho một ngày lấy hàng; chạy lại việc nền không sinh thêm.
 - **BR-32:** mẫu tạm dừng, đã lưu trữ, ngoài khoảng hiệu lực, hợp đồng hết hạn hoặc ngày nằm trong `skip_dates` thì không sinh. Đơn sinh ra qua cùng kiểm tra như đơn nhập tay (BR-01, BR-02); lỗi kiểm tra thì ghi lỗi vào lần chạy, hiện trên màn mẫu đơn, không tạo đơn; lần chạy sau thử lại và cập nhật chính dòng đó khi `order_id` còn trống.
@@ -1959,6 +1959,18 @@ create table ordering.recurring_order_runs (
   unique (recurring_order_id, pickup_date)
 );
 ```
+
+## Đ-53. Hiện thực đơn định kỳ ORD-06: các chi tiết Đ-49 chưa nói (2026-12-15)
+
+Bổ sung cho Đ-49 khi viết P21; không đổi BR-31, BR-32.
+
+- **Mẫu `template`:** thân tạo đơn gồm kênh nhận (`sourceChannel`, mặc định `OTHER`), mã tham chiếu, người yêu cầu, loại xe, hàng, tổng, điểm và dòng hàng. Không có loại đơn `RETURN`. Mỗi điểm có `windowFrom`/`windowTo` dạng `{time "HH:mm", dayOffset}`: giờ Việt Nam, `dayOffset` là số ngày sau ngày lấy hàng; điểm lấy đầu tiên phải có `dayOffset = 0` để `pickup_date` đúng ngày lấy hàng.
+- **Nguồn đơn:** không thêm giá trị `source_channel`. Đơn sinh từ mẫu mang kênh trong mẫu; nhận ra bằng `recurring_order_runs.order_id`. `OrderSummaryView` thêm `recurringOrderId` (cộng thêm) để danh sách và chi tiết đơn đánh dấu "Định kỳ". Bảng điều phối chưa đánh dấu (cần thêm mã mẫu vào `OrderCreated` và bản sao ở `dispatch`; để việc sau).
+- **Hợp đồng hết hạn:** ghi vào dòng lần chạy mã `CONTRACT_EXPIRED`, không tạo đơn, lần sau thử lại (cùng đường với lỗi BR-01/BR-02, để điều phối thấy trên màn mẫu). `MasterdataApi.contractActiveOn(companyId, contractId, date)`: chưa lưu trữ và `valid_from ≤ date ≤ valid_to`. Mã lỗi của lần chạy là mã đầu tiên của lỗi kiểm tra (vd. `PICKUP_REQUIRED`).
+- **Người tạo đơn sinh tự động:** `created_by` là người tạo mẫu. Mỗi cặp (mẫu, ngày) chạy một giao dịch riêng.
+- **Lúc lưu mẫu** chạy cùng kiểm tra BR-01/BR-02 trên một đơn mẫu (ngày `valid_from`), nên lỗi hiện ngay chứ không đợi tới lúc sinh.
+- **API thêm:** `GET /recurring-orders/{id}`. `GET /recurring-orders?includeArchived=`. Khoá `order.recurring_lead_days` (0…14) đã seed.
+- Sửa: tab 1, tab 4, tab 0.
 
 ## Đ-47. Theo dõi đơn (TRK-04) và thông báo cho khách (PLT-07) (2026-12-14)
 

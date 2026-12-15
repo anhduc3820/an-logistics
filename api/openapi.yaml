@@ -4125,8 +4125,6 @@ components:
           $ref: "#/components/schemas/TemplateWindow"
         windowTo:
           $ref: "#/components/schemas/TemplateWindow"
-      required:
-      - type
     TemplateItem:
       type: object
       properties:
@@ -4145,10 +4143,6 @@ components:
           type: number
         volumeM3:
           type: number
-      required:
-      - name
-      - quantity
-      - unit
     RecurringTemplate:
       type: object
       properties:
@@ -4250,8 +4244,6 @@ components:
           format: uuid
         errorCode:
           type: string
-      required:
-      - pickupDate
     RecurringOrderView:
       type: object
       properties:
@@ -4305,17 +4297,6 @@ components:
         version:
           type: integer
           format: int64
-      required:
-      - customerId
-      - id
-      - name
-      - recentRuns
-      - skipDates
-      - status
-      - template
-      - validFrom
-      - version
-      - weekdays
     PreviewDay:
       type: object
       properties:
@@ -4327,8 +4308,6 @@ components:
           format: uuid
         errorCode:
           type: string
-      required:
-      - pickupDate
     PreviewView:
       type: object
       properties:
@@ -4340,9 +4319,6 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/RunView"
-      required:
-      - days
-      - recentErrors
     UpdateVehicleRequest:
       type: object
       properties:
@@ -5242,6 +5218,9 @@ components:
         version:
           type: integer
           format: int64
+        recurringOrderId:
+          type: string
+          format: uuid
     UpdateLocationRequest:
       type: object
       properties:

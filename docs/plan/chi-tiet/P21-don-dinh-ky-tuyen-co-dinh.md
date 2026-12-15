@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: dùng superpowers:executing-plans để làm từng task. Bước dùng ô đánh dấu (`- [ ]`).
 
-**Trạng thái:** bản nháp chờ chủ dự án duyệt (2026-12-15). Chưa viết mã.
+**Trạng thái:** đã làm T01…T03 trên ba nhánh nối tiếp (2026-12-15), chưa push. Lệch so với bản nháp: xem mục dưới.
 
 **Goal:** Điều phối viên tạo một mẫu đơn định kỳ; mỗi giờ hệ thống sinh đơn cho ngày lấy hàng sắp tới, đúng một đơn một mẫu một ngày, qua cùng kiểm tra như đơn nhập tay.
 
@@ -53,6 +53,14 @@
 | L1 | File phase nói "gọi đúng đường tạo đơn hiện có"; use case đó đòi người dùng đăng nhập | Tách `OrderCreationService` dùng chung, hành vi và sự kiện `OrderCreated` giữ nguyên | Không cần Đ-xx (chi tiết hiện thực) |
 | L2 | File phase nói "nguồn đơn ghi là định kỳ" nhưng `source_channel` không có giá trị đó | Dùng `sourceChannel` lưu trong `template` (mặc định `OTHER`); đánh dấu đơn sinh từ mẫu bằng JOIN `recurring_order_runs.order_id` (cùng schema `ordering`, hợp lệ). **Không thêm** `RECURRING` vào enum | Đ-53 ngắn nếu duyệt |
 | L3 | "Endpoint thử chỉ ở profile e2e" chưa có tiền lệ | Xem Task C: chạy Playwright bằng cách đặt `order.recurring_lead_days` đủ lớn để job sinh đơn, hoặc kích job qua endpoint trong profile `e2e`. Hỏi chủ dự án chọn cách | Đ-xx nếu thêm endpoint |
+
+## Đã làm khác bản nháp (2026-12-15)
+
+- L2 chốt: không thêm `RECURRING` vào `source_channel`; ghi ở Đ-53.
+- L3: không thêm endpoint e2e. Playwright chỉ kiểm tạo mẫu, xem trước, tạm dừng/chạy lại, "Lưu đơn này thành định kỳ"; việc sinh đúng một đơn do `GenerateRecurringOrdersIT` kiểm trên PostGIS (chưa chạy được ở máy này, chờ CI).
+- Hợp đồng hết hạn ghi `CONTRACT_EXPIRED` vào lần chạy (không bỏ lặng), xem Đ-53.
+- Bảng điều phối chưa đánh dấu đơn định kỳ (cần đổi `OrderCreated` và bản sao ở `dispatch`); danh sách và chi tiết đơn đã đánh dấu.
+- `api/openapi.yaml` và `schema.d.ts` viết tay; lấy bản chuẩn từ bước "api/openapi.yaml khớp bản trong repo" của CI.
 
 ## Điểm chặn (không chặn mã)
 

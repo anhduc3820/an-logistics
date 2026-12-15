@@ -1844,7 +1844,7 @@ export interface components {
             /** Format: int32 */
             seq?: number;
             /** @enum {string} */
-            type: "PICKUP" | "DELIVERY";
+            type?: "PICKUP" | "DELIVERY";
             /** Format: uuid */
             partyId?: string;
             /** Format: uuid */
@@ -1863,9 +1863,9 @@ export interface components {
             /** Format: int32 */
             seq?: number;
             sku?: string;
-            name: string;
-            unit: string;
-            quantity: number;
+            name?: string;
+            unit?: string;
+            quantity?: number;
             weightKg?: number;
             volumeM3?: number;
         };
@@ -1910,47 +1910,47 @@ export interface components {
         };
         RunView: {
             /** Format: date */
-            pickupDate: string;
+            pickupDate?: string;
             /** Format: uuid */
             orderId?: string;
             errorCode?: string;
         };
         RecurringOrderView: {
             /** Format: uuid */
-            id: string;
-            name: string;
+            id?: string;
+            name?: string;
             /** Format: uuid */
-            customerId: string;
+            customerId?: string;
             /** Format: uuid */
             contractId?: string;
-            template: components["schemas"]["RecurringTemplate"];
-            weekdays: number[];
+            template?: components["schemas"]["RecurringTemplate"];
+            weekdays?: number[];
             /** Format: date */
-            validFrom: string;
+            validFrom?: string;
             /** Format: date */
             validTo?: string;
-            skipDates: string[];
+            skipDates?: string[];
             /** @enum {string} */
-            status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
             /** Format: date-time */
             pausedAt?: string;
             /** Format: date-time */
             archivedAt?: string;
             openError?: components["schemas"]["RunView"];
-            recentRuns: components["schemas"]["RunView"][];
+            recentRuns?: components["schemas"]["RunView"][];
             /** Format: int64 */
-            version: number;
+            version?: number;
         };
         PreviewDay: {
             /** Format: date */
-            pickupDate: string;
+            pickupDate?: string;
             /** Format: uuid */
             orderId?: string;
             errorCode?: string;
         };
         PreviewView: {
-            days: components["schemas"]["PreviewDay"][];
-            recentErrors: components["schemas"]["RunView"][];
+            days?: components["schemas"]["PreviewDay"][];
+            recentErrors?: components["schemas"]["RunView"][];
         };
         UpdateVehicleRequest: {
             /** Format: uuid */
@@ -2376,6 +2376,8 @@ export interface components {
             createdAt?: string;
             /** Format: int64 */
             version?: number;
+            /** Format: uuid */
+            recurringOrderId?: string;
         };
         UpdateLocationRequest: {
             /** Format: uuid */

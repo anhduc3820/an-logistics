@@ -103,7 +103,8 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt giao mới; điểm đang trong chuyến trả `409 INVALID_STATE_TRANSITION`, Đ-37) | `order.write` | ORD-03 |
 | POST | `/orders/{id}/uploads` | Xin URL ký sẵn để văn phòng tải ảnh (JPEG, PNG, tối đa 10 MB, hết hạn 15 phút) cho đơn trả hàng (Đ-36) | `order.write` | ORD-04 |
 | POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại | `order.write` | ORD-04 |
-| GET, POST, PUT | `/recurring-orders` | Mẫu đơn định kỳ và lịch lặp (Đ-49) | đọc: `order.read`; ghi: `order.write` | ORD-06 |
+| GET, POST | `/recurring-orders` | Danh sách (kèm lỗi sinh đơn chưa xử lý, `includeArchived`) và tạo mẫu đơn định kỳ (Đ-49, Đ-53) | đọc: `order.read`; ghi: `order.write` | ORD-06 |
+| GET, PUT | `/recurring-orders/{id}` | Chi tiết (kèm 10 lần chạy gần nhất) và sửa mẫu; sửa không đổi đơn đã sinh | đọc: `order.read`; ghi: `order.write` | ORD-06 |
 | POST | `/recurring-orders/{id}/pause` · `/resume` · `/archive` | Tạm dừng, chạy lại, lưu trữ mẫu; thân `{version}` | `order.write` | ORD-06 |
 | GET | `/recurring-orders/{id}/preview?days=` | Các ngày sẽ sinh đơn và lỗi của lần chạy gần đây | `order.read` | ORD-06 |
 | GET, POST | `/tracking-links?orderId=` | Lấy hoặc tạo đường dẫn theo dõi của đơn (Đ-47) | đọc: `order.read`; ghi: `order.write` | TRK-04 |

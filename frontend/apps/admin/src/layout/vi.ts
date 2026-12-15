@@ -14,6 +14,7 @@ export const LAYOUT_VI = {
   nav: {
     home: 'Trang chủ',
     orders: 'Đơn hàng',
+    recurringOrders: 'Đơn định kỳ',
     dispatch: 'Điều phối',
     fleetMap: 'Bản đồ đội xe',
     users: 'Tài khoản',

@@ -95,7 +95,34 @@ public final class OrderViews {
             @Nullable UUID returnOfOrderId,
             boolean lateCancel,
             Instant createdAt,
-            long version) {
+            long version,
+            @Nullable UUID recurringOrderId) {
+
+        /** Đơn sinh từ mẫu định kỳ nào (ORD-06); chỉ các use case đọc điền. */
+        OrderSummaryView withRecurringOrderId(@Nullable UUID recurringId) {
+            return new OrderSummaryView(
+                    id,
+                    branchId,
+                    code,
+                    type,
+                    customerId,
+                    contractId,
+                    customerRef,
+                    sourceChannel,
+                    totalWeightKg,
+                    totalVolumeM3,
+                    totalPackages,
+                    totalPallets,
+                    paperworkRequired,
+                    paperworkReturnRequired,
+                    status,
+                    parentOrderId,
+                    returnOfOrderId,
+                    lateCancel,
+                    createdAt,
+                    version,
+                    recurringId);
+        }
 
         static OrderSummaryView from(OrderStore.OrderRow r) {
             return new OrderSummaryView(
@@ -118,7 +145,8 @@ public final class OrderViews {
                     r.returnOfOrderId(),
                     r.lateCancel(),
                     r.createdAt(),
-                    r.version());
+                    r.version(),
+                    null);
         }
     }
 
@@ -151,6 +179,22 @@ public final class OrderViews {
                     points.stream().map(OrderPointView::from).toList(),
                     items.stream().map(OrderItemView::from).toList(),
                     List.of());
+        }
+
+        OrderDetailView withRecurringOrderId(@Nullable UUID recurringId) {
+            return new OrderDetailView(
+                    order.withRecurringOrderId(recurringId),
+                    requestedBy,
+                    requestedAt,
+                    requiredVehicleTypeId,
+                    requiredBodyType,
+                    cargoDescription,
+                    cancelledAt,
+                    cancelReasonCode,
+                    notes,
+                    points,
+                    items,
+                    children);
         }
 
         /** Đơn con của đơn đã tách; chỉ {@code GET /orders/{id}} điền, để giao diện tính phần còn lại (BR-03). */
