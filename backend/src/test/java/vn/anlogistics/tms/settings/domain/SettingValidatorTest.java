@@ -14,7 +14,7 @@ class SettingValidatorTest {
 
     @Test
     void registryContainsExactly25KeysOfD12And11ReasonGroups() {
-        assertThat(SettingKey.all()).hasSize(25);
+        assertThat(SettingKey.all()).hasSize(26);
         assertThat(ReasonGroup.values()).hasSize(11);
         assertThat(ReasonGroup.parse("CANCEL")).isEqualTo(ReasonGroup.CANCEL);
         assertThatThrownBy(() -> ReasonGroup.parse("UNKNOWN"))

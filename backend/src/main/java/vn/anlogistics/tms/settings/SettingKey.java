@@ -76,6 +76,9 @@ public final class SettingKey<T> {
     public static final SettingKey<String> BUSINESS_DAY_CUTOFF_TIME =
             new SettingKey<>("business_day.cutoff_time", ValueType.STRING, "04:00", null, null, List.of());
 
+    /** Số ngày sinh đơn định kỳ trước ngày lấy hàng (ORD-06, Đ-49). */
+    public static final SettingKey<Integer> ORDER_RECURRING_LEAD_DAYS = integer("order.recurring_lead_days", 1, 0, 14);
+
     private static final List<SettingKey<?>> ALL = List.of(
             GEOFENCE_DEFAULT_RADIUS_M,
             ODOMETER_DEVIATION_PCT,
@@ -101,7 +104,8 @@ public final class SettingKey<T> {
             SOS_ESCALATE_AFTER_MIN,
             PAPERWORK_ON_TIME_DAYS,
             DISPATCH_MAX_CUSTOMERS_PER_TRIP,
-            BUSINESS_DAY_CUTOFF_TIME);
+            BUSINESS_DAY_CUTOFF_TIME,
+            ORDER_RECURRING_LEAD_DAYS);
 
     private static final Map<String, SettingKey<?>> BY_KEY =
             ALL.stream().collect(Collectors.toUnmodifiableMap(SettingKey::key, Function.identity()));
