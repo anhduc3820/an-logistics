@@ -1,14 +1,14 @@
 # /opt/tms/Caddyfile (tab 8 § Các container trên máy chủ, tab 7 § Bảo mật ứng dụng).
 # Biến lấy từ compose.yaml: TMS_SITE_ADDRESS, TMS_STATIC_ORIGIN, TMS_PROOFS_ORIGIN.
 
-# Nhật ký không mang header (cookie, token), mã ảnh trong /p/{code} hay chuỗi truy vấn (tab 7).
+# Nhật ký không mang header (cookie, token), mã trong /p/{code} và /t/{code} hay chuỗi truy vấn (tab 7).
 (redact) {
 	format filter {
 		wrap json
 		request>headers delete
 		request>tls delete
 		resp_headers delete
-		request>uri regexp "(?i)^(/+p/)[^?]+|\?.*$" "$1***"
+		request>uri regexp "(?i)^(/+[pt]/)[^?]+|\?.*$" "$1***"
 	}
 }
 
@@ -71,6 +71,10 @@
 		reverse_proxy app:8080 {
 			flush_interval -1
 		}
+	}
+	# đường dẫn theo dõi đơn cho khách (Đ-47)
+	handle /t/* {
+		reverse_proxy app:8080
 	}
 	# đường dẫn ảnh trong bảng kê (Đ-25)
 	handle /p/* {

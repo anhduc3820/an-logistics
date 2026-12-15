@@ -121,6 +121,16 @@ public record TrackedOrder(
                 null);
     }
 
+    /** Ảnh giao hàng của mọi điểm theo thứ tự điểm; chỉ số trong đường dẫn {@code /t/{code}/photos/{n}} là vị trí (từ 1) ở đây. */
+    public List<Photo> allPhotos() {
+        return points.stream().flatMap(p -> p.photos().stream()).toList();
+    }
+
+    /** Chỉ hiện vị trí xe khi chuyến đang chạy và điểm kế tiếp của chuyến là của đơn này (Đ-47). */
+    public boolean showsVehiclePosition() {
+        return nextStopIsOwn && vehicleId != null && !TERMINAL.contains(status);
+    }
+
     public Optional<Point> point(UUID orderPointId) {
         return points.stream()
                 .filter(p -> p.orderPointId().equals(orderPointId))

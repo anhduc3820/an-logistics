@@ -35,11 +35,14 @@ class TrackedOrderProjector {
 
     private final ProcessedEventRegistry processedEvents;
     private final TrackedOrderStore store;
+    private final TrackingLinks trackingLinks;
     private final Clock clock;
 
-    TrackedOrderProjector(ProcessedEventRegistry processedEvents, TrackedOrderStore store, Clock clock) {
+    TrackedOrderProjector(
+            ProcessedEventRegistry processedEvents, TrackedOrderStore store, TrackingLinks trackingLinks, Clock clock) {
         this.processedEvents = processedEvents;
         this.store = store;
+        this.trackingLinks = trackingLinks;
         this.clock = clock;
     }
 
@@ -69,11 +72,18 @@ class TrackedOrderProjector {
     @SystemOnly
     @ApplicationModuleListener
     void on(OrderStatusChanged event) {
-        update(
-                event.eventId(),
-                event.companyId(),
-                event.orderId(),
-                o -> o.withStatus(event.toStatus(), event.occurredAt()));
+        var found = store.findForUpdate(event.companyId(), event.orderId());
+        if (found.isEmpty() || !processedEvents.firstTime(LISTENER_NAME, event.eventId())) {
+            return;
+        }
+        var order = found.get();
+        var next = order.withStatus(event.toStatus(), event.occurredAt());
+        if (!next.equals(order)) {
+            store.save(next, Instant.now(clock));
+        }
+        if (!java.util.Objects.equals(order.finishedAt(), next.finishedAt())) {
+            trackingLinks.syncExpiry(event.companyId(), event.orderId(), next.finishedAt());
+        }
     }
 
     @SystemOnly

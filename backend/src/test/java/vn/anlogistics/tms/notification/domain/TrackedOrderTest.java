@@ -210,6 +210,27 @@ class TrackedOrderTest {
     }
 
     @Test
+    void TRK04_photosAreListedInPointOrder() {
+        var p1 = new Photo(UUID.randomUUID(), "k1");
+        var p2 = new Photo(UUID.randomUUID(), "k2");
+        var done = order().withPointCompleted(DELIVERY, "DONE", T0, T1, List.of(p2))
+                .withPointCompleted(PICKUP, "DONE", T0, T1, List.of(p1));
+
+        assertThat(done.allPhotos()).containsExactly(p1, p2);
+    }
+
+    @Test
+    void TRK04_showsPositionOnlyWhenNextStopIsOwnVehicleKnownAndOrderOpen() {
+        var stops = List.of(new PlanStop(UUID.randomUUID(), 1, List.of(ORDER), false));
+        var own = order().withPlan(new Plan(TRIP, "IN_PROGRESS", VEHICLE, stops, T1));
+        assertThat(own.showsVehiclePosition()).isTrue();
+        assertThat(own.withStatus("DONE", T1).showsVehiclePosition()).isFalse();
+        assertThat(order().showsVehiclePosition()).isFalse();
+        var noVehicle = order().withPlan(new Plan(TRIP, "IN_PROGRESS", null, stops, T1));
+        assertThat(noVehicle.showsVehiclePosition()).isFalse();
+    }
+
+    @Test
     void TRK04_pointOfOrderIsLookedUpByIdOnly() {
         var found = order().point(DELIVERY);
         assertThat(found).isPresent();

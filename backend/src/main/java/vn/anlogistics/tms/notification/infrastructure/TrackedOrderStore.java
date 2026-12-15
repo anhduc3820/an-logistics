@@ -41,6 +41,15 @@ public class TrackedOrderStore {
                 .optional();
     }
 
+    public Optional<TrackedOrder> find(UUID companyId, UUID orderId) {
+        return jdbc.sql("select " + COLUMNS
+                        + " from notification.tracked_orders where company_id = :companyId and order_id = :orderId")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query((rs, n) -> map(rs))
+                .optional();
+    }
+
     /** Các đơn đang gắn với chuyến, để tính lại điểm kế tiếp khi kế hoạch chuyến đổi. */
     public List<TrackedOrder> findByTrip(UUID companyId, UUID tripId) {
         return jdbc.sql(

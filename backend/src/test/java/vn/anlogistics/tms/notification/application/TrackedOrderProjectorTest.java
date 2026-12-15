@@ -34,8 +34,9 @@ class TrackedOrderProjectorTest {
 
     private final ProcessedEventRegistry processed = mock(ProcessedEventRegistry.class);
     private final TrackedOrderStore store = mock(TrackedOrderStore.class);
+    private final TrackingLinks trackingLinks = mock(TrackingLinks.class);
     private final TrackedOrderProjector projector =
-            new TrackedOrderProjector(processed, store, Clock.fixed(NOW, ZoneOffset.UTC));
+            new TrackedOrderProjector(processed, store, trackingLinks, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final UUID company = UUID.randomUUID();
     private final UUID customer = UUID.randomUUID();
@@ -117,6 +118,7 @@ class TrackedOrderProjectorTest {
 
         assertThat(saved().finishedAt()).isEqualTo(NOW);
         assertThat(saved().status()).isEqualTo("DONE");
+        verify(trackingLinks).syncExpiry(company, orderId, NOW);
     }
 
     @Test

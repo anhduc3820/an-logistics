@@ -27,6 +27,16 @@ public class TrackingLocationStore {
             @Nullable Float speedKmh,
             @Nullable Short headingDeg) {}
 
+    private static final org.springframework.jdbc.core.RowMapper<LastPosition> POSITION =
+            (rs, rowNum) -> new LastPosition(
+                    rs.getObject("vehicle_id", UUID.class),
+                    rs.getString("source"),
+                    rs.getTimestamp("recorded_at").toInstant(),
+                    rs.getDouble("lat"),
+                    rs.getDouble("lon"),
+                    (Float) rs.getObject("speed_kmh"),
+                    (Short) rs.getObject("heading_deg"));
+
     private final JdbcClient jdbc;
 
     public TrackingLocationStore(JdbcClient jdbc) {
@@ -99,6 +109,22 @@ public class TrackingLocationStore {
                 .update();
     }
 
+    public java.util.Optional<LastPosition> lastPosition(UUID companyId, UUID vehicleId) {
+        return lastPositions(companyId, vehicleId).stream().findFirst();
+    }
+
+    private List<LastPosition> lastPositions(UUID companyId, UUID vehicleId) {
+        return jdbc.sql("""
+                        select vehicle_id, source, recorded_at, ST_Y(geo::geometry) as lat, ST_X(geo::geometry) as lon,
+                               speed_kmh, heading_deg
+                        from tracking.vehicle_last_positions
+                        where company_id = :companyId and vehicle_id = :vehicleId""")
+                .param("companyId", companyId)
+                .param("vehicleId", vehicleId)
+                .query(POSITION)
+                .list();
+    }
+
     /** Vị trí mới nhất mỗi xe của công ty: một truy vấn, không qua cache (ADR-20). */
     public List<LastPosition> lastPositions(UUID companyId) {
         return jdbc.sql("""
@@ -106,16 +132,6 @@ public class TrackingLocationStore {
                                speed_kmh, heading_deg
                         from tracking.vehicle_last_positions
                         where company_id = :companyId
-                        order by vehicle_id""")
-                .param("companyId", companyId)
-                .query((rs, rowNum) -> new LastPosition(
-                        rs.getObject("vehicle_id", UUID.class),
-                        rs.getString("source"),
-                        rs.getTimestamp("recorded_at").toInstant(),
-                        rs.getDouble("lat"),
-                        rs.getDouble("lon"),
-                        (Float) rs.getObject("speed_kmh"),
-                        (Short) rs.getObject("heading_deg")))
-                .list();
+                        order by vehicle_id""").param("companyId", companyId).query(POSITION).list();
     }
 }
