@@ -34,6 +34,7 @@ export const DISPATCH_VI = {
   freeAllDay: 'Chưa có chuyến',
   tripTitle: 'Chuyến',
   printWaybill: 'In giấy vận tải',
+  trackingLink: 'Đường dẫn theo dõi',
   stops: 'Các điểm dừng',
   moveUp: 'Lên',
   moveDown: 'Xuống',

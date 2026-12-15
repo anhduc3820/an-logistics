@@ -27,3 +27,5 @@ Cần `ops/seed` đã chạy (chuyến `CX-DEMO-0001`). Phục vụ app tài x�
 Bốn luồng này kiểm hành vi của máy chủ khi tài xế mất mạng và khi có ngoại lệ, nên dựng dữ liệu và đóng vai tài xế qua REST (`support/api.ts`) thay vì thao tác giao diện; mất mạng được mô phỏng bằng cách gửi dồn một lô sự kiện có `deviceTime` cũ. Cần stack chạy thật (API, PostgreSQL, Redis, RustFS), `ops/seed` đã nạp (tài xế `+84900001001…005`, Quản trị, Điều phối) và biến `E2E_API_URL` (mặc định `http://localhost:8080`). Mỗi luồng dùng một tài xế và một xe riêng. Xe được chọn theo biển số trong seed.
 
 Đối chiếu 10 luồng của tab 9: 1 `orders`, 2 `dispatch`, 3 `driver-trip-execution`, 4 `driver-offline-sync`, 5 `cancel-while-offline`, 6 `shortfall-failed-reschedule`, 7 `breakdown-transfer`, 8 `outsourced-backfill`, 9 `settlement`, 10 `expiring-documents`.
+
+Ngoài 10 luồng: `recurring-orders` (P21) và `tracking-notify` (P22: khách bật email "đã giao", đơn chạy xong qua REST, dòng "đã gửi" ở `/outbound-messages` với hộp thư giả `TMS_MAIL_SENDER=memory`, trang `/t/{mã}` công khai có ảnh).

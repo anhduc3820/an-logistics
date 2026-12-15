@@ -88,6 +88,7 @@ up() {
     export TMS_S3_BUCKET_DOCUMENTS=tms-local-documents TMS_S3_BUCKET_EXPORTS=tms-local-proofs
     export TMS_PUBLIC_URL=http://localhost:$site_port
     export TMS_TRACKING_PROVIDER=simulated   # thiết bị GSHT giả lập, nhà cung cấp thật chờ ADR-08
+    export TMS_MAIL_SENDER=memory         # hộp thư giả; luồng tracking-notify đọc qua /outbound-messages
     # Mọi lần đăng nhập của Playwright đến từ cùng một địa chỉ; ngưỡng thật (20/phút) sẽ chặn giữa chừng.
     export TMS_SECURITY_LOGIN_RATE_LIMIT=1000
     nohup java -Xmx1g -jar "$jar" >"$logs/app.log" 2>&1 &

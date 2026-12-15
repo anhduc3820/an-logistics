@@ -107,7 +107,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, PUT | `/recurring-orders/{id}` | Chi tiết (kèm 10 lần chạy gần nhất) và sửa mẫu; sửa không đổi đơn đã sinh | đọc: `order.read`; ghi: `order.write` | ORD-06 |
 | POST | `/recurring-orders/{id}/pause` · `/resume` · `/archive` | Tạm dừng, chạy lại, lưu trữ mẫu; thân `{version}` | `order.write` | ORD-06 |
 | GET | `/recurring-orders/{id}/preview?days=` | Các ngày sẽ sinh đơn và lỗi của lần chạy gần đây | `order.read` | ORD-06 |
-| GET, POST | `/tracking-links?orderId=` | Lấy hoặc tạo đường dẫn theo dõi của đơn (Đ-47) | đọc: `order.read`; ghi: `order.write` | TRK-04 |
+| GET, POST | `/tracking-links?orderId=` | Lấy hoặc tạo đường dẫn theo dõi của đơn (Đ-47; POST idempotent tự nhiên nên không cần `Idempotency-Key`) | đọc: `order.read`; ghi: `order.write` | TRK-04 |
 | POST | `/tracking-links/{id}/revoke` | Thu hồi đường dẫn | `order.write` | TRK-04 |
 | GET | `/outbound-messages?orderId=` | Lịch sử thông báo đã gửi cho khách | `order.read` | PLT-07 |
 | GET, PUT | `/customers/{id}/notification-settings` | Bật email, danh sách nhận, sự việc gửi | đọc: `masterdata.read`; ghi: `masterdata.write` | PLT-07 |

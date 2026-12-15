@@ -1,5 +1,18 @@
 export const ORDERS_VI = {
   title: 'Đơn hàng',
+  copyTrackingLink: 'Sao chép đường dẫn',
+  trackingCopied: 'Đã sao chép đường dẫn theo dõi',
+  trackingCopyManually: 'Hãy sao chép nội dung dưới đây',
+  trackingFailed: 'Không tạo được đường dẫn theo dõi',
+  trackingMessage: (code: string, url: string) => `An Logistics: theo dõi đơn ${code} tại ${url}`,
+  notifications: {
+    title: 'Thông báo đã gửi cho khách',
+    at: 'Lúc',
+    recipient: 'Người nhận',
+    status: 'Kết quả',
+    error: 'Mã lỗi',
+    statuses: { SENT: 'Đã gửi', FAILED: 'Thất bại', PENDING: 'Đang gửi' } as Record<string, string>,
+  },
   create: 'Tạo đơn',
   createTitle: 'Tạo đơn hàng',
   createSimilar: 'Tạo đơn tương tự',

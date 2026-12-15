@@ -76,6 +76,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "PUT /api/v1/customers/{id}",
                     "{\"code\":\"KH_{{uniq}}\",\"name\":\"Khách kiểm thử\",\"pickupMinPhotos\":0,\"deliveryMinPhotos\":1,\"signatureRequired\":false,\"documentPhotoRequired\":false,\"recipientNameRequired\":true,\"paperworkRequired\":false,\"paperworkReturnRequired\":false,\"noShare\":false,\"archived\":false,\"version\":0}"),
             Map.entry(
+                    "PUT /api/v1/customers/{id}/notification-settings",
+                    "{\"emailEnabled\":false,\"emails\":[],\"events\":[\"DELIVERED\"],\"version\":0}"),
+            Map.entry(
                     "POST /api/v1/customers/{id}/parties",
                     "{\"code\":\"PT_{{uniq}}\",\"name\":\"Kho kiểm thử\",\"kind\":\"WAREHOUSE\"}"),
             Map.entry(
