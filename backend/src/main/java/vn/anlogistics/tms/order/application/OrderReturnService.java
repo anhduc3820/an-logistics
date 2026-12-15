@@ -247,7 +247,14 @@ class OrderReturnService {
                 actorId);
         store.updateStatus(companyId, orderId, order.status(), now, actorId);
         recalculator.recalculate(companyId, orderId);
-        events.publishEvent(new OrderUpdated(ids.newId(), now, companyId, orderId, "OTHER"));
+        events.publishEvent(new OrderUpdated(
+                ids.newId(),
+                now,
+                companyId,
+                orderId,
+                "OTHER",
+                order.code(),
+                OrderSupport.pointInfos(store.findPoints(companyId, orderId))));
         events.publishEvent(new AuditRecord(companyId, "ORDER_RESCHEDULED", "Order", orderId, order, null, null, null));
     }
 
@@ -308,7 +315,8 @@ class OrderReturnService {
                 OrderType.RETURN.name(),
                 row.customerId(),
                 row.paperworkRequired(),
-                row.paperworkReturnRequired()));
+                row.paperworkReturnRequired(),
+                OrderSupport.pointInfos(store.findPoints(companyId, row.id()))));
         events.publishEvent(
                 new AuditRecord(companyId, "ORDER_RETURN_CREATED", "Order", row.id(), null, audit, reason, note));
     }

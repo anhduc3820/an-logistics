@@ -234,6 +234,7 @@ class DriverStopActions {
                     }
                     promoteEnRouteIfNeeded(companyId, tripId, trip.status(), now);
                     store.touchProgress(companyId, tripId, now, performer.userId());
+                    events.publishEvent(new TripPlanTouched(companyId, tripId));
 
                     var after = TripViews.detail(
                             store, store.findById(companyId, tripId).orElseThrow());

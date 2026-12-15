@@ -145,7 +145,14 @@ public class RescheduleOrderUseCase {
         store.updateStatus(companyId, order.id(), order.status(), now, actorId); // luôn tăng version
         recalculator.recalculate(companyId, order.id());
 
-        events.publishEvent(new OrderUpdated(ids.newId(), now, companyId, order.id(), reasonCode));
+        events.publishEvent(new OrderUpdated(
+                ids.newId(),
+                now,
+                companyId,
+                order.id(),
+                reasonCode,
+                order.code(),
+                OrderSupport.pointInfos(store.findPoints(companyId, order.id()))));
         var after = store.findById(companyId, order.id()).orElseThrow();
         events.publishEvent(new AuditRecord(
                 companyId, "ORDER_RESCHEDULED", "Order", order.id(), order, after, reasonCode, cmd.reasonNote()));

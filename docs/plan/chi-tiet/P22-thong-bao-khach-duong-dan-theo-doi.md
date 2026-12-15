@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: dùng superpowers:executing-plans để làm từng task. Bước dùng ô đánh dấu (`- [ ]`).
 
-**Trạng thái:** bản nháp chờ chủ dự án duyệt (2026-12-15). Chưa viết mã.
+**Trạng thái:** chủ dự án cho làm (2026-12-15); đang làm PR A.
 
 **Goal:** Mỗi đơn có một trang theo dõi công khai `/t/{code}`; khách hàng hợp đồng nhận email khi đã lấy hàng, đã giao, giao không được, bảng kê tháng sẵn sàng; điều phối sao chép đường dẫn dán vào Zalo/WeChat.
 

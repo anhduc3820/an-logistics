@@ -56,7 +56,7 @@ class TripOrderListenersTest {
                         mock(org.springframework.context.ApplicationEventPublisher.class))
                 .on(new OrderCancelled(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER", false));
         new OrderUpdatedListener(processed, orders, changes)
-                .on(new OrderUpdated(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER"));
+                .on(new OrderUpdated(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER", "DH-1", List.of()));
         new OrderSplitListener(processed, changes)
                 .on(new OrderSplit(UUID.randomUUID(), Instant.EPOCH, company, order, List.of()));
 
@@ -122,7 +122,7 @@ class TripOrderListenersTest {
                         List.of())));
 
         new OrderUpdatedListener(processed, orders, changes)
-                .on(new OrderUpdated(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER"));
+                .on(new OrderUpdated(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER", "DH-1", List.of()));
 
         ArgumentCaptor<Predicate<TripStore.TaskRow>> cancel = ArgumentCaptor.forClass(Predicate.class);
         verify(changes).apply(eq(company), eq(order), cancel.capture());

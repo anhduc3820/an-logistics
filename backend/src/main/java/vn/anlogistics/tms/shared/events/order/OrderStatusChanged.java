@@ -5,7 +5,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.shared.events.DomainEvent;
 
-/** Trạng thái đơn tính lại bị đổi (giai đoạn 1 chưa có nơi nhận). */
+/** Trạng thái đơn tính lại bị đổi (mọi lần đổi). {@code notification} nghe để hiện trạng thái trên trang theo dõi (Đ-47, Đ-54). */
 public record OrderStatusChanged(
         UUID eventId,
         Instant occurredAt,

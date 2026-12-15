@@ -18,6 +18,7 @@ import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.IdGenerator;
+import vn.anlogistics.tms.shared.events.order.OrderPointInfo;
 
 /** Hàm dùng chung của các use case đơn: kiểm tra BR-01/BR-02, dựng dòng, kiểm lý do. */
 final class OrderSupport {
@@ -187,6 +188,15 @@ final class OrderSupport {
     static OrderStore.OrderItemRow withId(OrderStore.OrderItemRow r, UUID id) {
         return new OrderStore.OrderItemRow(
                 id, r.orderId(), r.seq(), r.sku(), r.name(), r.unit(), r.quantity(), r.weightKg(), r.volumeM3());
+    }
+
+    /** Các điểm ở lượt mới nhất, dạng mang trong {@code OrderCreated}/{@code OrderUpdated} (Đ-47). */
+    static List<OrderPointInfo> pointInfos(List<OrderStore.OrderPointRow> points) {
+        return latestAttempts(points).stream()
+                .filter(p -> p.status() != OrderPointStatus.CANCELLED)
+                .map(p -> new OrderPointInfo(
+                        p.id(), p.type().name(), p.seq(), p.addressText(), p.windowFrom(), p.windowTo()))
+                .toList();
     }
 
     /** Mỗi {@code seq} giữ lượt giao mới nhất, theo thứ tự {@code seq}. */
