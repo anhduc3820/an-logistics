@@ -39,6 +39,7 @@ public interface MasterdataApi {
             boolean recipientNameRequired,
             boolean paperworkRequired,
             boolean paperworkReturnRequired,
+            boolean palletReturnRequired,
             boolean noShare,
             @Nullable Short photoRetentionMonths) {}
 

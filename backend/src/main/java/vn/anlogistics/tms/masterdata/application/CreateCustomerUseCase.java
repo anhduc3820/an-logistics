@@ -39,6 +39,7 @@ public class CreateCustomerUseCase {
             @Nullable Boolean recipientNameRequired,
             @Nullable Boolean paperworkRequired,
             @Nullable Boolean paperworkReturnRequired,
+            @Nullable Boolean palletReturnRequired,
             @Nullable Boolean noShare,
             @Nullable Short photoRetentionMonths) {}
 
@@ -98,6 +99,7 @@ public class CreateCustomerUseCase {
                         : cmd.recipientNameRequired(),
                 Boolean.TRUE.equals(cmd.paperworkRequired()),
                 Boolean.TRUE.equals(cmd.paperworkReturnRequired()),
+                Boolean.TRUE.equals(cmd.palletReturnRequired()),
                 Boolean.TRUE.equals(cmd.noShare()),
                 cmd.photoRetentionMonths(),
                 null,

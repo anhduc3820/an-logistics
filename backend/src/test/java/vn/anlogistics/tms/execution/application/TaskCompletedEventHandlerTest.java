@@ -104,6 +104,8 @@ class TaskCompletedEventHandlerTest {
                         eq(STOP_ID),
                         eq(TASK_ID),
                         eq("Nguyễn Văn Nhận"),
+                        any(),
+                        any(),
                         eq(true),
                         any(),
                         eq(NOW)))
@@ -125,6 +127,41 @@ class TaskCompletedEventHandlerTest {
         assertThat(decision.afterEventPersisted()).isNotNull();
         decision.afterEventPersisted().run();
         verify(proofStore, times(2)).insert(any(ProofStore.ProofRow.class));
+    }
+
+    @Test
+    void BR33_forwardsPalletCountsToDispatch() {
+        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER, TRIP_ID, STOP_ID, TASK_ID))
+                .thenReturn(Optional.of(new DriverTaskRequirements(0, false, false, false)));
+        when(dispatch.completeTask(
+                        eq(COMPANY_ID),
+                        eq(DRIVER),
+                        eq(TRIP_ID),
+                        eq(STOP_ID),
+                        eq(TASK_ID),
+                        any(),
+                        eq(12),
+                        eq(0),
+                        eq(false),
+                        any(),
+                        eq(NOW)))
+                .thenReturn(DriverMilestoneOutcome.applied(false, false));
+
+        var decision = handler.handle(context(Map.of("palletsDelivered", 12, "palletsReturned", 0)));
+
+        assertThat(decision.result()).isEqualTo(DriverEventBatchResult.APPLIED);
+    }
+
+    @Test
+    void BR33_dispatchRejectionBecomesProofRequired() {
+        when(dispatch.findTaskRequirements(COMPANY_ID, DRIVER, TRIP_ID, STOP_ID, TASK_ID))
+                .thenReturn(Optional.of(new DriverTaskRequirements(0, false, false, false)));
+        when(dispatch.completeTask(any(), any(), any(), any(), any(), any(), any(), any(), eq(false), any(), any()))
+                .thenReturn(DriverMilestoneOutcome.rejected("PROOF_REQUIRED"));
+
+        var decision = handler.handle(context(Map.of()));
+
+        assertThat(decision.result()).isEqualTo(DriverEventBatchResult.REJECTED);
     }
 
     private static DriverEventContext context(Map<String, Object> payload) {

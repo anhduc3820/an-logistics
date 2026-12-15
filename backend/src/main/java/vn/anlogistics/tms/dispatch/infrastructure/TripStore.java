@@ -346,7 +346,7 @@ public class TripStore {
                         select t.id, t.stop_id, t.order_id, t.order_point_id, t.status, t.completed_at,
                                t.recipient_name, t.required_photos,
                                t.signature_required, t.document_photo_required, t.recipient_name_required,
-                               t.paperwork_collect_required
+                               t.paperwork_collect_required, t.pallet_return_required
                         from dispatch.stop_tasks t join dispatch.stops s on s.id = t.stop_id
                         where t.company_id = :companyId and s.trip_id = :tripId
                         order by s.seq, t.created_at, t.id""")
@@ -365,7 +365,8 @@ public class TripStore {
                                 rs.getBoolean("signature_required"),
                                 rs.getBoolean("document_photo_required"),
                                 rs.getBoolean("recipient_name_required"),
-                                rs.getBoolean("paperwork_collect_required"))))
+                                rs.getBoolean("paperwork_collect_required"),
+                                rs.getBoolean("pallet_return_required"))))
                 .list();
     }
 
@@ -704,7 +705,8 @@ public class TripStore {
                         update dispatch.stop_tasks
                         set required_photos = :photos, signature_required = :signature,
                             document_photo_required = :documentPhoto, recipient_name_required = :recipientName,
-                            paperwork_collect_required = :paperwork, updated_at = :now, updated_by = :actorId,
+                            paperwork_collect_required = :paperwork, pallet_return_required = :palletReturn,
+                            updated_at = :now, updated_by = :actorId,
                             version = version + 1
                         where company_id = :companyId and id = :id""")
                 .param("companyId", companyId)
@@ -714,6 +716,7 @@ public class TripStore {
                 .param("documentPhoto", proof.documentPhotoRequired())
                 .param("recipientName", proof.recipientNameRequired())
                 .param("paperwork", proof.paperworkCollectRequired())
+                .param("palletReturn", proof.palletReturnRequired())
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
@@ -789,6 +792,8 @@ public class TripStore {
             UUID taskId,
             StopTaskStatus status,
             @Nullable String recipientName,
+            @Nullable Integer palletsDelivered,
+            @Nullable Integer palletsReturned,
             boolean backfilled,
             Instant completedAt,
             Instant now,
@@ -798,6 +803,8 @@ public class TripStore {
                         set status = :status,
                             completed_at = :completedAt,
                             recipient_name = :recipientName,
+                            pallets_delivered = :palletsDelivered,
+                            pallets_returned = :palletsReturned,
                             backfilled = :backfilled,
                             updated_at = :now,
                             updated_by = :actorId,
@@ -808,6 +815,8 @@ public class TripStore {
                 .param("status", status.name())
                 .param("completedAt", Timestamp.from(completedAt))
                 .param("recipientName", recipientName)
+                .param("palletsDelivered", palletsDelivered)
+                .param("palletsReturned", palletsReturned)
                 .param("backfilled", backfilled)
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)

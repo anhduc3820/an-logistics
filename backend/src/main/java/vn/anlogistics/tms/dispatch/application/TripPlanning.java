@@ -150,7 +150,8 @@ class TripPlanning {
                                         r.signatureRequired(),
                                         r.documentPhotoRequired(),
                                         r.recipientNameRequired(),
-                                        r.paperworkRequired()))
+                                        r.paperworkRequired(),
+                                        r.palletReturnRequired()))
                                 .orElse(ProofRequirements.NONE));
             }
         }

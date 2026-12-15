@@ -269,6 +269,8 @@ class DriverStopActions {
             UUID stopId,
             UUID stopTaskId,
             @Nullable String recipientName,
+            @Nullable Integer palletsDelivered,
+            @Nullable Integer palletsReturned,
             boolean paperworkCollected,
             List<CompletedProofInput> proofs,
             Instant at) {
@@ -305,6 +307,9 @@ class DriverStopActions {
             String proofError = performer instanceof Performer.Office
                     ? TaskProofPolicy.validateBackfill(task.proof(), recipientName)
                     : TaskProofPolicy.validate(task.proof(), photoCount, hasSignature, docPhotoCount, recipientName);
+            if (proofError == null) {
+                proofError = TaskProofPolicy.validatePallets(task.proof(), palletsDelivered, palletsReturned);
+            }
             if (proofError != null) {
                 return DriverMilestoneOutcome.rejected(proofError);
             }
@@ -320,6 +325,8 @@ class DriverStopActions {
                             StopTaskStatus.DONE,
                             null,
                             recipientName,
+                            palletsDelivered,
+                            palletsReturned,
                             paperworkCollected,
                             proofs,
                             at),
@@ -391,6 +398,14 @@ class DriverStopActions {
                 return DriverMilestoneOutcome.conflict();
             }
 
+            if (result == StopTaskStatus.DONE_WITH_ISSUES) {
+                String palletError = TaskProofPolicy.validatePallets(
+                        task.proof(), input.palletsDelivered(), input.palletsReturned());
+                if (palletError != null) {
+                    return DriverMilestoneOutcome.rejected(palletError);
+                }
+            }
+
             boolean expectedStop = stop.status() == StopStatus.IN_SERVICE
                     || (result == StopTaskStatus.FAILED && stop.status() == StopStatus.ARRIVED);
             boolean outOfOrder = trip.status() != TripStatus.IN_PROGRESS || !expectedStop;
@@ -404,6 +419,8 @@ class DriverStopActions {
                             result,
                             input.failureParty(),
                             input.recipientName(),
+                            result == StopTaskStatus.FAILED ? null : input.palletsDelivered(),
+                            result == StopTaskStatus.FAILED ? null : input.palletsReturned(),
                             input.paperworkCollected(),
                             input.proofs(),
                             input.at()),
@@ -421,6 +438,8 @@ class DriverStopActions {
             StopTaskStatus status,
             @Nullable String failureParty,
             @Nullable String recipientName,
+            @Nullable Integer palletsDelivered,
+            @Nullable Integer palletsReturned,
             boolean paperworkCollected,
             List<CompletedProofInput> proofs,
             Instant at) {
@@ -445,6 +464,8 @@ class DriverStopActions {
                 task.id(),
                 f.status(),
                 f.recipientName(),
+                f.palletsDelivered(),
+                f.palletsReturned(),
                 f.backfilled(),
                 f.at(),
                 now,
@@ -511,7 +532,9 @@ class DriverStopActions {
                 f.recipientName(),
                 eventProofs,
                 f.paperworkCollected(),
-                f.backfilled()));
+                f.backfilled(),
+                f.palletsDelivered(),
+                f.palletsReturned()));
 
         var after = TripViews.detail(store, store.findById(companyId, tripId).orElseThrow());
         events.publishEvent(new AuditRecord(companyId, auditAction, "Trip", tripId, before, after, null, null));

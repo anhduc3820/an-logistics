@@ -200,6 +200,8 @@ public interface DispatchApi {
             String status,
             @Nullable String failureParty,
             @Nullable String recipientName,
+            @Nullable Integer palletsDelivered,
+            @Nullable Integer palletsReturned,
             boolean paperworkCollected,
             List<CompletedProofInput> proofs,
             Instant at) {}
@@ -220,6 +222,8 @@ public interface DispatchApi {
             UUID stopId,
             UUID stopTaskId,
             @Nullable String recipientName,
+            @Nullable Integer palletsDelivered,
+            @Nullable Integer palletsReturned,
             boolean paperworkCollected,
             List<CompletedProofInput> proofs,
             Instant at);

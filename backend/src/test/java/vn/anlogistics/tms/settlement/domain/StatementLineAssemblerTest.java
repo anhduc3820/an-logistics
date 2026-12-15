@@ -86,7 +86,9 @@ class StatementLineAssemblerTest {
                 null,
                 List.of(),
                 false,
-                false);
+                false,
+                null,
+                null);
 
         var task2 = new StopTaskCompleted(
                 UUID.randomUUID(),
@@ -107,7 +109,9 @@ class StatementLineAssemblerTest {
                 "Người nhận A",
                 List.of(new StopTaskCompleted.ProofItem(proofId, "PHOTO", "proofs/c/2026/11/p.jpg")),
                 true,
-                true);
+                true,
+                null,
+                null);
 
         var trip1 = new TripCompleted(
                 UUID.randomUUID(),
@@ -325,7 +329,9 @@ class StatementLineAssemblerTest {
                 null,
                 List.of(),
                 false,
-                false);
+                false,
+                null,
+                null);
         return StatementLineAssembler.assemble(
                 new StatementLineAssembler.OrderSnapshotInput(
                         order, null, false, List.of(task), null, null, java.util.Map.of()),
