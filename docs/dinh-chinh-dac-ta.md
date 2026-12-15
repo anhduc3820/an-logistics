@@ -677,6 +677,7 @@ create table masterdata.customers (
   -- chứng từ gốc (BR-20)
   paperwork_required boolean not null default false,
   paperwork_return_required boolean not null default false,
+  pallet_return_required boolean not null default false,  -- thu hồi vỏ pallet ở việc giao (BR-33, Đ-50)
   no_share boolean not null default false,     -- "không ghép chung" (BR-09)
   photo_retention_months smallint,             -- null = retention.photo_months
   archived_at timestamptz,
@@ -2032,7 +2033,7 @@ alter table masterdata.customers
 
 ## Đ-50. Thu hồi vỏ pallet (một phần MDM-09) (2026-12-14)
 
-Chưa hiện thực (P25).
+Đã hiện thực phần P25-T01 (2026-12-15): cờ trên khách (`palletReturnRequired` ở API khách; PUT không gửi thì giữ giá trị cũ), chép lúc gửi chuyến, kiểm BR-33 ở `dispatch` (`TaskProofPolicy.validatePallets`, kể cả nhập bù và `DONE_WITH_ISSUES`), `StopTaskCompleted` mang hai số, bảng kê thêm ba cột "Pallet giao", "Vỏ pallet thu về", "Chênh lệch vỏ" **chỉ khi** bảng kê có điểm mang số pallet (mẫu của khách khác không đổi). Việc **lấy** không có số pallet. Chưa làm: danh sách chênh lệch theo khách/tài xế ở `reporting` (tuỳ chọn).
 
 - **BR-33:** việc giao của khách bật "thu hồi vỏ pallet" chỉ hoàn thành khi có số pallet giao và số vỏ thu về (số nguyên ≥ 0; thu về 0 hợp lệ), kể cả khi việc kết thúc `DONE_WITH_ISSUES`. Thiếu thì chặn (`PROOF_REQUIRED`).
 - `alter table masterdata.customers add column pallet_return_required boolean not null default false;`

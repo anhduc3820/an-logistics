@@ -83,3 +83,44 @@ export function PhotoList({ label, photos, stamp, onCaptured, onRemove }: PhotoL
     </div>
   );
 }
+
+interface PalletFieldsProps {
+  idPrefix: string;
+  delivered: string;
+  returned: string;
+  onDelivered: (value: string) => void;
+  onReturned: (value: string) => void;
+}
+
+/** BR-33: hai ô số nguyên cho khách có thu hồi vỏ pallet; nhập 0 khi không thu được vỏ. */
+export function PalletFields({
+  idPrefix,
+  delivered,
+  returned,
+  onDelivered,
+  onReturned,
+}: PalletFieldsProps) {
+  return (
+    <div className="field">
+      <label htmlFor={`${idPrefix}-pallets-delivered`}>{vi.proof.palletsDelivered}</label>
+      <input
+        id={`${idPrefix}-pallets-delivered`}
+        inputMode="numeric"
+        value={delivered}
+        onChange={(e) => {
+          onDelivered(e.target.value);
+        }}
+      />
+      <label htmlFor={`${idPrefix}-pallets-returned`}>{vi.proof.palletsReturned}</label>
+      <input
+        id={`${idPrefix}-pallets-returned`}
+        inputMode="numeric"
+        value={returned}
+        onChange={(e) => {
+          onReturned(e.target.value);
+        }}
+      />
+      <p className="muted">{vi.proof.palletsHint}</p>
+    </div>
+  );
+}

@@ -58,6 +58,7 @@ export const MASTERDATA_VI = {
     recipientNameRequired: 'Bắt buộc ghi tên người nhận',
     paperworkRequired: 'Có chứng từ gốc cần thu',
     paperworkReturnRequired: 'Phải trả chứng từ gốc cho khách',
+    palletReturnRequired: 'Thu hồi vỏ pallet khi giao (nhập số giao và số vỏ thu về)',
     noShare: 'Không ghép chung chuyến với khách khác',
     parties: 'Bên gửi / nhận',
     partiesTitle: 'Danh sách bên gửi / nhận',

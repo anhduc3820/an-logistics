@@ -7,6 +7,9 @@ export interface TaskEntry {
   readonly result: 'DONE' | 'FAILED';
   readonly recipientName: string;
   readonly paperworkCollected: boolean;
+  /** BR-33: số pallet giao và vỏ thu về; chỉ cần với khách bật thu hồi vỏ, máy chủ kiểm. */
+  readonly palletsDelivered?: string;
+  readonly palletsReturned?: string;
   readonly reasonCode?: string;
   readonly failureParty?: 'CUSTOMER' | 'COMPANY' | 'OTHER';
 }
@@ -36,6 +39,12 @@ export const EMPTY_STOP: StopEntry = {
   handledBy: '',
   skippedAt: '',
 };
+
+/** Chỉ nhận số nguyên không âm (BR-33); ô trống hoặc sai thì không gửi trường đó. */
+function palletField(key: 'palletsDelivered' | 'palletsReturned', text: string | undefined) {
+  const trimmed = (text ?? '').trim();
+  return /^\d{1,6}$/.test(trimmed) ? { [key]: Number(trimmed) } : {};
+}
 
 export const EMPTY_TASK: TaskEntry = {
   at: '',
@@ -119,6 +128,10 @@ export function buildEvents(
         ? { recipientName: done.recipientName.trim() }
         : {};
       const paperwork = { paperworkCollected: done.paperworkCollected };
+      const pallets = {
+        ...palletField('palletsDelivered', done.palletsDelivered),
+        ...palletField('palletsReturned', done.palletsReturned),
+      };
       if (done.result === 'FAILED') {
         add(
           'TASK_FAILED',
@@ -128,7 +141,7 @@ export function buildEvents(
           taskId,
         );
       } else {
-        add('TASK_COMPLETED', done.at, { ...recipient, ...paperwork }, stopId, taskId);
+        add('TASK_COMPLETED', done.at, { ...recipient, ...paperwork, ...pallets }, stopId, taskId);
       }
     }
     add('STOP_DEPARTED', entry.departedAt, {}, stopId);

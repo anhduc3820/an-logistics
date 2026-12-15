@@ -5613,6 +5613,8 @@ components:
           type: boolean
         paperworkReturnRequired:
           type: boolean
+        palletReturnRequired:
+          type: boolean
         noShare:
           type: boolean
         photoRetentionMonths:
@@ -5662,6 +5664,8 @@ components:
         paperworkRequired:
           type: boolean
         paperworkReturnRequired:
+          type: boolean
+        palletReturnRequired:
           type: boolean
         noShare:
           type: boolean
@@ -7344,6 +7348,8 @@ components:
           type: boolean
         paperworkReturnRequired:
           type: boolean
+        palletReturnRequired:
+          type: boolean
         noShare:
           type: boolean
         photoRetentionMonths:
@@ -8662,6 +8668,8 @@ components:
         recipientNameRequired:
           type: boolean
         paperworkCollectRequired:
+          type: boolean
+        palletReturnRequired:
           type: boolean
         contactName:
           type: string

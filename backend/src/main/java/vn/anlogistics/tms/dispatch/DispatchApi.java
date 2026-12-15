@@ -316,6 +316,7 @@ public interface DispatchApi {
             boolean documentPhotoRequired,
             boolean recipientNameRequired,
             boolean paperworkCollectRequired,
+            boolean palletReturnRequired,
             @Nullable String contactName,
             @Nullable String contactPhone,
             @Nullable Instant windowFrom,

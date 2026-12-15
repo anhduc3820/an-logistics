@@ -13,7 +13,7 @@ Nhập số điện thoại và mật khẩu. Đăng nhập sai nhiều lần s�
 Bán kính vùng địa lý, ngưỡng sai số km, số ngày nhắc giấy tờ, thời hạn lưu ảnh và vị trí… Đổi giá trị có hiệu lực ngay và có nhật ký. Lý do (huỷ, thất bại, sự cố…) lưu theo nhóm, không xoá mà lưu trữ.
 
 ## Danh mục và đội xe
-**Khách hàng** (yêu cầu ảnh, chữ ký, chứng từ gốc, hạn lưu ảnh riêng), **Hợp đồng**, **Địa điểm**, **Loại xe**, **Nhà xe thuê ngoài**, **Đội xe & Giấy tờ**, **Tài xế & GPLX**, **Thiết bị hành trình** (gắn mã thiết bị với xe). Danh mục lưu trữ chứ không xoá.
+**Khách hàng** (yêu cầu ảnh, chữ ký, chứng từ gốc, thu hồi vỏ pallet, hạn lưu ảnh riêng), **Hợp đồng**, **Địa điểm**, **Loại xe**, **Nhà xe thuê ngoài**, **Đội xe & Giấy tờ**, **Tài xế & GPLX**, **Thiết bị hành trình** (gắn mã thiết bị với xe). Danh mục lưu trữ chứ không xoá.
 
 ## Nhật ký thao tác
 Menu **Nhật ký thao tác**: tìm theo người, đối tượng, khoảng thời gian; xem giá trị trước và sau.

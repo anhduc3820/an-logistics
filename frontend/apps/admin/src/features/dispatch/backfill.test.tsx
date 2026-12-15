@@ -110,4 +110,23 @@ describe('nhập bù (BR-18)', () => {
       payload: { recipientName: 'Chị Sáu', paperworkCollected: false },
     });
   });
+
+  it('BR33_số pallet giao và vỏ thu về đi trong sự kiện, số sai bị bỏ', () => {
+    const events = buildEvents(trip, {
+      ...EMPTY_DRAFT,
+      tasks: {
+        k1: { ...EMPTY_TASK, at: '2026-12-10T09:30', palletsDelivered: '12', palletsReturned: '0' },
+      },
+    });
+    expect(events[0]?.payload).toMatchObject({ palletsDelivered: 12, palletsReturned: 0 });
+
+    const invalid = buildEvents(trip, {
+      ...EMPTY_DRAFT,
+      tasks: {
+        k1: { ...EMPTY_TASK, at: '2026-12-10T09:30', palletsDelivered: '-1', palletsReturned: 'x' },
+      },
+    });
+    expect(invalid[0]?.payload).not.toHaveProperty('palletsDelivered');
+    expect(invalid[0]?.payload).not.toHaveProperty('palletsReturned');
+  });
 });

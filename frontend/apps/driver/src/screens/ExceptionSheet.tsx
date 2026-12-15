@@ -16,9 +16,9 @@ import {
   type IssueType,
   reportTaskIssue,
 } from '../trips/exceptionActions.js';
-import { missingProofs, newEventId } from '../trips/stopActions.js';
+import { missingProofs, newEventId, parsePalletCount } from '../trips/stopActions.js';
 import { vi } from '../vi.js';
-import { buildChecked, captureErrorText, PhotoList, stampFor } from './ProofParts.js';
+import { buildChecked, captureErrorText, PalletFields, PhotoList, stampFor } from './ProofParts.js';
 import { ReasonSelect } from './ReasonSelect.js';
 import { type RejectReason } from './TripActions.js';
 
@@ -60,6 +60,8 @@ export function ExceptionSheet({
   const [signature, setSignature] = useState<LocalBlob | null>(null);
   const [recipient, setRecipient] = useState('');
   const [paperwork, setPaperwork] = useState(false);
+  const [palletsDelivered, setPalletsDelivered] = useState('');
+  const [palletsReturned, setPalletsReturned] = useState('');
   const [location, setLocation] = useState<DriverEventLocationInput | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -74,6 +76,8 @@ export function ExceptionSheet({
           photoCount: photos.length,
           hasSignature: signature !== null,
           documentPhotoCount: documents.length,
+          palletsDelivered: parsePalletCount(palletsDelivered),
+          palletsReturned: parsePalletCount(palletsReturned),
         })
       : [];
   const noteMissing = reason?.requiresNote === true && note.trim() === '';
@@ -141,6 +145,8 @@ export function ExceptionSheet({
             signature,
             documentPhotos: documents,
             paperworkCollected: paperwork,
+            palletsDelivered: parsePalletCount(palletsDelivered),
+            palletsReturned: parsePalletCount(palletsReturned),
           },
           location,
         );
@@ -274,6 +280,15 @@ export function ExceptionSheet({
             }}
           />
         </div>
+      )}
+      {issue && first && req.palletReturnRequired && (
+        <PalletFields
+          idPrefix="exception"
+          delivered={palletsDelivered}
+          returned={palletsReturned}
+          onDelivered={setPalletsDelivered}
+          onReturned={setPalletsReturned}
+        />
       )}
       {issue && req.paperworkCollectRequired && (
         <label className="field">

@@ -1,7 +1,7 @@
 import { type DriverEventLocationInput, type DriverTripTask } from '../api/driverApi.js';
 import { type LocalBlob, recordDriverAction, type TmsDriverDb } from '../db/driverDb.js';
 import { applyLocalEffect } from './localEffects.js';
-import { missingProofs } from './stopActions.js';
+import { missingProofs, palletPayload } from './stopActions.js';
 
 type Location = DriverEventLocationInput | null;
 
@@ -101,6 +101,8 @@ export interface IssueInput {
   signature: LocalBlob | null;
   documentPhotos: LocalBlob[];
   paperworkCollected: boolean;
+  palletsDelivered?: number | null | undefined;
+  palletsReturned?: number | null | undefined;
 }
 
 /** BR-13: ghi ngoại lệ đóng việc thành "xong có ngoại lệ", vẫn phải đủ bằng chứng (BR-12, Đ-41). */
@@ -118,6 +120,8 @@ export async function reportTaskIssue(
           photoCount: input.photos.length,
           hasSignature: input.signature !== null,
           documentPhotoCount: input.documentPhotos.length,
+          palletsDelivered: input.palletsDelivered,
+          palletsReturned: input.palletsReturned,
         })
       : [];
   if (missing.length > 0) {
@@ -145,6 +149,7 @@ export async function reportTaskIssue(
       ...(input.signature?.s3Key ? { signatureKey: input.signature.s3Key } : {}),
       documentPhotoKeys: keys(input.documentPhotos),
       paperworkCollected: input.paperworkCollected,
+      ...palletPayload(input.palletsDelivered, input.palletsReturned),
       ...fallback(blobs),
     },
     blobs,
