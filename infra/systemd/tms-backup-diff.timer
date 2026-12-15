@@ -1,8 +1,8 @@
 [Unit]
-Description=TMS: differential các ngày khác 02:00 (tab 8)
+Description=TMS: differential các ngày khác 03:30 (tab 8)
 
 [Timer]
-OnCalendar=Mon..Sat *-*-* 02:00:00 Asia/Ho_Chi_Minh
+OnCalendar=Mon..Sat *-*-* 03:30:00 Asia/Ho_Chi_Minh
 Persistent=true
 
 [Install]

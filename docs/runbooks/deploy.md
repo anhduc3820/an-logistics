@@ -53,7 +53,7 @@ git tag v1.0.0 <mã commit>
 git push origin v1.0.0
 ```
 
-3. Trong khung **22:00–05:00** giờ Việt Nam, mở lần chạy `deploy-prod` và bấm **Review deployments → Approve**.
+3. Trong khung **03:00–06:00** giờ Việt Nam, mở lần chạy `deploy-prod` và bấm **Review deployments → Approve**.
 4. Workflow chụp snapshot ổ đĩa (`Snapshot=pre-deploy`, giữ 14 bản), chép đúng gói đã chạy ở `staging` sang bucket `prod`, triển khai qua SSM rồi kiểm `/actuator/health`. Gián đoạn khoảng 20–40 giây.
 5. Sau đó mở trang quản trị và trang tài xế để kiểm bằng mắt (chưa có đăng nhập tự động trước P04).
 

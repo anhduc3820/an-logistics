@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# infra/bin/deploy-window.sh: khung 22:00–05:00 giờ Việt Nam (tab 8) và dạng tag vX.Y.Z.
+# infra/bin/deploy-window.sh: khung 03:00–06:00 giờ Việt Nam (tab 8) và dạng tag vX.Y.Z.
 # shellcheck disable=SC2329 # hàm gọi qua check
 set -euo pipefail
 
@@ -21,18 +21,19 @@ fails() { ! "$@" >/dev/null 2>&1; }
 # at <HH:MM giờ Việt Nam> [lý do]
 at() { NOW_ISO="2026-12-02T$1:00+07:00" OUT_OF_WINDOW_REASON="${2:-}" bash "$script" time >/dev/null 2>&1; }
 
-check "21:59 chặn" fails at 21:59
-check "22:00 cho" at 22:00
-check "23:30 cho" at 23:30
-check "00:00 cho" at 00:00
-check "04:59 cho" at 04:59
-check "05:00 chặn" fails at 05:00
+check "02:59 chặn (ca đêm kết thúc 02:00, dọn dữ liệu 03:00)" fails at 02:59
+check "03:00 cho" at 03:00
+check "04:30 cho" at 04:30
+check "05:59 cho" at 05:59
+check "06:00 chặn" fails at 06:00
 check "12:00 chặn" fails at 12:00
+check "22:00 chặn (ca đêm đang chạy)" fails at 22:00
+check "00:00 chặn" fails at 00:00
 
 # giờ của máy chạy không ảnh hưởng
 for zone in UTC America/New_York; do
-  check "15:00 UTC là 22:00 Việt Nam (TZ=$zone)" env TZ=$zone NOW_ISO=2026-12-02T15:00:00Z bash "$script" time
-  check "14:59 UTC còn chặn (TZ=$zone)" fails env TZ=$zone NOW_ISO=2026-12-02T14:59:00Z bash "$script" time
+  check "20:00 UTC là 03:00 Việt Nam (TZ=$zone)" env TZ=$zone NOW_ISO=2026-12-02T20:00:00Z bash "$script" time
+  check "19:59 UTC còn chặn (TZ=$zone)" fails env TZ=$zone NOW_ISO=2026-12-02T19:59:00Z bash "$script" time
 done
 check "giờ không đọc được thì chặn" fails env NOW_ISO=khong-phai-gio bash "$script" time
 

@@ -90,8 +90,8 @@ check "báo lỗi không cần cơ sở dữ liệu còn chạy" not_logged "doc
 # --- systemd
 units=$infra/systemd
 has() { grep -qxF -- "$2" "$units/$1"; }
-check "full: chủ nhật 02:00 giờ Việt Nam" has tms-backup-full.timer "OnCalendar=Sun *-*-* 02:00:00 Asia/Ho_Chi_Minh"
-check "diff: các ngày khác 02:00" has tms-backup-diff.timer "OnCalendar=Mon..Sat *-*-* 02:00:00 Asia/Ho_Chi_Minh"
+check "full: chủ nhật 03:30 giờ Việt Nam" has tms-backup-full.timer "OnCalendar=Sun *-*-* 03:30:00 Asia/Ho_Chi_Minh"
+check "diff: các ngày khác 03:30" has tms-backup-diff.timer "OnCalendar=Mon..Sat *-*-* 03:30:00 Asia/Ho_Chi_Minh"
 for name in full diff; do
   check "$name: chạy bù khi máy đang tắt lúc đến giờ" has tms-backup-$name.timer "Persistent=true"
   check "$name: gọi đúng loại" has tms-backup-$name.service "ExecStart=/opt/tms/bin/backup.sh $name"
