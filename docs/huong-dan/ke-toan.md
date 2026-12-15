@@ -3,6 +3,7 @@
 ## Bảng kê đối soát (menu **Đối soát**)
 - Mỗi **kỳ** thuộc một khách (hoặc hợp đồng) có các dòng lấy từ đơn đã hoàn thành. Kỳ tính theo quy tắc hợp đồng (tháng, ngày chốt). Dòng chưa đủ chứng từ gốc chờ ở **Chờ chứng từ gốc** và vào kỳ khi đủ.
 - Dòng có cờ: nhập bù, thuê ngoài, sai số km, sửa số liệu. Mỗi dòng có đường dẫn ảnh bằng chứng hết hạn sau một thời gian.
+- Bảng kê có điểm của khách thu hồi vỏ pallet sẽ có thêm ba cột **Pallet giao**, **Vỏ pallet thu về**, **Chênh lệch vỏ** (chưa theo dõi công nợ vỏ luỹ kế).
 - **Xuất bảng kê** Excel hoặc PDF theo mẫu; **Ghi nhận khách xác nhận** với ngày khách duyệt.
 
 ## Chứng từ gốc (menu **Chứng từ gốc**)

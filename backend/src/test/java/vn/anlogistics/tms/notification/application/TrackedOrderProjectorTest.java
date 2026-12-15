@@ -163,7 +163,9 @@ class TrackedOrderProjectorTest {
                 "Nguyen Van A",
                 List.of(photo, signature),
                 false,
-                false));
+                false,
+                null,
+                null));
 
         var point = saved().point(delivery).orElseThrow();
         assertThat(point.result()).isEqualTo("DONE");

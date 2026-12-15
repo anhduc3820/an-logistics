@@ -2567,6 +2567,7 @@ export interface components {
             recipientNameRequired?: boolean;
             paperworkRequired?: boolean;
             paperworkReturnRequired?: boolean;
+            palletReturnRequired?: boolean;
             noShare?: boolean;
             /** Format: int32 */
             photoRetentionMonths?: number;
@@ -2593,6 +2594,7 @@ export interface components {
             recipientNameRequired?: boolean;
             paperworkRequired?: boolean;
             paperworkReturnRequired?: boolean;
+            palletReturnRequired?: boolean;
             noShare?: boolean;
             /** Format: int32 */
             photoRetentionMonths?: number;
@@ -3366,6 +3368,7 @@ export interface components {
             recipientNameRequired?: boolean;
             paperworkRequired?: boolean;
             paperworkReturnRequired?: boolean;
+            palletReturnRequired?: boolean;
             noShare?: boolean;
             /** Format: int32 */
             photoRetentionMonths?: number;
@@ -4055,6 +4058,7 @@ export interface components {
             documentPhotoRequired?: boolean;
             recipientNameRequired?: boolean;
             paperworkCollectRequired?: boolean;
+            palletReturnRequired?: boolean;
             contactName?: string;
             contactPhone?: string;
             /** Format: date-time */

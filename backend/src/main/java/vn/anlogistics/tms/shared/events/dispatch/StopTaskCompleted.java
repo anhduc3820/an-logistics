@@ -30,7 +30,9 @@ public record StopTaskCompleted(
         @Nullable String recipientName,
         List<ProofItem> proofs,
         boolean paperworkCollected,
-        boolean backfilled)
+        boolean backfilled,
+        @Nullable Integer palletsDelivered,
+        @Nullable Integer palletsReturned)
         implements CarriedStateEvent {
 
     public static final int SCHEMA_VERSION = 1;

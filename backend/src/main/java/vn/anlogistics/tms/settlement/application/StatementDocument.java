@@ -20,6 +20,7 @@ record StatementDocument(
         LocalDate periodStart,
         LocalDate periodEnd,
         String versionLabel,
+        List<String> headers,
         List<List<StatementTemplate.Cell>> rows,
         Function<StatementLineData.ProofRef, String> photoUrl) {
 

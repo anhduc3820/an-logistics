@@ -126,6 +126,7 @@ class StopIssueEventHandler implements DriverEventHandler {
         String issueType = null;
         List<StopIssuePolicy.Item> items = List.of();
         String recipientName = text(ctx, "recipientName");
+        var pallets = PalletCounts.from(ctx);
         if (!failed) {
             issueType = text(ctx, "issueType");
             String taskType = target.taskType();
@@ -168,6 +169,8 @@ class StopIssueEventHandler implements DriverEventHandler {
                 failed ? "FAILED" : "DONE_WITH_ISSUES",
                 failureParty,
                 recipientName,
+                pallets.delivered(),
+                pallets.returned(),
                 ctx.event().payload().get("paperworkCollected") instanceof Boolean b && b,
                 verified.inputs(),
                 ctx.event().deviceTime()));

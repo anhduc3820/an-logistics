@@ -14,6 +14,11 @@ public final class StatementSamples {
     private StatementSamples() {}
 
     public static StatementVersionLine line(int n) {
+        return line(n, null, null);
+    }
+
+    /** Dòng có số pallet giao và vỏ thu về ở điểm giao (BR-33, Đ-50). */
+    public static StatementVersionLine line(int n, Integer palletsDelivered, Integer palletsReturned) {
         var done = Instant.parse("2026-11-03T08:20:00Z");
         var stop = new StatementLineData.StopDetail(
                 UUID.randomUUID(),
@@ -35,7 +40,9 @@ public final class StatementSamples {
                 "Người nhận Ưu Đãi",
                 "DONE_WITH_ISSUES",
                 true,
-                List.of(new StatementLineData.ProofRef(UUID.randomUUID(), "PHOTO", "proofs/a.jpg")));
+                List.of(new StatementLineData.ProofRef(UUID.randomUUID(), "PHOTO", "proofs/a.jpg")),
+                palletsDelivered,
+                palletsReturned);
         var data = new StatementLineData(
                 UUID.randomUUID(),
                 "DH-2611-%05d".formatted(n),

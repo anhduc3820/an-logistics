@@ -8,9 +8,9 @@ import {
   type TmsDriverDb,
 } from '../db/driverDb.js';
 import { SignatureCanvas } from '../media/SignatureCanvas.js';
-import { completeTask, missingProofs, newEventId } from '../trips/stopActions.js';
+import { completeTask, missingProofs, newEventId, parsePalletCount } from '../trips/stopActions.js';
 import { vi } from '../vi.js';
-import { buildChecked, captureErrorText, PhotoList, stampFor } from './ProofParts.js';
+import { buildChecked, captureErrorText, PalletFields, PhotoList, stampFor } from './ProofParts.js';
 
 interface TaskProofFormProps {
   db: TmsDriverDb;
@@ -38,6 +38,8 @@ export function TaskProofForm({
   const [signature, setSignature] = useState<LocalBlob | null>(null);
   const [recipient, setRecipient] = useState('');
   const [paperwork, setPaperwork] = useState(false);
+  const [palletsDelivered, setPalletsDelivered] = useState('');
+  const [palletsReturned, setPalletsReturned] = useState('');
   const [location, setLocation] = useState<DriverEventLocationInput | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -47,6 +49,8 @@ export function TaskProofForm({
     photoCount: photos.length,
     hasSignature: signature !== null,
     documentPhotoCount: documents.length,
+    palletsDelivered: parsePalletCount(palletsDelivered),
+    palletsReturned: parsePalletCount(palletsReturned),
   });
 
   const [error, setError] = useState<string | null>(null);
@@ -99,6 +103,8 @@ export function TaskProofForm({
           signature,
           documentPhotos: documents,
           paperworkCollected: paperwork,
+          palletsDelivered: parsePalletCount(palletsDelivered),
+          palletsReturned: parsePalletCount(palletsReturned),
         },
         location,
       );
@@ -160,6 +166,15 @@ export function TaskProofForm({
             }}
           />
         </div>
+      )}
+      {req.palletReturnRequired && (
+        <PalletFields
+          idPrefix="proof"
+          delivered={palletsDelivered}
+          returned={palletsReturned}
+          onDelivered={setPalletsDelivered}
+          onReturned={setPalletsReturned}
+        />
       )}
       {req.paperworkCollectRequired && (
         <label className="field">

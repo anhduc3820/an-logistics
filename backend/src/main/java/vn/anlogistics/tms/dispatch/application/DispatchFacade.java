@@ -184,11 +184,23 @@ class DispatchFacade implements DispatchApi {
             UUID stopId,
             UUID stopTaskId,
             @Nullable String recipientName,
+            @Nullable Integer palletsDelivered,
+            @Nullable Integer palletsReturned,
             boolean paperworkCollected,
             List<CompletedProofInput> proofs,
             Instant at) {
         return stopActions.completeTask(
-                companyId, performer, tripId, stopId, stopTaskId, recipientName, paperworkCollected, proofs, at);
+                companyId,
+                performer,
+                tripId,
+                stopId,
+                stopTaskId,
+                recipientName,
+                palletsDelivered,
+                palletsReturned,
+                paperworkCollected,
+                proofs,
+                at);
     }
 
     @Override

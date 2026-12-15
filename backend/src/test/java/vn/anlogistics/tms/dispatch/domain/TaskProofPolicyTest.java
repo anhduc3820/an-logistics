@@ -47,4 +47,40 @@ class TaskProofPolicyTest {
         org.assertj.core.api.Assertions.assertThat(TaskProofPolicy.validateBackfill(strict, " "))
                 .isEqualTo(TaskProofPolicy.ERROR_PROOF_REQUIRED);
     }
+
+    private static final ProofRequirements PALLET = new ProofRequirements(0, false, false, false, false, true);
+
+    @Test
+    void BR33_blocksDeliveryWithoutPalletCounts() {
+        assertThat(TaskProofPolicy.validatePallets(PALLET, null, null)).isEqualTo("PROOF_REQUIRED");
+        assertThat(TaskProofPolicy.validatePallets(PALLET, 10, null)).isEqualTo("PROOF_REQUIRED");
+        assertThat(TaskProofPolicy.validatePallets(PALLET, null, 3)).isEqualTo("PROOF_REQUIRED");
+    }
+
+    @Test
+    void BR33_allowsZeroReturned() {
+        assertThat(TaskProofPolicy.validatePallets(PALLET, 10, 0)).isNull();
+    }
+
+    @Test
+    void BR33_rejectsNegativeCounts() {
+        assertThat(TaskProofPolicy.validatePallets(PALLET, -1, 0)).isEqualTo("PROOF_REQUIRED");
+        assertThat(TaskProofPolicy.validatePallets(PALLET, 10, -1)).isEqualTo("PROOF_REQUIRED");
+    }
+
+    @Test
+    void BR33_notRequiredWhenFlagOff() {
+        assertThat(TaskProofPolicy.validatePallets(ProofRequirements.NONE, null, null))
+                .isNull();
+    }
+
+    @Test
+    void BR33_flagAppliesToDeliveryOnly() {
+        assertThat(ProofRequirements.of(true, 1, 2, true, true, true, true, true)
+                        .palletReturnRequired())
+                .isFalse();
+        assertThat(ProofRequirements.of(false, 1, 2, true, true, true, true, true)
+                        .palletReturnRequired())
+                .isTrue();
+    }
 }

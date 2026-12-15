@@ -11,6 +11,7 @@ export function taskFixture(overrides: Partial<DriverTripTask> = {}): DriverTrip
     documentPhotoRequired: false,
     recipientNameRequired: true,
     paperworkCollectRequired: false,
+    palletReturnRequired: false,
     contactName: 'Anh Kho',
     contactPhone: '+84900000001',
     windowFrom: '2026-12-09T01:00:00Z',

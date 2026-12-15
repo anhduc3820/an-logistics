@@ -42,7 +42,7 @@ final class StatementExcelWriter {
                     cell.setCellStyle(styles.bold);
                 }
             }
-            var headers = document.template().headers();
+            var headers = document.headers();
             Row head = sheet.createRow(HEADER_ROW);
             for (int c = 0; c < headers.size(); c++) {
                 var cell = head.createCell(c);

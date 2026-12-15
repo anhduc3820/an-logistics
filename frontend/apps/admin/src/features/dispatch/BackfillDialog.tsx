@@ -347,6 +347,28 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
                           setTask(taskId, { recipientName: e.target.value });
                         }}
                       />
+                      {done.result === 'DONE' ? (
+                        <>
+                          <Input
+                            aria-label={VI.palletsDelivered}
+                            placeholder={VI.palletsDelivered}
+                            style={{ width: 130 }}
+                            value={done.palletsDelivered ?? ''}
+                            onChange={(e) => {
+                              setTask(taskId, { palletsDelivered: e.target.value });
+                            }}
+                          />
+                          <Input
+                            aria-label={VI.palletsReturned}
+                            placeholder={VI.palletsReturned}
+                            style={{ width: 130 }}
+                            value={done.palletsReturned ?? ''}
+                            onChange={(e) => {
+                              setTask(taskId, { palletsReturned: e.target.value });
+                            }}
+                          />
+                        </>
+                      ) : null}
                       {done.result === 'FAILED' ? (
                         <>
                           <Select

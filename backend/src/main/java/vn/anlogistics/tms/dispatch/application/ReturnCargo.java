@@ -234,7 +234,9 @@ class ReturnCargo {
                 null,
                 List.of(),
                 false,
-                false));
+                false,
+                null,
+                null));
 
         var selection = planning.select(companyId, List.of(created.orderId()));
         int nextSeq = trips.findStops(companyId, tripId).stream()

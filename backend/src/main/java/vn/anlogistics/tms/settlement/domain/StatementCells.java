@@ -15,6 +15,41 @@ final class StatementCells {
 
     private StatementCells() {}
 
+    /** Thêm ba cột vỏ pallet trước cột cuối "Ghi chú dữ liệu" khi bảng kê có số pallet (BR-33). */
+    static List<String> withPalletHeaders(List<String> headers, boolean pallets) {
+        return pallets ? insertBeforeLast(headers, StatementTemplate.PALLET_HEADERS) : headers;
+    }
+
+    static List<Cell> withPalletCells(
+            List<Cell> row, boolean pallets, @Nullable Integer delivered, @Nullable Integer returned) {
+        if (!pallets) {
+            return row;
+        }
+        Cell difference =
+                delivered != null && returned != null ? new Cell.Count(delivered - (long) returned) : Cell.EMPTY;
+        return insertBeforeLast(row, List.of(count(delivered), count(returned), difference));
+    }
+
+    /** Tổng số pallet giao (hoặc thu về) của các điểm; {@code null} khi không điểm nào có số. */
+    static @Nullable Integer palletSum(List<StatementLineData.StopDetail> stops, boolean delivered) {
+        Integer sum = null;
+        for (var s : stops) {
+            Integer v = delivered ? s.palletsDelivered() : s.palletsReturned();
+            if (v != null) {
+                sum = (sum == null ? 0 : sum) + v;
+            }
+        }
+        return sum;
+    }
+
+    private static <T> List<T> insertBeforeLast(List<T> list, List<T> extra) {
+        var out = new ArrayList<T>(list.size() + extra.size());
+        out.addAll(list.subList(0, list.size() - 1));
+        out.addAll(extra);
+        out.add(list.getLast());
+        return List.copyOf(out);
+    }
+
     static Cell text(@Nullable String value) {
         return value == null ? Cell.EMPTY : new Cell.Text(value);
     }

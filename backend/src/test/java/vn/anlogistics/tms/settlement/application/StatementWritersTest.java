@@ -30,6 +30,7 @@ class StatementWritersTest {
                 LocalDate.of(2026, 11, 1),
                 LocalDate.of(2026, 11, 30),
                 "BẢN NHÁP — kỳ chưa chốt",
+                template.headers(data),
                 template.rows(data),
                 proof -> "https://tms.example.vn/p/AAAAAAAAAAAAAAAAAAAAAA");
     }

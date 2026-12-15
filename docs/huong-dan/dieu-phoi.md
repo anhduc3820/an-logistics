@@ -19,7 +19,7 @@ Danh sách việc phát sinh: tài xế từ chối chuyến, chưa xem chuyến
 Chọn chuyến đang chạy → **Chuyển chuyến** (chọn lý do nhóm sự cố): các điểm chưa làm sang chuyến nháp mới, chuyến cũ thành "Đã chuyển". Gán xe/tài xế khác và gửi.
 
 ## Xe thuê ngoài và nhập bù
-Chuyến thuê ngoài chọn nhà xe, biển số, tên tài xế; sau khi xe chạy, **Nhập bù** các mốc giờ kèm ảnh chứng từ (bắt buộc lý do và ảnh). Chuyến có nhập bù bị gắn cờ trên bảng kê.
+Chuyến thuê ngoài chọn nhà xe, biển số, tên tài xế; sau khi xe chạy, **Nhập bù** các mốc giờ kèm ảnh chứng từ (bắt buộc lý do và ảnh). Chuyến có nhập bù bị gắn cờ trên bảng kê. Với việc giao của khách thu hồi vỏ pallet, nhập thêm **Số pallet giao** và **Số vỏ pallet thu về** (0 nếu không thu được); thiếu thì hệ thống từ chối (BR-33).
 
 ## Giấy tờ sắp hết hạn
 Menu **Giấy tờ sắp hết hạn** liệt kê giấy tờ đã và sắp hết hạn; xe quá hạn đăng kiểm tự động biến khỏi danh sách đủ điều kiện và bạn nhận thông báo.

@@ -122,6 +122,7 @@ class DriverTripAssembler {
                 proof.documentPhotoRequired(),
                 proof.recipientNameRequired(),
                 proof.paperworkCollectRequired(),
+                proof.palletReturnRequired(),
                 point == null || !live ? null : point.contactName(),
                 point == null || !live ? null : point.contactPhone(),
                 point == null ? null : point.windowFrom(),

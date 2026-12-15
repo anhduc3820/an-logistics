@@ -44,9 +44,29 @@ export interface TaskProofDraft {
   photoCount: number;
   hasSignature: boolean;
   documentPhotoCount: number;
+  /** BR-33: số pallet giao và vỏ thu về (số nguyên ≥ 0); `null` khi chưa nhập. */
+  palletsDelivered?: number | null | undefined;
+  palletsReturned?: number | null | undefined;
 }
 
-export type MissingProof = 'PHOTOS' | 'SIGNATURE' | 'DOCUMENT_PHOTO' | 'RECIPIENT_NAME';
+export type MissingProof = 'PHOTOS' | 'SIGNATURE' | 'DOCUMENT_PHOTO' | 'RECIPIENT_NAME' | 'PALLETS';
+
+/** Đọc ô nhập số pallet: chỉ nhận số nguyên không âm (BR-33); ô trống hoặc sai trả `null`. */
+export function parsePalletCount(text: string): number | null {
+  const trimmed = text.trim();
+  return /^\d{1,6}$/.test(trimmed) ? Number(trimmed) : null;
+}
+
+/** Phần payload của số pallet; chỉ gửi khi đã nhập (trường cộng thêm, Đ-50). */
+export function palletPayload(
+  delivered: number | null | undefined,
+  returned: number | null | undefined,
+): Record<string, number> {
+  return {
+    ...(delivered === null || delivered === undefined ? {} : { palletsDelivered: delivered }),
+    ...(returned === null || returned === undefined ? {} : { palletsReturned: returned }),
+  };
+}
 
 /** BR-12: bằng chứng còn thiếu so với yêu cầu đã chép vào việc lúc gửi chuyến (cùng quy tắc ở máy chủ). */
 export function missingProofs(task: DriverTripTask, draft: TaskProofDraft): MissingProof[] {
@@ -62,6 +82,15 @@ export function missingProofs(task: DriverTripTask, draft: TaskProofDraft): Miss
   }
   if (task.recipientNameRequired && draft.recipientName.trim().length === 0) {
     missing.push('RECIPIENT_NAME');
+  }
+  if (
+    task.palletReturnRequired &&
+    (draft.palletsDelivered === null ||
+      draft.palletsDelivered === undefined ||
+      draft.palletsReturned === null ||
+      draft.palletsReturned === undefined)
+  ) {
+    missing.push('PALLETS');
   }
   return missing;
 }
@@ -218,6 +247,8 @@ export interface CompleteTaskInput {
   signature: LocalBlob | null;
   documentPhotos: LocalBlob[];
   paperworkCollected: boolean;
+  palletsDelivered?: number | null | undefined;
+  palletsReturned?: number | null | undefined;
 }
 
 /** BR-12: chỉ ghi TASK_COMPLETED khi đủ bằng chứng; ảnh và chữ ký vào `blobs` cùng giao dịch với sự kiện. */
@@ -234,6 +265,8 @@ export async function completeTask(
     photoCount: input.photos.length,
     hasSignature: input.signature !== null,
     documentPhotoCount: input.documentPhotos.length,
+    palletsDelivered: input.palletsDelivered,
+    palletsReturned: input.palletsReturned,
   });
   if (missing.length > 0) {
     throw new Error('PROOF_REQUIRED');
@@ -260,6 +293,7 @@ export async function completeTask(
       ...(input.signature?.s3Key ? { signatureKey: input.signature.s3Key } : {}),
       documentPhotoKeys: keys(input.documentPhotos),
       paperworkCollected: input.paperworkCollected,
+      ...palletPayload(input.palletsDelivered, input.palletsReturned),
       ...(fallbackKeys.length > 0 ? { captureFallbackKeys: fallbackKeys } : {}),
     },
     blobs,

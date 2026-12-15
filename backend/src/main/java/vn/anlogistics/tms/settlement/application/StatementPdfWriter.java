@@ -38,7 +38,7 @@ class StatementPdfWriter {
     byte[] write(StatementDocument document) {
         var context = new Context();
         context.setVariable("titles", document.headerLines());
-        context.setVariable("headers", document.template().headers());
+        context.setVariable("headers", document.headers());
         context.setVariable("rows", cells(document));
         return renderer.render(engine.process("statement", context));
     }
