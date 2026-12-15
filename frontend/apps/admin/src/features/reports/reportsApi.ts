@@ -3,6 +3,9 @@ import { api } from '../../lib/api';
 
 export type GroupBy = 'DAY' | 'VEHICLE' | 'DRIVER' | 'CUSTOMER';
 export type OperationsRow = components['schemas']['OperationsRow'];
+export type ShiftHoursReport = components['schemas']['ShiftHoursReport'];
+export type DriverShiftHours = components['schemas']['DriverShiftHours'];
+export type ShiftLine = components['schemas']['ShiftLine'];
 export type KpiReport = components['schemas']['KpiReport'];
 
 export interface ReportFilter {
@@ -27,5 +30,13 @@ export async function fetchOperations(filter: ReportFilter) {
 export async function fetchKpis(filter: ReportFilter) {
   return unwrapResponse(
     await api.GET('/api/v1/reports/kpis', { params: { query: periodQuery(filter) } }),
+  );
+}
+
+export async function fetchShiftHours(filter: Pick<ReportFilter, 'from' | 'to'>) {
+  return unwrapResponse(
+    await api.GET('/api/v1/reports/shift-hours', {
+      params: { query: periodQuery({ ...filter, groupBy: 'DAY' }) },
+    }),
   );
 }

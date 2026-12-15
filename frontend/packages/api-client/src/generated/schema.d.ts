@@ -1634,6 +1634,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reports/shift-hours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["shiftHours"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/recurring-orders/{id}/preview": {
         parameters: {
             query?: never;
@@ -2121,7 +2137,7 @@ export interface components {
         SettingItem: {
             key?: string;
             /** @enum {string} */
-            type?: "INTEGER" | "BOOLEAN" | "STRING" | "ENUM" | "INTEGER_LIST" | "UUID_LIST";
+            type?: "INTEGER" | "BOOLEAN" | "STRING" | "ENUM" | "INTEGER_LIST" | "UUID_LIST" | "OBJECT_LIST";
             value?: unknown;
             defaultValue?: unknown;
             /** Format: int32 */
@@ -3808,6 +3824,43 @@ export interface components {
             value?: components["schemas"]["Ratio"];
             /** Format: int32 */
             targetPercent?: number;
+        };
+        ShiftHoursReport: {
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
+            drivers?: components["schemas"]["DriverShiftHours"][];
+        };
+        DriverShiftHours: {
+            /** Format: uuid */
+            driverUserId?: string;
+            driverName?: string;
+            /** Format: int64 */
+            shifts?: number;
+            /** Format: int64 */
+            openShifts?: number;
+            /** Format: int64 */
+            workedMinutes?: number;
+            /** Format: int64 */
+            overtimeMinutes?: number;
+            lines?: components["schemas"]["ShiftLine"][];
+        };
+        ShiftLine: {
+            /** Format: uuid */
+            shiftId?: string;
+            /** Format: date */
+            businessDate?: string;
+            shiftType?: string;
+            /** Format: date-time */
+            startedAt?: string;
+            /** Format: date-time */
+            endedAt?: string;
+            endReason?: string;
+            /** Format: int64 */
+            workedMinutes?: number;
+            /** Format: int64 */
+            overtimeMinutes?: number;
         };
         KpiReport: {
             /** Format: date */
@@ -7558,6 +7611,29 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["KpiReport"];
+                };
+            };
+        };
+    };
+    shiftHours: {
+        parameters: {
+            query?: {
+                from?: string;
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ShiftHoursReport"];
                 };
             };
         };

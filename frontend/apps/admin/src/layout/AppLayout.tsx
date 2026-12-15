@@ -2,6 +2,7 @@ import {
   AccountBookOutlined,
   AuditOutlined,
   BarChartOutlined,
+  ClockCircleOutlined,
   CarOutlined,
   ContactsOutlined,
   EditOutlined,
@@ -100,6 +101,12 @@ const OPERATION_ITEMS: readonly NavItemDef[] = [
     key: '/reports',
     label: LAYOUT_VI.nav.reports,
     icon: <BarChartOutlined />,
+    permission: 'report.read',
+  },
+  {
+    key: '/reports/shift-hours',
+    label: LAYOUT_VI.nav.shiftHours,
+    icon: <ClockCircleOutlined />,
     permission: 'report.read',
   },
   {

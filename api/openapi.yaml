@@ -3695,6 +3695,34 @@ paths:
       x-permission:
         allOf:
         - report.read
+  /api/v1/reports/shift-hours:
+    get:
+      tags:
+      - report-controller
+      operationId: shiftHours
+      parameters:
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ShiftHoursReport"
+      x-permission:
+        allOf:
+        - report.read
   /api/v1/recurring-orders/{id}/preview:
     get:
       tags:
@@ -4719,6 +4747,7 @@ components:
           - ENUM
           - INTEGER_LIST
           - UUID_LIST
+          - OBJECT_LIST
         value: {}
         defaultValue: {}
         min:
@@ -8223,6 +8252,68 @@ components:
         targetPercent:
           type: integer
           format: int32
+    ShiftHoursReport:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        drivers:
+          type: array
+          items:
+            $ref: "#/components/schemas/DriverShiftHours"
+    DriverShiftHours:
+      type: object
+      properties:
+        driverUserId:
+          type: string
+          format: uuid
+        driverName:
+          type: string
+        shifts:
+          type: integer
+          format: int64
+        openShifts:
+          type: integer
+          format: int64
+        workedMinutes:
+          type: integer
+          format: int64
+        overtimeMinutes:
+          type: integer
+          format: int64
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftLine"
+    ShiftLine:
+      type: object
+      properties:
+        shiftId:
+          type: string
+          format: uuid
+        businessDate:
+          type: string
+          format: date
+        shiftType:
+          type: string
+        startedAt:
+          type: string
+          format: date-time
+        endedAt:
+          type: string
+          format: date-time
+        endReason:
+          type: string
+        workedMinutes:
+          type: integer
+          format: int64
+        overtimeMinutes:
+          type: integer
+          format: int64
     KpiReport:
       type: object
       properties:

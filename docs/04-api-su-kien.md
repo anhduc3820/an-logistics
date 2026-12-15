@@ -144,7 +144,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/settlement/periods/{id}/reopen-requests` · `/reopen-requests/{id}/approve` · `/reject` | Đề nghị mở lại; duyệt hoặc từ chối (Đ-43) | `period.reopen.request` / `period.reopen.approve` | RPT-02 |
 | GET | `/settlement/reopen-requests` | Danh sách đề nghị mở lại (Đ-43) | `statement.read` | RPT-02 |
 | GET | `/settlement/periods/{id}/versions`, `/versions/{a}/diff/{b}` | Xem và so sánh phiên bản | `statement.read` | RPT-02 |
-| GET | `/reports/operations?from=&to=&groupBy=` · `/reports/kpis?from=&to=` | Báo cáo vận hành theo `groupBy` = `DAY` \| `VEHICLE` \| `DRIVER` \| `CUSTOMER`, bảng chỉ số cả kỳ. Thiếu ngày thì lấy từ đầu tháng tới hôm nay; kỳ tối đa 366 ngày (Đ-44) | `report.read` | RPT-03 |
+| GET | `/reports/operations?from=&to=&groupBy=` · `/reports/kpis?from=&to=` · `/reports/shift-hours?from=&to=` (giờ ca theo tài xế, Đ-48 điểm 6) | Báo cáo vận hành theo `groupBy` = `DAY` \| `VEHICLE` \| `DRIVER` \| `CUSTOMER`, bảng chỉ số cả kỳ. Thiếu ngày thì lấy từ đầu tháng tới hôm nay; kỳ tối đa 366 ngày (Đ-44) | `report.read` | RPT-03 |
 | POST | `/drivers/{id}/data-export` | Xuất ZIP dữ liệu một tài xế (hồ sơ, giấy tờ, chuyến, vị trí, đồng ý), tạo ngay trong yêu cầu, tải qua `GET /exports/{id}`; ghi `PERSONAL_DATA_EXPORTED` (Đ-45) | `user.manage` | tab 7 |
 | GET | `/reports/operations/export?from=&to=&groupBy=` | Xuất Excel hai sheet (theo nhóm và chỉ số), tạo ngay trong yêu cầu, tải qua `GET /exports/{id}` (Đ-44) | `report.export` | RPT-03 |
 | GET | `/t/{code}` (ngoài `/api`) | Trang theo dõi một đơn; ảnh qua `/t/{code}/photos/{n}` (302 tới URL S3 ký sẵn); hết hạn, thu hồi, không tồn tại đều 404 (Đ-47) | công khai, giới hạn 30 lần/phút/IP | TRK-04 |

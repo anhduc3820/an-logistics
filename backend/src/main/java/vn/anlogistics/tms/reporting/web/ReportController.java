@@ -11,6 +11,7 @@ import vn.anlogistics.tms.reporting.application.ExportReportUseCase;
 import vn.anlogistics.tms.reporting.application.KpiReportUseCase;
 import vn.anlogistics.tms.reporting.application.OperationsReportUseCase;
 import vn.anlogistics.tms.reporting.application.ReportViews;
+import vn.anlogistics.tms.reporting.application.ShiftHoursReportUseCase;
 import vn.anlogistics.tms.reporting.domain.GroupBy;
 import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
 
@@ -19,11 +20,17 @@ import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
 @RequestMapping("/api/v1/reports")
 class ReportController {
 
+    private final ShiftHoursReportUseCase shiftHours;
     private final OperationsReportUseCase operations;
     private final KpiReportUseCase kpis;
     private final ExportReportUseCase export;
 
-    ReportController(OperationsReportUseCase operations, KpiReportUseCase kpis, ExportReportUseCase export) {
+    ReportController(
+            OperationsReportUseCase operations,
+            KpiReportUseCase kpis,
+            ExportReportUseCase export,
+            ShiftHoursReportUseCase shiftHours) {
+        this.shiftHours = shiftHours;
         this.operations = operations;
         this.kpis = kpis;
         this.export = export;
@@ -53,5 +60,13 @@ class ReportController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate to) {
         return kpis.handle(from, to);
+    }
+
+    @GetMapping("/shift-hours")
+    @UseCaseEndpoint(ShiftHoursReportUseCase.class)
+    ReportViews.ShiftHoursReport shiftHours(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) @Nullable LocalDate to) {
+        return shiftHours.handle(from, to);
     }
 }

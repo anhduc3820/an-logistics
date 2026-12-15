@@ -92,6 +92,17 @@ export function SettingsPage() {
         />
       );
     }
+    if (item.type === 'OBJECT_LIST') {
+      return (
+        <JsonListInput
+          disabled={!canEdit}
+          value={value}
+          onValid={(parsed) => {
+            setEdits((prev) => ({ ...prev, [key]: parsed }));
+          }}
+        />
+      );
+    }
     if (item.type === 'INTEGER_LIST' || item.type === 'UUID_LIST') {
       const text = Array.isArray(value) ? value.join(', ') : '';
       return (
@@ -178,5 +189,40 @@ export function SettingsPage() {
         ]}
       />
     </Card>
+  );
+}
+
+/** Danh sách đối tượng (vd. `shift.types`) sửa dạng JSON; chỉ đẩy lên khi chuỗi đang gõ là JSON mảng hợp lệ. */
+function JsonListInput({
+  value,
+  disabled,
+  onValid,
+}: {
+  readonly value: unknown;
+  readonly disabled: boolean;
+  readonly onValid: (parsed: unknown[]) => void;
+}) {
+  const [text, setText] = useState(() => JSON.stringify(value ?? [], null, 2));
+  const [invalid, setInvalid] = useState(false);
+  return (
+    <Input.TextArea
+      disabled={disabled}
+      rows={6}
+      status={invalid ? 'error' : ''}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        try {
+          const parsed: unknown = JSON.parse(e.target.value);
+          if (!Array.isArray(parsed)) {
+            throw new Error('not an array');
+          }
+          setInvalid(false);
+          onValid(parsed);
+        } catch {
+          setInvalid(true);
+        }
+      }}
+    />
   );
 }
