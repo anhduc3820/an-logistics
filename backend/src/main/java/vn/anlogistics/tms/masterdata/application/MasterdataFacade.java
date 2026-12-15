@@ -93,6 +93,16 @@ class MasterdataFacade implements MasterdataApi {
     }
 
     @Override
+    public boolean contractActiveOn(UUID companyId, UUID contractId, LocalDate date) {
+        return contractStore
+                .findById(companyId, contractId)
+                .filter(c -> c.archivedAt() == null)
+                .filter(c -> !date.isBefore(c.validFrom()))
+                .filter(c -> c.validTo() == null || !date.isAfter(c.validTo()))
+                .isPresent();
+    }
+
+    @Override
     public boolean locationExists(UUID companyId, UUID locationId) {
         return locationStore.findById(companyId, locationId).isPresent();
     }

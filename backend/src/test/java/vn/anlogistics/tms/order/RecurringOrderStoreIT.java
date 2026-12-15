@@ -16,8 +16,8 @@ import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.OrderType;
 import vn.anlogistics.tms.order.domain.RecurrenceSchedule;
 import vn.anlogistics.tms.order.domain.RecurringTemplate;
-import vn.anlogistics.tms.order.domain.RecurringTemplate.Point;
-import vn.anlogistics.tms.order.domain.RecurringTemplate.WindowTime;
+import vn.anlogistics.tms.order.domain.RecurringTemplate.TemplatePoint;
+import vn.anlogistics.tms.order.domain.RecurringTemplate.TemplateWindow;
 import vn.anlogistics.tms.order.domain.SourceChannel;
 import vn.anlogistics.tms.order.infrastructure.RecurringOrderStore;
 import vn.anlogistics.tms.order.infrastructure.RecurringOrderStore.RecurringRow;
@@ -38,7 +38,7 @@ class RecurringOrderStoreIT extends IntegrationTestBase {
     }
 
     private RecurringRow row() {
-        var pickup = new Point(
+        var pickup = new TemplatePoint(
                 (short) 1,
                 OrderPointType.PICKUP,
                 null,
@@ -48,10 +48,10 @@ class RecurringOrderStoreIT extends IntegrationTestBase {
                 null,
                 null,
                 null,
-                new WindowTime(LocalTime.of(8, 0), 0),
-                new WindowTime(LocalTime.of(10, 0), 0));
-        var delivery =
-                new Point((short) 2, OrderPointType.DELIVERY, null, null, "Kho B", null, null, null, null, null, null);
+                new TemplateWindow(LocalTime.of(8, 0), 0),
+                new TemplateWindow(LocalTime.of(10, 0), 0));
+        var delivery = new TemplatePoint(
+                (short) 2, OrderPointType.DELIVERY, null, null, "Kho B", null, null, null, null, null, null);
         var template = new RecurringTemplate(
                 null,
                 OrderType.DELIVERY,
@@ -67,7 +67,7 @@ class RecurringOrderStoreIT extends IntegrationTestBase {
                 null,
                 null,
                 List.of(pickup, delivery),
-                List.of(new RecurringTemplate.Item(
+                List.of(new RecurringTemplate.TemplateItem(
                         (short) 1, null, "Thùng", "THUNG", new BigDecimal("10"), null, null)));
         var schedule = new RecurrenceSchedule(
                 Set.of(1, 3, 5), LocalDate.of(2026, 12, 1), null, Set.of(LocalDate.of(2026, 12, 25)));

@@ -3865,8 +3865,484 @@ paths:
         anyOf:
         - audit.read
         - audit.read.settlement
+  /api/v1/recurring-orders:
+    get:
+      tags:
+      - recurring-order-controller
+      operationId: listRecurringOrders
+      parameters:
+      - name: includeArchived
+        in: query
+        required: false
+        schema:
+          type: boolean
+          default: false
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RecurringOrderView"
+      x-permission:
+        allOf:
+        - order.read
+    post:
+      tags:
+      - recurring-order-controller
+      operationId: createRecurringOrder
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringOrderRequest"
+        required: true
+      responses:
+        "201":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecurringOrderView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/recurring-orders/{id}:
+    get:
+      tags:
+      - recurring-order-controller
+      operationId: getRecurringOrder
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecurringOrderView"
+      x-permission:
+        allOf:
+        - order.read
+    put:
+      tags:
+      - recurring-order-controller
+      operationId: updateRecurringOrder
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringOrderRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecurringOrderView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/recurring-orders/{id}/pause:
+    post:
+      tags:
+      - recurring-order-controller
+      operationId: pauseRecurringOrder
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringVersionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecurringOrderView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/recurring-orders/{id}/resume:
+    post:
+      tags:
+      - recurring-order-controller
+      operationId: resumeRecurringOrder
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringVersionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecurringOrderView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/recurring-orders/{id}/archive:
+    post:
+      tags:
+      - recurring-order-controller
+      operationId: archiveRecurringOrder
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecurringVersionRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/RecurringOrderView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/recurring-orders/{id}/preview:
+    get:
+      tags:
+      - recurring-order-controller
+      operationId: previewRecurringOrder
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 7
+          maximum: 62
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PreviewView"
+      x-permission:
+        allOf:
+        - order.read
 components:
   schemas:
+    RecurringVersionRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
+    TemplateWindow:
+      type: object
+      properties:
+        time:
+          type: string
+          format: partial-time
+        dayOffset:
+          type: integer
+          format: int32
+    TemplatePoint:
+      type: object
+      properties:
+        seq:
+          type: integer
+          format: int32
+        type:
+          type: string
+          enum:
+          - PICKUP
+          - DELIVERY
+        partyId:
+          type: string
+          format: uuid
+        locationId:
+          type: string
+          format: uuid
+        addressText:
+          type: string
+        lat:
+          type: number
+          format: double
+        lng:
+          type: number
+          format: double
+        contactName:
+          type: string
+        contactPhone:
+          type: string
+        windowFrom:
+          $ref: "#/components/schemas/TemplateWindow"
+        windowTo:
+          $ref: "#/components/schemas/TemplateWindow"
+      required:
+      - type
+    TemplateItem:
+      type: object
+      properties:
+        seq:
+          type: integer
+          format: int32
+        sku:
+          type: string
+        name:
+          type: string
+        unit:
+          type: string
+        quantity:
+          type: number
+        weightKg:
+          type: number
+        volumeM3:
+          type: number
+      required:
+      - name
+      - quantity
+      - unit
+    RecurringTemplate:
+      type: object
+      properties:
+        branchId:
+          type: string
+          format: uuid
+        type:
+          type: string
+          enum:
+          - DELIVERY
+          - RETURN
+          - TRANSFER
+        customerRef:
+          type: string
+        sourceChannel:
+          type: string
+          enum:
+          - PHONE
+          - ZALO
+          - WECHAT
+          - EMAIL
+          - OTHER
+        requestedBy:
+          type: string
+        requiredVehicleTypeId:
+          type: string
+          format: uuid
+        requiredBodyType:
+          type: string
+        cargoDescription:
+          type: string
+        totalWeightKg:
+          type: number
+        totalVolumeM3:
+          type: number
+        totalPackages:
+          type: integer
+          format: int32
+        totalPallets:
+          type: integer
+          format: int32
+        notes:
+          type: string
+        points:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplatePoint"
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateItem"
+    RecurringOrderRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        customerId:
+          type: string
+          format: uuid
+        contractId:
+          type: string
+          format: uuid
+        template:
+          $ref: "#/components/schemas/RecurringTemplate"
+        weekdays:
+          type: array
+          items:
+            type: integer
+            format: int32
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+        skipDates:
+          type: array
+          items:
+            type: string
+            format: date
+        version:
+          type: integer
+          format: int64
+      required:
+      - customerId
+      - name
+      - skipDates
+      - template
+      - validFrom
+      - weekdays
+    RunView:
+      type: object
+      properties:
+        pickupDate:
+          type: string
+          format: date
+        orderId:
+          type: string
+          format: uuid
+        errorCode:
+          type: string
+      required:
+      - pickupDate
+    RecurringOrderView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        customerId:
+          type: string
+          format: uuid
+        contractId:
+          type: string
+          format: uuid
+        template:
+          $ref: "#/components/schemas/RecurringTemplate"
+        weekdays:
+          type: array
+          items:
+            type: integer
+            format: int32
+        validFrom:
+          type: string
+          format: date
+        validTo:
+          type: string
+          format: date
+        skipDates:
+          type: array
+          items:
+            type: string
+            format: date
+        status:
+          type: string
+          enum:
+          - ACTIVE
+          - PAUSED
+          - ARCHIVED
+        pausedAt:
+          type: string
+          format: date-time
+        archivedAt:
+          type: string
+          format: date-time
+        openError:
+          $ref: "#/components/schemas/RunView"
+        recentRuns:
+          type: array
+          items:
+            $ref: "#/components/schemas/RunView"
+        version:
+          type: integer
+          format: int64
+      required:
+      - customerId
+      - id
+      - name
+      - recentRuns
+      - skipDates
+      - status
+      - template
+      - validFrom
+      - version
+      - weekdays
+    PreviewDay:
+      type: object
+      properties:
+        pickupDate:
+          type: string
+          format: date
+        orderId:
+          type: string
+          format: uuid
+        errorCode:
+          type: string
+      required:
+      - pickupDate
+    PreviewView:
+      type: object
+      properties:
+        days:
+          type: array
+          items:
+            $ref: "#/components/schemas/PreviewDay"
+        recentErrors:
+          type: array
+          items:
+            $ref: "#/components/schemas/RunView"
+      required:
+      - days
+      - recentErrors
     UpdateVehicleRequest:
       type: object
       properties:

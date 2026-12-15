@@ -1730,10 +1730,228 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recurring-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listRecurringOrders"];
+        put?: never;
+        post: operations["createRecurringOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getRecurringOrder"];
+        put: operations["updateRecurringOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-orders/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pauseRecurringOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-orders/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resumeRecurringOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-orders/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archiveRecurringOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-orders/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["previewRecurringOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        RecurringVersionRequest: {
+            /** Format: int64 */
+            version: number;
+        };
+        TemplateWindow: {
+            /** Format: partial-time */
+            time?: string;
+            /** Format: int32 */
+            dayOffset?: number;
+        };
+        TemplatePoint: {
+            /** Format: int32 */
+            seq?: number;
+            /** @enum {string} */
+            type: "PICKUP" | "DELIVERY";
+            /** Format: uuid */
+            partyId?: string;
+            /** Format: uuid */
+            locationId?: string;
+            addressText?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            contactName?: string;
+            contactPhone?: string;
+            windowFrom?: components["schemas"]["TemplateWindow"];
+            windowTo?: components["schemas"]["TemplateWindow"];
+        };
+        TemplateItem: {
+            /** Format: int32 */
+            seq?: number;
+            sku?: string;
+            name: string;
+            unit: string;
+            quantity: number;
+            weightKg?: number;
+            volumeM3?: number;
+        };
+        RecurringTemplate: {
+            /** Format: uuid */
+            branchId?: string;
+            /** @enum {string} */
+            type?: "DELIVERY" | "RETURN" | "TRANSFER";
+            customerRef?: string;
+            /** @enum {string} */
+            sourceChannel?: "PHONE" | "ZALO" | "WECHAT" | "EMAIL" | "OTHER";
+            requestedBy?: string;
+            /** Format: uuid */
+            requiredVehicleTypeId?: string;
+            requiredBodyType?: string;
+            cargoDescription?: string;
+            totalWeightKg?: number;
+            totalVolumeM3?: number;
+            /** Format: int32 */
+            totalPackages?: number;
+            /** Format: int32 */
+            totalPallets?: number;
+            notes?: string;
+            points?: components["schemas"]["TemplatePoint"][];
+            items?: components["schemas"]["TemplateItem"][];
+        };
+        RecurringOrderRequest: {
+            name: string;
+            /** Format: uuid */
+            customerId: string;
+            /** Format: uuid */
+            contractId?: string;
+            template: components["schemas"]["RecurringTemplate"];
+            weekdays: number[];
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string;
+            skipDates: string[];
+            /** Format: int64 */
+            version?: number;
+        };
+        RunView: {
+            /** Format: date */
+            pickupDate: string;
+            /** Format: uuid */
+            orderId?: string;
+            errorCode?: string;
+        };
+        RecurringOrderView: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            /** Format: uuid */
+            customerId: string;
+            /** Format: uuid */
+            contractId?: string;
+            template: components["schemas"]["RecurringTemplate"];
+            weekdays: number[];
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string;
+            skipDates: string[];
+            /** @enum {string} */
+            status: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            /** Format: date-time */
+            pausedAt?: string;
+            /** Format: date-time */
+            archivedAt?: string;
+            openError?: components["schemas"]["RunView"];
+            recentRuns: components["schemas"]["RunView"][];
+            /** Format: int64 */
+            version: number;
+        };
+        PreviewDay: {
+            /** Format: date */
+            pickupDate: string;
+            /** Format: uuid */
+            orderId?: string;
+            errorCode?: string;
+        };
+        PreviewView: {
+            days: components["schemas"]["PreviewDay"][];
+            recentErrors: components["schemas"]["RunView"][];
+        };
         UpdateVehicleRequest: {
             /** Format: uuid */
             branchId?: string;
@@ -7263,6 +7481,202 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResultAuditEntry"];
+                };
+            };
+        };
+    };
+    listRecurringOrders: {
+        parameters: {
+            query?: {
+                includeArchived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"][];
+                };
+            };
+        };
+    };
+    createRecurringOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    getRecurringOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    updateRecurringOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    pauseRecurringOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    resumeRecurringOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    archiveRecurringOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    previewRecurringOrder: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviewView"];
                 };
             };
         };

@@ -245,6 +245,22 @@ public class RecurringOrderStore {
                 .list();
     }
 
+    /** Lần chạy lỗi gần nhất còn chưa sinh được đơn của từng mẫu trong công ty (màn danh sách mẫu, BR-32). */
+    public java.util.Map<UUID, RunRow> findOpenErrors(UUID companyId) {
+        var map = new java.util.HashMap<UUID, RunRow>();
+        jdbc.sql("""
+                        select distinct on (recurring_order_id)
+                               id, recurring_order_id, pickup_date, order_id, error_code
+                          from ordering.recurring_order_runs
+                         where company_id = :c and order_id is null and error_code is not null
+                         order by recurring_order_id, pickup_date desc""")
+                .param("c", companyId)
+                .query(RecurringOrderStore::mapRun)
+                .list()
+                .forEach(r -> map.put(r.recurringOrderId(), r));
+        return map;
+    }
+
     /** Các lần chạy gần đây của một mẫu (màn mẫu đơn hiện lỗi, BR-32). */
     public List<RunRow> findRecentRuns(UUID recurringId, int limit) {
         return jdbc.sql("""

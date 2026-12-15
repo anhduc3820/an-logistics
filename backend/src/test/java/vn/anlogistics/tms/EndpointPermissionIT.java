@@ -160,6 +160,16 @@ class EndpointPermissionIT extends IntegrationTestBase {
             Map.entry("POST /api/v1/orders/{id}/split", "{\"children\":[{\"weightKg\":1}]}"),
             Map.entry("POST /api/v1/orders/{id}/uploads", "{\"contentType\":\"image/jpeg\",\"contentLength\":1000}"),
             Map.entry("POST /api/v1/orders/{id}/return", "{\"reasonCode\":\"OTHER\",\"photoKeys\":[]}"),
+            // P21: đơn định kỳ
+            Map.entry(
+                    "POST /api/v1/recurring-orders",
+                    "{\"name\":\"Tuyến A\",\"customerId\":\"00000000-0000-0000-0000-000000000001\",\"template\":{\"type\":\"DELIVERY\",\"sourceChannel\":\"PHONE\",\"points\":[{\"seq\":1,\"type\":\"PICKUP\",\"addressText\":\"Kho\"},{\"seq\":2,\"type\":\"DELIVERY\",\"addressText\":\"Đại lý\"}],\"items\":[]},\"weekdays\":[1,3],\"validFrom\":\"2026-12-16\",\"skipDates\":[]}"),
+            Map.entry(
+                    "PUT /api/v1/recurring-orders/{id}",
+                    "{\"name\":\"Tuyến A\",\"customerId\":\"00000000-0000-0000-0000-000000000001\",\"template\":{\"type\":\"DELIVERY\",\"sourceChannel\":\"PHONE\",\"points\":[{\"seq\":1,\"type\":\"PICKUP\",\"addressText\":\"Kho\"},{\"seq\":2,\"type\":\"DELIVERY\",\"addressText\":\"Đại lý\"}],\"items\":[]},\"weekdays\":[1,3],\"validFrom\":\"2026-12-16\",\"skipDates\":[],\"version\":0}"),
+            Map.entry("POST /api/v1/recurring-orders/{id}/pause", "{\"version\":0}"),
+            Map.entry("POST /api/v1/recurring-orders/{id}/resume", "{\"version\":0}"),
+            Map.entry("POST /api/v1/recurring-orders/{id}/archive", "{\"version\":0}"),
             Map.entry("POST /api/v1/trips", "{\"orderIds\":[\"00000000-0000-7000-8000-000000000000\"]}"),
             Map.entry(
                     "POST /api/v1/trips/{id}/assign",
@@ -219,6 +229,8 @@ class EndpointPermissionIT extends IntegrationTestBase {
     private static final Set<String> ALLOW_422_WHEN_PERMITTED = Set.of(
             "POST /api/v1/me/password",
             "POST /api/v1/orders",
+            "POST /api/v1/recurring-orders",
+            "PUT /api/v1/recurring-orders/{id}",
             "POST /api/v1/trips",
             "POST /api/v1/contracts",
             "POST /api/v1/vehicles",

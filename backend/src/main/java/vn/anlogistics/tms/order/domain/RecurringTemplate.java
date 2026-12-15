@@ -28,11 +28,19 @@ public record RecurringTemplate(
         @Nullable Integer totalPackages,
         @Nullable Integer totalPallets,
         @Nullable String notes,
-        List<Point> points,
-        List<Item> items) {
+        List<TemplatePoint> points,
+        List<TemplateItem> items) {
+
+    /** Thân JSON có thể thiếu trường; thiếu thì dùng mặc định để kiểm tra báo lỗi rõ thay vì ném NPE. */
+    public RecurringTemplate {
+        type = type == null ? OrderType.DELIVERY : type;
+        sourceChannel = sourceChannel == null ? SourceChannel.OTHER : sourceChannel;
+        points = points == null ? List.of() : List.copyOf(points);
+        items = items == null ? List.of() : List.copyOf(items);
+    }
 
     /** Giờ trong ngày và số ngày lệch so với ngày lấy hàng. */
-    public record WindowTime(LocalTime time, int dayOffset) {
+    public record TemplateWindow(LocalTime time, int dayOffset) {
 
         public Instant at(LocalDate pickupDate) {
             return pickupDate
@@ -43,7 +51,7 @@ public record RecurringTemplate(
         }
     }
 
-    public record Point(
+    public record TemplatePoint(
             short seq,
             OrderPointType type,
             @Nullable UUID partyId,
@@ -53,10 +61,10 @@ public record RecurringTemplate(
             @Nullable Double lng,
             @Nullable String contactName,
             @Nullable String contactPhone,
-            @Nullable WindowTime windowFrom,
-            @Nullable WindowTime windowTo) {}
+            @Nullable TemplateWindow windowFrom,
+            @Nullable TemplateWindow windowTo) {}
 
-    public record Item(
+    public record TemplateItem(
             short seq,
             @Nullable String sku,
             String name,
@@ -74,7 +82,7 @@ public record RecurringTemplate(
         points.stream()
                 .filter(p -> p.type() == OrderPointType.PICKUP)
                 .findFirst()
-                .map(Point::windowFrom)
+                .map(TemplatePoint::windowFrom)
                 .filter(w -> w.dayOffset() != 0)
                 .ifPresent(w -> violations.add(new FieldViolation(
                         "template.points", "FIRST_PICKUP_DAY_OFFSET", "Điểm lấy đầu tiên phải ở ngày lấy hàng")));
