@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -717,6 +718,60 @@ public class TripStore {
                 .param("now", Timestamp.from(now))
                 .param("actorId", actorId)
                 .update();
+    }
+
+    /** Đ-51: hạn lưu ảnh riêng của khách, chép vào việc cùng lúc với yêu cầu bằng chứng. */
+    public void updatePhotoRetention(UUID companyId, UUID taskId, @Nullable Short photoRetentionMonths) {
+        jdbc.sql("""
+                        update dispatch.stop_tasks set photo_retention_months = :months
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", taskId)
+                .param("months", photoRetentionMonths)
+                .update();
+    }
+
+    /** Đ-51: hạn lưu ảnh riêng của các việc; việc không có hạn riêng không xuất hiện. */
+    public Map<UUID, Short> photoRetentionOverrides(UUID companyId, Collection<UUID> taskIds) {
+        if (taskIds.isEmpty()) {
+            return Map.of();
+        }
+        var result = new HashMap<UUID, Short>();
+        jdbc.sql("""
+                        select id, photo_retention_months from dispatch.stop_tasks
+                        where company_id = :companyId and id in (:ids) and photo_retention_months is not null""")
+                .param("companyId", companyId)
+                .param("ids", taskIds)
+                .query((rs, n) -> {
+                    result.put(rs.getObject("id", UUID.class), rs.getShort("photo_retention_months"));
+                    return null;
+                })
+                .list();
+        return result;
+    }
+
+    /** Đ-51: việc có hạn riêng ngắn hơn hạn chung và đã quá hạn riêng (tính từ lúc hoàn thành). */
+    public Map<UUID, Short> tasksPastShortRetention(UUID companyId, int defaultMonths, Instant now, int limit) {
+        var result = new HashMap<UUID, Short>();
+        jdbc.sql("""
+                        select id, photo_retention_months from dispatch.stop_tasks
+                        where company_id = :companyId
+                          and photo_retention_months is not null and photo_retention_months < :defaultMonths
+                          and completed_at is not null
+                          and completed_at < (:now at time zone 'Asia/Ho_Chi_Minh'
+                                              - make_interval(months => photo_retention_months::int))
+                                             at time zone 'Asia/Ho_Chi_Minh'
+                        order by completed_at limit :limit""")
+                .param("companyId", companyId)
+                .param("defaultMonths", defaultMonths)
+                .param("now", Timestamp.from(now))
+                .param("limit", limit)
+                .query((rs, n) -> {
+                    result.put(rs.getObject("id", UUID.class), rs.getShort("photo_retention_months"));
+                    return null;
+                })
+                .list();
+        return result;
     }
 
     /** Chuyến chưa kết thúc đang chứa việc hiệu lực của đơn, theo thứ tự ID để khoá không chéo nhau. */

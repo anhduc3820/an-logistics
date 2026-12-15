@@ -2,7 +2,9 @@ package vn.anlogistics.tms.dispatch;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -223,6 +225,15 @@ public interface DispatchApi {
             boolean paperworkCollected,
             List<CompletedProofInput> proofs,
             Instant at);
+
+    /**
+     * Đ-51: hạn lưu ảnh riêng (tháng) chép từ khách vào việc lúc gửi chuyến; việc không có hạn riêng không có trong kết
+     * quả (dùng {@code retention.photo_months}).
+     */
+    Map<UUID, Short> photoRetentionOverrides(UUID companyId, Collection<UUID> stopTaskIds);
+
+    /** Đ-51: việc có hạn riêng ngắn hơn {@code defaultMonths} và đã quá hạn riêng tính từ lúc hoàn thành. */
+    Map<UUID, Short> stopTasksPastShortRetention(UUID companyId, int defaultMonths, Instant now, int limit);
 
     /** Tài xế đang có chuyến {@code IN_PROGRESS} hoặc {@code TRANSFERRED} không (BR-27). */
     boolean hasTripInProgress(UUID companyId, UUID driverUserId);

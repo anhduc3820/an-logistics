@@ -48,5 +48,8 @@ public interface FileStorage {
 
     boolean exists(Bucket bucket, String key);
 
+    /** Xoá một đối tượng (việc dọn ảnh quá hạn, Đ-51); đối tượng không có thì coi như đã xoá, không lỗi. */
+    void deleteObject(Bucket bucket, String key);
+
     Optional<ObjectMetadata> headObject(Bucket bucket, String key);
 }
