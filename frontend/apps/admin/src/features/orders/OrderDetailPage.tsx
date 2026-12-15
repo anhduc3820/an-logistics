@@ -123,6 +123,11 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
           {order.code}
           {statusTag(ORDER_STATUS, status)}
           {order.lateCancel ? <Tag color="warning">{ORDERS_VI.lateCancel}</Tag> : null}
+          {order.recurringOrderId ? (
+            <Link to="/recurring-orders/$id" params={{ id: order.recurringOrderId }}>
+              <Tag>{ORDERS_VI.recurringBadge}</Tag>
+            </Link>
+          ) : null}
         </Space>
       }
       extra={
@@ -134,6 +139,13 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
               }}
             >
               {ORDERS_VI.createSimilar}
+            </Button>
+            <Button
+              onClick={() => {
+                void navigate({ to: '/recurring-orders/new', search: { fromOrder: orderId } });
+              }}
+            >
+              {ORDERS_VI.saveAsRecurring}
             </Button>
             {open && children.length === 0 ? (
               <Button

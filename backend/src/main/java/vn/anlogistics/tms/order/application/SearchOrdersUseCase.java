@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
+import vn.anlogistics.tms.order.infrastructure.RecurringOrderStore;
 import vn.anlogistics.tms.shared.AccessScope;
 import vn.anlogistics.tms.shared.CompanyContext;
 import vn.anlogistics.tms.shared.PageResult;
@@ -19,10 +20,12 @@ public class SearchOrdersUseCase {
 
     private final CompanyContext context;
     private final OrderStore store;
+    private final RecurringOrderStore recurring;
 
-    SearchOrdersUseCase(CompanyContext context, OrderStore store) {
+    SearchOrdersUseCase(CompanyContext context, OrderStore store, RecurringOrderStore recurring) {
         this.context = context;
         this.store = store;
+        this.recurring = recurring;
     }
 
     @RequiresPermission(Permission.ORDER_READ)
@@ -41,8 +44,12 @@ public class SearchOrdersUseCase {
         var criteria = new OrderStore.SearchCriteria(q, status, customerId, branchId, fromDate, toDate);
         var result = store.search(
                 companyId, criteria, AccessScope.company(companyId), Math.max(0, page), Math.clamp(size, 1, 200), sort);
+        var links = recurring.findRecurringLinks(
+                companyId, result.items().stream().map(OrderStore.OrderRow::id).toList());
         return new PageResult<>(
-                result.items().stream().map(OrderViews.OrderSummaryView::from).toList(),
+                result.items().stream()
+                        .map(r -> OrderViews.OrderSummaryView.from(r).withRecurringOrderId(links.get(r.id())))
+                        .toList(),
                 result.page(),
                 result.size(),
                 result.total());

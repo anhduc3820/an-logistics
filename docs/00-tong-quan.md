@@ -36,7 +36,7 @@ Tài liệu đi kèm: [báo cáo công nghệ](bao-cao-cong-nghe.md) (công ngh�
 
 Giai đoạn 1 xây 40 chức năng cho 5 vai trò (Quản trị, Điều phối, Kế toán – Đối soát, Ban giám đốc, Tài xế), gồm 4 thành phần: web điều phối, ứng dụng web cho tài xế (PWA), máy chủ API, kết nối thiết bị giám sát hành trình. Mô hình dữ liệu làm đầy đủ từ đầu; giao diện chỉ làm phần đang cần.
 
-**Kéo lên từ giai đoạn 2 sau khảo sát (Đ-46, chưa hiện thực):** đơn định kỳ ORD-06 (P21), đường dẫn theo dõi cho khách TRK-04 và thông báo cho khách PLT-07 (P22), phần thu hồi vỏ pallet của MDM-09 (P25). Ứng dụng tài xế lên kho ứng dụng sau bản phát hành đầu (ADR-27, P23).
+**Kéo lên từ giai đoạn 2 sau khảo sát (Đ-46):** đơn định kỳ ORD-06 (P21, đã có mã, Đ-53; chưa chạy trên `staging`); chưa hiện thực: đường dẫn theo dõi cho khách TRK-04 và thông báo cho khách PLT-07 (P22), phần thu hồi vỏ pallet của MDM-09 (P25). Ứng dụng tài xế lên kho ứng dụng sau bản phát hành đầu (ADR-27, P23).
 
 **Không làm ở giai đoạn 1** (nhưng dữ liệu và cấu trúc phải sẵn sàng): các chức năng còn lại của giai đoạn 2, 8 chức năng giai đoạn 3; tính cước, phụ phí, chi phí chuyến, lương chuyến; hoá đơn điện tử, kết nối kế toán, thu hộ (COD); ứng dụng Android/iOS ở bản phát hành đầu; gửi SMS, WeChat (email theo ADR-28; Zalo ZNS chỉ khi khách có Official Account).
 

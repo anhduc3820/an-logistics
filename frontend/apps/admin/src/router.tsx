@@ -20,6 +20,11 @@ import { VehicleTypesPage } from './features/masterdata/VehicleTypesPage';
 import { OrderDetailPage } from './features/orders/OrderDetailPage';
 import { EditOrderPage, NewOrderPage } from './features/orders/OrderFormPage';
 import { OrdersPage } from './features/orders/OrdersPage';
+import {
+  EditRecurringOrderPage,
+  NewRecurringOrderPage,
+} from './features/recurring-orders/RecurringOrderFormPage';
+import { RecurringOrdersPage } from './features/recurring-orders/RecurringOrdersPage';
 import { AuditLogPage } from './features/platform/AuditLogPage';
 import { ReasonCodesPage } from './features/platform/ReasonCodesPage';
 import { RolesPage } from './features/platform/RolesPage';
@@ -244,6 +249,31 @@ const editOrderRoute = createRoute({
   },
 });
 
+const recurringOrdersRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/recurring-orders',
+  component: RecurringOrdersPage,
+});
+
+const newRecurringOrderRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/recurring-orders/new',
+  validateSearch: (search: Record<string, unknown>) => ({ fromOrder: text(search['fromOrder']) }),
+  component: function NewRecurringOrderRouteComponent() {
+    const { fromOrder } = newRecurringOrderRoute.useSearch();
+    return <NewRecurringOrderPage fromOrder={fromOrder} />;
+  },
+});
+
+const editRecurringOrderRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '/recurring-orders/$id',
+  component: function EditRecurringOrderRouteComponent() {
+    const { id } = editRecurringOrderRoute.useParams();
+    return <EditRecurringOrderPage key={id} id={id} />;
+  },
+});
+
 const dispatchRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/dispatch',
@@ -303,6 +333,9 @@ const routeTree = rootRoute.addChildren([
     newOrderRoute,
     orderDetailRoute,
     editOrderRoute,
+    recurringOrdersRoute,
+    newRecurringOrderRoute,
+    editRecurringOrderRoute,
     changePasswordRoute,
     usersRoute,
     rolesRoute,

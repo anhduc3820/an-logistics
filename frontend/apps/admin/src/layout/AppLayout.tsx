@@ -15,6 +15,7 @@ import {
   ScheduleOutlined,
   SettingOutlined,
   ShoppingOutlined,
+  SyncOutlined,
   TagsOutlined,
   TeamOutlined,
   UserOutlined,
@@ -63,6 +64,12 @@ const OPERATION_ITEMS: readonly NavItemDef[] = [
     key: '/orders',
     label: LAYOUT_VI.nav.orders,
     icon: <ShoppingOutlined />,
+    permission: 'order.read',
+  },
+  {
+    key: '/recurring-orders',
+    label: LAYOUT_VI.nav.recurringOrders,
+    icon: <SyncOutlined />,
     permission: 'order.read',
   },
   {
@@ -256,7 +263,13 @@ export function AppLayout() {
           </div>
           <Menu
             mode="inline"
-            selectedKeys={[pathname.startsWith('/orders') ? '/orders' : pathname]}
+            selectedKeys={[
+              pathname.startsWith('/orders')
+                ? '/orders'
+                : pathname.startsWith('/recurring-orders')
+                  ? '/recurring-orders'
+                  : pathname,
+            ]}
             items={menuItems}
             onClick={({ key }) => {
               void navigate({ to: key });

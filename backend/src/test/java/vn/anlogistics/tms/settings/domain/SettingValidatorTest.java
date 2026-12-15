@@ -14,13 +14,25 @@ class SettingValidatorTest {
 
     @Test
     void registryContainsExactly25KeysOfD12And11ReasonGroups() {
-        assertThat(SettingKey.all()).hasSize(25);
+        assertThat(SettingKey.all()).hasSize(26);
         assertThat(ReasonGroup.values()).hasSize(11);
         assertThat(ReasonGroup.parse("CANCEL")).isEqualTo(ReasonGroup.CANCEL);
         assertThatThrownBy(() -> ReasonGroup.parse("UNKNOWN"))
                 .isInstanceOf(BusinessRuleViolation.class)
                 .extracting(ex -> ((BusinessRuleViolation) ex).code())
                 .isEqualTo(ErrorCode.VALIDATION_FAILED);
+    }
+
+    @Test
+    void recurringLeadDaysAcceptsZeroToFourteenOnly() {
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, 0))
+                .isEqualTo(0);
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, 14))
+                .isEqualTo(14);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, 15))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, -1))
+                .isInstanceOf(BusinessRuleViolation.class);
     }
 
     @Test

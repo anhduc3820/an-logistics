@@ -67,6 +67,9 @@ public interface MasterdataApi {
 
     boolean contractBelongsToCustomer(UUID companyId, UUID contractId, UUID customerId);
 
+    /** Hợp đồng còn hiệu lực vào {@code date} (trong {@code [validFrom, validTo]}, chưa lưu trữ); sinh đơn định kỳ (BR-32). */
+    boolean contractActiveOn(UUID companyId, UUID contractId, LocalDate date);
+
     boolean locationExists(UUID companyId, UUID locationId);
 
     /** Nhà xe còn dùng (chưa lưu trữ), cho chuyến thuê ngoài (DSP-05). */
