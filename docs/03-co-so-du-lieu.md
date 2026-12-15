@@ -368,7 +368,7 @@ DDL của các bảng dưới đây nằm trong [file đính chính](dinh-chinh-
 | `ordering` | `recurring_orders`, `recurring_order_runs` | Đ-49 |
 | `notification` | `customer_notification_settings`, `tracking_links`, `tracked_orders`, `outbound_messages` | Đ-47 |
 
-Các cột của Đ-50 đã có migration (P25-T01: `customers.pallet_return_required`, `stop_tasks.pallet_return_required/pallets_delivered/pallets_returned`); các cột của Đ-51 chưa có (P26); bốn bảng `notification` của Đ-47 và ba cột `masterdata.customers` đã có (P22, Đ-54; `tracked_orders` thêm `finished_at`).
+Các cột của Đ-50 đã có migration (P25-T01: `customers.pallet_return_required`, `stop_tasks.pallet_return_required/pallets_delivered/pallets_returned`); các cột của Đ-51 cũng đã có (P26-T04: `dispatch.stop_tasks.photo_retention_months`, bảng `execution.proof_purges` ghi ảnh S3 đã xoá, chỉ thêm); bốn bảng `notification` của Đ-47 và ba cột `masterdata.customers` đã có (P22, Đ-54; `tracked_orders` thêm `finished_at`).
 
 ## Khối lượng, phân vùng và thời hạn lưu
 

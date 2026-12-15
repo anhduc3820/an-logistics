@@ -2,6 +2,7 @@ package vn.anlogistics.tms.execution.infrastructure;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
@@ -83,5 +84,66 @@ public class ProofStore {
                             rs.getTimestamp("created_at").toInstant());
                 })
                 .list();
+    }
+
+    /** Ảnh chưa bị xoá khỏi S3 và đủ tuổi để xét hạn lưu (Đ-51). */
+    public record PurgeCandidate(UUID id, @Nullable UUID stopTaskId, String s3Key, Instant capturedAt) {}
+
+    /** Một trang ảnh chưa xoá, chụp trước {@code cutoff}, theo thứ tự ({@code captured_at}, {@code id}). */
+    public List<PurgeCandidate> findUnpurgedCapturedBefore(
+            UUID companyId, Instant cutoff, @Nullable Instant afterCapturedAt, @Nullable UUID afterId, int limit) {
+        return jdbc.sql("""
+                        select p.id, p.stop_task_id, p.s3_key, p.captured_at
+                        from execution.proofs p
+                        where p.company_id = :companyId and p.captured_at < :cutoff
+                          and (cast(:afterAt as timestamptz) is null
+                               or (p.captured_at, p.id) > (cast(:afterAt as timestamptz), cast(:afterId as uuid)))
+                          and not exists (select 1 from execution.proof_purges x where x.proof_id = p.id)
+                        order by p.captured_at, p.id
+                        limit :limit""")
+                .param("companyId", companyId)
+                .param("cutoff", Timestamp.from(cutoff))
+                .param("afterAt", afterCapturedAt == null ? null : Timestamp.from(afterCapturedAt))
+                .param("afterId", afterId)
+                .param("limit", limit)
+                .query(ProofStore::mapCandidate)
+                .list();
+    }
+
+    /** Ảnh chưa xoá của các việc có hạn riêng ngắn (Đ-51). */
+    public List<PurgeCandidate> findUnpurgedByTasks(UUID companyId, Collection<UUID> stopTaskIds) {
+        if (stopTaskIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.sql("""
+                        select p.id, p.stop_task_id, p.s3_key, p.captured_at
+                        from execution.proofs p
+                        where p.company_id = :companyId and p.stop_task_id in (:ids)
+                          and not exists (select 1 from execution.proof_purges x where x.proof_id = p.id)
+                        order by p.captured_at, p.id""")
+                .param("companyId", companyId)
+                .param("ids", stopTaskIds)
+                .query(ProofStore::mapCandidate)
+                .list();
+    }
+
+    /** Ghi lại ảnh đã xoá khỏi S3; dòng {@code proofs} giữ nguyên. Gọi lại với cùng ảnh không lỗi. */
+    public void markPurged(UUID companyId, UUID proofId, Instant now) {
+        jdbc.sql("""
+                        insert into execution.proof_purges (proof_id, company_id, purged_at)
+                        values (:proofId, :companyId, :now)
+                        on conflict (proof_id) do nothing""")
+                .param("proofId", proofId)
+                .param("companyId", companyId)
+                .param("now", Timestamp.from(now))
+                .update();
+    }
+
+    private static PurgeCandidate mapCandidate(java.sql.ResultSet rs, int rowNum) throws java.sql.SQLException {
+        return new PurgeCandidate(
+                rs.getObject("id", UUID.class),
+                rs.getObject("stop_task_id", UUID.class),
+                rs.getString("s3_key"),
+                rs.getTimestamp("captured_at").toInstant());
     }
 }

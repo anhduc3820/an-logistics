@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.ChecksumMode;
+import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
@@ -106,6 +107,14 @@ final class S3FileStorage implements FileStorage {
         var request =
                 GetObjectRequest.builder().bucket(bucketName(bucket)).key(key).build();
         return s3.getObjectAsBytes(request).asByteArray();
+    }
+
+    @Override
+    public void deleteObject(Bucket bucket, String key) {
+        s3.deleteObject(DeleteObjectRequest.builder()
+                .bucket(bucketName(bucket))
+                .key(key)
+                .build());
     }
 
     @Override

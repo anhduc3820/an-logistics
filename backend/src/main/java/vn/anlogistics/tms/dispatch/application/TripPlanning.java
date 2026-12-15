@@ -138,8 +138,11 @@ class TripPlanning {
                 companyId,
                 tasks.stream().map(TripStore.TaskRow::orderId).distinct().toList());
         Map<UUID, ProofRequirements> byPoint = new HashMap<>();
+        Map<UUID, Short> retentionByOrder = new HashMap<>();
         for (var order : views) {
             var rules = masterdata.findCustomerProofRules(companyId, order.customerId());
+            rules.map(MasterdataApi.CustomerProofRules::photoRetentionMonths)
+                    .ifPresent(months -> retentionByOrder.put(order.id(), months));
             for (var point : order.points()) {
                 byPoint.put(
                         point.id(),
@@ -162,6 +165,8 @@ class TripPlanning {
                     byPoint.getOrDefault(task.orderPointId(), ProofRequirements.NONE),
                     now,
                     actorId);
+            // Đ-51: hạn lưu ảnh riêng của khách chép cùng lúc (ADR-22); trống thì dùng hạn chung
+            store.updatePhotoRetention(companyId, task.id(), retentionByOrder.get(task.orderId()));
         }
     }
 

@@ -1908,7 +1908,7 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 
 Còn mở:
 
-- **Xoá ảnh S3 quá hạn (`retention.photo_months`, bỏ qua khách có hạn riêng):** `customers.photo_retention_months` đã có nhưng `execution.proofs` không mang khách và `execution` không được gọi `masterdata` (Đ-24); `FileStorage` chưa có thao tác xoá. Cần chốt cách sao chép hạn riêng của khách vào `StopTask` lúc lập chuyến (Đ-22) hay để quy tắc vòng đời S3 lo. Chưa làm.
+- **Xoá ảnh S3 quá hạn (`retention.photo_months`, bỏ qua khách có hạn riêng):** `customers.photo_retention_months` đã có nhưng `execution.proofs` không mang khách và `execution` không được gọi `masterdata` (Đ-24); `FileStorage` chưa có thao tác xoá. Đã chốt và làm ở Đ-51 (2026-12-15): chép hạn riêng vào `StopTask` lúc gửi chuyến, việc dọn của `execution` xoá đối tượng S3.
 
 ## Đ-46. Sau khảo sát khách hàng: giả định, phạm vi, vai trò (2026-12-14)
 
@@ -2043,7 +2043,7 @@ alter table masterdata.customers
 
 ## Đ-51. Hạn lưu ảnh riêng theo khách (gỡ điểm còn mở của Đ-45) (2026-12-14)
 
-Chưa hiện thực (P26-T04).
+Đã hiện thực (P26-T04, 2026-12-15). Cách làm: `dispatch.stop_tasks.photo_retention_months` chép lúc gửi chuyến (`TripPlanning.copyProofRequirements`); `DispatchApi.photoRetentionOverrides` và `stopTasksPastShortRetention` cho `execution` đọc hạn riêng; job `ProofObjectRetentionJob` (03:05, ShedLock `execution.proofObjectRetention`) xoá đối tượng S3 rồi ghi `execution.proof_purges` (bảng chỉ ghi thêm, vì `proofs` cấm UPDATE); hạn riêng dài hơn hạn chung thì giữ, ngắn hơn thì xoá sớm (tính từ lúc chụp, hoặc lúc hoàn thành việc với hạn ngắn); S3 lỗi thì không ghi `proof_purges` và thử lại đêm sau; `FileStorage.deleteObject` mới (IAM của máy đã có `s3:DeleteObject`, bucket bật versioning nên bản cũ còn 30 ngày). Việc ảnh cũ trước khi có cột này (hạn riêng trống) dùng hạn chung.
 
 - `dispatch.stop_tasks.photo_retention_months smallint` chép từ khách lúc gửi chuyến (ADR-22); trống thì dùng `retention.photo_months`.
 - Việc dọn của `execution` (đọc hạn qua `DispatchApi`) xoá **đối tượng S3** của ảnh quá hạn; `FileStorage` thêm thao tác xoá. Dòng `execution.proofs` giữ nguyên (chỉ ghi thêm).
