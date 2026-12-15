@@ -130,14 +130,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/reason-codes/{id}": {
+    "/api/v1/recurring-orders/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["get_4"];
         put: operations["update_5"];
         post?: never;
         delete?: never;
@@ -146,14 +146,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/orders/{id}": {
+    "/api/v1/reason-codes/{id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["get_4"];
+        get?: never;
         put: operations["update_6"];
         post?: never;
         delete?: never;
@@ -162,7 +162,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/locations/{id}": {
+    "/api/v1/orders/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -178,7 +178,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/drivers/{id}": {
+    "/api/v1/locations/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -187,6 +187,22 @@ export interface paths {
         };
         get: operations["get_6"];
         put: operations["update_8"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/drivers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["get_7"];
+        put: operations["update_9"];
         post?: never;
         delete?: never;
         options?: never;
@@ -233,8 +249,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_7"];
-        put: operations["update_9"];
+        get: operations["get_8"];
+        put: operations["update_10"];
         post?: never;
         delete?: never;
         options?: never;
@@ -265,8 +281,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_8"];
-        put: operations["update_10"];
+        get: operations["get_9"];
+        put: operations["update_11"];
         post?: never;
         delete?: never;
         options?: never;
@@ -282,7 +298,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        put: operations["update_11"];
+        put: operations["update_12"];
         post?: never;
         delete?: never;
         options?: never;
@@ -297,8 +313,8 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_9"];
-        put: operations["update_12"];
+        get: operations["get_10"];
+        put: operations["update_13"];
         post?: never;
         delete?: never;
         options?: never;
@@ -722,7 +738,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/reason-codes": {
+    "/api/v1/recurring-orders": {
         parameters: {
             query?: never;
             header?: never;
@@ -732,6 +748,70 @@ export interface paths {
         get: operations["list_6"];
         put?: never;
         post: operations["create_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-orders/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-orders/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recurring-orders/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["archive_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reason-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_7"];
+        put?: never;
+        post: operations["create_5"];
         delete?: never;
         options?: never;
         head?: never;
@@ -779,7 +859,7 @@ export interface paths {
         };
         get: operations["search"];
         put?: never;
-        post: operations["create_5"];
+        post: operations["create_6"];
         delete?: never;
         options?: never;
         head?: never;
@@ -905,9 +985,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_7"];
+        get: operations["list_8"];
         put?: never;
-        post: operations["create_6"];
+        post: operations["create_7"];
         delete?: never;
         options?: never;
         head?: never;
@@ -921,9 +1001,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_8"];
+        get: operations["list_9"];
         put?: never;
-        post: operations["create_7"];
+        post: operations["create_8"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1065,9 +1145,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_9"];
+        get: operations["list_10"];
         put?: never;
-        post: operations["create_8"];
+        post: operations["create_9"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1129,9 +1209,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_10"];
+        get: operations["list_11"];
         put?: never;
-        post: operations["create_9"];
+        post: operations["create_10"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1145,9 +1225,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_11"];
+        get: operations["list_12"];
         put?: never;
-        post: operations["create_10"];
+        post: operations["create_11"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1161,9 +1241,9 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_12"];
+        get: operations["list_13"];
         put?: never;
-        post: operations["create_11"];
+        post: operations["create_12"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1241,7 +1321,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_13"];
+        get: operations["list_14"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1449,7 +1529,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_14"];
+        get: operations["list_15"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1506,6 +1586,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recurring-orders/{id}/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["preview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/paperwork": {
         parameters: {
             query?: never;
@@ -1513,7 +1609,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1545,7 +1641,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1625,7 +1721,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_10"];
+        get: operations["get_11"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1641,7 +1737,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1657,7 +1753,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_11"];
+        get: operations["get_12"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1689,7 +1785,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["get_12"];
+        get: operations["get_13"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1705,7 +1801,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1730,228 +1826,10 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/recurring-orders": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["listRecurringOrders"];
-        put?: never;
-        post: operations["createRecurringOrder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/recurring-orders/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["getRecurringOrder"];
-        put: operations["updateRecurringOrder"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/recurring-orders/{id}/pause": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["pauseRecurringOrder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/recurring-orders/{id}/resume": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["resumeRecurringOrder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/recurring-orders/{id}/archive": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["archiveRecurringOrder"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/recurring-orders/{id}/preview": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get: operations["previewRecurringOrder"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        RecurringVersionRequest: {
-            /** Format: int64 */
-            version: number;
-        };
-        TemplateWindow: {
-            /** Format: partial-time */
-            time?: string;
-            /** Format: int32 */
-            dayOffset?: number;
-        };
-        TemplatePoint: {
-            /** Format: int32 */
-            seq?: number;
-            /** @enum {string} */
-            type?: "PICKUP" | "DELIVERY";
-            /** Format: uuid */
-            partyId?: string;
-            /** Format: uuid */
-            locationId?: string;
-            addressText?: string;
-            /** Format: double */
-            lat?: number;
-            /** Format: double */
-            lng?: number;
-            contactName?: string;
-            contactPhone?: string;
-            windowFrom?: components["schemas"]["TemplateWindow"];
-            windowTo?: components["schemas"]["TemplateWindow"];
-        };
-        TemplateItem: {
-            /** Format: int32 */
-            seq?: number;
-            sku?: string;
-            name?: string;
-            unit?: string;
-            quantity?: number;
-            weightKg?: number;
-            volumeM3?: number;
-        };
-        RecurringTemplate: {
-            /** Format: uuid */
-            branchId?: string;
-            /** @enum {string} */
-            type?: "DELIVERY" | "RETURN" | "TRANSFER";
-            customerRef?: string;
-            /** @enum {string} */
-            sourceChannel?: "PHONE" | "ZALO" | "WECHAT" | "EMAIL" | "OTHER";
-            requestedBy?: string;
-            /** Format: uuid */
-            requiredVehicleTypeId?: string;
-            requiredBodyType?: string;
-            cargoDescription?: string;
-            totalWeightKg?: number;
-            totalVolumeM3?: number;
-            /** Format: int32 */
-            totalPackages?: number;
-            /** Format: int32 */
-            totalPallets?: number;
-            notes?: string;
-            points?: components["schemas"]["TemplatePoint"][];
-            items?: components["schemas"]["TemplateItem"][];
-        };
-        RecurringOrderRequest: {
-            name: string;
-            /** Format: uuid */
-            customerId: string;
-            /** Format: uuid */
-            contractId?: string;
-            template: components["schemas"]["RecurringTemplate"];
-            weekdays: number[];
-            /** Format: date */
-            validFrom: string;
-            /** Format: date */
-            validTo?: string;
-            skipDates: string[];
-            /** Format: int64 */
-            version?: number;
-        };
-        RunView: {
-            /** Format: date */
-            pickupDate?: string;
-            /** Format: uuid */
-            orderId?: string;
-            errorCode?: string;
-        };
-        RecurringOrderView: {
-            /** Format: uuid */
-            id?: string;
-            name?: string;
-            /** Format: uuid */
-            customerId?: string;
-            /** Format: uuid */
-            contractId?: string;
-            template?: components["schemas"]["RecurringTemplate"];
-            weekdays?: number[];
-            /** Format: date */
-            validFrom?: string;
-            /** Format: date */
-            validTo?: string;
-            skipDates?: string[];
-            /** @enum {string} */
-            status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
-            /** Format: date-time */
-            pausedAt?: string;
-            /** Format: date-time */
-            archivedAt?: string;
-            openError?: components["schemas"]["RunView"];
-            recentRuns?: components["schemas"]["RunView"][];
-            /** Format: int64 */
-            version?: number;
-        };
-        PreviewDay: {
-            /** Format: date */
-            pickupDate?: string;
-            /** Format: uuid */
-            orderId?: string;
-            errorCode?: string;
-        };
-        PreviewView: {
-            days?: components["schemas"]["PreviewDay"][];
-            recentErrors?: components["schemas"]["RunView"][];
-        };
         UpdateVehicleRequest: {
             /** Format: uuid */
             branchId?: string;
@@ -2194,6 +2072,113 @@ export interface components {
             permissions: string[];
             /** Format: int64 */
             version: number;
+        };
+        RecurringOrderRequest: {
+            name: string;
+            /** Format: uuid */
+            customerId: string;
+            /** Format: uuid */
+            contractId?: string;
+            template: components["schemas"]["RecurringTemplate"];
+            weekdays: number[];
+            /** Format: date */
+            validFrom: string;
+            /** Format: date */
+            validTo?: string;
+            skipDates: string[];
+            /** Format: int64 */
+            version?: number;
+        };
+        RecurringTemplate: {
+            /** Format: uuid */
+            branchId?: string;
+            /** @enum {string} */
+            type?: "DELIVERY" | "RETURN" | "TRANSFER";
+            customerRef?: string;
+            /** @enum {string} */
+            sourceChannel?: "PHONE" | "ZALO" | "WECHAT" | "EMAIL" | "OTHER";
+            requestedBy?: string;
+            /** Format: uuid */
+            requiredVehicleTypeId?: string;
+            requiredBodyType?: string;
+            cargoDescription?: string;
+            totalWeightKg?: number;
+            totalVolumeM3?: number;
+            /** Format: int32 */
+            totalPackages?: number;
+            /** Format: int32 */
+            totalPallets?: number;
+            notes?: string;
+            points?: components["schemas"]["TemplatePoint"][];
+            items?: components["schemas"]["TemplateItem"][];
+        };
+        TemplateItem: {
+            /** Format: int32 */
+            seq?: number;
+            sku?: string;
+            name?: string;
+            unit?: string;
+            quantity?: number;
+            weightKg?: number;
+            volumeM3?: number;
+        };
+        TemplatePoint: {
+            /** Format: int32 */
+            seq?: number;
+            /** @enum {string} */
+            type?: "PICKUP" | "DELIVERY";
+            /** Format: uuid */
+            partyId?: string;
+            /** Format: uuid */
+            locationId?: string;
+            addressText?: string;
+            /** Format: double */
+            lat?: number;
+            /** Format: double */
+            lng?: number;
+            contactName?: string;
+            contactPhone?: string;
+            windowFrom?: components["schemas"]["TemplateWindow"];
+            windowTo?: components["schemas"]["TemplateWindow"];
+        };
+        TemplateWindow: {
+            /** Format: time-local */
+            time?: string;
+            /** Format: int32 */
+            dayOffset?: number;
+        };
+        RecurringOrderView: {
+            /** Format: uuid */
+            id?: string;
+            name?: string;
+            /** Format: uuid */
+            customerId?: string;
+            /** Format: uuid */
+            contractId?: string;
+            template?: components["schemas"]["RecurringTemplate"];
+            weekdays?: number[];
+            /** Format: date */
+            validFrom?: string;
+            /** Format: date */
+            validTo?: string;
+            skipDates?: string[];
+            /** @enum {string} */
+            status?: "ACTIVE" | "PAUSED" | "ARCHIVED";
+            /** Format: date-time */
+            pausedAt?: string;
+            /** Format: date-time */
+            archivedAt?: string;
+            openError?: components["schemas"]["RunView"];
+            recentRuns?: components["schemas"]["RunView"][];
+            /** Format: int64 */
+            version?: number;
+        };
+        RunView: {
+            /** Format: date */
+            pickupDate?: string;
+            /** Format: uuid */
+            orderId?: string;
+            errorCode?: string;
         };
         UpdateReasonCodeRequest: {
             label: string;
@@ -3004,6 +2989,10 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        RecurringVersionRequest: {
+            /** Format: int64 */
+            version?: number;
+        };
         CreateReasonCodeRequest: {
             groupCode: string;
             code: string;
@@ -3744,6 +3733,17 @@ export interface components {
             durations?: components["schemas"]["DurationStats"][];
             exceptions?: components["schemas"]["ExceptionCount"][];
         };
+        PreviewDay: {
+            /** Format: date */
+            pickupDate?: string;
+            /** Format: uuid */
+            orderId?: string;
+            errorCode?: string;
+        };
+        PreviewView: {
+            days?: components["schemas"]["PreviewDay"][];
+            recentErrors?: components["schemas"]["RunView"][];
+        };
         PageResultPaperworkView: {
             items?: components["schemas"]["PaperworkView"][];
             /** Format: int32 */
@@ -4464,7 +4464,55 @@ export interface operations {
             };
         };
     };
+    get_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
     update_5: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    update_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -4490,7 +4538,7 @@ export interface operations {
             };
         };
     };
-    get_4: {
+    get_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -4512,7 +4560,7 @@ export interface operations {
             };
         };
     };
-    update_6: {
+    update_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -4538,7 +4586,7 @@ export interface operations {
             };
         };
     };
-    get_5: {
+    get_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -4560,7 +4608,7 @@ export interface operations {
             };
         };
     };
-    update_7: {
+    update_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4586,7 +4634,7 @@ export interface operations {
             };
         };
     };
-    get_6: {
+    get_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -4608,7 +4656,7 @@ export interface operations {
             };
         };
     };
-    update_8: {
+    update_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -4688,7 +4736,7 @@ export interface operations {
             };
         };
     };
-    get_7: {
+    get_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -4710,7 +4758,7 @@ export interface operations {
             };
         };
     };
-    update_9: {
+    update_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -4763,7 +4811,7 @@ export interface operations {
             };
         };
     };
-    get_8: {
+    get_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -4785,7 +4833,7 @@ export interface operations {
             };
         };
     };
-    update_10: {
+    update_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -4811,7 +4859,7 @@ export interface operations {
             };
         };
     };
-    update_11: {
+    update_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -4837,7 +4885,7 @@ export interface operations {
             };
         };
     };
-    get_9: {
+    get_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -4859,7 +4907,7 @@ export interface operations {
             };
         };
     };
-    update_12: {
+    update_13: {
         parameters: {
             query?: never;
             header?: never;
@@ -5669,6 +5717,130 @@ export interface operations {
     list_6: {
         parameters: {
             query?: {
+                includeArchived?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"][];
+                };
+            };
+        };
+    };
+    create_4: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringOrderRequest"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    resume: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    pause: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    archive_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecurringVersionRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["RecurringOrderView"];
+                };
+            };
+        };
+    };
+    list_7: {
+        parameters: {
+            query?: {
                 group?: string;
             };
             header?: never;
@@ -5688,7 +5860,7 @@ export interface operations {
             };
         };
     };
-    create_4: {
+    create_5: {
         parameters: {
             query?: never;
             header?: never;
@@ -5794,7 +5966,7 @@ export interface operations {
             };
         };
     };
-    create_5: {
+    create_6: {
         parameters: {
             query?: never;
             header?: never;
@@ -5992,7 +6164,7 @@ export interface operations {
             };
         };
     };
-    list_7: {
+    list_8: {
         parameters: {
             query?: {
                 partyId?: string;
@@ -6018,7 +6190,7 @@ export interface operations {
             };
         };
     };
-    create_6: {
+    create_7: {
         parameters: {
             query?: never;
             header?: never;
@@ -6042,7 +6214,7 @@ export interface operations {
             };
         };
     };
-    list_8: {
+    list_9: {
         parameters: {
             query?: {
                 status?: string;
@@ -6068,7 +6240,7 @@ export interface operations {
             };
         };
     };
-    create_7: {
+    create_8: {
         parameters: {
             query?: never;
             header?: never;
@@ -6383,7 +6555,7 @@ export interface operations {
             };
         };
     };
-    list_9: {
+    list_10: {
         parameters: {
             query?: {
                 search?: string;
@@ -6408,7 +6580,7 @@ export interface operations {
             };
         };
     };
-    create_8: {
+    create_9: {
         parameters: {
             query?: never;
             header?: never;
@@ -6534,7 +6706,7 @@ export interface operations {
             };
         };
     };
-    list_10: {
+    list_11: {
         parameters: {
             query?: {
                 customerId?: string;
@@ -6557,7 +6729,7 @@ export interface operations {
             };
         };
     };
-    create_9: {
+    create_10: {
         parameters: {
             query?: never;
             header?: never;
@@ -6581,7 +6753,7 @@ export interface operations {
             };
         };
     };
-    list_11: {
+    list_12: {
         parameters: {
             query?: {
                 ownerType?: string;
@@ -6604,7 +6776,7 @@ export interface operations {
             };
         };
     };
-    create_10: {
+    create_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -6628,7 +6800,7 @@ export interface operations {
             };
         };
     };
-    list_12: {
+    list_13: {
         parameters: {
             query?: {
                 includeArchived?: boolean;
@@ -6650,7 +6822,7 @@ export interface operations {
             };
         };
     };
-    create_11: {
+    create_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -6768,7 +6940,7 @@ export interface operations {
             };
         };
     };
-    list_13: {
+    list_14: {
         parameters: {
             query?: {
                 status?: "OPEN" | "IN_PROGRESS" | "CLOSED";
@@ -7070,7 +7242,7 @@ export interface operations {
             };
         };
     };
-    list_14: {
+    list_15: {
         parameters: {
             query?: never;
             header?: never;
@@ -7161,7 +7333,31 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    preview: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PreviewView"];
+                };
+            };
+        };
+    };
+    list_16: {
         parameters: {
             query?: {
                 status?: "NOT_REQUIRED" | "NOT_COLLECTED" | "COLLECTED_BY_DRIVER" | "RECEIVED_BY_OFFICE" | "RETURNED_TO_CUSTOMER";
@@ -7214,7 +7410,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 unreadOnly?: boolean;
@@ -7323,7 +7519,7 @@ export interface operations {
             };
         };
     };
-    get_10: {
+    get_11: {
         parameters: {
             query?: never;
             header?: never;
@@ -7345,7 +7541,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query?: {
                 since?: string;
@@ -7367,7 +7563,7 @@ export interface operations {
             };
         };
     };
-    get_11: {
+    get_12: {
         parameters: {
             query?: never;
             header?: never;
@@ -7411,7 +7607,7 @@ export interface operations {
             };
         };
     };
-    get_12: {
+    get_13: {
         parameters: {
             query?: {
                 date?: string;
@@ -7433,7 +7629,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 status?: "APPLIED" | "PENDING_APPROVAL" | "REJECTED";
@@ -7483,202 +7679,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["PageResultAuditEntry"];
-                };
-            };
-        };
-    };
-    listRecurringOrders: {
-        parameters: {
-            query?: {
-                includeArchived?: boolean;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RecurringOrderView"][];
-                };
-            };
-        };
-    };
-    createRecurringOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecurringOrderRequest"];
-            };
-        };
-        responses: {
-            /** @description Created */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RecurringOrderView"];
-                };
-            };
-        };
-    };
-    getRecurringOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RecurringOrderView"];
-                };
-            };
-        };
-    };
-    updateRecurringOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecurringOrderRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RecurringOrderView"];
-                };
-            };
-        };
-    };
-    pauseRecurringOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecurringVersionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RecurringOrderView"];
-                };
-            };
-        };
-    };
-    resumeRecurringOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecurringVersionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RecurringOrderView"];
-                };
-            };
-        };
-    };
-    archiveRecurringOrder: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RecurringVersionRequest"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["RecurringOrderView"];
-                };
-            };
-        };
-    };
-    previewRecurringOrder: {
-        parameters: {
-            query?: {
-                days?: number;
-            };
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["PreviewView"];
                 };
             };
         };
