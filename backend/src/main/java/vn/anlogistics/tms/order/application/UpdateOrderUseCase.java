@@ -152,7 +152,14 @@ public class UpdateOrderUseCase {
             replaceItems(companyId, existing.id(), cmd.items(), now, actorId);
         }
 
-        events.publishEvent(new OrderUpdated(ids.newId(), now, companyId, existing.id(), reasonCode));
+        events.publishEvent(new OrderUpdated(
+                ids.newId(),
+                now,
+                companyId,
+                existing.id(),
+                reasonCode,
+                existing.code(),
+                OrderSupport.pointInfos(store.findPoints(companyId, existing.id()))));
         var points = store.findPoints(companyId, existing.id());
         var items = store.findItems(companyId, existing.id());
         events.publishEvent(new AuditRecord(

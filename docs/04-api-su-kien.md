@@ -107,7 +107,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, PUT | `/recurring-orders/{id}` | Chi tiết (kèm 10 lần chạy gần nhất) và sửa mẫu; sửa không đổi đơn đã sinh | đọc: `order.read`; ghi: `order.write` | ORD-06 |
 | POST | `/recurring-orders/{id}/pause` · `/resume` · `/archive` | Tạm dừng, chạy lại, lưu trữ mẫu; thân `{version}` | `order.write` | ORD-06 |
 | GET | `/recurring-orders/{id}/preview?days=` | Các ngày sẽ sinh đơn và lỗi của lần chạy gần đây | `order.read` | ORD-06 |
-| GET, POST | `/tracking-links?orderId=` | Lấy hoặc tạo đường dẫn theo dõi của đơn (Đ-47) | đọc: `order.read`; ghi: `order.write` | TRK-04 |
+| GET, POST | `/tracking-links?orderId=` | Lấy hoặc tạo đường dẫn theo dõi của đơn (Đ-47; POST idempotent tự nhiên nên không cần `Idempotency-Key`) | đọc: `order.read`; ghi: `order.write` | TRK-04 |
 | POST | `/tracking-links/{id}/revoke` | Thu hồi đường dẫn | `order.write` | TRK-04 |
 | GET | `/outbound-messages?orderId=` | Lịch sử thông báo đã gửi cho khách | `order.read` | PLT-07 |
 | GET, PUT | `/customers/{id}/notification-settings` | Bật email, danh sách nhận, sự việc gửi | đọc: `masterdata.read`; ghi: `masterdata.write` | PLT-07 |
@@ -183,9 +183,9 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | Sự kiện | Phát bởi | Khi | Nơi nhận ở giai đoạn 1 |
 | --- | --- | --- | --- |
 | `OrderCreated`, `OrderUpdated`, `OrderSplit` | order | Tạo, sửa, tách đơn | documents (tạo bản ghi chứng từ gốc nếu cần); notification (bản chiếu theo dõi đơn; mang mã đơn và các điểm, Đ-47); dispatch nhận `OrderSplit` (huỷ việc còn trỏ tới đơn cha, BR-03); dispatch nhận `OrderUpdated` (đơn đã vào chuyến: sang phiên bản giấy vận tải mới, báo tài xế, huỷ việc trỏ tới điểm đã hẹn lại, Đ-37) |
-| `OrderCancelled` | order | Huỷ đơn | dispatch (huỷ việc tại điểm, báo tài xế), notification (Đ-47), settlement |
-| `OrderStatusChanged` | order | Trạng thái tính lại thay đổi | notification (trạng thái trên trang theo dõi, Đ-47) |
-| `OrderCompleted` | order | Đơn kết thúc (mọi trạng thái cuối); mang mã đơn, khách hàng, hợp đồng, mã tham chiếu, loại đơn, các điểm (địa điểm, khung giờ, kết quả, `attempt_no`, bên gây ra), khối lượng thực giao, cờ huỷ muộn, đơn trả hàng liên kết (Đ-07), đơn cha và đơn gốc nếu có, địa chỉ nhập tay của điểm; `paperworkRequired` (Đ-43); đơn cha đã tách không phát (Đ-35) | settlement (tạo, cập nhật dòng bảng kê, xếp kỳ); notification (lúc đơn kết thúc, Đ-47) |
+| `OrderCancelled` | order | Huỷ đơn | dispatch (huỷ việc tại điểm, báo tài xế), settlement |
+| `OrderStatusChanged` | order | Trạng thái tính lại thay đổi (mọi lần đổi, kể cả huỷ và kết thúc) | notification (trạng thái và lúc đơn kết thúc trên trang theo dõi, Đ-47, Đ-54) |
+| `OrderCompleted` | order | Đơn kết thúc (mọi trạng thái cuối); mang mã đơn, khách hàng, hợp đồng, mã tham chiếu, loại đơn, các điểm (địa điểm, khung giờ, kết quả, `attempt_no`, bên gây ra), khối lượng thực giao, cờ huỷ muộn, đơn trả hàng liên kết (Đ-07), đơn cha và đơn gốc nếu có, địa chỉ nhập tay của điểm; `paperworkRequired` (Đ-43); đơn cha đã tách không phát (Đ-35) | settlement (tạo, cập nhật dòng bảng kê, xếp kỳ) |
 | `TripDispatched`, `TripChanged`, `TripRecalled` | dispatch | Gửi, đổi, thu hồi chuyến; mang `tripId`, `tripCode`, `driverUserId` (Đ-27, Đ-37) | notification (đẩy tới tài xế) |
 | `TripAccepted`, `TripRejected` | dispatch | Tài xế nhận hoặc từ chối; mang `tripId`, `tripCode`, `driverUserId`, `TripRejected` thêm `reasonCode` | notification (báo điều phối khi từ chối) |
 | `TripStarted`, `TripCompleted`, `TripTransferred`, `TripCancelled` | dispatch | Thay đổi vòng đời chuyến. `TripCompleted` mang xe (hoặc nhà xe, biển số thuê ngoài), tài xế, loại xe thực dùng, biển số xe công ty (`vehiclePlate`, Đ-43), km đầu và cuối, mốc đến và rời của từng điểm (Đ-07, Đ-24) | execution (tính dữ kiện phát sinh), tracking (gắn vị trí vào chuyến, đo quãng đường), settlement; notification nhận `TripCancelled` để đẩy tới tài xế (mang `driverUserId`, `Urgency: high`, Đ-27) |

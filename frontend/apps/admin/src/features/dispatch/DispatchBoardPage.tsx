@@ -20,6 +20,7 @@ import {
   outsourceComplete,
 } from './OutsourceFields';
 import { TripDrawer } from './TripDrawer';
+import { CopyTrackingLinkButton } from '../orders/CopyTrackingLinkButton';
 import { DISPATCH_VI } from './vi';
 import { WorkItemsPanel } from './WorkItemsPanel';
 
@@ -161,6 +162,16 @@ export function DispatchBoardPage() {
                   },
                   { title: DISPATCH_VI.pickup, dataIndex: 'pickupAddress' },
                   { title: DISPATCH_VI.delivery, dataIndex: 'deliveryAddress' },
+                  {
+                    title: DISPATCH_VI.trackingLink,
+                    render: (_, row) => (
+                      <CopyTrackingLinkButton
+                        size="small"
+                        orderId={row.id ?? ''}
+                        orderCode={row.code ?? ''}
+                      />
+                    ),
+                  },
                 ]}
               />
             </Card>

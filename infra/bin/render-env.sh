@@ -90,6 +90,8 @@ optional() { # tên biến, tên tham số
   if [ -n "${param[$2]:-}" ]; then put "$1" "${param[$2]}"; fi
 }
 optional TMS_PUSH_SENDER config/push-sender
+optional TMS_MAIL_SENDER config/mail-sender
+optional TMS_MAIL_FROM config/mail-from
 optional TMS_VAPID_PUBLIC_KEY push/vapid-public-key
 optional TMS_VAPID_PRIVATE_KEY push/vapid-private-key
 optional TMS_VAPID_SUBJECT push/vapid-subject

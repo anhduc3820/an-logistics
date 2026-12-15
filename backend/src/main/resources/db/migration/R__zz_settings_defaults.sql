@@ -31,7 +31,8 @@ default_settings(key, value) as (
     ('paperwork.on_time_days', '1'::jsonb),
     ('dispatch.max_customers_per_trip', '2'::jsonb),
     ('business_day.cutoff_time', '"04:00"'::jsonb),
-    ('order.recurring_lead_days', '1'::jsonb)
+    ('order.recurring_lead_days', '1'::jsonb),
+    ('tracking_link.expire_days', '7'::jsonb)
 )
 insert into settings.settings (company_id, key, value)
 select company.id, s.key, s.value

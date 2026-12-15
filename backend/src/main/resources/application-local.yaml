@@ -23,6 +23,8 @@ tms:
     provider: ${TMS_GEOCODING_PROVIDER:fake}
   push:
     sender: ${TMS_PUSH_SENDER:memory}
+  mail:
+    sender: ${TMS_MAIL_SENDER:memory}
   storage:
     s3:
       endpoint: ${S3_ENDPOINT}

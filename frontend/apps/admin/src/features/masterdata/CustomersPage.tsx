@@ -26,6 +26,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
 import { MASTERDATA_VI } from './vi';
+import { NotificationSettingsDrawer } from './NotificationSettingsDrawer';
 
 type CustomerView = components['schemas']['CustomerView'];
 type PartyView = components['schemas']['PartyView'];
@@ -78,6 +79,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<CustomerView | null>(null);
   const [partiesCustomer, setPartiesCustomer] = useState<CustomerView | null>(null);
+  const [notifyCustomer, setNotifyCustomer] = useState<CustomerView | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
 
   const query = useQuery({
@@ -309,6 +311,14 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
                   }}
                 >
                   {MASTERDATA_VI.customers.parties}
+                </Button>
+                <Button
+                  size="small"
+                  onClick={() => {
+                    setNotifyCustomer(row);
+                  }}
+                >
+                  {MASTERDATA_VI.customers.notifications.button}
                 </Button>
                 <Can permission="masterdata.write">
                   <Button
@@ -576,6 +586,14 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
           ]}
         />
       </Drawer>
+
+      <NotificationSettingsDrawer
+        customerId={notifyCustomer?.id ?? null}
+        customerName={notifyCustomer?.name ?? ''}
+        onClose={() => {
+          setNotifyCustomer(null);
+        }}
+      />
 
       <VersionConflictModal
         open={conflictOpen}

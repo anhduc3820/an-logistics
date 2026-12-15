@@ -56,6 +56,7 @@ status() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
 # --- định tuyến
 check "/api/* tới ứng dụng" has "$(body "$base/api/anything")" "upstream-ok path=/api/anything"
 check "/p/* tới ứng dụng" has "$(body "$base/p/abc123")" "upstream-ok path=/p/abc123"
+check "/t/* tới ứng dụng" has "$(body "$base/t/abc123")" "upstream-ok path=/t/abc123"
 check "/actuator/health tới ứng dụng" has "$(body "$base/actuator/health")" "upstream-ok path=/actuator/health"
 # Actuator chỉ đệm kết quả health khi không có tham số: để lọt query thì lách được bộ đệm (tab 7, Đ-33)
 check "/actuator/health bị bỏ chuỗi truy vấn" has "$(body "$base/actuator/health?x=1")" \
@@ -108,7 +109,7 @@ check "SSE chưa phải chờ dòng sau" lacks "$sse" "data: second"
 check "nén zstd" has "$(headers -H 'Accept-Encoding: zstd' "$base/assets/app-3f9a2c1b.js")" "content-encoding: zstd"
 check "X-Forwarded-For giả bị ghi đè" lacks "$(body -H 'X-Forwarded-For: 203.0.113.9' "$base/api/echo")" "203.0.113.9"
 # ứng dụng tin header chuyển tiếp (forward-headers-strategy), nên header Caddy không tự ghi đè phải bị bỏ
-for path in /api/echo /p/ma-anh /actuator/health; do
+for path in /api/echo /p/ma-anh /t/ma-theo-doi /actuator/health; do
   spoofed=$(body -H 'Forwarded: for=203.0.113.9;host=gia.example' -H 'X-Forwarded-Prefix: /gia-prefix' \
     -H 'X-Forwarded-Port: 4444' -H 'X-Forwarded-Ssl: gia-ssl' "$base$path")
   check "$path tới ứng dụng" has "$spoofed" "upstream-ok"
@@ -119,6 +120,7 @@ done
 body -H 'Authorization: Bearer sentinel-auth' -H 'Cookie: SESSION=sentinel-cookie' \
   "$base/api/echo?phone=sentinel-query" >/dev/null
 body "$base/p/sentinel-code?x=sentinel-query" >/dev/null
+body "$base/t/sentinel-track?x=sentinel-query" >/dev/null
 # đường dẫn khác hoa thường hoặc thừa dấu / vẫn tới ứng dụng nên cũng phải che
 body "$base/P/sentinel-upper" >/dev/null
 body --path-as-is "$base//p/sentinel-slash" >/dev/null
@@ -130,6 +132,7 @@ body "$base/p/sentinel-errorcode" >/dev/null
 sleep 1
 logs=$(docker logs "$caddy" 2>&1)
 check "nhật ký truy cập có mặt, đã che mã ảnh" has "$logs" '"uri":"/p/***'
+check "nhật ký đã che mã theo dõi đơn" has "$logs" '"uri":"/t/***'
 check "nhật ký không có giá trị nhạy cảm" lacks "$logs" "sentinel"
 check "nhật ký là JSON một dòng" python3 -c 'import json,sys
 for line in sys.argv[1].splitlines():

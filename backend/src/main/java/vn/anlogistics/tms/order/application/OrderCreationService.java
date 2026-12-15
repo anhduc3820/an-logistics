@@ -123,7 +123,8 @@ class OrderCreationService {
                 cmd.type().name(),
                 cmd.customerId(),
                 paperworkRequired,
-                paperworkReturnRequired));
+                paperworkReturnRequired,
+                OrderSupport.pointInfos(pointRows)));
         events.publishEvent(new AuditRecord(companyId, "ORDER_CREATED", "Order", orderId, null, orderRow, null, null));
         return OrderViews.OrderDetailView.of(orderRow, pointRows, itemRows);
     }

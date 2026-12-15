@@ -14,7 +14,7 @@ class SettingValidatorTest {
 
     @Test
     void registryContainsExactly25KeysOfD12And11ReasonGroups() {
-        assertThat(SettingKey.all()).hasSize(26);
+        assertThat(SettingKey.all()).hasSize(27);
         assertThat(ReasonGroup.values()).hasSize(11);
         assertThat(ReasonGroup.parse("CANCEL")).isEqualTo(ReasonGroup.CANCEL);
         assertThatThrownBy(() -> ReasonGroup.parse("UNKNOWN"))
@@ -32,6 +32,18 @@ class SettingValidatorTest {
         assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, 15))
                 .isInstanceOf(BusinessRuleViolation.class);
         assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.ORDER_RECURRING_LEAD_DAYS, -1))
+                .isInstanceOf(BusinessRuleViolation.class);
+    }
+
+    @Test
+    void trackingLinkExpireDaysAcceptsOneToNinetyOnly() {
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.TRACKING_LINK_EXPIRE_DAYS, 1))
+                .isEqualTo(1);
+        assertThat(SettingValidator.validateAndNormalize(SettingKey.TRACKING_LINK_EXPIRE_DAYS, 90))
+                .isEqualTo(90);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.TRACKING_LINK_EXPIRE_DAYS, 0))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThatThrownBy(() -> SettingValidator.validateAndNormalize(SettingKey.TRACKING_LINK_EXPIRE_DAYS, 91))
                 .isInstanceOf(BusinessRuleViolation.class);
     }
 

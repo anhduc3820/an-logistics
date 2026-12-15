@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <meta name="robots" content="noindex, nofollow"/>
+  <meta name="referrer" content="no-referrer"/>
+  <title th:text="'Theo dõi đơn ' + ${view.orderCode}">Theo dõi đơn</title>
+  <style>
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; margin: 0; background: #f4f6f8; color: #1f2933; }
+    main { max-width: 640px; margin: 0 auto; padding: 16px; }
+    h1 { font-size: 1.25rem; margin: 8px 0 4px; }
+    .status { display: inline-block; padding: 4px 12px; border-radius: 12px; background: #e0ecff; color: #1b4fa0; font-weight: 600; }
+    .status.done { background: #dcf5e4; color: #1d6b3a; }
+    .card { background: #fff; border-radius: 8px; padding: 12px 16px; margin: 12px 0; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .card h2 { font-size: 1rem; margin: 0 0 4px; }
+    .muted { color: #5c6b7a; font-size: .875rem; margin: 2px 0; }
+    .photos a { display: inline-block; margin: 4px 8px 0 0; }
+    footer { color: #7b8794; font-size: .75rem; text-align: center; margin: 24px 0; }
+  </style>
+</head>
+<body>
+<main>
+  <h1 th:text="'Đơn ' + ${view.orderCode}">Đơn</h1>
+  <span class="status" th:classappend="${view.finished} ? 'done' : ''" th:text="${view.statusLabel}">Trạng thái</span>
+
+  <div class="card" th:if="${view.position != null}">
+    <h2>Xe đang trên đường tới điểm của đơn này</h2>
+    <p class="muted" th:text="'Cập nhật lúc ' + ${view.position.recordedAt}">Cập nhật</p>
+    <p><a th:href="${view.position.mapUrl}" target="_blank" rel="noopener noreferrer">Xem vị trí xe trên bản đồ</a></p>
+  </div>
+
+  <div class="card" th:each="p : ${view.points}">
+    <h2 th:text="${p.title}">Điểm</h2>
+    <p th:if="${p.locationName != null}" th:text="${p.locationName}">Địa điểm</p>
+    <p class="muted" th:if="${p.window != null}" th:text="'Khung giờ: ' + ${p.window}">Khung giờ</p>
+    <p class="muted" th:if="${p.arrivedAt != null}" th:text="'Xe đến lúc ' + ${p.arrivedAt}">Đến</p>
+    <p class="muted" th:if="${p.completedAt != null}" th:text="'Xong lúc ' + ${p.completedAt}">Xong</p>
+    <p><strong th:text="${p.resultLabel}">Kết quả</strong></p>
+    <div class="photos" th:if="${!p.photoUrls.isEmpty()}">
+      <a th:each="url, st : ${p.photoUrls}" th:href="${url}" target="_blank" rel="noopener noreferrer" th:text="'Ảnh ' + ${st.count}">Ảnh</a>
+    </div>
+  </div>
+
+  <footer>Trang này chỉ hiện thông tin của đơn hàng này và hết hiệu lực sau khi đơn kết thúc một thời gian.</footer>
+</main>
+</body>
+</html>

@@ -14,6 +14,8 @@ import { Can, FieldErrorsAlert } from '@tms/ui';
 import { App as AntdApp, Button, Card, Descriptions, Space, Spin, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { CopyTrackingLinkButton } from './CopyTrackingLinkButton';
+import { OrderNotificationsCard } from './OrderNotificationsCard';
 import { CancelDialog, RescheduleDialog, ReturnDialog, SplitDialog } from './OrderDialogs';
 import {
   latestAttempts,
@@ -131,46 +133,49 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
         </Space>
       }
       extra={
-        <Can permission="order.write">
-          <Space>
-            <Button
-              onClick={() => {
-                void navigate({ to: '/orders/new', search: { from: orderId } });
-              }}
-            >
-              {ORDERS_VI.createSimilar}
-            </Button>
-            <Button
-              onClick={() => {
-                void navigate({ to: '/recurring-orders/new', search: { fromOrder: orderId } });
-              }}
-            >
-              {ORDERS_VI.saveAsRecurring}
-            </Button>
-            {open && children.length === 0 ? (
+        <Space>
+          <CopyTrackingLinkButton orderId={orderId} orderCode={order.code ?? ''} />
+          <Can permission="order.write">
+            <Space>
               <Button
                 onClick={() => {
-                  void navigate({ to: '/orders/$orderId/edit', params: { orderId } });
+                  void navigate({ to: '/orders/new', search: { from: orderId } });
                 }}
               >
-                {ORDERS_VI.edit}
+                {ORDERS_VI.createSimilar}
               </Button>
-            ) : null}
-            {actions
-              .filter((a) => a.visible)
-              .map((a) => (
+              <Button
+                onClick={() => {
+                  void navigate({ to: '/recurring-orders/new', search: { fromOrder: orderId } });
+                }}
+              >
+                {ORDERS_VI.saveAsRecurring}
+              </Button>
+              {open && children.length === 0 ? (
                 <Button
-                  key={a.key}
-                  danger={a.key === 'cancel'}
                   onClick={() => {
-                    setDialog(a.key);
+                    void navigate({ to: '/orders/$orderId/edit', params: { orderId } });
                   }}
                 >
-                  {a.label}
+                  {ORDERS_VI.edit}
                 </Button>
-              ))}
-          </Space>
-        </Can>
+              ) : null}
+              {actions
+                .filter((a) => a.visible)
+                .map((a) => (
+                  <Button
+                    key={a.key}
+                    danger={a.key === 'cancel'}
+                    onClick={() => {
+                      setDialog(a.key);
+                    }}
+                  >
+                    {a.label}
+                  </Button>
+                ))}
+            </Space>
+          </Can>
+        </Space>
       }
     >
       <Descriptions
@@ -258,6 +263,8 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
           ]}
         />
       ) : null}
+
+      <OrderNotificationsCard orderId={orderId} />
 
       {children.length > 0 ? (
         <Table

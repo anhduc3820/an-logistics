@@ -19,9 +19,11 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.anlogistics.tms.masterdata.application.CreateCustomerPartyUseCase;
 import vn.anlogistics.tms.masterdata.application.CreateCustomerUseCase;
+import vn.anlogistics.tms.masterdata.application.GetCustomerNotificationSettingsUseCase;
 import vn.anlogistics.tms.masterdata.application.GetCustomerUseCase;
 import vn.anlogistics.tms.masterdata.application.ListCustomerPartiesUseCase;
 import vn.anlogistics.tms.masterdata.application.ListCustomersUseCase;
+import vn.anlogistics.tms.masterdata.application.UpdateCustomerNotificationSettingsUseCase;
 import vn.anlogistics.tms.masterdata.application.UpdateCustomerPartyUseCase;
 import vn.anlogistics.tms.masterdata.application.UpdateCustomerUseCase;
 import vn.anlogistics.tms.shared.PageResult;
@@ -36,6 +38,8 @@ class CustomerController {
     private final GetCustomerUseCase getCustomer;
     private final CreateCustomerUseCase createCustomer;
     private final UpdateCustomerUseCase updateCustomer;
+    private final GetCustomerNotificationSettingsUseCase getNotificationSettings;
+    private final UpdateCustomerNotificationSettingsUseCase updateNotificationSettings;
     private final ListCustomerPartiesUseCase listParties;
     private final CreateCustomerPartyUseCase createParty;
     private final UpdateCustomerPartyUseCase updateParty;
@@ -45,6 +49,8 @@ class CustomerController {
             GetCustomerUseCase getCustomer,
             CreateCustomerUseCase createCustomer,
             UpdateCustomerUseCase updateCustomer,
+            GetCustomerNotificationSettingsUseCase getNotificationSettings,
+            UpdateCustomerNotificationSettingsUseCase updateNotificationSettings,
             ListCustomerPartiesUseCase listParties,
             CreateCustomerPartyUseCase createParty,
             UpdateCustomerPartyUseCase updateParty) {
@@ -52,6 +58,8 @@ class CustomerController {
         this.getCustomer = getCustomer;
         this.createCustomer = createCustomer;
         this.updateCustomer = updateCustomer;
+        this.getNotificationSettings = getNotificationSettings;
+        this.updateNotificationSettings = updateNotificationSettings;
         this.listParties = listParties;
         this.createParty = createParty;
         this.updateParty = updateParty;
@@ -93,6 +101,12 @@ class CustomerController {
             boolean noShare,
             @Nullable Short photoRetentionMonths,
             boolean archived,
+            @NotNull Long version) {}
+
+    record NotificationSettingsRequest(
+            boolean emailEnabled,
+            @NotNull @Size(max = 20) List<@NotBlank @Size(max = 120) String> emails,
+            @NotNull @Size(max = 10) List<@NotBlank String> events,
             @NotNull Long version) {}
 
     record CreatePartyRequest(
@@ -173,6 +187,20 @@ class CustomerController {
                 body.photoRetentionMonths(),
                 body.archived(),
                 body.version()));
+    }
+
+    @GetMapping("/{id}/notification-settings")
+    @UseCaseEndpoint(GetCustomerNotificationSettingsUseCase.class)
+    GetCustomerNotificationSettingsUseCase.NotificationSettingsView getNotificationSettings(@PathVariable UUID id) {
+        return getNotificationSettings.handle(id);
+    }
+
+    @PutMapping("/{id}/notification-settings")
+    @UseCaseEndpoint(UpdateCustomerNotificationSettingsUseCase.class)
+    GetCustomerNotificationSettingsUseCase.NotificationSettingsView updateNotificationSettings(
+            @PathVariable UUID id, @Valid @RequestBody NotificationSettingsRequest body) {
+        return updateNotificationSettings.handle(new UpdateCustomerNotificationSettingsUseCase.Command(
+                id, body.emailEnabled(), body.emails(), body.events(), body.version()));
     }
 
     @GetMapping("/{id}/parties")

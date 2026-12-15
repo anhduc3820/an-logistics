@@ -79,6 +79,9 @@ public final class SettingKey<T> {
     /** Số ngày sinh đơn định kỳ trước ngày lấy hàng (ORD-06, Đ-49). */
     public static final SettingKey<Integer> ORDER_RECURRING_LEAD_DAYS = integer("order.recurring_lead_days", 1, 0, 14);
 
+    /** Số ngày đường dẫn theo dõi đơn còn hiệu lực sau khi đơn kết thúc (TRK-04, Đ-47). */
+    public static final SettingKey<Integer> TRACKING_LINK_EXPIRE_DAYS = integer("tracking_link.expire_days", 7, 1, 90);
+
     private static final List<SettingKey<?>> ALL = List.of(
             GEOFENCE_DEFAULT_RADIUS_M,
             ODOMETER_DEVIATION_PCT,
@@ -105,7 +108,8 @@ public final class SettingKey<T> {
             PAPERWORK_ON_TIME_DAYS,
             DISPATCH_MAX_CUSTOMERS_PER_TRIP,
             BUSINESS_DAY_CUTOFF_TIME,
-            ORDER_RECURRING_LEAD_DAYS);
+            ORDER_RECURRING_LEAD_DAYS,
+            TRACKING_LINK_EXPIRE_DAYS);
 
     private static final Map<String, SettingKey<?>> BY_KEY =
             ALL.stream().collect(Collectors.toUnmodifiableMap(SettingKey::key, Function.identity()));

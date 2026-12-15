@@ -51,6 +51,9 @@ public class CustomerStore {
             @Nullable Instant archivedAt,
             long version) {}
 
+    public record NotificationSettingsRow(
+            UUID customerId, boolean emailEnabled, List<String> emails, List<String> events, long version) {}
+
     private final JdbcClient jdbc;
 
     public CustomerStore(JdbcClient jdbc) {
@@ -227,6 +230,63 @@ public class CustomerStore {
                 .param("id", c.id())
                 .param("version", expectedVersion)
                 .update();
+    }
+
+    public Optional<NotificationSettingsRow> findNotificationSettings(UUID companyId, UUID customerId) {
+        return jdbc.sql("""
+                        select id, notification_email_enabled, notification_emails, notification_events, version
+                        from masterdata.customers
+                        where company_id = :companyId and id = :id""")
+                .param("companyId", companyId)
+                .param("id", customerId)
+                .query((rs, n) -> new NotificationSettingsRow(
+                        rs.getObject("id", UUID.class),
+                        rs.getBoolean("notification_email_enabled"),
+                        strings(rs.getArray("notification_emails")),
+                        strings(rs.getArray("notification_events")),
+                        rs.getLong("version")))
+                .optional();
+    }
+
+    /** Ghi cấu hình thông báo; trả 0 khi phiên bản đã đổi. Không động tới cache bằng chứng (không liên quan). */
+    public int updateNotificationSettings(
+            UUID companyId,
+            UUID customerId,
+            boolean emailEnabled,
+            List<String> emails,
+            List<String> events,
+            long expectedVersion,
+            Instant now,
+            UUID actorId) {
+        return jdbc.sql("""
+                        update masterdata.customers
+                        set notification_email_enabled = :enabled,
+                            notification_emails = cast(:emails as text[]),
+                            notification_events = cast(:events as text[]),
+                            updated_at = :now,
+                            updated_by = :actor,
+                            version = version + 1
+                        where company_id = :companyId and id = :id and version = :version""")
+                .param("enabled", emailEnabled)
+                .param("emails", literal(emails))
+                .param("events", literal(events))
+                .param("now", Timestamp.from(now))
+                .param("actor", actorId)
+                .param("companyId", companyId)
+                .param("id", customerId)
+                .param("version", expectedVersion)
+                .update();
+    }
+
+    /** Mảng PostgreSQL dạng chữ: mỗi phần tử đặt trong ngoặc kép, thoát \ và ". */
+    static String literal(List<String> values) {
+        return values.stream()
+                .map(v -> "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
+                .collect(java.util.stream.Collectors.joining(",", "{", "}"));
+    }
+
+    private static List<String> strings(java.sql.Array array) throws java.sql.SQLException {
+        return array == null ? List.of() : java.util.Arrays.asList((String[]) array.getArray());
     }
 
     public List<PartyRow> listParties(UUID companyId, UUID customerId, boolean includeArchived) {

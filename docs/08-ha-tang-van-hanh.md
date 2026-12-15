@@ -24,6 +24,7 @@ Hai môi trường trên AWS dùng chung một tài khoản AWS đứng tên kh�
 | ECR | Hai repository: `tms-app` (tag là mã commit, giữ 20 ảnh gần nhất) và `tms-postgres` (PostGIS + pgBackRest, tag `18-3.6-<mã băm infra/postgres>`, giữ 10 ảnh); tag không ghi đè, dùng chung cho hai môi trường (Đ-33) |
 | SSM Parameter Store | Mật khẩu cơ sở dữ liệu, mật khẩu Redis (`/tms/{env}/redis/password`, Đ-22), khoá VAPID, khoá API bản đồ và thiết bị; loại SecureString, mức Standard (miễn phí) |
 | Route 53 | Hosted zone cho tên miền, bản ghi A tới Elastic IP, health check `https://…/actuator/health` mỗi 30 giây |
+| Amazon SES (ADR-28, Đ-47) | Gửi email cho khách hàng hợp đồng: identity theo tên miền của môi trường, DKIM (3 CNAME), MAIL FROM `mail.<tên miền>` có SPF, DMARC `p=none`; máy chỉ được `ses:SendEmail` từ địa chỉ của tên miền đó. Chủ dự án xin rời sandbox SES (Terraform không làm được) |
 | CloudWatch | Log group 30 ngày, mỗi dịch vụ một nhóm `/tms/{env}/app`, `caddy`, `db`, `redis` (Đ-33), số đo từ CloudWatch agent và ứng dụng, cảnh báo gửi qua SNS tới email |
 | AWS Budgets | Cảnh báo 80% và 100% mức ước tính hằng tháng: một ngân sách cả tài khoản (mặc định 75 USD, tính trước credit), Budgets gửi email trực tiếp (Đ-33) |
 | Data Lifecycle Manager | Snapshot EBS hằng ngày 01:00 giờ Việt Nam, giữ 14 bản |
@@ -75,7 +76,7 @@ tms.example.vn {
   request_header -X-Forwarded-Prefix           # tương tự -X-Forwarded-Port, -X-Forwarded-Ssl
   handle /api/*      { reverse_proxy app:8080 { flush_interval -1 } }   # -1 để SSE không bị đệm
   handle /p/*        { reverse_proxy app:8080 }                           # đường dẫn ảnh trong bảng kê (Đ-25)
-  handle /t/*        { reverse_proxy app:8080 }                           # trang theo dõi đơn (Đ-47, thêm ở P22; không ghi mã vào log)
+  handle /t/*        { reverse_proxy app:8080 }                           # trang theo dõi đơn (Đ-47, đã thêm ở P22; không ghi mã vào log)
   handle /actuator/health { rewrite * /actuator/health?; reverse_proxy app:8080 }  # health check Route 53, bỏ query (Đ-33)
   handle /actuator/*      { respond 404 }
   redir /driver /driver/ 308

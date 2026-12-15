@@ -184,7 +184,8 @@ public class SplitOrderUseCase {
                     child.type().name(),
                     child.customerId(),
                     child.paperworkRequired(),
-                    child.paperworkReturnRequired()));
+                    child.paperworkReturnRequired(),
+                    OrderSupport.pointInfos(store.findPoints(companyId, childId))));
         }
         // Tăng version đơn cha để người đang sửa bản cũ nhận VERSION_CONFLICT
         store.updateStatus(companyId, parent.id(), parent.status(), now, actorId);

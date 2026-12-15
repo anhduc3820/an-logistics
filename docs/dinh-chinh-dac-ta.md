@@ -1974,7 +1974,7 @@ Bổ sung cho Đ-49 khi viết P21; không đổi BR-31, BR-32.
 
 ## Đ-47. Theo dõi đơn (TRK-04) và thông báo cho khách (PLT-07) (2026-12-14)
 
-Chưa hiện thực (P22). Kênh và chiều gọi theo ADR-28. Phân hệ `notification`.
+Đã hiện thực ở P22 (xem Đ-54), trừ Zalo ZNS chờ Zalo OA. Kênh và chiều gọi theo ADR-28. Phân hệ `notification`.
 
 - **Sự việc gửi cho khách hàng hợp đồng:** đã lấy hàng, đã giao (kèm đường dẫn), giao không được, bảng kê tháng sẵn sàng. Không gửi người nhận hàng; không có "xe sắp đến". Bật/tắt và danh sách email theo từng khách, mặc định **tắt**.
 - **Đường dẫn:** `GET /t/{code}` (ngoài `/api`), trang HTML dựng ở máy chủ; mã ngẫu nhiên ≥ 128 bit; giới hạn 30 lần/phút/IP; hết hạn sau `tracking_link.expire_days` (mặc định 7) ngày kể từ khi đơn kết thúc; thu hồi được; hết hạn, thu hồi, không tồn tại đều 404.
@@ -1982,7 +1982,7 @@ Chưa hiện thực (P22). Kênh và chiều gọi theo ADR-28. Phân hệ `noti
 - **Ảnh:** chỉ bằng chứng `kind = PHOTO`; không hiện chữ ký, ảnh biên bản.
 - **Tin "đã lấy hàng":** không gửi cho đơn loại `RETURN` (việc lấy của đơn trả gắn vào chuyến tự `DONE`, Đ-17); `OrderCreated` đã mang loại đơn.
 - **Hiện:** mã đơn, trạng thái đơn và từng điểm của chính đơn đó, khung giờ, giờ đến và xong (hiện sau khi việc kết thúc, vì không có sự kiện lúc xe đến), ảnh giao hàng sau khi giao; vị trí xe chỉ khi điểm kế tiếp của chuyến thuộc đơn này. Không hiện điểm, hàng của đơn khác, tên và số điện thoại tài xế, chữ ký, tên người nhận.
-- **Dữ liệu:** `notification` giữ bản chiếu từ sự kiện (ADR-22). `OrderCreated`, `OrderUpdated` thêm mã đơn và các điểm `{orderPointId, type, seq, locationName, windowFrom, windowTo}`; `PeriodClosed` thêm `customerId`; sự kiện mới `TripStopPlanChanged` (`dispatch`, phát khi chuyến đổi trạng thái, đổi điểm hoặc thứ tự điểm kể cả do tài xế đổi, hay một điểm kết thúc hoặc bị bỏ qua: `tripId`, `tripStatus`, `vehicleId`, `stops [{stopId, seq, orderIds, finished}]`); `notification` nhận thêm `OrderStatusChanged`, `OrderCompleted`, `OrderCancelled` (trạng thái và lúc đơn kết thúc); sự kiện mới `CustomerNotificationSettingsChanged` (`masterdata`). Thêm trường là thay đổi cộng thêm, có `schemaVersion`.
+- **Dữ liệu:** `notification` giữ bản chiếu từ sự kiện (ADR-22). `OrderCreated`, `OrderUpdated` thêm mã đơn và các điểm `{orderPointId, type, seq, locationName, windowFrom, windowTo}`; `PeriodClosed` thêm `customerId`; sự kiện mới `TripStopPlanChanged` (`dispatch`, phát khi chuyến đổi trạng thái, đổi điểm hoặc thứ tự điểm kể cả do tài xế đổi, hay một điểm kết thúc hoặc bị bỏ qua: `tripId`, `tripStatus`, `vehicleId`, `stops [{stopId, seq, orderIds, finished}]`); `notification` nhận thêm `OrderStatusChanged` (trạng thái và lúc đơn kết thúc; `OrderCompleted`, `OrderCancelled` không cần nghe, Đ-54); sự kiện mới `CustomerNotificationSettingsChanged` (`masterdata`). Thêm trường là thay đổi cộng thêm, có `schemaVersion`.
 - **Gửi một lần:** duy nhất theo `(event_id, recipient, channel)`.
 
 ```sql
@@ -2004,6 +2004,8 @@ create table notification.tracked_orders (          -- bản chiếu từ sự k
   status text not null, points jsonb not null,
   trip_id uuid, vehicle_id uuid,
   next_stop_is_own boolean not null default false,  -- tính lại mỗi lần nhận TripStopPlanChanged
+  finished_at timestamptz,                          -- lúc đơn kết thúc, gốc tính hạn đường dẫn (Đ-54)
+  plan_at timestamptz,                              -- lúc của TripStopPlanChanged đã áp, bỏ sự kiện cũ đến muộn (Đ-54)
   updated_at timestamptz not null default now()
 );
 create table notification.outbound_messages (
@@ -2049,3 +2051,23 @@ Chưa hiện thực (P26-T04).
 - Một gói phát hành dùng cho cả `staging` và `prod`, nên khoá không nhúng vào PWA lúc build (bỏ `VITE_VAPID_PUBLIC_KEY`).
 - `GET /driver/bootstrap` thêm `vapidPublicKey` (thay đổi cộng thêm); không có khi máy chủ chưa cấu hình, lúc đó ứng dụng không hiện nút bật thông báo.
 - Sửa: tab 4, tab 5.
+
+## Đ-54. Hiện thực TRK-04 và PLT-07: các chi tiết Đ-47 chưa nói (2026-12-15)
+
+Chốt khi làm P22 (đề xuất trong kế hoạch chi tiết, chủ dự án cho làm; sửa lại nếu khách không đồng ý).
+
+- **Tên điểm trên trang theo dõi:** `locationName` của `OrderPointInfo` là `address_text` của điểm (chữ nhập trên đơn); điểm chỉ có địa điểm danh mục thì để trống và trang hiện "Điểm lấy hàng 1", "Điểm giao hàng 2". `order` không gọi `masterdata` thêm chỉ để lấy tên.
+- **Điểm trong sự kiện:** `OrderCreated` và `OrderUpdated` mang các điểm ở lượt mới nhất (`OrderPointInfo`: `orderPointId, type, seq, locationName, windowFrom, windowTo`), bỏ điểm đã huỷ. `OrderUpdated` thêm `code`. Hai sự kiện này chưa có `schemaVersion` nên không tăng.
+- **Trạng thái và lúc đơn kết thúc** lấy từ `OrderStatusChanged` (phát ở mọi lần đổi, kể cả huỷ và kết thúc), nên `notification` không nghe thêm `OrderCompleted`, `OrderCancelled` (trùng dữ liệu). `tracked_orders` thêm cột `finished_at` làm gốc tính hạn đường dẫn.
+- **Đường dẫn tạo lười:** một đơn có tối đa một đường dẫn đang hiệu lực; tạo khi điều phối bấm sao chép (`POST /tracking-links`) hoặc khi cần gửi email "đã giao". `expires_at` trống cho tới khi đơn kết thúc; lúc đó là `finished_at + tracking_link.expire_days`. Đường dẫn tạo sau khi đơn đã kết thúc tính hạn từ `finished_at`.
+- **Tin "đã lấy hàng"** gửi một lần cho mỗi đơn, khi việc `PICKUP` đầu tiên của đơn kết thúc.
+- **Phát `TripStopPlanChanged`:** `dispatch` nghe chính các sự kiện chuyến và việc tại điểm của mình, gom theo giao dịch và phát một lần cho mỗi chuyến ngay trước khi commit. Tài xế đổi thứ tự điểm phát tín hiệu nội bộ `TripPlanTouched` (không phải sự kiện giữa phân hệ). `seq` trong sự kiện là thứ tự thực tế nếu có, ngược lại thứ tự kế hoạch; điểm "đã kết thúc" là điểm không còn ở `PENDING, EN_ROUTE, ARRIVED, IN_SERVICE`.
+- **Sự kiện đến sớm hoặc đảo thứ tự:** listener chạy bất đồng bộ nên `OrderStatusChanged`, `OrderUpdated`, `StopTaskCompleted` có thể đến trước `OrderCreated`; chưa có bản chiếu thì bỏ qua và không ghi là đã xử lý. `TripStopPlanChanged` cũ hơn kế hoạch đã áp (`tracked_orders.plan_at`) bị bỏ. `finished_at` là lần đầu đơn vào trạng thái cuối, đổi giữa hai trạng thái cuối không dời mốc; đơn mở lại thì xoá.
+- **`schemaVersion`:** `TripStopPlanChanged` và `CustomerNotificationSettingsChanged` mang toàn bộ trạng thái nên không cần `schemaVersion`; thêm trường sau này là thay đổi cộng thêm.
+- `CustomerNotificationSettingsChanged` chỉ được phát từ `UpdateCustomerNotificationSettingsUseCase` (PR D, cùng giao dịch với bản ghi kiểm toán `CUSTOMER_NOTIFICATION_SETTINGS_UPDATED`, chỉ ghi số địa chỉ, không ghi địa chỉ); bảng `customer_notification_settings` là bản sao nên không xoá khi lưu trữ khách.
+- **Đơn tạo trước khi tính năng chạy** không có bản chiếu nên không có đường dẫn và không có email.
+- **Trang theo dõi:** dựng bằng Thymeleaf trong cùng JAR, không dùng View của Spring MVC; mã 22 ký tự base62 (như `/p/`); hạn đường dẫn ghi vào `tracking_links.expires_at` khi đơn kết thúc (`OrderStatusChanged` terminal) và xoá khi đơn mở lại; hạn đã thấy ở `GET /t/{code}` qua điều kiện `expires_at is null or expires_at > now`. Tên điểm không có thì trang hiện loại và thứ tự điểm. Giới hạn 30 lần/phút theo IP, và theo mã chỉ tính khi mã có thật. Vị trí xe lấy qua `TrackingApi.latestPosition` (chỉ toạ độ và lúc ghi). Liên kết bản đồ dùng Google Maps (không dùng tile OSM).
+- **Còn lại sau PR B:** `Content-Security-Policy` và `Referrer-Policy` ở Caddy (khối `header` toàn site) ghi đè giá trị của ứng dụng; chính sách của Caddy đã đủ chặt cho trang này (không có script). Chỉ số ảnh `/t/{code}/photos/{n}` là vị trí trong danh sách ảnh theo thứ tự điểm, nên ảnh về muộn ở điểm trước có thể đổi chỉ số; đường dẫn ảnh là để xem tức thời, không để lưu. Vị trí xe hiện kèm lúc ghi, chưa ẩn khi quá cũ. Thu hồi đường dẫn đã thu hồi trả `VERSION_CONFLICT`.
+- **Email (PR C):** `OutboundMessageSender` có ba bản: `none` (ghi `FAILED`/`NOT_CONFIGURED`), `memory`, `SesEmailSender` (`tms.mail.sender`). Tin gửi từ listener trong giao dịch của sự kiện: ghi `PENDING` (khoá duy nhất chặn gửi lại), gửi, đổi `SENT`/`FAILED` với `error_code` ngắn của SES; thư bị trả về chưa ghi nhận (ADR-28). API `GET /outbound-messages?orderId=` che địa chỉ nhận (`a***@domain`). Mọi tin theo đơn kèm đường dẫn theo dõi; `STATEMENT_READY` không kèm đường dẫn. Việc dọn 03:00 xoá tin quá 12 tháng, đường dẫn hết hạn hoặc thu hồi quá 90 ngày và bản chiếu đơn không còn đường dẫn. Terraform: `ses.tf` (identity, DKIM, MAIL FROM, SPF, DMARC) và quyền `ses:SendEmail` giới hạn theo identity và địa chỉ gửi. Vì `PENDING` và việc gửi nằm cùng một giao dịch, tiến trình chết giữa chừng thì cả hai cùng lùi và sự kiện phát lại sẽ gửi lại (ít nhất một lần), nên không có hàng `PENDING` kẹt. Gửi SES đồng bộ trong giao dịch listener (chạy bất đồng bộ so với giao dịch gốc) được chấp nhận ở quy mô 7 xe; tách ra khi số tin lớn. Báo cáo DMARC gửi về `alarm_email`; đổi khi hộp thư này quá tải. Tab 7: địa chỉ email không bao giờ vào log, API chỉ trả bản che.
+- **Cấu hình và giao diện (PR D):** `GET`/`PUT /customers/{id}/notification-settings` (`masterdata.read`/`masterdata.write`) đọc ghi ba cột `notification_*` của `customers`; tối đa 5 địa chỉ, chuẩn hoá chữ thường và bỏ trùng, bật email thì cần ít nhất một địa chỉ, sự việc chỉ nằm trong bốn giá trị của `MessageKind`; sai thì 422 `VALIDATION_FAILED`. `version` là của dòng khách hàng, nên lưu cấu hình làm tăng phiên bản và một biểu mẫu sửa khách đang mở sẽ gặp 409 `VERSION_CONFLICT` (chấp nhận được). Nút "Sao chép đường dẫn" (chi tiết đơn và bảng điều phối) luôn gọi `POST /tracking-links` vì thao tác này idempotent, rồi chép câu "An Logistics: theo dõi đơn {mã} tại {url}"; trình duyệt chặn clipboard thì hiện hộp thoại để chép tay. Playwright `tracking-notify.spec.ts` dùng hộp thư giả của hồ sơ `local` qua `/outbound-messages`.
+- Sửa: tab 4, tab 3, tab 6, tab 7, tab 8.

@@ -68,9 +68,10 @@ public interface GeocodingProvider {
 - Điều phối trên máy tính cũng đăng ký Web Push để nhận SOS khi đang ở tab khác; trong màn hình điều phối, SOS còn hiện qua SSE kèm âm thanh.
 - SOS được đẩy tới mọi người có quyền `workitem.handle` cộng danh sách trực `sos.oncall_user_ids`; nếu chưa ai nhận sau `sos.escalate_after_min` phút thì `dispatch` phát `SosEscalated` và `notification` đẩy thêm cho người có quyền `sos.escalation` (Đ-19).
 
-## Thông báo ra ngoài (ADR-28, Đ-47; chưa hiện thực, P22)
+## Thông báo ra ngoài (ADR-28, Đ-47, Đ-54; email đã có mã ở P22, Zalo ZNS chưa)
 
 - `OutboundMessageSender` có bản giả lập. `SesEmailSender` (Amazon SES, mẫu Thymeleaf tiếng Việt, tên miền có DKIM/SPF/DMARC); `ZaloZnsSender` chỉ bật khi khách có Official Account và mẫu tin đã duyệt. WeChat không tích hợp: giao diện có nút sao chép đường dẫn theo dõi.
+- Cấu hình: `tms.mail.sender` = `none` (mặc định) / `memory` (kiểm thử, chạy cục bộ; prod không được dùng) / `ses`; `tms.mail.from` là địa chỉ gửi (thuộc tên miền của môi trường); biến môi trường `TMS_MAIL_SENDER`, `TMS_MAIL_FROM` lấy từ tham số SSM `config/mail-sender`, `config/mail-from`. Thông tin đăng nhập AWS lấy từ vai trò của máy.
 - Gửi bất đồng bộ từ listener, idempotent theo `(event_id, recipient, channel)`; thư bị trả về do SES chặn, ứng dụng chưa ghi nhận.
 - Không log địa chỉ email, số điện thoại ở dạng đầy đủ.
 

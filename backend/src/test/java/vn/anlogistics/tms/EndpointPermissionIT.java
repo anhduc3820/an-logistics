@@ -76,6 +76,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "PUT /api/v1/customers/{id}",
                     "{\"code\":\"KH_{{uniq}}\",\"name\":\"Khách kiểm thử\",\"pickupMinPhotos\":0,\"deliveryMinPhotos\":1,\"signatureRequired\":false,\"documentPhotoRequired\":false,\"recipientNameRequired\":true,\"paperworkRequired\":false,\"paperworkReturnRequired\":false,\"noShare\":false,\"archived\":false,\"version\":0}"),
             Map.entry(
+                    "PUT /api/v1/customers/{id}/notification-settings",
+                    "{\"emailEnabled\":false,\"emails\":[],\"events\":[\"DELIVERED\"],\"version\":0}"),
+            Map.entry(
                     "POST /api/v1/customers/{id}/parties",
                     "{\"code\":\"PT_{{uniq}}\",\"name\":\"Kho kiểm thử\",\"kind\":\"WAREHOUSE\"}"),
             Map.entry(
@@ -199,6 +202,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
             Map.entry("POST /api/v1/work-items/{id}/close", "{\"resolutionNote\":\"x\",\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/resolve-return", "{\"mode\":\"MANUAL\",\"version\":0}"),
             Map.entry("POST /api/v1/notifications/{id}/read", "{}"),
+            Map.entry("POST /api/v1/tracking-links/{id}/revoke", "{\"version\":0}"),
             Map.entry(
                     "POST /api/v1/driver/push-subscriptions",
                     "{\"deviceId\":\"00000000-0000-7000-8000-000000000000\","
@@ -225,6 +229,12 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "POST /api/v1/settlement/reopen-requests/{id}/reject",
                     "{\"version\":0,\"decisionNote\":\"Chưa đủ căn cứ\"}"));
 
+    /** Tham số truy vấn bắt buộc: thiếu thì Spring trả 400 trước cả khi kiểm quyền. */
+    private static final Map<String, String> QUERY_STRINGS = Map.of(
+            "GET /api/v1/tracking-links", "?orderId={uuid}",
+            "POST /api/v1/tracking-links", "?orderId={uuid}",
+            "GET /api/v1/outbound-messages", "?orderId={uuid}");
+
     /** Endpoint có tham chiếu ID trong thân hoặc tham số bắt buộc: người đủ quyền có thể nhận 422 (người thiếu quyền vẫn 403). */
     private static final Set<String> ALLOW_422_WHEN_PERMITTED = Set.of(
             "POST /api/v1/me/password",
@@ -236,6 +246,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
             "POST /api/v1/vehicles",
             "POST /api/v1/drivers",
             "POST /api/v1/driver/uploads",
+            "GET /api/v1/tracking-links",
+            "GET /api/v1/outbound-messages",
+            "POST /api/v1/tracking-links",
             "GET /api/v1/geocode");
 
     @LocalServerPort
@@ -378,6 +391,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
         var path = PATH_PARAMETER
                 .matcher(endpoint.path())
                 .replaceAll(match -> UUID.randomUUID().toString());
+        path += QUERY_STRINGS
+                .getOrDefault(endpointKey, "")
+                .replace("{uuid}", UUID.randomUUID().toString());
         var request = given().port(port);
         if (role != null) {
             var creds = sessions.get(role);

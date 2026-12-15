@@ -368,7 +368,7 @@ DDL của các bảng dưới đây nằm trong [file đính chính](dinh-chinh-
 | `ordering` | `recurring_orders`, `recurring_order_runs` | Đ-49 |
 | `notification` | `customer_notification_settings`, `tracking_links`, `tracked_orders`, `outbound_messages` | Đ-47 |
 
-Các cột và bảng gắn Đ-47…Đ-51 chưa có migration (P19, P21, P22, P25, P26).
+Các cột và bảng gắn Đ-50, Đ-51 chưa có migration (P25, P26); bốn bảng `notification` của Đ-47 và ba cột `masterdata.customers` đã có (P22, Đ-54; `tracked_orders` thêm `finished_at`).
 
 ## Khối lượng, phân vùng và thời hạn lưu
 

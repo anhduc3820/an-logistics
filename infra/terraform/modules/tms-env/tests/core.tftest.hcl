@@ -258,3 +258,34 @@ run "elastic_ip_on_instance" {
     error_message = "Elastic IP gắn vào máy ứng dụng"
   }
 }
+
+run "ses_identity_dkim_and_send_only_from_own_domain" {
+  command = plan
+
+  assert {
+    condition     = aws_sesv2_email_identity.domain.email_identity == "staging.tms.example.vn"
+    error_message = "SES xác thực đúng tên miền của môi trường (ADR-28)"
+  }
+  assert {
+    condition     = length(aws_route53_record.ses_dkim) == 3
+    error_message = "Ba bản ghi CNAME DKIM"
+  }
+  assert {
+    condition     = aws_route53_record.ses_dmarc.name == "_dmarc.staging.tms.example.vn" && startswith(one(aws_route53_record.ses_dmarc.records), "v=DMARC1")
+    error_message = "Có bản ghi DMARC"
+  }
+  assert {
+    condition     = startswith(one(aws_route53_record.ses_mail_from_spf.records), "v=spf1 include:amazonses.com")
+    error_message = "SPF cho tên miền MAIL FROM"
+  }
+  assert {
+    condition = one([for s in jsondecode(aws_iam_role_policy.instance.policy).Statement :
+    s.Condition.StringLike["ses:FromAddress"] if s.Sid == "SendCustomerEmail"]) == "*@staging.tms.example.vn"
+    error_message = "Máy chỉ được gửi thư từ địa chỉ của tên miền môi trường"
+  }
+  assert {
+    condition = one([for s in jsondecode(aws_iam_role_policy.instance.policy).Statement :
+    s.Resource if s.Sid == "SendCustomerEmail"]) == "arn:aws:ses:ap-southeast-1:123456789012:identity/staging.tms.example.vn"
+    error_message = "Quyền gửi giới hạn theo identity của môi trường"
+  }
+}

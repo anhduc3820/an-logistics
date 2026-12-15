@@ -68,6 +68,12 @@ tms:
     provider: ${TMS_GEOCODING_PROVIDER:none}
     vietmap:
       api-key: ${TMS_VIETMAP_API_KEY:}
+  mail:
+    # gửi email cho khách hàng (ADR-28): none | memory | ses
+    sender: ${TMS_MAIL_SENDER:none}
+    from: ${TMS_MAIL_FROM:}
+    ses:
+      region: ${AWS_REGION:ap-southeast-1}
   push:
     # gửi thông báo đẩy: none | memory | webpush
     sender: ${TMS_PUSH_SENDER:none}

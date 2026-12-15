@@ -99,8 +99,8 @@ public class ClosePeriodUseCase {
 
         var orderIds = collectOrderIds(snapshotLines);
         var tripIds = collectTripIds(snapshotLines);
-        events.publishEvent(
-                new PeriodClosed(ids.newId(), now, companyId, period.id(), nextVersionNo, orderIds, tripIds));
+        events.publishEvent(new PeriodClosed(
+                ids.newId(), now, companyId, period.id(), period.customerId(), nextVersionNo, orderIds, tripIds));
 
         var beforeView = SettlementViews.toPeriodView(period, masterdata);
         var afterView = SettlementViews.toPeriodView(
