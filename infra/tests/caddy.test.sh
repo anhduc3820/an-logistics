@@ -33,6 +33,8 @@ caddy_env=(
   -e TMS_SITE_ADDRESS=:80
   -e TMS_STATIC_ORIGIN=https://static.example
   -e TMS_PROOFS_ORIGIN=https://proofs.example
+  -e TMS_ANDROID_PACKAGE=vn.anlogistics.tms.driver
+  -e TMS_ANDROID_SHA256=AA:BB:CC:DD
 )
 
 check "caddy validate" docker run --rm "${caddy_env[@]}" -v "$infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
@@ -70,6 +72,33 @@ check "đường dẫn SPA rơi về index.html (admin)" has "$(body "$base/orde
 check "/driver/ là ứng dụng tài xế" has "$(body "$base/driver/")" "driver-index"
 check "đường dẫn SPA rơi về index.html (driver)" has "$(body "$base/driver/trips/1")" "driver-index"
 check "/driver chuyển sang /driver/" has "$(headers "$base/driver")" "location: /driver/"
+
+# --- Digital Asset Links cho vỏ Android (P23-T01): JSON hợp lệ, không rơi vào SPA admin, không qua /driver/*
+links=$(body "$base/.well-known/assetlinks.json")
+check "assetlinks.json trả 200" test "$(status "$base/.well-known/assetlinks.json")" = 200
+check "assetlinks.json là application/json" has "$(headers "$base/.well-known/assetlinks.json")" "content-type: application/json"
+check "assetlinks.json không phải index.html" lacks "$links" "admin-index"
+check "assetlinks.json khai đúng gói và dấu vân tay" python3 -c 'import json,sys
+d = json.loads(sys.argv[1])[0]
+assert d["relation"] == ["delegate_permission/common.handle_all_urls"]
+assert d["target"]["namespace"] == "android_app"
+assert d["target"]["package_name"] == "vn.anlogistics.tms.driver"
+assert d["target"]["sha256_cert_fingerprints"] == ["AA:BB:CC:DD"]' "$links"
+check "đường dẫn khác dưới /.well-known/ trả 404" test "$(status "$base/.well-known/khong-co")" = 404
+check "/driver/.well-known/assetlinks.json không phải assetlinks" lacks "$(body "$base/driver/.well-known/assetlinks.json")" "android_app"
+
+# chưa đặt biến thì không công bố khoá nào
+bare=tms-caddy-test-bare-$$
+docker run -d --name "$bare" -p 127.0.0.1::80 -e TMS_SITE_ADDRESS=:80 -e TMS_STATIC_ORIGIN=https://static.example \
+  -e TMS_PROOFS_ORIGIN=https://proofs.example -v "$infra/Caddyfile:/etc/caddy/Caddyfile:ro" \
+  -v "$tests/fixtures/web:/srv:ro" "$image" >/dev/null
+bare_base="http://127.0.0.1:$(docker port "$bare" 80/tcp | head -1 | sed 's/.*://')"
+for _ in $(seq 1 50); do
+  if curl -fs -o /dev/null "$bare_base/"; then break; fi
+  sleep 0.2
+done
+check "chưa đặt khoá ký thì assetlinks.json trả 404" test "$(status "$bare_base/.well-known/assetlinks.json")" = 404
+docker rm -f "$bare" >/dev/null 2>&1 || true
 
 # --- cache
 for path in / /orders/123 /sw.js /driver/ /driver/sw.js /driver/manifest.webmanifest; do

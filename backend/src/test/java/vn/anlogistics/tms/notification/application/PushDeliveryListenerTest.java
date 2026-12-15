@@ -34,14 +34,14 @@ class PushDeliveryListenerTest {
     private final IdentityApi.PushSubscription broken = subscription("https://push.example.com/broken");
 
     private final PushDeliveryListener listener =
-            new PushDeliveryListener(processed, identity, (to, message, delivery) -> {
+            new PushDeliveryListener(processed, identity, List.of((to, message, delivery) -> {
                 if (to.equals(broken)) {
                     throw new IllegalStateException("mạng lỗi");
                 }
                 sent.add(message);
                 deliveries.add(delivery);
                 return to.equals(gone) ? PushResult.GONE : PushResult.SENT;
-            });
+            }));
 
     @Test
     void removesSubscriptionTheProviderNoLongerKnows() {
@@ -82,6 +82,69 @@ class PushDeliveryListenerTest {
         assertThat(deliveries)
                 .singleElement()
                 .satisfies(d -> assertThat(d.urgent()).isTrue());
+    }
+
+    @Test
+    void PLT03_driverWithBothChannelsGetsExactlyOneMessagePerChannel() {
+        var web = new ArrayList<UUID>();
+        var apns = new ArrayList<UUID>();
+        var listener = new PushDeliveryListener(
+                processed,
+                identity,
+                List.of(
+                        channelSender(IdentityApi.PushChannel.WEB_PUSH, web),
+                        channelSender(IdentityApi.PushChannel.APNS, apns)));
+        var ios = IdentityApi.PushSubscription.apns(UUID.randomUUID(), "a".repeat(64));
+        when(processed.firstTime(any(), any())).thenReturn(true);
+        when(identity.pushSubscriptionsOf(company, user)).thenReturn(List.of(alive, ios));
+
+        listener.on(requested("TRIP_DISPATCHED", false));
+
+        assertThat(web).containsExactly(alive.id());
+        assertThat(apns).containsExactly(ios.id());
+    }
+
+    @Test
+    void PLT03_apnsGoneRemovesTheSubscription() {
+        var ios = IdentityApi.PushSubscription.apns(UUID.randomUUID(), "b".repeat(64));
+        var listener =
+                new PushDeliveryListener(processed, identity, List.of((to, message, delivery) -> PushResult.GONE));
+        when(processed.firstTime(any(), any())).thenReturn(true);
+        when(identity.pushSubscriptionsOf(company, user)).thenReturn(List.of(ios));
+
+        listener.on(requested("TRIP_DISPATCHED", false));
+
+        verify(identity).removePushSubscription(company, ios.id());
+    }
+
+    @Test
+    void PLT03_channelWithoutSenderIsSkippedWithoutFailingOthers() {
+        var web = new ArrayList<UUID>();
+        var listener = new PushDeliveryListener(
+                processed, identity, List.of(channelSender(IdentityApi.PushChannel.WEB_PUSH, web)));
+        var ios = IdentityApi.PushSubscription.apns(UUID.randomUUID(), "c".repeat(64));
+        when(processed.firstTime(any(), any())).thenReturn(true);
+        when(identity.pushSubscriptionsOf(company, user)).thenReturn(List.of(ios, alive));
+
+        listener.on(requested("TRIP_DISPATCHED", false));
+
+        assertThat(web).containsExactly(alive.id());
+        verify(identity, never()).removePushSubscription(any(), any());
+    }
+
+    private static PushSender channelSender(IdentityApi.PushChannel channel, List<UUID> received) {
+        return new PushSender() {
+            @Override
+            public boolean supports(IdentityApi.PushChannel c) {
+                return c == channel;
+            }
+
+            @Override
+            public PushResult send(IdentityApi.PushSubscription to, PushMessage message, Delivery delivery) {
+                received.add(to.id());
+                return PushResult.SENT;
+            }
+        };
     }
 
     private PushRequested requested(String type, boolean urgent) {

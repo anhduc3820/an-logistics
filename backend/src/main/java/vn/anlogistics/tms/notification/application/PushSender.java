@@ -23,5 +23,10 @@ public interface PushSender {
         FAILED
     }
 
+    /** Bản gửi này lo kênh nào; bản giả lo mọi kênh (Đ-55). */
+    default boolean supports(IdentityApi.PushChannel channel) {
+        return true;
+    }
+
     PushResult send(IdentityApi.PushSubscription to, PushMessage message, Delivery delivery);
 }

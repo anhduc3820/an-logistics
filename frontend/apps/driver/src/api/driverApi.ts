@@ -288,12 +288,9 @@ export async function fetchDriverTrips(since?: string | null): Promise<DriverTri
   return parsed as DriverTripsPage;
 }
 
-export interface DriverPushSubscription {
-  deviceId: string;
-  endpoint: string;
-  p256dh: string;
-  auth: string;
-}
+export type DriverPushSubscription =
+  | { deviceId: string; endpoint: string; p256dh: string; auth: string; channel?: 'WEB_PUSH' }
+  | { deviceId: string; channel: 'APNS'; apnsToken: string };
 
 export async function registerPushSubscription(
   subscription: DriverPushSubscription,

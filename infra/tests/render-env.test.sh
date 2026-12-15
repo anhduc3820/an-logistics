@@ -88,6 +88,11 @@ printf '/tms/staging/%s\t%s\n' config/mail-sender ses config/mail-from no-reply@
 check "có tham số email thì chạy" render
 check "TMS_MAIL_SENDER lấy từ tham số" line "TMS_MAIL_SENDER='ses'"
 check "TMS_MAIL_FROM lấy từ tham số" line "TMS_MAIL_FROM='no-reply@example.test'"
+check "chưa cấu hình APNs thì không có dòng" fails grep -q '^TMS_APNS_' "$work/env"
+printf '/tms/staging/%s\t%s\n' config/apns-enabled true push/apns-key-id K1 push/apns-team-id T1 push/apns-topic vn.test push/apns-private-key MIGTAgEA >>"$PARAMS"
+check "có tham số APNs thì chạy" render
+check "TMS_APNS_ENABLED lấy từ tham số" line "TMS_APNS_ENABLED='true'"
+check "khoá APNs lấy từ tham số" line "TMS_APNS_PRIVATE_KEY='MIGTAgEA'"
 
 rm -f "$work/env"
 params | grep -v db/app-password >"$PARAMS"

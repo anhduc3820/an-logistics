@@ -87,7 +87,7 @@ Hệ thống xử lý dữ liệu cá nhân của tài xế, nhân viên và ng�
 | Người liên hệ của khách | Liên lạc khi giao nhận | `masterdata.read`; tài xế trong chuyến | Khi còn quan hệ khách hàng |
 | Nội dung và người nhận thông báo gửi khách (Đ-47) | Báo tình trạng đơn | `order.read` | 12 tháng |
 
-Dữ liệu cá nhân **không** được đưa vào cache Redis (ADR-20).
+Dữ liệu cá nhân **không** được đưa vào cache Redis (ADR-20). Mã thiết bị APNs và địa chỉ Web Push (`identity.push_subscriptions`) cũng không vào log hay cache (Đ-55).
 
 **Gửi ra bên thứ ba và trang công khai (ADR-28, Đ-47):** email người liên hệ của khách qua Amazon SES; số điện thoại qua Zalo (khi bật). Trang `/t/{code}` hiện trạng thái, giờ, ảnh giao hàng và vị trí xe khi đang tới điểm của đơn; không hiện tên, số điện thoại tài xế, chữ ký, tên người nhận, dữ liệu của đơn khác. Khách hàng của công ty cần được pháp chế rà việc này và việc đặt dữ liệu ở nước ngoài trước khi phát hành.
 

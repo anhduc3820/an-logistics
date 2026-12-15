@@ -82,6 +82,14 @@ tms:
       public-key: ${TMS_VAPID_PUBLIC_KEY:}
       private-key: ${TMS_VAPID_PRIVATE_KEY:}
       subject: ${TMS_VAPID_SUBJECT:}
+    # APNs cho vỏ iOS (Đ-55): bật thì cần đủ khoá .p8 (PEM hoặc PKCS#8 base64), Key ID, Team ID, bundle id
+    apns:
+      enabled: ${TMS_APNS_ENABLED:false}
+      base-url: ${TMS_APNS_BASE_URL:https://api.push.apple.com}   # thử: https://api.sandbox.push.apple.com
+      key-id: ${TMS_APNS_KEY_ID:}
+      team-id: ${TMS_APNS_TEAM_ID:}
+      topic: ${TMS_APNS_TOPIC:}
+      private-key: ${TMS_APNS_PRIVATE_KEY:}
   storage:
     mode: ${TMS_STORAGE_MODE:local}
     local-dir: ${TMS_STORAGE_LOCAL_DIR:${java.io.tmpdir}/tms-storage}

@@ -58,7 +58,8 @@ class IdentityFacade implements IdentityApi {
     @Override
     public List<PushSubscription> pushSubscriptionsOf(UUID companyId, UUID userId) {
         return pushStore.ofUser(companyId, userId).stream()
-                .map(r -> new PushSubscription(r.id(), r.endpoint(), r.p256dh(), r.auth()))
+                .map(r -> new PushSubscription(
+                        r.id(), PushChannel.valueOf(r.channel()), r.endpoint(), r.p256dh(), r.auth(), r.apnsToken()))
                 .toList();
     }
 

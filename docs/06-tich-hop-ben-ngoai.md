@@ -66,6 +66,7 @@ public interface GeocodingProvider {
 - Thư viện Web Push cho Java (VAPID, mã hoá RFC 8291) bọc trong `PushSender`. Đây là thư viện nhỏ, nên chọn ở Đợt 0 giữa `dev.blanke.webpush` và `zerodep-web-push-java` theo tình trạng bảo trì lúc đó; đổi thư viện chỉ sửa một lớp.
 - Gửi bất đồng bộ từ nơi nhận sự kiện; `TTL` 1 giờ cho chuyến mới, 5 phút cho SOS; `Urgency: high` cho SOS và huỷ chuyến.
 - Điều phối trên máy tính cũng đăng ký Web Push để nhận SOS khi đang ở tab khác; trong màn hình điều phối, SOS còn hiện qua SSE kèm âm thanh.
+- Vỏ iOS (P23, Đ-55): kênh APNs trong cùng cổng `PushSender`, `ApnsPushSender` gọi `api.push.apple.com` (HTTP/2, JWT ES256 ký bằng khoá `.p8`, dùng lại 50 phút; `api.sandbox.push.apple.com` khi thử). Chỉ dùng thư viện chuẩn của JDK. `410` và `400 BadDeviceToken` là đăng ký không còn.
 - SOS được đẩy tới mọi người có quyền `workitem.handle` cộng danh sách trực `sos.oncall_user_ids`; nếu chưa ai nhận sau `sos.escalate_after_min` phút thì `dispatch` phát `SosEscalated` và `notification` đẩy thêm cho người có quyền `sos.escalation` (Đ-19).
 
 ## Thông báo ra ngoài (ADR-28, Đ-47, Đ-54; email đã có mã ở P22, Zalo ZNS chưa)

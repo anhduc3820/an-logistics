@@ -161,7 +161,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/driver/client-logs` | Nhận log từ ứng dụng (≤ 50 dòng/lần, ≤ 10 lần/phút/thiết bị); chỉ ghi ra log, không lưu DB (Đ-10) | DRV-09 |
 | POST | `/driver/uploads` | Xin URL ký sẵn để tải ảnh/chữ ký lên S3 (`{key, contentType, contentLength, sha256}`, ≤ 2 MB, hết hạn 15 phút, Đ-39) | DRV-05, DRV-07 |
 | GET, POST | `/driver/consents` | Đọc trạng thái và đồng ý hoặc rút đồng ý xử lý vị trí | PLT-06 |
-| POST, DELETE | `/driver/push-subscriptions` | Đăng ký (mỗi thiết bị một đăng ký; `endpoint` phải là HTTPS tới tên miền công khai, sai trả `ENDPOINT_INVALID`), huỷ đăng ký (`?deviceId=`, bỏ trống thì huỷ mọi thiết bị của mình) | PLT-03 |
+| POST, DELETE | `/driver/push-subscriptions` | Đăng ký (mỗi thiết bị một đăng ký; `channel` bỏ trống là `WEB_PUSH`: `endpoint` phải là HTTPS tới tên miền công khai, sai trả `ENDPOINT_INVALID`, thiếu khoá trả `KEYS_REQUIRED`; `channel: APNS` cho vỏ iOS cần `apnsToken`, sai trả `APNS_TOKEN_INVALID`, Đ-55), huỷ đăng ký (`?deviceId=`, bỏ trống thì huỷ mọi thiết bị của mình) | PLT-03 |
 
 Tất cả endpoint tài xế yêu cầu quyền `driver.self` và chỉ trả dữ liệu theo BR-19 (lọc theo `trips.driver_user_id`, Đ-27). `/driver/consents` và `/driver/push-subscriptions` thuộc `identity`; các endpoint còn lại thuộc `execution`. Nhận chuyến, từ chối, bắt đầu, mốc giờ, bằng chứng, ngoại lệ, km, sự cố đều là sự kiện trong `events:batch`, không có endpoint riêng, để mọi thao tác của tài xế đi qua một đường duy nhất và hoạt động được khi mất sóng.
 

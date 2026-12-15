@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { captureNativePhoto } from '../platform/camera.js';
+import { detectPlatform } from '../platform/detectPlatform.js';
 import { vi } from '../vi.js';
 import {
   captureFromVideo,
@@ -26,6 +28,7 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
   const [live, setLive] = useState(false);
   const [fallback, setFallback] = useState(false);
   const [busy, setBusy] = useState(false);
+  const native = detectPlatform() === 'ios-native';
 
   const closeCamera = () => {
     if (streamRef.current) {
@@ -44,7 +47,22 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
     [],
   );
 
+  const captureNative = async () => {
+    setBusy(true);
+    try {
+      onCaptured(await captureNativePhoto(await stamp()), false);
+    } catch {
+      // Tài xế đóng camera hoặc không cấp quyền: không có ảnh, không có dự phòng chọn từ thư viện (DRV-05)
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const openCamera = async () => {
+    if (native) {
+      await captureNative();
+      return;
+    }
     try {
       const stream = await openRearCamera();
       streamRef.current = stream;
