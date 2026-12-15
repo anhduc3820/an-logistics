@@ -17,6 +17,11 @@ public sealed interface StatementTemplate permits ByOrderTemplate, ByStopTemplat
 
     List<String> headers();
 
+    /** Tiêu đề của một bảng kê cụ thể: thêm cột vỏ pallet khi có dòng mang số pallet (BR-33, Đ-50). */
+    default List<String> headers(List<StatementVersionLine> lines) {
+        return headers();
+    }
+
     List<List<Cell>> rows(List<StatementVersionLine> lines);
 
     static StatementTemplate of(String code) {
@@ -30,6 +35,16 @@ public sealed interface StatementTemplate permits ByOrderTemplate, ByStopTemplat
     static boolean isKnown(String code) {
         return ByOrderTemplate.CODE.equals(code) || ByStopTemplate.CODE.equals(code);
     }
+
+    /** Bảng kê có ít nhất một điểm mang số pallet giao hoặc thu về (khách bật thu hồi vỏ). */
+    static boolean hasPallets(List<StatementVersionLine> lines) {
+        return lines.stream()
+                .flatMap(l -> l.data().stops().stream())
+                .anyMatch(s -> s.palletsDelivered() != null || s.palletsReturned() != null);
+    }
+
+    /** Ba cột thêm trước "Ghi chú dữ liệu" của mẫu có số pallet. */
+    List<String> PALLET_HEADERS = List.of("Pallet giao", "Vỏ pallet thu về", "Chênh lệch vỏ");
 
     /** Một ô; định dạng số và ngày kiểu Việt Nam do bộ ghi quyết định. */
     sealed interface Cell {

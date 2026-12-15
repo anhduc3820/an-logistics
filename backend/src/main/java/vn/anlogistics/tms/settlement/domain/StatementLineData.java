@@ -86,7 +86,9 @@ public record StatementLineData(
             @Nullable String recipientName,
             String result,
             boolean backfilled,
-            List<ProofRef> proofs) {
+            List<ProofRef> proofs,
+            @Nullable Integer palletsDelivered,
+            @Nullable Integer palletsReturned) {
 
         public StopDetail {
             proofs = proofs == null ? List.of() : List.copyOf(proofs);

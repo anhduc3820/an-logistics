@@ -304,7 +304,9 @@ public final class StatementLineAssembler {
                     st != null ? st.recipientName() : null,
                     st != null ? st.status() : pt.result(),
                     st != null && st.backfilled(),
-                    proofs));
+                    proofs,
+                    st != null ? st.palletsDelivered() : null,
+                    st != null ? st.palletsReturned() : null));
         }
 
         var flags = new ArrayList<String>(3);

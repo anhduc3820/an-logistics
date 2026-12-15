@@ -110,8 +110,8 @@ class StatementLineAssemblerTest {
                 List.of(new StopTaskCompleted.ProofItem(proofId, "PHOTO", "proofs/c/2026/11/p.jpg")),
                 true,
                 true,
-                null,
-                null);
+                12,
+                10);
 
         var trip1 = new TripCompleted(
                 UUID.randomUUID(),
@@ -215,6 +215,9 @@ class StatementLineAssemblerTest {
         assertThat(assembled.data().stops()).hasSize(2);
         assertThat(assembled.data().stops().get(1).waitMin()).isEqualTo(30);
         assertThat(assembled.data().stops().get(1).proofs()).hasSize(1);
+        assertThat(assembled.data().stops().get(1).palletsDelivered()).isEqualTo(12);
+        assertThat(assembled.data().stops().get(1).palletsReturned()).isEqualTo(10);
+        assertThat(assembled.data().stops().get(0).palletsDelivered()).isNull();
         assertThat(assembled.flags())
                 .containsExactlyInAnyOrder(LineFlags.EDITED, LineFlags.BACKFILLED, LineFlags.LATE_ENTRY);
         assertThat(assembled.assignmentDates().lastDeliveryDoneAt()).isEqualTo(Instant.parse("2026-11-10T09:55:00Z"));

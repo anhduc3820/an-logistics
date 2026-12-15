@@ -146,6 +146,7 @@ public class ExportStatementUseCase {
                     source.period().periodStart(),
                     source.period().periodEnd(),
                     source.versionLabel(),
+                    source.template().headers(source.lines()),
                     source.template().rows(source.lines()),
                     proof -> publicUrl + "/p/" + linkFor(links, proof).code());
             byte[] file = format == Format.PDF ? pdf.write(document) : StatementExcelWriter.write(document);
