@@ -83,6 +83,11 @@ printf '/tms/staging/%s\t%s\n' config/push-sender webpush push/vapid-public-key 
 check "có tham số tuỳ chọn thì chạy" render
 check "TMS_PUSH_SENDER lấy từ tham số" line "TMS_PUSH_SENDER='webpush'"
 check "khoá VAPID công khai lấy từ tham số" line "TMS_VAPID_PUBLIC_KEY='BKey'"
+check "chưa cấu hình email thì không có dòng" fails grep -q '^TMS_MAIL_SENDER=' "$work/env"
+printf '/tms/staging/%s\t%s\n' config/mail-sender ses config/mail-from no-reply@example.test >>"$PARAMS"
+check "có tham số email thì chạy" render
+check "TMS_MAIL_SENDER lấy từ tham số" line "TMS_MAIL_SENDER='ses'"
+check "TMS_MAIL_FROM lấy từ tham số" line "TMS_MAIL_FROM='no-reply@example.test'"
 
 rm -f "$work/env"
 params | grep -v db/app-password >"$PARAMS"

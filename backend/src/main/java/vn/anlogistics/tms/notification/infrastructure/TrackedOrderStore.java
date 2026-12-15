@@ -74,6 +74,14 @@ public class TrackedOrderStore {
                 .list();
     }
 
+    /** Xoá bản chiếu của đơn đã kết thúc trước mốc và không còn đường dẫn nào (Đ-47). */
+    public int deleteFinishedBeforeWithoutLink(Instant cutoff) {
+        return jdbc.sql("""
+                        delete from notification.tracked_orders t
+                        where t.finished_at < :cutoff
+                          and not exists (select 1 from notification.tracking_links l where l.order_id = t.order_id)""").param("cutoff", Timestamp.from(cutoff)).update();
+    }
+
     public void save(TrackedOrder order, Instant now) {
         jdbc.sql("""
                         insert into notification.tracked_orders (

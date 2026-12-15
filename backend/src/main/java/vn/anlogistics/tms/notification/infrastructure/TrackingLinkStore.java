@@ -85,6 +85,13 @@ public class TrackingLinkStore {
                 == 1;
     }
 
+    /** Xoá đường dẫn đã hết hạn hoặc thu hồi trước mốc (Đ-47: hết hạn hơn 90 ngày). */
+    public int deleteExpiredBefore(Instant cutoff) {
+        return jdbc.sql("""
+                        delete from notification.tracking_links
+                        where expires_at < :cutoff or revoked_at < :cutoff""").param("cutoff", Timestamp.from(cutoff)).update();
+    }
+
     /** Đặt hạn cho đường dẫn còn hiệu lực của đơn; {@code null} khi đơn mở lại. */
     public void setExpiry(UUID companyId, UUID orderId, @Nullable Instant expiresAt, Instant now) {
         jdbc.sql("""

@@ -11,6 +11,7 @@ class FakeAdapterGuard {
     private static final Map<String, String> FAKES = Map.of(
             "tms.geocoding.provider", "fake",
             "tms.push.sender", "memory",
+            "tms.mail.sender", "memory",
             "tms.tracking.provider", "simulated");
 
     FakeAdapterGuard(Environment environment) {

@@ -238,6 +238,7 @@ class EndpointPermissionIT extends IntegrationTestBase {
             "POST /api/v1/drivers",
             "POST /api/v1/driver/uploads",
             "GET /api/v1/tracking-links",
+            "GET /api/v1/outbound-messages",
             "POST /api/v1/tracking-links",
             "GET /api/v1/geocode");
 

@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><title th:text="${subject}">Thông báo</title></head>
+<body style="font-family: Arial, sans-serif; color: #1f2933; line-height: 1.5;">
+  <h2 style="font-size: 18px;" th:text="${heading}">Thông báo</h2>
+  <p th:text="${paragraph}">Nội dung</p>
+  <p th:if="${link != null}"><a th:href="${link}" th:text="${linkLabel}">Xem chi tiết</a></p>
+  <p style="color: #5c6b7a; font-size: 13px;">An Logistics Vina<br/>Thư tự động, vui lòng không trả lời thư này.</p>
+</body>
+</html>
