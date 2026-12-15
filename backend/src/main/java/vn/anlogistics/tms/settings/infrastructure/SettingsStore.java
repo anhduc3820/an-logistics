@@ -229,6 +229,7 @@ public class SettingsStore {
                 List<?> raw = json.readValue(rawJson, List.class);
                 yield raw.stream().map(Object::toString).toList();
             }
+            case OBJECT_LIST -> json.readValue(rawJson, List.class);
         };
     }
 

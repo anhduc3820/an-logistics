@@ -1,8 +1,10 @@
 package vn.anlogistics.tms.reporting.application;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.reporting.domain.GroupBy;
 import vn.anlogistics.tms.reporting.domain.Ratio;
@@ -64,4 +66,26 @@ public final class ReportViews {
             @Nullable BigDecimal dispatchMedianMin,
             List<DurationStats> durations,
             List<ExceptionCount> exceptions) {}
+
+    /** Giờ ca theo tài xế (RPT-03, Đ-48 điểm 6); số phút, không tính lương. */
+    public record ShiftHoursReport(LocalDate from, LocalDate to, List<DriverShiftHours> drivers) {}
+
+    public record DriverShiftHours(
+            UUID driverUserId,
+            String driverName,
+            long shifts,
+            long openShifts,
+            long workedMinutes,
+            long overtimeMinutes,
+            List<ShiftLine> lines) {}
+
+    public record ShiftLine(
+            UUID shiftId,
+            LocalDate businessDate,
+            String shiftType,
+            Instant startedAt,
+            @Nullable Instant endedAt,
+            @Nullable String endReason,
+            @Nullable Long workedMinutes,
+            @Nullable Long overtimeMinutes) {}
 }

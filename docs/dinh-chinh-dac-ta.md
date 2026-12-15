@@ -514,7 +514,7 @@ Danh sách khoá được khai báo trong mã (kiểu dữ liệu, giới hạn,
 | `business_day.cutoff_time` | `"04:00"` | BR-23, RPT-03 (Đ-48) |
 | `dispatch.max_customers_per_trip` | 2 | BR-09 (Đ-48) |
 | `paperwork.on_time_days` | 1 | Chỉ số chứng từ (Đ-48) |
-| `shift.types` | xem Đ-48 | RPT-03 (Đ-48) |
+| `shift.types` | xem Đ-48; kiểu `OBJECT_LIST`: 1..6 phần tử `{code, start HH:mm, end HH:mm, breakMinutes 0..480}`, mã duy nhất | RPT-03 (Đ-48) |
 | `order.recurring_lead_days` | 1 | ORD-06 (Đ-49) |
 | `tracking_link.expire_days` | 7 | TRK-04 (Đ-47) |
 
@@ -1921,14 +1921,14 @@ Nguồn: `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md` và `docs/k
 
 ## Đ-48. Sửa cho khớp vận hành: ngày nghiệp vụ, kênh nhận đơn, khoá cài đặt (2026-12-14)
 
-Điểm 1–5 đã hiện thực (P19); điểm 6 (`shift.types`) chưa (P26). Thêm `WECHAT` vào `sourceChannel` bị `oasdiff` coi là phá vỡ v1 vì enum có trong phản hồi; chủ dự án cho qua (2026-12-14): đúng 8 lỗi đó nằm trong `api/oasdiff-err-ignore.txt`, nơi dùng trường này (web quản trị) triển khai cùng máy chủ.
+Điểm 1–5 đã hiện thực (P19); điểm 6 (`shift.types`, trang "Giờ ca theo tài xế") đã hiện thực ở P26-T01 (2026-12-16; còn chờ HCNS đối chiếu một tháng với bảng chấm công). Thêm `WECHAT` vào `sourceChannel` bị `oasdiff` coi là phá vỡ v1 vì enum có trong phản hồi; chủ dự án cho qua (2026-12-14): đúng 8 lỗi đó nằm trong `api/oasdiff-err-ignore.txt`, nơi dùng trường này (web quản trị) triển khai cùng máy chủ.
 
 1. **Ngày nghiệp vụ:** khoá `business_day.cutoff_time` (mặc định `"04:00"`, giờ Việt Nam). Thời điểm trước giờ cắt thuộc ngày hôm trước. Áp cho xếp kỳ (BR-23), báo cáo theo ngày (RPT-03), ngày của ca và dữ kiện "Qua đêm" (đếm số lần chuyến còn chạy qua giờ cắt). Kỳ đã chốt không tính lại (BR-24). Đây là cách gần đúng của "ngày bắt đầu ca": ca đêm kéo quá 04:00 sẽ tính sang ngày sau, chấp nhận.
 2. **Kênh nhận đơn:** `source_channel` thêm `WECHAT` (migration mới).
 3. **Người bốc xếp:** nhập bù và chuyến thuê ngoài bắt buộc gửi `handledBy` cho từng điểm; không còn mặc định `WAREHOUSE`. Sự kiện cũ thiếu giá trị giữ nguyên. Máy chủ bắt buộc với điểm có `TASK_COMPLETED` hoặc `TASK_ISSUE_REPORTED`; điểm chỉ giao thất bại hoặc bỏ qua không có bốc xếp nên không hỏi, dữ kiện của điểm đó vẫn ghi `WAREHOUSE` (không tính phí).
 4. **Ghép khách:** BR-09 thêm cảnh báo `MAX_CUSTOMERS_PER_TRIP`; khoá `dispatch.max_customers_per_trip` (mặc định 2).
 5. **Chứng từ gốc đúng hạn:** khoá `paperwork.on_time_days` (mặc định 1) thay cho 7 ngày cứng.
-6. **Giờ ca:** khoá `shift.types` (mặc định `[{"code":"DAY","start":"08:00","end":"20:00","breakMinutes":60},{"code":"NIGHT","start":"17:00","end":"02:00","breakMinutes":60}]`) cho trang "Giờ ca theo tài xế" của RPT-03. Không tính lương.
+6. **Giờ ca:** khoá `shift.types` (mặc định `[{"code":"DAY","start":"08:00","end":"20:00","breakMinutes":60},{"code":"NIGHT","start":"17:00","end":"02:00","breakMinutes":60}]`) cho trang "Giờ ca theo tài xế" của RPT-03. Không tính lương. Cách tính (P26-T01): ca xếp vào kiểu có giờ bắt đầu gần giờ mở ca nhất (vòng 24 giờ), nên mọi ca đều có kiểu; giờ làm = (đóng − mở) − nghỉ; chuẩn ca = độ dài ca (qua nửa đêm thì cộng 24 giờ) − nghỉ; vượt chuẩn = phần dương của giờ làm − chuẩn ca. Ngày nghiệp vụ tính theo giờ mở ca và `business_day.cutoff_time`. Ca đang mở chưa có giờ đóng thì đếm riêng, không cộng giờ; ca tự đóng (BR-27) có giờ đóng nên tính như thường. Báo cáo là view `reporting.v_shifts` + `GET /reports/shift-hours` (quyền `report.read`); xuất Excel chưa làm.
 
 ## Đ-49. Đơn định kỳ ORD-06 (2026-12-14)
 

@@ -12,6 +12,10 @@ Nhập số điện thoại và mật khẩu. Đăng nhập sai nhiều lần s�
 ## Tham số và danh mục lý do (menu **Tham số vận hành**, **Danh mục lý do**)
 Bán kính vùng địa lý, ngưỡng sai số km, số ngày nhắc giấy tờ, thời hạn lưu ảnh và vị trí… Đổi giá trị có hiệu lực ngay và có nhật ký. Lý do (huỷ, thất bại, sự cố…) lưu theo nhóm, không xoá mà lưu trữ.
 
+## Giờ ca theo tài xế (menu **Giờ ca tài xế**)
+
+Dành cho HCNS đối chiếu chấm công; không tính lương. Chọn khoảng ngày (để trống thì lấy từ đầu tháng đến hôm nay), mở từng tài xế để xem từng ca: ngày nghiệp vụ, kiểu ca, giờ mở và đóng, cách đóng, giờ làm, giờ vượt chuẩn. Kiểu ca (giờ bắt đầu, giờ kết thúc, giờ nghỉ) sửa ở **Tham số vận hành** khoá `shift.types`, dạng danh sách JSON, tối đa 6 kiểu. Ca đang mở chưa có giờ đóng nên chỉ được đếm ở cột "Ca đang mở"; ca hệ thống tự đóng do im lặng vẫn tính giờ đến lúc đóng.
+
 ## Danh mục và đội xe
 **Khách hàng** (yêu cầu ảnh, chữ ký, chứng từ gốc, hạn lưu ảnh riêng), **Hợp đồng**, **Địa điểm**, **Loại xe**, **Nhà xe thuê ngoài**, **Đội xe & Giấy tờ**, **Tài xế & GPLX**, **Thiết bị hành trình** (gắn mã thiết bị với xe). Danh mục lưu trữ chứ không xoá.
 

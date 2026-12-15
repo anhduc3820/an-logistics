@@ -16,6 +16,9 @@ public final class SettingValidator {
 
     private static final Pattern TIME_OF_DAY = Pattern.compile("^([01]\\d|2[0-3]):[0-5]\\d$");
 
+    private static final int MAX_SHIFT_TYPES = 6;
+    private static final int MAX_BREAK_MINUTES = 480;
+
     private SettingValidator() {}
 
     public static Object validateAndNormalize(SettingKey<?> key, Object raw) {
@@ -29,6 +32,7 @@ public final class SettingValidator {
             case ENUM -> validateEnum(key, raw);
             case INTEGER_LIST -> validateIntegerList(key, raw);
             case UUID_LIST -> validateUuidList(key, raw);
+            case OBJECT_LIST -> validateShiftTypes(key, raw);
         };
     }
 
@@ -103,6 +107,54 @@ public final class SettingValidator {
             }
         }
         return List.copyOf(result);
+    }
+
+    /** {@code shift.types}: 1..6 kiểu ca, mã duy nhất, giờ {@code HH:mm}, nghỉ 0..480 phút. */
+    private static List<java.util.Map<String, Object>> validateShiftTypes(SettingKey<?> key, Object raw) {
+        if (!(raw instanceof List<?> list) || list.isEmpty() || list.size() > MAX_SHIFT_TYPES) {
+            throw violation(key.key(), "INVALID_TYPE", "Phải có từ 1 đến " + MAX_SHIFT_TYPES + " kiểu ca");
+        }
+        var result = new ArrayList<java.util.Map<String, Object>>(list.size());
+        var codes = new java.util.HashSet<String>();
+        for (var item : list) {
+            if (!(item instanceof java.util.Map<?, ?> map)
+                    || !(map.get("code") instanceof String code)
+                    || code.isBlank()
+                    || code.length() > 20) {
+                throw violation(key.key(), "INVALID_SHIFT_TYPE", "Mỗi kiểu ca cần mã (tối đa 20 ký tự)");
+            }
+            if (!codes.add(code.trim())) {
+                throw violation(key.key(), "DUPLICATE_CODE", "Mã kiểu ca trùng: " + code);
+            }
+            result.add(java.util.Map.of(
+                    "code",
+                    code.trim(),
+                    "start",
+                    timeOfDay(key, map.get("start")),
+                    "end",
+                    timeOfDay(key, map.get("end")),
+                    "breakMinutes",
+                    breakMinutes(key, map.get("breakMinutes"))));
+        }
+        return List.copyOf(result);
+    }
+
+    private static String timeOfDay(SettingKey<?> key, Object value) {
+        if (!(value instanceof String s) || !TIME_OF_DAY.matcher(s.trim()).matches()) {
+            throw violation(key.key(), "INVALID_TIME", "Giờ phải có dạng HH:mm");
+        }
+        return s.trim();
+    }
+
+    private static int breakMinutes(SettingKey<?> key, Object value) {
+        if (!(value instanceof Number n)
+                || n instanceof Double
+                || n instanceof Float
+                || n.intValue() < 0
+                || n.intValue() > MAX_BREAK_MINUTES) {
+            throw violation(key.key(), "OUT_OF_RANGE", "Giờ nghỉ phải là số phút từ 0 đến " + MAX_BREAK_MINUTES);
+        }
+        return n.intValue();
     }
 
     private static BusinessRuleViolation violation(String field, String code, String message) {

@@ -32,7 +32,8 @@ default_settings(key, value) as (
     ('dispatch.max_customers_per_trip', '2'::jsonb),
     ('business_day.cutoff_time', '"04:00"'::jsonb),
     ('order.recurring_lead_days', '1'::jsonb),
-    ('tracking_link.expire_days', '7'::jsonb)
+    ('tracking_link.expire_days', '7'::jsonb),
+    ('shift.types', '[{"code":"DAY","start":"08:00","end":"20:00","breakMinutes":60},{"code":"NIGHT","start":"17:00","end":"02:00","breakMinutes":60}]'::jsonb)
 )
 insert into settings.settings (company_id, key, value)
 select company.id, s.key, s.value

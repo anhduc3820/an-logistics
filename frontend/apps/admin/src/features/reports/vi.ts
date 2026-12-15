@@ -63,3 +63,24 @@ export const REPORTS_VI = {
     GEOFENCE_MISMATCH: 'Sai vị trí điểm',
   },
 } as const;
+
+export const SHIFT_HOURS_VI = {
+  title: 'Giờ ca theo tài xế',
+  hint: 'Giờ làm = giờ đóng ca − giờ mở ca − giờ nghỉ của kiểu ca; vượt chuẩn là phần giờ làm hơn chuẩn của kiểu ca. Chỉ để đối chiếu chấm công, không tính lương.',
+  from: 'Từ ngày',
+  to: 'Đến ngày',
+  driver: 'Tài xế',
+  shifts: 'Số ca',
+  openShifts: 'Ca đang mở',
+  worked: 'Giờ làm',
+  overtime: 'Vượt chuẩn',
+  businessDate: 'Ngày nghiệp vụ',
+  shiftType: 'Kiểu ca',
+  startedAt: 'Mở ca',
+  endedAt: 'Đóng ca',
+  endReason: 'Cách đóng',
+  endReasons: { DRIVER: 'Tài xế', AUTO_IDLE: 'Tự đóng do im lặng', DISPATCHER: 'Điều phối' },
+  stillOpen: 'Đang mở',
+  hours: 'giờ',
+  minutes: 'phút',
+} as const;
