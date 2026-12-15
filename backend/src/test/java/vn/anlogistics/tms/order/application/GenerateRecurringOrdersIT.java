@@ -106,6 +106,12 @@ class GenerateRecurringOrdersIT extends IntegrationTestBase {
                 Instant.now(),
                 0L);
         store.insert(row, null);
+        // insert luôn tạo mẫu đang chạy; tạm dừng đi qua đúng đường của use case
+        if (pausedAt != null) {
+            assertThat(store.changeState(
+                            row.companyId(), row.id(), 0, RecurringOrderStore.StateChange.PAUSE, null, pausedAt))
+                    .isTrue();
+        }
         return row;
     }
 
