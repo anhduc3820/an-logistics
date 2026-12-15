@@ -66,10 +66,10 @@ resource "aws_iam_role_policy" "instance" {
       },
       {
         # Chỉ gửi từ địa chỉ của tên miền môi trường này (ADR-28).
-        Sid       = "SendCustomerEmail"
-        Effect    = "Allow"
-        Action    = ["ses:SendEmail"]
-        Resource  = "arn:aws:ses:${var.region}:${local.account}:identity/${var.domain_name}"
+        Sid      = "SendCustomerEmail"
+        Effect   = "Allow"
+        Action   = ["ses:SendEmail"]
+        Resource = "arn:aws:ses:${var.region}:${local.account}:identity/${var.domain_name}"
         Condition = {
           StringLike = { "ses:FromAddress" = "*@${var.domain_name}" }
         }
