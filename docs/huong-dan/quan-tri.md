@@ -26,4 +26,4 @@ Menu **Nhật ký thao tác**: tìm theo người, đối tượng, khoảng th�
 Xem `docs/runbooks/su-co-bao-mat.md` và `docs/runbooks/restore.md`.
 
 ## Cấp thêm quyền cho điều phối viên lập bảng kê (P24-T01, Đ-46)
-Menu **Vai trò & Quyền** → `Điều phối` → bật `Xuất bảng kê` (`statement.export`) → lưu. Có hiệu lực cho mọi người giữ vai trò này sau lần đăng nhập kế tiếp hoặc khi chính sách được làm mới, và được ghi nhật ký. Nếu có từ hai điều phối mà chỉ một người được xuất, tạo vai trò mới (ví dụ "Điều phối kiêm bảng kê") với quyền điều phối cộng `statement.export` rồi gán vai trò đó cho người này. Danh sách người giữ vai trò: `docs/huong-dan/nguoi-vai-tro.md`.
+Menu **Vai trò & Quyền** → `Điều phối` → bật `Xuất bảng kê` (`statement.export`) → lưu. Có hiệu lực cho mọi người giữ vai trò này ngay sau khi lưu (chính sách được nạp lại sau khi ghi) và được ghi nhật ký. Nếu có từ hai điều phối mà chỉ một người được xuất, tạo vai trò mới (ví dụ "Điều phối kiêm bảng kê") với quyền điều phối cộng `statement.export` rồi gán vai trò đó cho người này. Danh sách người giữ vai trò: `docs/huong-dan/nguoi-vai-tro.md`.
