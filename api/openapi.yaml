@@ -725,6 +725,55 @@ paths:
       x-permission:
         allOf:
         - masterdata.write
+  /api/v1/customers/{id}/notification-settings:
+    get:
+      tags:
+      - customer-controller
+      operationId: getNotificationSettings
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/NotificationSettingsView"
+      x-permission:
+        allOf:
+        - masterdata.read
+    put:
+      tags:
+      - customer-controller
+      operationId: updateNotificationSettings
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationSettingsRequest"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/NotificationSettingsView"
+      x-permission:
+        allOf:
+        - masterdata.write
   /api/v1/contracts/{id}:
     get:
       tags:
@@ -1569,6 +1618,73 @@ paths:
       x-permission:
         allOf:
         - trip.dispatch
+  /api/v1/tracking-links:
+    get:
+      tags:
+      - tracking-link-controller
+      operationId: get_11
+      parameters:
+      - name: orderId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TrackingLinkView"
+      x-permission:
+        allOf:
+        - order.read
+    post:
+      tags:
+      - tracking-link-controller
+      operationId: create_4
+      parameters:
+      - name: orderId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/TrackingLinkView"
+      x-permission:
+        allOf:
+        - order.write
+  /api/v1/tracking-links/{id}/revoke:
+    post:
+      tags:
+      - tracking-link-controller
+      operationId: revoke
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeRequest"
+        required: true
+      responses:
+        "204":
+          description: No Content
+      x-permission:
+        allOf:
+        - order.write
   /api/v1/settlement/reopen-requests/{id}/reject:
     post:
       tags:
@@ -1760,7 +1876,7 @@ paths:
     post:
       tags:
       - recurring-order-controller
-      operationId: create_4
+      operationId: create_5
       requestBody:
         content:
           application/json:
@@ -1885,7 +2001,7 @@ paths:
     post:
       tags:
       - reason-code-controller
-      operationId: create_5
+      operationId: create_6
       requestBody:
         content:
           application/json:
@@ -2043,7 +2159,7 @@ paths:
     post:
       tags:
       - order-controller
-      operationId: create_6
+      operationId: create_7
       requestBody:
         content:
           application/json:
@@ -2202,146 +2318,6 @@ paths:
       x-permission:
         allOf:
         - order.write
-  /api/v1/tracking-links:
-    get:
-      tags:
-      - tracking-link-controller
-      operationId: get_tracking_link
-      parameters:
-      - name: orderId
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/TrackingLinkView"
-      x-permission:
-        allOf:
-        - order.read
-    post:
-      tags:
-      - tracking-link-controller
-      operationId: create_tracking_link
-      parameters:
-      - name: orderId
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/TrackingLinkView"
-      x-permission:
-        allOf:
-        - order.write
-  /api/v1/tracking-links/{id}/revoke:
-    post:
-      tags:
-      - tracking-link-controller
-      operationId: revoke_tracking_link
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/RevokeRequest"
-        required: true
-      responses:
-        "204":
-          description: No Content
-      x-permission:
-        allOf:
-        - order.write
-  /api/v1/outbound-messages:
-    get:
-      tags:
-      - outbound-message-controller
-      operationId: list_outbound_messages
-      parameters:
-      - name: orderId
-        in: query
-        required: true
-        schema:
-          type: string
-          format: uuid
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                type: array
-                items:
-                  $ref: "#/components/schemas/OutboundMessageView"
-      x-permission:
-        allOf:
-        - order.read
-  /api/v1/customers/{id}/notification-settings:
-    get:
-      tags:
-      - customer-controller
-      operationId: getNotificationSettings
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/NotificationSettingsView"
-      x-permission:
-        allOf:
-        - masterdata.read
-    put:
-      tags:
-      - customer-controller
-      operationId: updateNotificationSettings
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/NotificationSettingsRequest"
-        required: true
-      responses:
-        "200":
-          description: OK
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/NotificationSettingsView"
-      x-permission:
-        allOf:
-        - masterdata.write
   /api/v1/notifications/{id}/read:
     post:
       tags:
@@ -2427,7 +2403,7 @@ paths:
     post:
       tags:
       - location-controller
-      operationId: create_7
+      operationId: create_8
       requestBody:
         content:
           application/json:
@@ -2494,7 +2470,7 @@ paths:
     post:
       tags:
       - driver-controller
-      operationId: create_8
+      operationId: create_9
       requestBody:
         content:
           application/json:
@@ -2836,7 +2812,7 @@ paths:
     post:
       tags:
       - customer-controller
-      operationId: create_9
+      operationId: create_10
       requestBody:
         content:
           application/json:
@@ -2999,7 +2975,7 @@ paths:
     post:
       tags:
       - contract-controller
-      operationId: create_10
+      operationId: create_11
       requestBody:
         content:
           application/json:
@@ -3048,7 +3024,7 @@ paths:
     post:
       tags:
       - compliance-document-type-controller
-      operationId: create_11
+      operationId: create_12
       requestBody:
         content:
           application/json:
@@ -3092,7 +3068,7 @@ paths:
     post:
       tags:
       - carrier-controller
-      operationId: create_12
+      operationId: create_13
       requestBody:
         content:
           application/json:
@@ -3806,6 +3782,30 @@ paths:
       x-permission:
         allOf:
         - paperwork.read
+  /api/v1/outbound-messages:
+    get:
+      tags:
+      - outbound-message-controller
+      operationId: list_17
+      parameters:
+      - name: orderId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OutboundMessageView"
+      x-permission:
+        allOf:
+        - order.read
   /api/v1/orders/export:
     get:
       tags:
@@ -3871,7 +3871,7 @@ paths:
     get:
       tags:
       - notification-controller
-      operationId: list_17
+      operationId: list_18
       parameters:
       - name: unreadOnly
         in: query
@@ -3992,7 +3992,7 @@ paths:
     get:
       tags:
       - export-controller
-      operationId: get_11
+      operationId: get_12
       parameters:
       - name: id
         in: path
@@ -4012,7 +4012,7 @@ paths:
     get:
       tags:
       - driver-trips-controller
-      operationId: list_18
+      operationId: list_19
       parameters:
       - name: since
         in: query
@@ -4033,7 +4033,7 @@ paths:
     get:
       tags:
       - driver-trips-controller
-      operationId: get_12
+      operationId: get_13
       parameters:
       - name: id
         in: path
@@ -4076,7 +4076,7 @@ paths:
     get:
       tags:
       - dispatch-board-controller
-      operationId: get_13
+      operationId: get_14
       parameters:
       - name: date
         in: query
@@ -4098,7 +4098,7 @@ paths:
     get:
       tags:
       - correction-controller
-      operationId: list_19
+      operationId: list_20
       parameters:
       - name: status
         in: query
@@ -5706,95 +5706,6 @@ components:
       - kind
       - name
       - version
-    TrackingLinkView:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        orderId:
-          type: string
-          format: uuid
-        code:
-          type: string
-        url:
-          type: string
-        expiresAt:
-          type: string
-          format: date-time
-        version:
-          type: integer
-          format: int64
-    RevokeRequest:
-      type: object
-      properties:
-        version:
-          type: integer
-          format: int64
-      required:
-      - version
-    OutboundMessageView:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-        channel:
-          type: string
-        recipient:
-          type: string
-        status:
-          type: string
-        errorCode:
-          type: string
-        sentAt:
-          type: string
-          format: date-time
-        createdAt:
-          type: string
-          format: date-time
-    NotificationSettingsView:
-      type: object
-      properties:
-        emailEnabled:
-          type: boolean
-        emails:
-          type: array
-          items:
-            type: string
-        events:
-          type: array
-          items:
-            type: string
-        version:
-          type: integer
-          format: int64
-    NotificationSettingsRequest:
-      type: object
-      properties:
-        emailEnabled:
-          type: boolean
-        emails:
-          type: array
-          items:
-            type: string
-            maxLength: 120
-            minLength: 0
-          maxItems: 20
-          minItems: 0
-        events:
-          type: array
-          items:
-            type: string
-          maxItems: 10
-          minItems: 0
-        version:
-          type: integer
-          format: int64
-      required:
-      - emails
-      - events
-      - version
     PartyView:
       type: object
       properties:
@@ -5817,6 +5728,49 @@ components:
         archivedAt:
           type: string
           format: date-time
+        version:
+          type: integer
+          format: int64
+    NotificationSettingsRequest:
+      type: object
+      properties:
+        emailEnabled:
+          type: boolean
+        emails:
+          type: array
+          items:
+            type: string
+            maxLength: 120
+            minLength: 0
+          maxItems: 20
+          minItems: 0
+        events:
+          type: array
+          items:
+            type: string
+            minLength: 1
+          maxItems: 10
+          minItems: 0
+        version:
+          type: integer
+          format: int64
+      required:
+      - emails
+      - events
+      - version
+    NotificationSettingsView:
+      type: object
+      properties:
+        emailEnabled:
+          type: boolean
+        emails:
+          type: array
+          items:
+            type: string
+        events:
+          type: array
+          items:
+            type: string
         version:
           type: integer
           format: int64
@@ -6566,6 +6520,33 @@ components:
       required:
       - driverId
       - vehicleId
+      - version
+    TrackingLinkView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        orderId:
+          type: string
+          format: uuid
+        code:
+          type: string
+        url:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+        version:
+          type: integer
+          format: int64
+    RevokeRequest:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+      required:
       - version
     DecideReopenBody:
       type: object
@@ -8315,6 +8296,26 @@ components:
         total:
           type: integer
           format: int64
+    OutboundMessageView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        channel:
+          type: string
+        recipient:
+          type: string
+        status:
+          type: string
+        errorCode:
+          type: string
+        sentAt:
+          type: string
+          format: date-time
+        createdAt:
+          type: string
+          format: date-time
     PageResultOrderSummaryView:
       type: object
       properties:
