@@ -15,13 +15,16 @@ import java.util.concurrent.TimeUnit;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import tools.jackson.databind.ObjectMapper;
 import vn.anlogistics.tms.identity.IdentityApi;
+import vn.anlogistics.tms.identity.IdentityApi.PushChannel;
 import vn.anlogistics.tms.notification.application.PushSender;
 
 /** Gửi Web Push thật: mã hoá RFC 8291 ({@code aes128gcm}) và ký VAPID bằng zerodep-web-push-java (ADR-16). */
 @Component
+@Order(0) // bản của một kênh đứng trước bản giả/không gửi, vốn nhận mọi kênh
 @ConditionalOnProperty(name = "tms.push.sender", havingValue = "webpush")
 class WebPushSender implements PushSender {
 
@@ -48,6 +51,11 @@ class WebPushSender implements PushSender {
                 PrivateKeySources.ofPKCS8Bytes(Base64.getDecoder().decode(privateKey)),
                 PublicKeySources.ofUncompressedBytes(Base64.getUrlDecoder().decode(publicKey)));
         this.subject = subject;
+    }
+
+    @Override
+    public boolean supports(PushChannel channel) {
+        return channel == PushChannel.WEB_PUSH;
     }
 
     @Override

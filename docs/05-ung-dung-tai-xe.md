@@ -141,6 +141,7 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 ## Thông báo đẩy
 
 - Web Push với khoá VAPID (khoá riêng trong SSM Parameter Store; ứng dụng tài xế lấy khoá công khai từ `/driver/bootstrap`, không nhúng lúc build, Đ-52). Mỗi thiết bị một đăng ký, lưu ở `identity.push_subscriptions`; đăng ký trả về `404/410` thì xoá.
+- Vỏ iOS (P23, Đ-55) đăng ký bằng mã APNs: `POST /driver/push-subscriptions` với `channel: APNS` và `apnsToken`; máy chủ gửi qua APNs (JWT ES256, HTTP/2). `410` hoặc `400 BadDeviceToken` thì xoá đăng ký. Android (TWA) dùng Web Push như Chrome.
 - Nội dung thông báo không chứa dữ liệu cá nhân hay địa chỉ: `{type, tripId, title}` ("Bạn có chuyến mới CX-2612-00045"). Bấm vào thì mở đúng chuyến; ứng dụng tự đồng bộ để lấy chi tiết.
 - Trên iPhone, đăng ký thông báo chỉ được khi ứng dụng đã thêm vào màn hình chính (iOS 16.4+) và phải xin quyền từ một lần bấm nút của tài xế.
 - Thông báo đẩy không đảm bảo tới nơi. Nếu tài xế chưa mở chuyến sau 15 phút, điều phối được báo để gọi điện (BR-29).
@@ -159,7 +160,7 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 
 ## Cài đặt, lưu trữ và cập nhật
 
-Bản phát hành đầu cài từ trình duyệt như dưới đây; đóng gói lên Google Play và App Store làm ở đợt sau với cùng mã nguồn (ADR-27). Ở điểm giao của khách bật thu hồi vỏ pallet, ứng dụng bắt buộc nhập số pallet giao và số vỏ thu về (BR-33, chưa hiện thực); `TASK_COMPLETED` và `TASK_ISSUE_REPORTED` mang thêm `palletsDelivered`, `palletsReturned`.
+Bản phát hành đầu cài từ trình duyệt như dưới đây; đóng gói lên Google Play và App Store làm ở đợt sau với cùng mã nguồn (ADR-27, P23): Android là Trusted Web Activity (`mobile/android/`, Caddy phục vụ `/.well-known/assetlinks.json`, thông báo vẫn Web Push), iOS là vỏ Capacitor (camera native chỉ chụp trực tiếp như DRV-05, thông báo APNs, Đ-55). Mã ứng dụng nhận biết môi trường qua `platform/detectPlatform` (`web`, `android-twa`, `ios-native`); cách phát hành ở `docs/runbooks/phat-hanh-app-tai-xe.md`. Ở điểm giao của khách bật thu hồi vỏ pallet, ứng dụng bắt buộc nhập số pallet giao và số vỏ thu về (BR-33, chưa hiện thực); `TASK_COMPLETED` và `TASK_ISSUE_REPORTED` mang thêm `palletsDelivered`, `palletsReturned`.
 
 - `manifest.webmanifest`: tên "An Logistics – Tài xế", `display: standalone`, `orientation: portrait`, `start_url: /driver/`, biểu tượng 192/512 px và maskable.
 - Lần đầu mở: màn hình hướng dẫn thêm vào màn hình chính, có hình minh hoạ cho Android và iPhone. Trên iPhone bắt buộc cài vào màn hình chính mới cho đăng nhập, vì ứng dụng cài vào màn hình chính không bị Safari xoá dữ liệu sau 7 ngày không dùng và mới nhận được thông báo đẩy.

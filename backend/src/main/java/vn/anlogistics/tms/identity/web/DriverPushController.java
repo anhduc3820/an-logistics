@@ -1,7 +1,6 @@
 package vn.anlogistics.tms.identity.web;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.util.UUID;
@@ -14,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import vn.anlogistics.tms.identity.IdentityApi.PushChannel;
 import vn.anlogistics.tms.identity.application.DeletePushSubscriptionUseCase;
 import vn.anlogistics.tms.identity.application.RegisterPushSubscriptionUseCase;
 import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
@@ -31,18 +31,29 @@ class DriverPushController {
         this.delete = delete;
     }
 
+    /**
+     * @param channel bỏ trống là {@code WEB_PUSH}: cần {@code endpoint}, {@code p256dh}, {@code auth}; {@code APNS}
+     *     (vỏ iOS, Đ-55): cần {@code apnsToken}. Thiếu trường của kênh trả 422 từ use case.
+     */
     record PushSubscriptionRequest(
             @NotNull UUID deviceId,
-            @NotBlank @Size(max = 2048) String endpoint,
-            @NotBlank @Size(max = 255) String p256dh,
-            @NotBlank @Size(max = 255) String auth) {}
+            @Nullable PushChannel channel,
+            @Nullable @Size(max = 2048) String endpoint,
+            @Nullable @Size(max = 255) String p256dh,
+            @Nullable @Size(max = 255) String auth,
+            @Nullable @Size(max = 255) String apnsToken) {}
 
     @PostMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @UseCaseEndpoint(RegisterPushSubscriptionUseCase.class)
     void register(@Valid @RequestBody PushSubscriptionRequest body) {
         register.handle(new RegisterPushSubscriptionUseCase.Command(
-                body.deviceId(), body.endpoint(), body.p256dh(), body.auth()));
+                body.deviceId(),
+                body.channel() == null ? PushChannel.WEB_PUSH : body.channel(),
+                body.endpoint(),
+                body.p256dh(),
+                body.auth(),
+                body.apnsToken()));
     }
 
     @DeleteMapping

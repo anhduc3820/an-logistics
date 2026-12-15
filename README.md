@@ -5,6 +5,7 @@ Hệ thống Quản lý & Điều phối Vận tải cho đội 20–30 xe tải
 - Đặc tả (nguồn đúng khi viết mã): [`docs/`](docs/00-tong-quan.md), đính chính ở [`docs/dinh-chinh-dac-ta.md`](docs/dinh-chinh-dac-ta.md), quyết định kỹ thuật ở [`docs/adr/`](docs/adr/README.md).
 - Kế hoạch 18 phase: [`docs/plan/`](docs/plan/README.md).
 - Quy tắc ngắn cho người và AI agent: [`AGENTS.md`](AGENTS.md).
+- Vỏ native của ứng dụng tài xế (sau phát hành, ADR-27): [`mobile/android/`](mobile/android/README.md) (TWA), `mobile/ios/` (Capacitor, chưa làm).
 
 ## Cần cài
 

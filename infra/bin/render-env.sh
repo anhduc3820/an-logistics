@@ -95,6 +95,14 @@ optional TMS_MAIL_FROM config/mail-from
 optional TMS_VAPID_PUBLIC_KEY push/vapid-public-key
 optional TMS_VAPID_PRIVATE_KEY push/vapid-private-key
 optional TMS_VAPID_SUBJECT push/vapid-subject
+optional TMS_APNS_ENABLED config/apns-enabled
+optional TMS_APNS_BASE_URL push/apns-base-url
+optional TMS_APNS_KEY_ID push/apns-key-id
+optional TMS_APNS_TEAM_ID push/apns-team-id
+optional TMS_APNS_TOPIC push/apns-topic
+optional TMS_APNS_PRIVATE_KEY push/apns-private-key
+optional TMS_ANDROID_PACKAGE config/android-package
+optional TMS_ANDROID_SHA256 config/android-sha256
 optional TMS_GEOCODING_PROVIDER config/geocoding-provider
 optional TMS_VIETMAP_API_KEY geocoding/vietmap-api-key
 

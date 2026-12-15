@@ -10,6 +10,9 @@ services:
       TMS_SITE_ADDRESS: ${TMS_DOMAIN:?}
       TMS_STATIC_ORIGIN: https://${S3_BUCKET_STATIC:?}.s3.${AWS_REGION:?}.amazonaws.com
       TMS_PROOFS_ORIGIN: https://${S3_BUCKET_PROOFS:?}.s3.${AWS_REGION:?}.amazonaws.com
+      # vỏ Android (P23-T01): bỏ trống thì /.well-known/assetlinks.json trả 404
+      TMS_ANDROID_PACKAGE: ${TMS_ANDROID_PACKAGE:-}
+      TMS_ANDROID_SHA256: ${TMS_ANDROID_SHA256:-}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - ./web:/srv:ro

@@ -1,5 +1,5 @@
 # /opt/tms/Caddyfile (tab 8 § Các container trên máy chủ, tab 7 § Bảo mật ứng dụng).
-# Biến lấy từ compose.yaml: TMS_SITE_ADDRESS, TMS_STATIC_ORIGIN, TMS_PROOFS_ORIGIN.
+# Biến lấy từ compose.yaml: TMS_SITE_ADDRESS, TMS_STATIC_ORIGIN, TMS_PROOFS_ORIGIN; tuỳ chọn TMS_ANDROID_PACKAGE, TMS_ANDROID_SHA256.
 
 # Nhật ký không mang header (cookie, token), mã trong /p/{code} và /t/{code} hay chuỗi truy vấn (tab 7).
 (redact) {
@@ -87,6 +87,20 @@
 		reverse_proxy app:8080
 	}
 	handle /actuator/* {
+		respond 404
+	}
+	# Digital Asset Links cho vỏ Android (TWA, P23-T01): chỉ có khi chủ dự án đã đặt tên gói và dấu vân tay khoá ký
+	# (SHA-256 của chứng chỉ ký, dạng AA:BB:…). Chưa đặt thì 404, để TWA không tuyên bố một khoá nào.
+	@assetlinks {
+		path /.well-known/assetlinks.json
+		expression `"{$TMS_ANDROID_SHA256:}" != "" && "{$TMS_ANDROID_PACKAGE:}" != ""`
+	}
+	handle @assetlinks {
+		header Content-Type application/json
+		header Cache-Control "public, max-age=3600"
+		respond `[\{"relation":["delegate_permission/common.handle_all_urls"],"target":\{"namespace":"android_app","package_name":"{$TMS_ANDROID_PACKAGE:}","sha256_cert_fingerprints":["{$TMS_ANDROID_SHA256:}"]}}]` 200
+	}
+	handle /.well-known/* {
 		respond 404
 	}
 	handle_path /driver/* {

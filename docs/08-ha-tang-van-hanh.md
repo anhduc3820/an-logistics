@@ -22,7 +22,7 @@ Hai môi trường trên AWS dùng chung một tài khoản AWS đứng tên kh�
 | S3 `…-static` | File bản đồ PMTiles, font, kiểu bản đồ. Chỉ tiền tố `basemap/` đọc công khai; CORS cho tên miền hệ thống. Gói phát hành nằm ở `releases/`, riêng tư, máy chủ chỉ đọc (Đ-33) |
 | S3 `…-backups` | Kho pgBackRest, versioning, mã hoá; người dùng IAM thường không có quyền xoá (chính sách bucket `Deny`), phiên bản cũ giữ 30 ngày (Đ-33) |
 | ECR | Hai repository: `tms-app` (tag là mã commit, giữ 20 ảnh gần nhất) và `tms-postgres` (PostGIS + pgBackRest, tag `18-3.6-<mã băm infra/postgres>`, giữ 10 ảnh); tag không ghi đè, dùng chung cho hai môi trường (Đ-33) |
-| SSM Parameter Store | Mật khẩu cơ sở dữ liệu, mật khẩu Redis (`/tms/{env}/redis/password`, Đ-22), khoá VAPID, khoá API bản đồ và thiết bị; loại SecureString, mức Standard (miễn phí) |
+| SSM Parameter Store | Mật khẩu cơ sở dữ liệu, mật khẩu Redis (`/tms/{env}/redis/password`, Đ-22), khoá VAPID, khoá APNs `.p8` cùng Key ID, Team ID, bundle id (`/tms/{env}/push/apns-*`, bật bằng `config/apns-enabled`, P23, Đ-55), khoá API bản đồ và thiết bị; loại SecureString, mức Standard (miễn phí) |
 | Route 53 | Hosted zone cho tên miền, bản ghi A tới Elastic IP, health check `https://…/actuator/health` mỗi 30 giây |
 | Amazon SES (ADR-28, Đ-47) | Gửi email cho khách hàng hợp đồng: identity theo tên miền của môi trường, DKIM (3 CNAME), MAIL FROM `mail.<tên miền>` có SPF, DMARC `p=none`; máy chỉ được `ses:SendEmail` từ địa chỉ của tên miền đó. Chủ dự án xin rời sandbox SES (Terraform không làm được) |
 | CloudWatch | Log group 30 ngày, mỗi dịch vụ một nhóm `/tms/{env}/app`, `caddy`, `db`, `redis` (Đ-33), số đo từ CloudWatch agent và ứng dụng, cảnh báo gửi qua SNS tới email |
@@ -111,6 +111,8 @@ GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong G
 2. Workflow `deploy-prod` dừng chờ duyệt tay (GitHub Environments) và chỉ chạy trong khung 22:00–05:00, ngoài khung cam kết khả dụng 5:00–22:00. Ngoại lệ: bản vá lỗi nghiêm trọng, chạy tay kèm lý do. Cách làm ở `docs/runbooks/deploy.md` (Đ-33).
 3. Chụp snapshot EBS trước khi triển khai, rồi triển khai như `staging` với đúng tag ảnh đã kiểm thử (không build lại).
 4. Gián đoạn khi khởi động lại khoảng 20–40 giây; ứng dụng tài xế vẫn lưu thao tác trong hàng chờ nên không mất dữ liệu.
+
+**Vỏ ứng dụng tài xế cho kho ứng dụng (P23, ADR-27):** workflow `android-release` (tag `driver-android-vX.Y.Z`) build `.aab` đã ký bằng Bubblewrap; chưa nạp bí mật thì thoát với thông báo, không đỏ. Bí mật GitHub: `ANDROID_KEYSTORE_B64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_PASSWORD`; biến kho `ANDROID_KEY_ALIAS`, `ANDROID_PACKAGE`, `ANDROID_RELEASE_DOMAIN`. Caddy phục vụ `/.well-known/assetlinks.json` từ `TMS_ANDROID_PACKAGE` và `TMS_ANDROID_SHA256` (SSM `config/android-package`, `config/android-sha256`; chưa đặt thì 404). Job iOS (macOS, TestFlight, tag `driver-ios-vX.Y.Z`) chưa có; runner macOS tính phí theo phút nên ghi vào kế hoạch chi phí trước khi bật. Cách phát hành: `docs/runbooks/phat-hanh-app-tai-xe.md`.
 
 **Quay lại bản cũ:** triển khai lại tag ảnh trước đó. Vì migration luôn theo kiểu hai bước (tab 3), bản cũ chạy được trên cơ sở dữ liệu mới; chỉ khôi phục snapshot khi migration làm hỏng dữ liệu.
 

@@ -1,6 +1,7 @@
 package vn.anlogistics.tms.notification.application;
 
 import java.time.Duration;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -27,12 +28,12 @@ class PushDeliveryListener {
 
     private final ProcessedEventRegistry processedEvents;
     private final IdentityApi identity;
-    private final PushSender sender;
+    private final List<PushSender> senders;
 
-    PushDeliveryListener(ProcessedEventRegistry processedEvents, IdentityApi identity, PushSender sender) {
+    PushDeliveryListener(ProcessedEventRegistry processedEvents, IdentityApi identity, List<PushSender> senders) {
         this.processedEvents = processedEvents;
         this.identity = identity;
-        this.sender = sender;
+        this.senders = List.copyOf(senders);
     }
 
     @SystemOnly
@@ -45,7 +46,14 @@ class PushDeliveryListener {
         var delivery = new PushSender.Delivery(event.urgent(), event.type().startsWith("SOS") ? SOS_TTL : TRIP_TTL);
         for (var subscription : identity.pushSubscriptionsOf(event.companyId(), event.userId())) {
             try {
-                switch (sender.send(subscription, message, delivery)) {
+                var sender = senders.stream()
+                        .filter(s -> s.supports(subscription.channel()))
+                        .findFirst();
+                if (sender.isEmpty()) {
+                    log.warn("push_no_sender subscriptionId={} channel={}", subscription.id(), subscription.channel());
+                    continue;
+                }
+                switch (sender.get().send(subscription, message, delivery)) {
                     case GONE -> identity.removePushSubscription(event.companyId(), subscription.id());
                     case FAILED -> log.warn("push_failed subscriptionId={} type={}", subscription.id(), event.type());
                     case SENT -> {}

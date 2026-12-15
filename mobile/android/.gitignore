@@ -1,0 +1,12 @@
+# Khoá ký và mật khẩu không bao giờ vào kho (P23-T01): chủ dự án giữ, CI nhận qua secret.
+*.keystore
+*.jks
+*.p12
+*.pem
+twa-manifest.json
+app/
+build/
+.gradle/
+*.aab
+*.apk
+local.properties

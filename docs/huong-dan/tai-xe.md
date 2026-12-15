@@ -3,6 +3,8 @@
 ## Cài đặt ứng dụng
 Mở địa chỉ `/driver/` bằng trình duyệt điện thoại, đăng nhập, rồi **Thêm vào màn hình chính** để dùng như ứng dụng. Cho phép camera; vị trí chỉ được thu khi bạn đồng ý.
 
+Khi ứng dụng đã có trên **Google Play** (Samsung/Android) hoặc **App Store** (iPhone): tìm "TMS Tài xế" hoặc mở đường dẫn công ty gửi, cài như mọi ứng dụng rồi đăng nhập một lần. Trên iPhone, bấm **Bật thông báo chuyến mới** và chọn Cho phép để nhận chuyến.
+
 ## Đồng ý chia sẻ vị trí
 Lần đầu ứng dụng hỏi đồng ý thu vị trí **trong ca làm việc**. Bạn có thể từ chối và vẫn làm việc bình thường, hoặc **rút đồng ý** bất cứ lúc nào (có hiệu lực ngay). Ngoài ca không thu vị trí.
 

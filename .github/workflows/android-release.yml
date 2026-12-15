@@ -1,0 +1,76 @@
+# Build .aab đã ký cho vỏ Android (TWA) của ứng dụng tài xế (P23-T01; cách làm: docs/runbooks/phat-hanh-app-tai-xe.md).
+# Gắn tag driver-android-vX.Y.Z. Chưa nạp bí mật thì job báo rõ và thoát thành công.
+# Secret: ANDROID_KEYSTORE_B64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_PASSWORD.
+# Biến kho: ANDROID_KEY_ALIAS, ANDROID_PACKAGE, ANDROID_RELEASE_DOMAIN.
+# Tải .aab lên Google Play làm tay ở lần đầu (cần tài khoản Play Console của công ty): runbook mục "Android".
+name: android-release
+
+on:
+  push:
+    tags: ['driver-android-v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      KEY_ALIAS: ${{ vars.ANDROID_KEY_ALIAS }}
+      PACKAGE_ID: ${{ vars.ANDROID_PACKAGE }}
+      DOMAIN: ${{ vars.ANDROID_RELEASE_DOMAIN }}
+      TAG: ${{ github.ref_name }} # chỉ đi qua env, không ghép vào lệnh
+    steps:
+      - name: đủ bí mật chưa
+        id: ready
+        run: |
+          missing=
+          for v in KEYSTORE_B64 KEYSTORE_PASSWORD KEY_PASSWORD KEY_ALIAS PACKAGE_ID DOMAIN; do
+            if [ -z "${!v}" ]; then missing="$missing $v"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::Chưa cấu hình:$missing. Bỏ qua build Android (xem mobile/android/README.md)."
+            echo "ready=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >>"$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.ready.outputs.ready == 'true'
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          distribution: corretto
+          java-version: '17' # Bubblewrap/Gradle của Android chưa chạy trên JDK 25
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          node-version: '22'
+      - name: build .aab
+        if: steps.ready.outputs.ready == 'true'
+        working-directory: mobile/android
+        run: |
+          set -euo pipefail
+          case "$TAG" in driver-android-v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "Tag không đúng dạng driver-android-vX.Y.Z" >&2; exit 1 ;; esac
+          curl -fsS -o /dev/null "https://$DOMAIN/driver/icons/icon-512.png" \
+            || { echo "Thiếu https://$DOMAIN/driver/icons/icon-512.png (README, bước 4)" >&2; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d >android.keystore
+          sed -e "s|__TMS_ANDROID_PACKAGE__|$PACKAGE_ID|g" -e "s|__TMS_DOMAIN__|$DOMAIN|g" \
+            -e "s|__ANDROID_KEY_ALIAS__|$KEY_ALIAS|g" -e "s|__VERSION_NAME__|${TAG#driver-android-v}|g" \
+            -e "s|__VERSION_CODE__|$GITHUB_RUN_NUMBER|g" twa-manifest.template.json >twa-manifest.json
+          npm install --global @bubblewrap/cli@1
+          export BUBBLEWRAP_KEYSTORE_PASSWORD="$KEYSTORE_PASSWORD" BUBBLEWRAP_KEY_PASSWORD="$KEY_PASSWORD"
+          bubblewrap build --skipPwaValidation
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          name: driver-android-aab
+          path: mobile/android/app-release-bundle.aab
+          if-no-files-found: error

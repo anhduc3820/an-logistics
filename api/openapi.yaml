@@ -7135,6 +7135,11 @@ components:
         deviceId:
           type: string
           format: uuid
+        channel:
+          type: string
+          enum:
+          - WEB_PUSH
+          - APNS
         endpoint:
           type: string
           maxLength: 2048
@@ -7147,11 +7152,12 @@ components:
           type: string
           maxLength: 255
           minLength: 0
+        apnsToken:
+          type: string
+          maxLength: 255
+          minLength: 0
       required:
-      - auth
       - deviceId
-      - endpoint
-      - p256dh
     DriverEventItemRequest:
       type: object
       properties:

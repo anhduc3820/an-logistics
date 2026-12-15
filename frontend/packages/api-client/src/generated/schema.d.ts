@@ -3278,9 +3278,12 @@ export interface components {
         PushSubscriptionRequest: {
             /** Format: uuid */
             deviceId: string;
-            endpoint: string;
-            p256dh: string;
-            auth: string;
+            /** @enum {string} */
+            channel?: "WEB_PUSH" | "APNS";
+            endpoint?: string;
+            p256dh?: string;
+            auth?: string;
+            apnsToken?: string;
         };
         DriverEventItemRequest: {
             /** Format: uuid */
