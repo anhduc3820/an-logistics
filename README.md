@@ -1,91 +1,169 @@
 # TMS – An Logistics Vina
 
-Hệ thống Quản lý & Điều phối Vận tải cho đội 20–30 xe tải. Mã nguồn gồm máy chủ Java (modular monolith), web điều phối và ứng dụng tài xế (PWA).
+Hệ thống Quản lý & Điều phối Vận tải cho đội xe tải của An Logistics Vina (hiện 7 xe, thiết kế dư tới 20–30 xe). Gồm máy chủ Java (modular monolith), web điều phối và ứng dụng tài xế (PWA, chạy được khi mất mạng).
 
-- Đặc tả (nguồn đúng khi viết mã): [`docs/`](docs/00-tong-quan.md), đính chính ở [`docs/dinh-chinh-dac-ta.md`](docs/dinh-chinh-dac-ta.md), quyết định kỹ thuật ở [`docs/adr/`](docs/adr/README.md).
-- Kế hoạch 18 phase: [`docs/plan/`](docs/plan/README.md).
-- Quy tắc ngắn cho người và AI agent: [`AGENTS.md`](AGENTS.md).
-- Vỏ native của ứng dụng tài xế (sau phát hành, ADR-27): [`mobile/android/`](mobile/android/README.md) (TWA), `mobile/ios/` (Capacitor, chưa làm).
+| Thành phần | Công nghệ | Địa chỉ khi chạy trên máy |
+| --- | --- | --- |
+| Backend (`backend/`) | Java 25, Spring Boot 4.1, Spring Modulith | `http://localhost:8080` |
+| Web điều phối (`frontend/apps/admin`) | React 19, Vite 8, Ant Design 6 | `http://localhost:5173/` |
+| App tài xế (`frontend/apps/driver`) | React 19, PWA | `http://localhost:5174/driver/` |
+| Dữ liệu | PostgreSQL 18 + PostGIS, Redis, RustFS (thay S3) | cổng 5432, 6379, 9000 |
+
+## Cấu trúc thư mục
+
+| Đường dẫn | Nội dung |
+| --- | --- |
+| `backend/` | Một module Maven, 14 phân hệ dưới `vn.anlogistics.tms` |
+| `frontend/` | pnpm workspace: `apps/`, `packages/` (`api-client`, `domain`, `ui`), `e2e/` (Playwright) |
+| `api/openapi.yaml` | Hợp đồng API, sinh từ backend |
+| `infra/` | Compose cục bộ và máy chủ, Terraform, CI ([`infra/README.md`](infra/README.md)) |
+| `ops/` | Dữ liệu demo (`seed/`), đo hiệu năng, kiểm khôi phục |
+| `scripts/` | Bật và tắt backend, frontend |
+| `mobile/android/` | Vỏ TWA của app tài xế ([hướng dẫn](mobile/android/README.md), ADR-27); vỏ iOS chưa làm |
+| `docs/` | Đặc tả, kế hoạch, ADR, hướng dẫn, runbook |
 
 ## Cần cài
 
-| Công cụ | Phiên bản |
-| --- | --- |
-| Amazon Corretto (JDK) | 25 |
-| Docker Desktop, hoặc Docker Engine + Compose | bản mới |
-| Node.js | ≥ 22.22.2 |
-| pnpm | 12.23.0 (`npm i -g pnpm@12.23.0`) |
+| Công cụ | Phiên bản | Ghi chú |
+| --- | --- | --- |
+| Amazon Corretto (JDK) | 25 | Đặt `JAVA_HOME` trỏ vào đây |
+| Docker | Docker Desktop, hoặc Docker Engine + Compose | Trên Windows dùng được Docker Engine trong WSL |
+| Node.js | ≥ 22.22.2 | |
+| pnpm | 12.23.0 | `npm i -g pnpm@12.23.0` |
 
-Không cần cài Maven: dùng `backend/mvnw` (Maven 3.9.16).
+Không cần cài Maven: dùng `backend/mvnw`.
 
 ## Chạy trên máy
 
+Các lệnh chạy ở thư mục gốc của repo.
+
+### 1. Chuẩn bị (một lần)
+
+Windows:
+
 ```powershell
-# 1. Biến môi trường cục bộ: chép rồi đổi mật khẩu
 Copy-Item infra/.env.example infra/.env
-
-# 2. PostGIS, Redis, RustFS (thay S3) và bucket tms-local-proofs, tms-local-static
-docker compose -f infra/compose.local.yaml --env-file infra/.env up -d
-
-# 3. Máy chủ: nạp biến từ infra/.env vào shell rồi chạy profile local
-Get-Content infra/.env | Where-Object { $_ -match '^[A-Z_]+=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
-cd backend; ./mvnw spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC"
-# -Duser.timezone=UTC: Windows đặt múi giờ JVM là Asia/Saigon, PostgreSQL trong ảnh không nhận tên này
-# kiểm: http://localhost:8080/actuator/health trả {"status":"UP"}
-
-# 4. Giao diện (cửa sổ khác)
-cd frontend; pnpm i
-pnpm dev:admin    # web điều phối
-pnpm dev:driver   # ứng dụng tài xế, đường dẫn /driver/
 ```
 
-Máy chủ Vite chuyển `/api` (web điều phối thêm `/p/`, `/t/`) sang `http://localhost:8080`, nên cần chạy bước 3 trước.
+Linux:
 
-Trên Linux/macOS: `set -a; . infra/.env; set +a` thay cho dòng `Get-Content` ở bước 3.
+```bash
+cp infra/.env.example infra/.env
+```
 
-> Đã chạy thử ngày 2026-12-16 trên Windows với Docker Engine trong WSL (`wsl -- docker compose …`). Lỗi còn lại khi chạy local xem `docs/kiem-thu/`.
+Đổi các mật khẩu `change-me-*` trong `infra/.env`. Giữ các cặp giống nhau: `TMS_APP_PASSWORD` = `DB_APP_PASSWORD`, `TMS_OWNER_PASSWORD` = `DB_OWNER_PASSWORD`, và mật khẩu trong `REDIS_URL` = `REDIS_PASSWORD`.
 
-## Bật và tắt backend, frontend bằng script
+Cài thư viện giao diện:
 
-Cần trước: `infra/.env`, hạ tầng (PostGIS, Redis, S3) đang chạy, JDK 25 ở `JAVA_HOME`, `pnpm i` trong `frontend/`. Script chạy ở nền; log và PID nằm trong `scripts/logs/`.
+```powershell
+pnpm --dir frontend install
+```
+
+### 2. Bật hạ tầng (PostGIS, Redis, S3)
+
+Windows với Docker trong WSL (tự tạo bucket và giữ WSL chạy):
+
+```powershell
+.\infra\local\up.ps1
+```
+
+Linux hoặc Docker Desktop:
+
+```bash
+docker compose -f infra/compose.local.yaml --env-file infra/.env up -d
+```
+
+### 3. Bật backend và frontend
 
 | Việc | Windows (PowerShell) | Linux |
 | --- | --- | --- |
-| Bật backend (cổng 8080) | `.\scripts\start-be.ps1` | `bash scripts/start-be.sh` |
+| Bật backend | `.\scripts\start-be.ps1` | `bash scripts/start-be.sh` |
 | Tắt backend | `.\scripts\stop-be.ps1` | `bash scripts/stop-be.sh` |
-| Bật web điều phối (5173) và app tài xế (5174) | `.\scripts\start-fe.ps1` | `bash scripts/start-fe.sh` |
+| Bật web điều phối và app tài xế | `.\scripts\start-fe.ps1` | `bash scripts/start-fe.sh` |
 | Tắt frontend | `.\scripts\stop-fe.ps1` | `bash scripts/stop-fe.sh` |
 
-Script chỉ tắt tiến trình do chính nó bật.
+Script chạy ở nền, ghi log và PID vào `scripts/logs/`, và chỉ tắt tiến trình do chính nó bật. Kiểm backend: `http://localhost:8080/actuator/health` trả `UP`. Bản `.sh` chưa được chạy thử trên máy Linux thật.
+
+### 4. Nạp dữ liệu demo (một lần)
+
+Chạy sau khi backend đã lên lần đầu (bảng được tạo lúc đó).
+
+Windows:
+
+```powershell
+.\infra\local\seed.ps1
+```
+
+Linux:
+
+```bash
+set -a; . infra/.env; set +a
+docker compose -f infra/compose.local.yaml --env-file infra/.env cp ops/seed/. db:/tmp/seed
+docker compose -f infra/compose.local.yaml --env-file infra/.env exec -T -e TMS_ENV=local -e PGHOST=127.0.0.1 -e PGDATABASE=tms -e PGUSER=tms_app -e PGPASSWORD="$DB_APP_PASSWORD" db bash /tmp/seed/run.sh
+```
+
+Quyền của tài khoản demo có hiệu lực sau tối đa 60 giây.
+
+| Vai trò | Số điện thoại | Đăng nhập ở |
+| --- | --- | --- |
+| Quản trị | `+84900000001` | Web điều phối |
+| Điều phối | `+84900000002` | Web điều phối |
+| Kế toán | `+84900000003` | Web điều phối |
+| Giám đốc | `+84900000004` | Web điều phối |
+| Tài xế | `+84900000005` | App tài xế |
+
+Mật khẩu demo ghi ở đầu [`ops/seed/run.sh`](ops/seed/run.sh). Chỉ dùng cho `local` và `staging`.
+
+### Tắt hạ tầng
+
+Dữ liệu vẫn giữ trong volume. Windows với WSL: `.\infra\local\stop.ps1`. Nơi khác: `docker compose -f infra/compose.local.yaml --env-file infra/.env stop`.
+
+## Lưu ý khi chạy trên máy
+
+- **Múi giờ (Windows):** JVM đặt `Asia/Saigon`, PostgreSQL trong ảnh không nhận tên này. Script và cấu hình IDE đã thêm `-Duser.timezone=UTC`; tự chạy `mvnw` thì thêm `"-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC"`.
+- **Cookie:** cổng 5173 và 5174 cùng là `localhost` nên đăng nhập tài xế sẽ thay phiên quản trị. Muốn mở cả hai thì dùng cửa sổ ẩn danh.
+- **Bản đồ:** chưa đặt `VITE_PMTILES_URL` thì nền bản đồ trống, điểm và xe vẫn hiện.
+- **Offline:** service worker của app tài xế chỉ có ở bản build (`pnpm --dir frontend/apps/driver build`, rồi `exec vite preview`), không có ở máy chủ dev.
 
 ## Chạy bằng IntelliJ IDEA (Ultimate)
 
-Cấu hình Run dùng chung nằm trong `.run/`, mở thư mục gốc của repo là thấy. Cần trước: `infra/.env`, `pnpm i` trong `frontend/`, Docker Engine trong WSL (các script ở `infra/local/` gọi `wsl -- docker compose`), và dự án Maven `backend/pom.xml` đã được IDE nạp.
+Cấu hình Run dùng chung nằm trong `.run/`. Cần `infra/.env`, `pnpm install` trong `frontend/`, Docker Engine trong WSL (phần hạ tầng gọi `infra/local/`) và dự án Maven `backend/pom.xml` đã được IDE nạp.
 
 | Cấu hình | Việc làm |
 | --- | --- |
-| Chạy toàn bộ (local) | Backend, web điều phối (cổng 5173), app tài xế (cổng 5174, `/driver/`) |
-| Backend (local) | Bật hạ tầng trước, rồi chạy profile `local` với biến đọc từ `infra/.env`; debug được |
+| Chạy toàn bộ (local) | Backend, web điều phối, app tài xế |
+| Backend (local) | Bật hạ tầng rồi chạy profile `local`; debug được |
 | Web điều phối, App tài xế | Máy chủ Vite |
-| Hạ tầng: bật / dừng | PostGIS, Redis, RustFS; dừng thì dữ liệu vẫn giữ |
-| Nạp dữ liệu demo | `ops/seed`; chạy sau khi backend đã lên lần đầu, quyền có hiệu lực sau tối đa 60 giây |
+| Hạ tầng: bật / dừng | PostGIS, Redis, RustFS |
+| Nạp dữ liệu demo | `ops/seed` |
 | Kiểm tra BE (bỏ IT), Kiểm tra FE | `./mvnw verify -DskipITs`, `pnpm verify` |
-
-Trên máy, cổng 5173 và 5174 dùng chung cookie (cùng `localhost`): đăng nhập tài xế sẽ thay phiên quản trị trong cùng trình duyệt. Muốn mở cả hai thì dùng thêm cửa sổ ẩn danh hoặc một trình duyệt khác.
 
 ## Kiểm thử
 
 | Phần | Lệnh | Gồm |
 | --- | --- | --- |
-| Máy chủ | `cd backend && ./mvnw verify` | Kiểm thử đơn vị (Surefire), kiểm thử tích hợp `*IT` trên PostGIS và Redis thật qua Testcontainers (Failsafe, **cần Docker**), Spotless, JaCoCo `domain/` ≥ 90% |
+| Backend | `cd backend && ./mvnw verify` | Đơn vị, tích hợp `*IT` trên PostGIS và Redis thật (Testcontainers, cần Docker), Spotless, JaCoCo `domain/` ≥ 90% |
+| Backend, không Docker | `cd backend && ./mvnw verify -DskipITs` | Như trên, bỏ `*IT` |
 | Định dạng Java | `cd backend && ./mvnw spotless:apply` | palantir-java-format |
-| Giao diện | `cd frontend && pnpm verify` | Lần lượt `pnpm -r lint`, `typecheck`, `test`, `build`; mỗi app ra `dist/` tĩnh |
+| Frontend | `cd frontend && pnpm verify` | lint, typecheck, test, build |
+| Đầu cuối | [`frontend/e2e/README.md`](frontend/e2e/README.md) | Playwright trên stack đang chạy, database vừa nạp dữ liệu |
 
-Chưa có Docker thì `./mvnw verify -DskipITs` bỏ riêng kiểm thử tích hợp (`*IT`, cần Docker) và chạy phần còn lại; CI vẫn chạy đủ.
-
-Trước mỗi commit, lefthook chạy ESLint và Prettier trên file giao diện đã stage (hook được cài khi `pnpm i` trong `frontend/`).
+CI của pull request (`.github/workflows/pr.yml`) chạy đủ, gồm `*IT` và Playwright. Lefthook chạy ESLint và Prettier trên file giao diện đã stage trước mỗi commit.
 
 ## Quy trình
 
-- Nhánh chính là `master`. Mỗi task một nhánh ngắn (`feat/DSP-02-assign-checks`, `chore/P01-outbox`) và một pull request; CI ở `.github/workflows/pr.yml` phải xanh.
-- Commit theo Conventional Commits có mã chức năng hoặc BR: `feat(dispatch): DSP-02 chặn gán xe quá tải (BR-07)`.
+- Nhánh chính là `master`. Mỗi việc một nhánh ngắn (`feat/DSP-02-assign-checks`) và một pull request; CI phải xanh mới merge.
+- Commit theo Conventional Commits, có mã chức năng hoặc BR: `feat(dispatch): DSP-02 chặn gán xe quá tải (BR-07)`.
+- Đổi API thì commit kèm `api/openapi.yaml`; đổi hành vi thì cập nhật tab đặc tả trong cùng PR.
+
+## Tài liệu
+
+| Cần gì | Xem |
+| --- | --- |
+| Đặc tả (nguồn đúng khi viết mã) | [`docs/`](docs/00-tong-quan.md), đính chính ở [`docs/dinh-chinh-dac-ta.md`](docs/dinh-chinh-dac-ta.md) |
+| Quyết định kỹ thuật | [`docs/adr/`](docs/adr/README.md) |
+| Kế hoạch và tiến độ (P00…P26) | [`docs/plan/`](docs/plan/README.md) |
+| Hướng dẫn cho người dùng | [`docs/huong-dan/`](docs/huong-dan/README.md) |
+| Vận hành máy chủ | [`docs/runbooks/`](docs/runbooks/deploy.md) |
+| Kết quả kiểm thử giao diện | [`docs/kiem-thu/`](docs/kiem-thu/2026-12-16-kiem-thu-giao-dien.md) |
+| Quy tắc cho người và AI agent | [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md) |
