@@ -45,6 +45,19 @@ Trên Linux/macOS: `set -a; . infra/.env; set +a` thay cho dòng `Get-Content` �
 
 > Đã chạy thử ngày 2026-12-16 trên Windows với Docker Engine trong WSL (`wsl -- docker compose …`). Lỗi còn lại khi chạy local xem `docs/kiem-thu/`.
 
+## Bật và tắt backend, frontend bằng script
+
+Cần trước: `infra/.env`, hạ tầng (PostGIS, Redis, S3) đang chạy, JDK 25 ở `JAVA_HOME`, `pnpm i` trong `frontend/`. Script chạy ở nền; log và PID nằm trong `scripts/logs/`.
+
+| Việc | Windows (PowerShell) | Linux |
+| --- | --- | --- |
+| Bật backend (cổng 8080) | `.\scripts\start-be.ps1` | `bash scripts/start-be.sh` |
+| Tắt backend | `.\scripts\stop-be.ps1` | `bash scripts/stop-be.sh` |
+| Bật web điều phối (5173) và app tài xế (5174) | `.\scripts\start-fe.ps1` | `bash scripts/start-fe.sh` |
+| Tắt frontend | `.\scripts\stop-fe.ps1` | `bash scripts/stop-fe.sh` |
+
+Script chỉ tắt tiến trình do chính nó bật.
+
 ## Chạy bằng IntelliJ IDEA (Ultimate)
 
 Cấu hình Run dùng chung nằm trong `.run/`, mở thư mục gốc của repo là thấy. Cần trước: `infra/.env`, `pnpm i` trong `frontend/`, Docker Engine trong WSL (các script ở `infra/local/` gọi `wsl -- docker compose`), và dự án Maven `backend/pom.xml` đã được IDE nạp.
