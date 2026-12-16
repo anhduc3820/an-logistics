@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { driverAccountOptions } from './driverAccounts';
 import { FLEET_VI } from './vi';
 
 type DriverDto = components['schemas']['DriverDto'];
@@ -110,6 +111,21 @@ export function DriversPage({ status, page }: DriversPageProps) {
           params: { path: { id: leavesTarget?.id ?? '' } },
         }),
       ),
+  });
+
+  const accountsQuery = useQuery({
+    queryKey: ['users', 'driver-accounts'],
+    enabled: createOpen,
+    queryFn: async () => {
+      const [users, drivers] = await Promise.all([
+        api.GET('/api/v1/users', { params: { query: { status: 'ACTIVE', size: 200 } } }),
+        api.GET('/api/v1/drivers', { params: { query: { includeArchived: true, size: 200 } } }),
+      ]);
+      return driverAccountOptions(
+        unwrapResponse(users).items ?? [],
+        unwrapResponse(drivers).items ?? [],
+      );
+    },
   });
 
   const createForm = useForm<z.infer<typeof createDriverSchema>>({
@@ -350,7 +366,23 @@ export function DriversPage({ status, page }: DriversPageProps) {
             <Controller
               name="userId"
               control={createForm.control}
-              render={({ field }) => <Input {...field} />}
+              render={({ field }) => (
+                <Select
+                  showSearch={{ optionFilterProp: 'label' }}
+                  value={field.value || null}
+                  loading={accountsQuery.isLoading}
+                  options={accountsQuery.data ?? []}
+                  placeholder={FLEET_VI.drivers.userIdPlaceholder}
+                  notFoundContent={
+                    accountsQuery.isError
+                      ? FLEET_VI.drivers.accountsForbidden
+                      : FLEET_VI.drivers.noAccounts
+                  }
+                  onChange={(v: string) => {
+                    field.onChange(v);
+                  }}
+                />
+              )}
             />
           </Form.Item>
           <Form.Item label={FLEET_VI.drivers.employeeCode}>
@@ -482,7 +514,7 @@ export function DriversPage({ status, page }: DriversPageProps) {
                   <Controller
                     name="expiresOn"
                     control={licenseForm.control}
-                    render={({ field }) => <Input {...field} placeholder="YYYY-MM-DD" />}
+                    render={({ field }) => <Input {...field} type="date" />}
                   />
                 </Form.Item>
               </Space>
@@ -549,22 +581,18 @@ export function DriversPage({ status, page }: DriversPageProps) {
                 })();
               }}
             >
-              <Form.Item>
+              <Form.Item label={FLEET_VI.drivers.fromDate}>
                 <Controller
                   name="fromDate"
                   control={leaveForm.control}
-                  render={({ field }) => (
-                    <Input {...field} placeholder="YYYY-MM-DD" style={{ width: 130 }} />
-                  )}
+                  render={({ field }) => <Input {...field} type="date" style={{ width: 160 }} />}
                 />
               </Form.Item>
-              <Form.Item>
+              <Form.Item label={FLEET_VI.drivers.toDate}>
                 <Controller
                   name="toDate"
                   control={leaveForm.control}
-                  render={({ field }) => (
-                    <Input {...field} placeholder="YYYY-MM-DD" style={{ width: 130 }} />
-                  )}
+                  render={({ field }) => <Input {...field} type="date" style={{ width: 160 }} />}
                 />
               </Form.Item>
               <Form.Item>

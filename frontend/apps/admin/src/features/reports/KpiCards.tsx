@@ -6,7 +6,8 @@ import { REPORTS_VI } from './vi';
 type KpiKey = keyof typeof REPORTS_VI.kpis;
 
 export function percentText(percent: number | undefined): string {
-  return percent === undefined ? '—' : `${formatNumber(percent, 1)}%`;
+  // API trả null khi mẫu số bằng 0
+  return typeof percent !== 'number' ? '—' : `${formatNumber(percent, 1)}%`;
 }
 
 const KEYS = Object.keys(REPORTS_VI.kpis) as KpiKey[];
@@ -37,7 +38,7 @@ export function KpiCards({ report }: { readonly report: KpiReport }) {
                 <Figure title={REPORTS_VI.kpis[key]} text={percentText(ratio?.percent)} />
                 <Typography.Text type="secondary">
                   {formatNumber(ratio?.numerator)} / {formatNumber(ratio?.denominator)}
-                  {target === undefined
+                  {typeof target !== 'number'
                     ? ''
                     : ` · ${REPORTS_VI.target} ${key === 'backfilled' ? `${REPORTS_VI.atMost} ` : ''}${String(target)}%`}
                 </Typography.Text>

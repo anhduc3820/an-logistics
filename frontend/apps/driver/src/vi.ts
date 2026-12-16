@@ -59,6 +59,8 @@ export const vi = {
     shiftClosed: 'Chưa mở ca làm việc',
     endShift: 'Kết thúc ca',
     endShiftConfirm: 'Đã ghi nhận yêu cầu kết thúc ca.',
+    endShiftBlockedTrip: 'Kết thúc chuyến đang chạy trước khi kết thúc ca.',
+    endShiftRejected: 'Máy chủ chưa cho kết thúc ca. Kiểm tra lại chuyến đang chạy.',
     consentActive: 'Đang bật chia sẻ vị trí trong ca',
     consentInactive: 'Đang tắt chia sẻ vị trí',
     withdrawConsent: 'Tắt chia sẻ vị trí',

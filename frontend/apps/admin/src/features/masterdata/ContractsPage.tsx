@@ -219,7 +219,12 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
             dataIndex: 'validTo',
             render: (v: string | undefined) => formatDate(v),
           },
-          { title: MASTERDATA_VI.contracts.periodType, dataIndex: 'periodType' },
+          {
+            title: MASTERDATA_VI.contracts.periodType,
+            dataIndex: 'periodType',
+            render: (v: keyof typeof MASTERDATA_VI.contracts.periodTypes) =>
+              MASTERDATA_VI.contracts.periodTypes[v],
+          },
           { title: MASTERDATA_VI.contracts.periodAnchorDay, dataIndex: 'periodAnchorDay' },
           {
             title: MASTERDATA_VI.common.status,
@@ -323,7 +328,7 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
                 <Controller
                   name="validFrom"
                   control={form.control}
-                  render={({ field }) => <Input {...field} placeholder="YYYY-MM-DD" />}
+                  render={({ field }) => <Input {...field} type="date" />}
                 />
               </Form.Item>
             </Col>
@@ -332,9 +337,7 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
                 <Controller
                   name="validTo"
                   control={form.control}
-                  render={({ field }) => (
-                    <Input {...field} value={field.value ?? ''} placeholder="YYYY-MM-DD" />
-                  )}
+                  render={({ field }) => <Input {...field} value={field.value ?? ''} type="date" />}
                 />
               </Form.Item>
             </Col>

@@ -28,7 +28,7 @@ export function registerDriverServiceWorker(
     });
   };
 
-  window.addEventListener('load', () => {
+  const register = () => {
     void navigator.serviceWorker
       .register('/driver/sw.js', { scope: '/driver/' })
       .then((registration) => {
@@ -48,5 +48,8 @@ export function registerDriverServiceWorker(
       .catch(() => {
         // Bỏ qua lỗi đăng ký SW ở môi trường phát triển hoặc trình duyệt bị giới hạn
       });
-  });
+  };
+  // Được gọi từ useEffect, lúc đó sự kiện load có thể đã bắn và sẽ không bắn lại
+  if (document.readyState === 'complete') register();
+  else window.addEventListener('load', register, { once: true });
 }

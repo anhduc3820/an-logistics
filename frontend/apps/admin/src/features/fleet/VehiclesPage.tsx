@@ -54,9 +54,9 @@ export function toVehicleFormValues(row: VehicleDto): VehicleFormValues {
     plate: row.plate ?? '',
     vehicleTypeId: row.vehicleTypeId ?? '',
     ownership: row.ownership === 'LEASED' ? 'LEASED' : 'OWNED',
-    ...(row.payloadKg !== undefined ? { payloadKg: row.payloadKg } : {}),
-    ...(row.grossWeightKg !== undefined ? { grossWeightKg: row.grossWeightKg } : {}),
-    defaultDriverId: row.defaultDriverId,
+    ...(typeof row.payloadKg === 'number' ? { payloadKg: row.payloadKg } : {}),
+    ...(typeof row.grossWeightKg === 'number' ? { grossWeightKg: row.grossWeightKg } : {}),
+    ...(row.defaultDriverId ? { defaultDriverId: row.defaultDriverId } : {}),
     archived: Boolean(row.archivedAt),
   };
 }
@@ -516,7 +516,11 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
           </Form.Item>
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item label={FLEET_VI.vehicles.payloadKg}>
+              <Form.Item
+                label={FLEET_VI.vehicles.payloadKg}
+                validateStatus={form.formState.errors.payloadKg ? 'error' : ''}
+                help={form.formState.errors.payloadKg ? FLEET_VI.common.invalidNumber : undefined}
+              >
                 <Controller
                   name="payloadKg"
                   control={form.control}
@@ -534,7 +538,13 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label={FLEET_VI.vehicles.grossWeightKg}>
+              <Form.Item
+                label={FLEET_VI.vehicles.grossWeightKg}
+                validateStatus={form.formState.errors.grossWeightKg ? 'error' : ''}
+                help={
+                  form.formState.errors.grossWeightKg ? FLEET_VI.common.invalidNumber : undefined
+                }
+              >
                 <Controller
                   name="grossWeightKg"
                   control={form.control}
@@ -663,8 +673,8 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
                     <Input
                       {...field}
                       value={field.value ?? ''}
-                      placeholder="YYYY-MM-DD"
-                      style={{ width: 130 }}
+                      type="date"
+                      style={{ width: 160 }}
                     />
                   )}
                 />

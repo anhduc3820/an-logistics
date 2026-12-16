@@ -19,6 +19,12 @@ import { PLATFORM_VI } from './vi';
 
 type SettingItem = components['schemas']['SettingItem'];
 
+/** Nhãn tiếng Việt cho giá trị liệt kê của tham số; chuỗi khác giữ nguyên. */
+function enumLabel(value: string): string {
+  const labels: Partial<Record<string, string>> = PLATFORM_VI.settings.options;
+  return labels[value] ?? value;
+}
+
 export function SettingsPage() {
   const qc = useQueryClient();
   const { message } = AntdApp.useApp();
@@ -85,7 +91,7 @@ export function SettingsPage() {
           disabled={!canEdit}
           style={{ width: 220 }}
           value={typeof value === 'string' ? value : ''}
-          options={item.allowedValues.map((v) => ({ value: v, label: v }))}
+          options={item.allowedValues.map((v) => ({ value: v, label: enumLabel(v) }))}
           onChange={(val) => {
             setEdits((prev) => ({ ...prev, [key]: val }));
           }}
@@ -183,7 +189,9 @@ export function SettingsPage() {
             title: PLATFORM_VI.settings.defaultValue,
             dataIndex: 'defaultValue',
             render: (v: unknown) => (
-              <Typography.Text type="secondary">{JSON.stringify(v)}</Typography.Text>
+              <Typography.Text type="secondary">
+                {typeof v === 'string' ? enumLabel(v) : JSON.stringify(v)}
+              </Typography.Text>
             ),
           },
         ]}

@@ -2,6 +2,8 @@ export const LAYOUT_VI = {
   brand: 'An Logistics TMS',
   dashboardTitle: 'Tổng quan quản trị',
   dashboardWelcome: 'Chọn mục ở thanh điều hướng bên trái để quản lý hệ thống và danh mục vận tải.',
+  toggleMenu: 'Mở hoặc đóng menu',
+  forbidden: 'Bạn không có quyền xem trang này.',
   loadingSession: 'Đang kiểm tra phiên đăng nhập...',
   changePassword: 'Đổi mật khẩu',
   logout: 'Đăng xuất',

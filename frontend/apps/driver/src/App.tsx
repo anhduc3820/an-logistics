@@ -173,12 +173,22 @@ export function App() {
       hasActiveConsent,
     });
     await locationWatcher.stopAndFlush(hasActiveConsent);
-    await recordDriverAction(driverDb, { type: 'SHIFT_ENDED', location, payload: {} });
+    const event = await recordDriverAction(driverDb, {
+      type: 'SHIFT_ENDED',
+      location,
+      payload: {},
+    });
     await driverDb.meta.delete(LOCAL_SHIFT_KEY);
+    const openShift = bootstrap?.openShift ?? null;
     setBootstrap((prev) => (prev ? { ...prev, openShift: null } : prev));
     if (navigator.onLine) {
       await syncEngine.syncNow();
     }
+    const rejected = (await driverDb.outbox.get(event.eventId))?.status === 'REJECTED';
+    if (rejected) {
+      setBootstrap((prev) => (prev ? { ...prev, openShift } : prev));
+    }
+    return !rejected;
   };
 
   const trySync = useCallback(() => {

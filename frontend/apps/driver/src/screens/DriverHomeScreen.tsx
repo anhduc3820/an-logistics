@@ -1,3 +1,4 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import {
   type DriverBootstrapData,
@@ -23,7 +24,8 @@ interface DriverHomeScreenProps {
   isSyncing: boolean;
   swUpdate: SwUpdateHandle | null;
   onSyncNow: () => void;
-  onEndShift: () => Promise<void>;
+  /** Trả false khi máy chủ từ chối sự kiện kết ca. */
+  onEndShift: () => Promise<boolean>;
   onConsentChanged: (active: boolean) => void;
   onLogout: () => Promise<void>;
   onOpenTrip: (tripId: string) => void;
@@ -56,6 +58,12 @@ export function DriverHomeScreen({
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  // Máy chủ từ chối kết ca khi còn chuyến đang chạy (BR-27), nên chặn ngay trên máy
+  const hasRunningTrip =
+    (useLiveQuery(() =>
+      driverDb.trips.filter((t) => t.status === 'IN_PROGRESS' && !t.rejected).count(),
+    ) ?? 0) > 0;
+
   const handleToggleConsent = async () => {
     setBusy(true);
     setError(null);
@@ -74,8 +82,8 @@ export function DriverHomeScreen({
     setBusy(true);
     setError(null);
     try {
-      await onEndShift();
-      setNotice(vi.home.endShiftConfirm);
+      if (await onEndShift()) setNotice(vi.home.endShiftConfirm);
+      else setError(vi.home.endShiftRejected);
     } finally {
       setBusy(false);
     }
@@ -180,11 +188,14 @@ export function DriverHomeScreen({
             <button
               type="button"
               className="btn-danger"
-              disabled={busy}
+              disabled={busy || hasRunningTrip}
               onClick={() => void handleEndShiftClick()}
             >
               {vi.home.endShift}
             </button>
+          )}
+          {bootstrap.openShift && hasRunningTrip && (
+            <p className="muted">{vi.home.endShiftBlockedTrip}</p>
           )}
         </section>
 

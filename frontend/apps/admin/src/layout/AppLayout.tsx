@@ -12,6 +12,7 @@ import {
   IdcardOutlined,
   KeyOutlined,
   LogoutOutlined,
+  MenuOutlined,
   SafetyOutlined,
   ScheduleOutlined,
   SettingOutlined,
@@ -25,8 +26,8 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { PermissionsProvider } from '@tms/ui';
-import { Button, Layout, Menu, Space, Spin, Typography, type MenuProps } from 'antd';
-import { useEffect, useMemo } from 'react';
+import { Button, Layout, Menu, Result, Space, Spin, Typography, type MenuProps } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
 import { useMe } from '../features/auth/useMe';
 import { useLiveStream } from '../lib/liveStream';
 import { api } from '../lib/api';
@@ -187,11 +188,22 @@ function isVisible(item: NavItemDef, perms: ReadonlySet<string>): boolean {
   return true;
 }
 
+/** Trang (kể cả trang con) người dùng được mở, theo cùng quyền với mục menu; máy chủ vẫn là nơi chặn thật. */
+export function canOpenPath(pathname: string, perms: ReadonlySet<string>): boolean {
+  const item = [...OPERATION_ITEMS, ...MASTERDATA_ITEMS, ...FLEET_ITEMS, ...PLATFORM_ITEMS]
+    .filter((d) => pathname === d.key || pathname.startsWith(`${d.key}/`))
+    .sort((a, b) => b.key.length - a.key.length)[0];
+  return item === undefined || isVisible(item, perms);
+}
+
 export function AppLayout() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const { data: me, isLoading } = useMe();
+  // Màn hẹp: menu mở đè lên chỗ của nội dung, nên đóng lại sau khi chọn mục
+  const [narrow, setNarrow] = useState(false);
+  const [menuClosed, setMenuClosed] = useState(false);
 
   const logoutMutation = useMutation({
     mutationFn: async () => {
@@ -257,7 +269,20 @@ export function AppLayout() {
   return (
     <PermissionsProvider permissions={permissions}>
       <Layout style={{ minHeight: '100vh' }}>
-        <Sider width={240} theme="light" style={{ borderRight: '1px solid #f0f0f0' }}>
+        <Sider
+          width={240}
+          theme="light"
+          breakpoint="lg"
+          collapsible
+          trigger={null}
+          collapsed={menuClosed}
+          onBreakpoint={(broken) => {
+            setNarrow(broken);
+            setMenuClosed(broken);
+          }}
+          collapsedWidth={0}
+          style={{ borderRight: '1px solid #f0f0f0' }}
+        >
           <div
             style={{
               padding: '16px 20px',
@@ -280,11 +305,14 @@ export function AppLayout() {
             items={menuItems}
             onClick={({ key }) => {
               void navigate({ to: key });
+              if (narrow) setMenuClosed(true);
             }}
           />
         </Sider>
-        <Layout>
+        {/* minWidth 0 để bảng rộng cuộn trong khung thay vì kéo giãn cả cột nội dung */}
+        <Layout style={{ minWidth: 0 }}>
           <Header
+            className="app-header"
             style={{
               background: '#fff',
               padding: '0 24px',
@@ -294,10 +322,23 @@ export function AppLayout() {
               borderBottom: '1px solid #f0f0f0',
             }}
           >
+            {narrow && (
+              <Button
+                type="text"
+                style={{ marginRight: 'auto' }}
+                aria-label={LAYOUT_VI.toggleMenu}
+                icon={<MenuOutlined />}
+                onClick={() => {
+                  setMenuClosed((closed) => !closed);
+                }}
+              />
+            )}
             <Space>
               <Typography.Text strong>{me.fullName ?? me.phone}</Typography.Text>
               <Button
                 type="text"
+                className="app-header-action"
+                aria-label={LAYOUT_VI.changePassword}
                 icon={<KeyOutlined />}
                 onClick={() => {
                   void navigate({ to: '/change-password' });
@@ -307,6 +348,8 @@ export function AppLayout() {
               </Button>
               <Button
                 type="text"
+                className="app-header-action"
+                aria-label={LAYOUT_VI.logout}
                 icon={<LogoutOutlined />}
                 loading={logoutMutation.isPending}
                 onClick={() => {
@@ -317,8 +360,12 @@ export function AppLayout() {
               </Button>
             </Space>
           </Header>
-          <Content style={{ padding: 24, background: '#f5f7fa' }}>
-            <Outlet />
+          <Content className="app-content" style={{ padding: 24, background: '#f5f7fa' }}>
+            {canOpenPath(pathname, new Set(permissions)) ? (
+              <Outlet />
+            ) : (
+              <Result status="403" title={LAYOUT_VI.forbidden} />
+            )}
           </Content>
         </Layout>
       </Layout>

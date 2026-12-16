@@ -2,6 +2,7 @@ package vn.anlogistics.tms.dispatch.application;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Map;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
@@ -28,6 +29,26 @@ class SyncConflictListener {
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
+    /** Tên thao tác theo tab 5, để người điều phối không phải đọc mã sự kiện. */
+    private static final Map<String, String> ACTION_NAMES = Map.ofEntries(
+            Map.entry("TRIP_SEEN", "Đã xem chuyến"),
+            Map.entry("TRIP_ACCEPTED", "Nhận chuyến"),
+            Map.entry("TRIP_REJECTED", "Từ chối chuyến"),
+            Map.entry("CHANGE_ACKNOWLEDGED", "Xác nhận đã xem thay đổi"),
+            Map.entry("TRIP_STARTED", "Bắt đầu chuyến"),
+            Map.entry("STOP_ARRIVED", "Đã tới điểm"),
+            Map.entry("STOP_WORK_STARTED", "Bắt đầu bốc/dỡ hàng"),
+            Map.entry("TASK_COMPLETED", "Hoàn thành việc"),
+            Map.entry("TASK_ISSUE_REPORTED", "Báo ngoại lệ"),
+            Map.entry("TASK_FAILED", "Không giao được"),
+            Map.entry("STOP_SKIPPED", "Bỏ qua điểm"),
+            Map.entry("STOPS_REORDERED", "Đổi thứ tự điểm"),
+            Map.entry("STOP_DEPARTED", "Rời điểm"),
+            Map.entry("TRIP_COMPLETED", "Kết thúc chuyến"),
+            Map.entry("INCIDENT_REPORTED", "Báo sự cố"),
+            Map.entry("SOS_RAISED", "SOS"),
+            Map.entry("SHIFT_ENDED", "Kết thúc ca"));
+
     SyncConflictListener(
             ProcessedEventRegistry processedEvents,
             WorkItemStore store,
@@ -49,7 +70,8 @@ class SyncConflictListener {
         }
         Instant now = Instant.now(clock);
         var itemId = ids.newId();
-        String title = "Tài xế gửi thao tác " + event.eventType() + " cho chuyến đã đổi, cần kiểm tra";
+        String action = ACTION_NAMES.getOrDefault(event.eventType(), event.eventType());
+        String title = "Tài xế gửi thao tác \"" + action + "\" cho chuyến đã đổi, cần kiểm tra";
         store.openSyncConflict(itemId, event, title, now);
         events.publishEvent(
                 new AuditRecord(event.companyId(), "WORK_ITEM_OPENED", "WorkItem", itemId, null, title, null, null));

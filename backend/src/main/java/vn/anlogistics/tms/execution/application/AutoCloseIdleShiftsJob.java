@@ -40,7 +40,7 @@ class AutoCloseIdleShiftsJob {
     @Transactional
     @Scheduled(cron = "0 */15 * * * *", zone = "Asia/Ho_Chi_Minh")
     @SchedulerLock(name = "execution.autoCloseIdleShifts", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
-    int closeIdleShifts() {
+    void closeIdleShifts() {
         Instant now = Instant.now(clock);
         int closed = 0;
         for (ShiftStore.ShiftRow shift : shiftStore.findAllOpenShifts()) {
@@ -55,6 +55,5 @@ class AutoCloseIdleShiftsJob {
         if (closed > 0) {
             log.info("Auto-closed {} idle driver shift(s)", closed);
         }
-        return closed;
     }
 }

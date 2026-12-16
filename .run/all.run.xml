@@ -1,0 +1,8 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="Chạy toàn bộ (local)" type="CompoundRunConfigurationType">
+    <toRun name="Backend (local)" type="SpringBootApplicationConfigurationType" />
+    <toRun name="Web điều phối" type="js.build_tools.npm" />
+    <toRun name="App tài xế" type="js.build_tools.npm" />
+    <method v="2" />
+  </configuration>
+</component>

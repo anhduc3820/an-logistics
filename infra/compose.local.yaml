@@ -16,7 +16,7 @@ services:
       - pgdata:/var/lib/postgresql          # ảnh PostgreSQL 18 giữ dữ liệu dưới /var/lib/postgresql/18
       - ./postgres/initdb:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d tms"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d tms"]
       interval: 5s
       retries: 20
 
@@ -50,6 +50,11 @@ services:
         for i in $$(seq 1 30); do aws --endpoint-url http://s3:9000 s3 ls >/dev/null 2>&1 && break; sleep 1; done
         for b in tms-local-proofs tms-local-static tms-local-documents; do
           aws --endpoint-url http://s3:9000 s3 mb "s3://$$b" 2>/dev/null || true
+        done
+        # Trình duyệt PUT ảnh thẳng lên S3 bằng URL ký sẵn, như aws_s3_bucket_cors_configuration ở infra/terraform
+        cors='{"CORSRules":[{"AllowedOrigins":["http://localhost:5173","http://localhost:5174"],"AllowedMethods":["GET","PUT"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3000}]}'
+        for b in tms-local-proofs tms-local-documents; do
+          aws --endpoint-url http://s3:9000 s3api put-bucket-cors --bucket "$$b" --cors-configuration "$$cors" || true
         done
         aws --endpoint-url http://s3:9000 s3 ls
 
