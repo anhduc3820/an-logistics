@@ -1,3 +1,4 @@
+import { PlusOutlined, TeamOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
@@ -21,6 +22,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
 import { MASTERDATA_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type CarrierView = components['schemas']['CarrierView'];
 type CarrierVehicleView = components['schemas']['CarrierVehicleView'];
@@ -148,11 +150,12 @@ export function CarriersPage() {
 
   return (
     <Card
-      title={MASTERDATA_VI.carriers.title}
+      title={<PageTitle icon={<TeamOutlined />}>{MASTERDATA_VI.carriers.title}</PageTitle>}
       extra={
         <Can permission="carrier.write">
           <Button
             type="primary"
+            icon={<PlusOutlined aria-hidden />}
             onClick={() => {
               saveMutation.reset();
               setEditing(null);

@@ -1,4 +1,5 @@
 import { vi } from '../vi.js';
+import { Icon } from '../icons.js';
 
 export interface SyncStatus {
   isOnline: boolean;
@@ -39,6 +40,7 @@ export function SyncStatusBar({
             disabled={isSyncing || !isOnline}
             onClick={onSyncNow}
           >
+            <Icon name="sync" />
             {isSyncing ? vi.home.syncing : vi.home.syncNow}
           </button>
         )}

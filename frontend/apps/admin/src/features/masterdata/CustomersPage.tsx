@@ -1,3 +1,4 @@
+import { ContactsOutlined, PlusOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -28,6 +29,7 @@ import { api } from '../../lib/api';
 import { MASTERDATA_VI } from './vi';
 import { NotificationSettingsDrawer } from './NotificationSettingsDrawer';
 import { RowActions } from '../../lib/RowActions';
+import { PageTitle } from '../../lib/PageTitle';
 
 type CustomerView = components['schemas']['CustomerView'];
 type PartyView = components['schemas']['PartyView'];
@@ -248,10 +250,10 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
 
   return (
     <Card
-      title={MASTERDATA_VI.customers.title}
+      title={<PageTitle icon={<ContactsOutlined />}>{MASTERDATA_VI.customers.title}</PageTitle>}
       extra={
         <Can permission="masterdata.write">
-          <Button type="primary" onClick={openCreate}>
+          <Button type="primary" icon={<PlusOutlined aria-hidden />} onClick={openCreate}>
             {MASTERDATA_VI.common.create}
           </Button>
         </Can>

@@ -1,3 +1,4 @@
+import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ApiError, unwrapResponse } from '@tms/api-client';
@@ -9,6 +10,7 @@ import { api } from '../../lib/api';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import type { RecurringOrderView } from './recurringForm';
 import { RECURRING_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 const STATUS_COLOR = { ACTIVE: 'green', PAUSED: 'orange', ARCHIVED: 'default' } as const;
 
@@ -56,11 +58,12 @@ export function RecurringOrdersPage() {
 
   return (
     <Card
-      title={RECURRING_VI.title}
+      title={<PageTitle icon={<SyncOutlined />}>{RECURRING_VI.title}</PageTitle>}
       extra={
         <Can permission="order.write">
           <Button
             type="primary"
+            icon={<PlusOutlined aria-hidden />}
             onClick={() => {
               void navigate({ to: '/recurring-orders/new', search: { fromOrder: undefined } });
             }}

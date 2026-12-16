@@ -1,3 +1,4 @@
+import { TruckOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -57,88 +58,87 @@ export function LoginPage({ reason }: LoginPageProps) {
   const problem = loginMutation.error instanceof ApiError ? loginMutation.error.problem : null;
 
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: '#f5f7fa',
-        padding: 16,
-      }}
-    >
-      <Card style={{ width: '100%', maxWidth: 400 }}>
-        <Typography.Title level={4} style={{ marginBottom: 4, textAlign: 'center' }}>
-          {AUTH_VI.appTitle}
-        </Typography.Title>
-        <Typography.Paragraph type="secondary" style={{ textAlign: 'center', marginBottom: 24 }}>
-          {AUTH_VI.companyName}
-        </Typography.Paragraph>
-
-        {reason === 'SESSION_REVOKED' && (
-          <Alert
-            type="warning"
-            showIcon
-            title={AUTH_VI.sessionRevokedBanner}
-            style={{ marginBottom: 16 }}
-          />
-        )}
-        {reason === 'UNAUTHENTICATED' && (
-          <Alert
-            type="info"
-            showIcon
-            title={AUTH_VI.sessionExpiredBanner}
-            style={{ marginBottom: 16 }}
-          />
-        )}
-
-        <FieldErrorsAlert problem={problem} />
-
-        <Form
-          layout="vertical"
-          onFinish={() => {
-            void handleSubmit((values) => {
-              loginMutation.mutate(values);
-            })();
-          }}
-        >
-          <Form.Item
-            label={AUTH_VI.phoneLabel}
-            validateStatus={errors.phone ? 'error' : ''}
-            help={errors.phone?.message}
-          >
-            <Controller
-              name="phone"
-              control={control}
-              render={({ field }) => (
-                <Input {...field} placeholder={AUTH_VI.phonePlaceholder} autoComplete="username" />
-              )}
-            />
-          </Form.Item>
-
-          <Form.Item
-            label={AUTH_VI.passwordLabel}
-            validateStatus={errors.password ? 'error' : ''}
-            help={errors.password?.message}
-          >
-            <Controller
-              name="password"
-              control={control}
-              render={({ field }) => (
-                <Input.Password
-                  {...field}
-                  placeholder={AUTH_VI.passwordPlaceholder}
-                  autoComplete="current-password"
-                />
-              )}
-            />
-          </Form.Item>
-
-          <Button type="primary" htmlType="submit" block loading={loginMutation.isPending}>
+    <div className="login-page">
+      <div className="login-brand">
+        <TruckOutlined className="login-brand-icon" aria-hidden />
+        <h1>{AUTH_VI.appTitle}</h1>
+        <p>{AUTH_VI.companyName}</p>
+      </div>
+      <div className="login-form">
+        <Card style={{ width: '100%', maxWidth: 400 }}>
+          <Typography.Title level={4} style={{ marginBottom: 24 }}>
             {AUTH_VI.loginButton}
-          </Button>
-        </Form>
-      </Card>
+          </Typography.Title>
+
+          {reason === 'SESSION_REVOKED' && (
+            <Alert
+              type="warning"
+              showIcon
+              title={AUTH_VI.sessionRevokedBanner}
+              style={{ marginBottom: 16 }}
+            />
+          )}
+          {reason === 'UNAUTHENTICATED' && (
+            <Alert
+              type="info"
+              showIcon
+              title={AUTH_VI.sessionExpiredBanner}
+              style={{ marginBottom: 16 }}
+            />
+          )}
+
+          <FieldErrorsAlert problem={problem} />
+
+          <Form
+            layout="vertical"
+            onFinish={() => {
+              void handleSubmit((values) => {
+                loginMutation.mutate(values);
+              })();
+            }}
+          >
+            <Form.Item
+              label={AUTH_VI.phoneLabel}
+              validateStatus={errors.phone ? 'error' : ''}
+              help={errors.phone?.message}
+            >
+              <Controller
+                name="phone"
+                control={control}
+                render={({ field }) => (
+                  <Input
+                    {...field}
+                    placeholder={AUTH_VI.phonePlaceholder}
+                    autoComplete="username"
+                  />
+                )}
+              />
+            </Form.Item>
+
+            <Form.Item
+              label={AUTH_VI.passwordLabel}
+              validateStatus={errors.password ? 'error' : ''}
+              help={errors.password?.message}
+            >
+              <Controller
+                name="password"
+                control={control}
+                render={({ field }) => (
+                  <Input.Password
+                    {...field}
+                    placeholder={AUTH_VI.passwordPlaceholder}
+                    autoComplete="current-password"
+                  />
+                )}
+              />
+            </Form.Item>
+
+            <Button type="primary" htmlType="submit" block loading={loginMutation.isPending}>
+              {AUTH_VI.loginButton}
+            </Button>
+          </Form>
+        </Card>
+      </div>
     </div>
   );
 }

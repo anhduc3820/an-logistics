@@ -1,3 +1,4 @@
+import { SaveOutlined } from '@ant-design/icons';
 /* eslint-disable @typescript-eslint/restrict-template-expressions -- đường dẫn trường của React Hook Form cần chỉ số kiểu số */
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -621,7 +622,12 @@ function OrderForm({
 
         <div className="form-actions">
           <Space>
-            <Button type="primary" htmlType="submit" loading={save.isPending}>
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={save.isPending}
+              icon={<SaveOutlined aria-hidden />}
+            >
               {ORDERS_VI.save}
             </Button>
             <Button

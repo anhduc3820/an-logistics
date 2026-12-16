@@ -6,6 +6,7 @@ import { type LocalTrip, type TmsDriverDb } from '../db/driverDb.js';
 import { sortStopsForRoute } from '../trips/localEffects.js';
 import { activeStop, directionsUrl, nextStopStep } from '../trips/stopActions.js';
 import { vi } from '../vi.js';
+import { Icon } from '../icons.js';
 
 const FINISHED = new Set(['COMPLETED', 'CANCELLED', 'TRANSFERRED']);
 
@@ -59,7 +60,7 @@ export function TripList({ db, onOpen }: TripListProps) {
       <button
         key={trip.id}
         type="button"
-        className="trip-item"
+        className={trip.status === 'IN_PROGRESS' ? 'trip-item running' : 'trip-item'}
         onClick={() => {
           onOpen(trip.id);
         }}
@@ -104,7 +105,7 @@ export function TripList({ db, onOpen }: TripListProps) {
 
   return (
     <>
-      <section className="card">
+      <section className="trip-section">
         <h2>{vi.trips.current}</h2>
         {current.length === 0 ? (
           <p className="muted">{vi.trips.empty}</p>
@@ -120,11 +121,13 @@ export function TripList({ db, onOpen }: TripListProps) {
                 target="_blank"
                 rel="noopener noreferrer"
               >
+                <Icon name="navigate" />
                 {vi.stops.navigate}
               </a>
             )}
             {contact?.contactPhone && (
               <a className="btn-secondary" href={`tel:${contact.contactPhone}`}>
+                <Icon name="phone" />
                 {vi.trips.call(contact.contactName ?? '')}
               </a>
             )}
@@ -132,7 +135,7 @@ export function TripList({ db, onOpen }: TripListProps) {
         )}
       </section>
       {history.length > 0 && (
-        <section className="card">
+        <section className="trip-section">
           <h2>{vi.trips.history}</h2>
           {history.map((trip) => card(trip, true))}
         </section>

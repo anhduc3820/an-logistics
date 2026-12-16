@@ -1,3 +1,4 @@
+import { PlusOutlined, TagsOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -22,6 +23,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
 import { PLATFORM_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type ReasonCodeView = components['schemas']['ReasonCodeView'];
 
@@ -125,11 +127,12 @@ export function ReasonCodesPage({ group }: ReasonCodesPageProps) {
 
   return (
     <Card
-      title={PLATFORM_VI.reasonCodes.title}
+      title={<PageTitle icon={<TagsOutlined />}>{PLATFORM_VI.reasonCodes.title}</PageTitle>}
       extra={
         <Can permission="settings.manage">
           <Button
             type="primary"
+            icon={<PlusOutlined aria-hidden />}
             onClick={() => {
               createMutation.reset();
               setCreateOpen(true);

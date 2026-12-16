@@ -1,3 +1,4 @@
+import { DownloadOutlined, PlusOutlined, ShoppingOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
@@ -7,6 +8,7 @@ import { Alert, Button, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { api } from '../../lib/api';
 import { useCustomerOptions } from './useOrderCatalogs';
 import { ORDERS_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type OrderSummary = components['schemas']['OrderSummaryView'];
 type OrderStatusCode = NonNullable<OrderSummary['status']>;
@@ -72,10 +74,11 @@ export function OrdersPage({ q, status, customerId, page }: OrdersPageProps) {
 
   return (
     <Card
-      title={ORDERS_VI.title}
+      title={<PageTitle icon={<ShoppingOutlined />}>{ORDERS_VI.title}</PageTitle>}
       extra={
         <Space>
           <Button
+            icon={<DownloadOutlined aria-hidden />}
             loading={exporting}
             onClick={() => {
               exportMutation.mutate();
@@ -86,6 +89,7 @@ export function OrdersPage({ q, status, customerId, page }: OrdersPageProps) {
           <Can permission="order.write">
             <Button
               type="primary"
+              icon={<PlusOutlined aria-hidden />}
               onClick={() => {
                 void navigate({ to: '/orders/new', search: { from: undefined } });
               }}
@@ -199,7 +203,11 @@ export function OrdersPage({ q, status, customerId, page }: OrdersPageProps) {
             title: ORDERS_VI.weight,
             render: (_, row) => formatWeightKg(row.totalWeightKg),
           },
-          { title: ORDERS_VI.createdAt, render: (_, row) => formatDateTime(row.createdAt) },
+          {
+            title: ORDERS_VI.createdAt,
+            className: 'nowrap',
+            render: (_, row) => formatDateTime(row.createdAt),
+          },
           {
             render: (_, row) => (
               <Can permission="order.write">

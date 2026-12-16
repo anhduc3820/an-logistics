@@ -1,3 +1,4 @@
+import { EnvironmentOutlined, UnorderedListOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import { formatDateTime, getStatusMeta, toVietnamInput, TRIP_STATUS } from '@tms/domain';
@@ -8,6 +9,7 @@ import { api } from '../../lib/api';
 import { buildFleetGeoJson, type FleetFeatureProperties } from './fleetGeoJson';
 import { useFleetMap } from './useFleetMap';
 import { MAP_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type SourceKey = keyof typeof MAP_VI.sources;
 
@@ -52,7 +54,7 @@ export function FleetMapPage() {
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-      <Card title={MAP_VI.title}>
+      <Card title={<PageTitle icon={<EnvironmentOutlined />}>{MAP_VI.title}</PageTitle>}>
         <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
         <div
           ref={containerRef}
@@ -60,7 +62,7 @@ export function FleetMapPage() {
           style={{ height: 480, borderRadius: 8, overflow: 'hidden' }}
         />
       </Card>
-      <Card title={MAP_VI.listTitle}>
+      <Card title={<PageTitle icon={<UnorderedListOutlined />}>{MAP_VI.listTitle}</PageTitle>}>
         <Table<FleetFeatureProperties>
           rowKey="vehicleId"
           size="small"

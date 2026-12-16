@@ -1,3 +1,4 @@
+import { WarningOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { formatDate } from '@tms/domain';
@@ -5,6 +6,7 @@ import { FieldErrorsAlert } from '@tms/ui';
 import { Card, Table, Tag } from 'antd';
 import { api } from '../../lib/api';
 import { FLEET_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type ExpiringDocument = components['schemas']['ExpiringDocumentView'];
 
@@ -26,7 +28,7 @@ export function ExpiringDocumentsPage() {
   });
 
   return (
-    <Card title={FLEET_VI.expiringTitle}>
+    <Card title={<PageTitle icon={<WarningOutlined />}>{FLEET_VI.expiringTitle}</PageTitle>}>
       <FieldErrorsAlert problem={query.error instanceof ApiError ? query.error.problem : null} />
       <Table<ExpiringDocument>
         rowKey={(row) => row.documentId ?? ''}

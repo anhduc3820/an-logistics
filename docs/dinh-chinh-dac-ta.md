@@ -2105,3 +2105,12 @@ Chủ dự án duyệt thiết kế `docs/superpowers/specs/2026-12-16-uiux-admi
 - **Web điều phối:** trang chủ hiện số liệu theo quyền (`trip.read`, `fleet.read`, `report.read`) bằng API sẵn có; bảng điều phối dùng thẻ cho chuyến trong ngày; thao tác phụ trên dòng nằm trong menu "Thêm thao tác"; thanh lưu dính đáy ở biểu mẫu đơn.
 - **Font:** Be Vietnam Pro và Barlow Condensed đóng gói qua `@fontsource`, không tải từ CDN.
 - Sửa: tab 5.
+
+## Đ-58. Chỉnh màu, icon và bố cục giao diện (2026-12-16)
+
+Bổ sung cho Đ-57, không đổi API, CSDL, quyền hay luật nghiệp vụ. Chủ dự án bỏ bản đầu (gradient, xanh than đậm, viền màu) vì trông giả.
+
+- **Màu:** nền trung tính `#F6F7F9`, chữ `#1F2933`, một màu nhấn `#2F6690`, khung `brand` `#2B3F55`; không gradient, không bóng đổ đậm. Màu xanh lá, vàng, đỏ chỉ dùng cho trạng thái. Vàng biển số chỉ còn ở biển số và điểm "đang ở đây" trên trục.
+- **Icon:** web điều phối dùng bộ outlined của Ant Design cho tiêu đề trang, khối số liệu và nút chính; app tài xế dùng SVG nét mảnh đóng sẵn trong mã. Icon luôn đi kèm chữ.
+- **Web điều phối:** thanh bên nền trắng; trang đăng nhập chia hai nửa; lịch xe và việc cần xử lý đứng cạnh nhau từ 1360 px; mã và ngày giờ không gãy dòng.
+- **App tài xế:** chuyến đang chạy có viền màu nhấn; thanh dưới có icon kèm chữ.

@@ -1,3 +1,4 @@
+import { CarOutlined, PlusOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -34,6 +35,7 @@ import { api } from '../../lib/api';
 import { FLEET_VI } from './vi';
 import { PlateBadge } from '@tms/ui';
 import { RowActions } from '../../lib/RowActions';
+import { PageTitle } from '../../lib/PageTitle';
 
 type VehicleDto = components['schemas']['VehicleDto'];
 type ComplianceDocumentDto = components['schemas']['ComplianceDocumentDto'];
@@ -294,7 +296,7 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
 
   return (
     <Card
-      title={FLEET_VI.vehicles.title}
+      title={<PageTitle icon={<CarOutlined />}>{FLEET_VI.vehicles.title}</PageTitle>}
       extra={
         <Space>
           <Button
@@ -307,6 +309,7 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
           <Can permission="fleet.write">
             <Button
               type="primary"
+              icon={<PlusOutlined aria-hidden />}
               onClick={() => {
                 saveMutation.reset();
                 setEditing(null);

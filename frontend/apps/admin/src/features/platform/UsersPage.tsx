@@ -1,3 +1,4 @@
+import { PlusOutlined, UserOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -24,6 +25,7 @@ import { z } from 'zod';
 import { api } from '../../lib/api';
 import { PLATFORM_VI } from './vi';
 import { RowActions } from '../../lib/RowActions';
+import { PageTitle } from '../../lib/PageTitle';
 
 type UserView = components['schemas']['UserView'];
 type SessionView = components['schemas']['SessionView'];
@@ -205,11 +207,12 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
 
   return (
     <Card
-      title={PLATFORM_VI.users.title}
+      title={<PageTitle icon={<UserOutlined />}>{PLATFORM_VI.users.title}</PageTitle>}
       extra={
         <Can permission="user.manage">
           <Button
             type="primary"
+            icon={<PlusOutlined aria-hidden />}
             onClick={() => {
               createMutation.reset();
               setCreateOpen(true);

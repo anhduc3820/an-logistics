@@ -1,3 +1,4 @@
+import { SafetyOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
@@ -17,6 +18,7 @@ import {
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { PLATFORM_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type RoleView = components['schemas']['RoleView'];
 
@@ -145,7 +147,7 @@ export function RolesPage() {
   return (
     <Row gutter={16}>
       <Col xs={24} md={8}>
-        <Card title={PLATFORM_VI.roles.title}>
+        <Card title={<PageTitle icon={<SafetyOutlined />}>{PLATFORM_VI.roles.title}</PageTitle>}>
           <List
             loading={rolesQuery.isLoading}
             dataSource={rolesQuery.data ?? []}

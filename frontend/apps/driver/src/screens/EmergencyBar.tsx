@@ -8,6 +8,7 @@ import { vi } from '../vi.js';
 import { buildChecked, captureErrorText, PhotoList, stampFor } from './ProofParts.js';
 import { ReasonSelect } from './ReasonSelect.js';
 import { type RejectReason } from './TripActions.js';
+import { Icon } from '../icons.js';
 
 /** Giữ nút đủ lâu mới gửi SOS, tránh bấm nhầm (tab 5). */
 export const SOS_HOLD_MS = 2000;
@@ -96,7 +97,7 @@ export function EmergencyBar({
     cancel();
   };
 
-  const tabButton = (key: DriverTab, label: string) => (
+  const tabButton = (key: DriverTab, label: string, icon: 'truck' | 'clock') => (
     <button
       type="button"
       className={`nav-item${tab === key ? ' active' : ''}`}
@@ -105,6 +106,7 @@ export function EmergencyBar({
         onTab?.(key);
       }}
     >
+      <Icon name={icon} className="nav-icon" />
       {label}
     </button>
   );
@@ -127,6 +129,7 @@ export function EmergencyBar({
           </p>
           {hotline && (
             <a className="btn-primary" href={`tel:${hotline}`}>
+              <Icon name="phone" />
               {vi.emergency.call}
             </a>
           )}
@@ -142,8 +145,8 @@ export function EmergencyBar({
         </div>
       )}
       <nav className="bottom-nav" aria-label={vi.nav.label}>
-        {tabButton('trips', vi.nav.trips)}
-        {tabButton('shift', vi.nav.shift)}
+        {tabButton('trips', vi.nav.trips, 'truck')}
+        {tabButton('shift', vi.nav.shift, 'clock')}
         {inShift && (
           <button
             type="button"
@@ -207,6 +210,7 @@ export function IncidentReport({
         setReporting(true);
       }}
     >
+      <Icon name="alert" />
       {vi.emergency.report}
     </button>
   );

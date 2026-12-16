@@ -21,6 +21,7 @@ import { ReorderStopsSheet } from './ReorderStopsSheet.js';
 import { StartTripSheet } from './StartTripSheet.js';
 import { TaskProofForm } from './TaskProofForm.js';
 import { type RejectReason } from './TripActions.js';
+import { Icon } from '../icons.js';
 
 type HandledBy = 'DRIVER' | 'WAREHOUSE' | 'HIRED';
 type Sheet =
@@ -110,6 +111,7 @@ export function StopExecution({
             setSheet('start');
           }}
         >
+          <Icon name="play" />
           {vi.start.open}
         </button>
       </div>
@@ -206,6 +208,7 @@ export function StopExecution({
         setSheet('finish');
       }}
     >
+      <Icon name="check" />
       {vi.finish.open}
     </button>
   );

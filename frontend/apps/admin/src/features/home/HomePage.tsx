@@ -1,3 +1,11 @@
+import {
+  CarOutlined,
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  InboxOutlined,
+  ScheduleOutlined,
+  WarningOutlined,
+} from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { unwrapResponse } from '@tms/api-client';
@@ -17,20 +25,29 @@ interface StatProps {
   readonly to: string;
   readonly loading: boolean;
   readonly failed: boolean;
+  readonly icon: ReactNode;
+  readonly tone?: 'warning';
 }
 
 // Khoá cache riêng (vẫn cùng tiền tố để luồng trực tiếp làm mới): nếu dùng chung khoá với trang chi
 // tiết thì trang đó hiện lại số tải lúc đăng nhập, thiếu dữ liệu vừa tạo.
 
 /** Một con số dẫn tới đúng trang xử lý nó. Khối lỗi chỉ báo ở khối đó. */
-function Stat({ title, value, to, loading, failed }: StatProps) {
+function Stat({ title, value, to, loading, failed, icon, tone }: StatProps) {
   return (
-    <Col xs={24} sm={12} xl={6}>
+    <Col xs={12} xl={8}>
       <Link to={to} className="stat-link">
-        <Card className="stat-card">
-          <div className="stat-value">{loading ? <Spin /> : failed ? '—' : value}</div>
-          <div className="stat-title">{title}</div>
-          {failed && <Typography.Text type="danger">{HOME_VI.loadFailed}</Typography.Text>}
+        <Card className={tone ? `stat-card ${tone}` : 'stat-card'}>
+          <div className="stat-body">
+            <span className="stat-icon" aria-hidden="true">
+              {icon}
+            </span>
+            <div>
+              <div className="stat-value">{loading ? <Spin /> : failed ? '—' : value}</div>
+              <div className="stat-title">{title}</div>
+              {failed && <Typography.Text type="danger">{HOME_VI.loadFailed}</Typography.Text>}
+            </div>
+          </div>
         </Card>
       </Link>
     </Col>
@@ -50,15 +67,22 @@ function TripStats() {
     <>
       <Stat
         {...state}
+        icon={<InboxOutlined />}
         title={HOME_VI.waitingOrders}
         value={board.data?.waitingOrders?.length ?? 0}
       />
       <Stat
         {...state}
+        icon={<CarOutlined />}
         title={HOME_VI.runningTrips}
         value={trips.filter((t) => t.status === 'IN_PROGRESS').length}
       />
-      <Stat {...state} title={HOME_VI.tripsToday} value={trips.length} />
+      <Stat
+        {...state}
+        icon={<ScheduleOutlined />}
+        title={HOME_VI.tripsToday}
+        value={trips.length}
+      />
     </>
   );
 }
@@ -70,6 +94,8 @@ function ExpiringStat() {
   });
   return (
     <Stat
+      icon={<WarningOutlined />}
+      {...((query.data?.length ?? 0) > 0 ? { tone: 'warning' as const } : {})}
       title={HOME_VI.expiring}
       value={query.data?.length ?? 0}
       to="/expiring-documents"
@@ -87,9 +113,15 @@ function KpiStats() {
   const state = { to: '/reports', loading: kpis.isLoading, failed: kpis.isError };
   return (
     <>
-      <Stat {...state} title={HOME_VI.completedTrips} value={kpis.data?.completedTrips ?? 0} />
       <Stat
         {...state}
+        icon={<CheckCircleOutlined />}
+        title={HOME_VI.completedTrips}
+        value={kpis.data?.completedTrips ?? 0}
+      />
+      <Stat
+        {...state}
+        icon={<ClockCircleOutlined />}
         title={HOME_VI.onTime}
         value={percentText(kpis.data?.onTime?.value?.percent)}
       />

@@ -28,7 +28,15 @@ export default function ReportChart({
       grid: { left: 48, right: 16, top: 16, bottom: 32 },
       xAxis: { type: 'category', data: [...labels] },
       yAxis: { type: 'value', minInterval: 1 },
-      series: [{ type: 'bar', name: title, data: [...values] }],
+      series: [
+        {
+          type: 'bar',
+          name: title,
+          data: [...values],
+          barMaxWidth: 48,
+          itemStyle: { color: '#2f6690', borderRadius: [6, 6, 0, 0] },
+        },
+      ],
     });
     const resize = () => {
       chart.resize();

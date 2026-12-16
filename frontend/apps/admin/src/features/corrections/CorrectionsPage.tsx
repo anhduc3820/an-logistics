@@ -1,3 +1,4 @@
+import { EditOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import {
@@ -15,6 +16,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api';
 import { CorrectionDialog } from './CorrectionDialog';
 import { CORRECTIONS_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type Correction = components['schemas']['CorrectionView'];
 type TripSummary = components['schemas']['TripSummaryView'];
@@ -200,7 +202,7 @@ function CompletedTrips() {
 export function CorrectionsPage() {
   const { hasPermission } = usePermissions();
   return (
-    <Card title={CORRECTIONS_VI.title}>
+    <Card title={<PageTitle icon={<EditOutlined />}>{CORRECTIONS_VI.title}</PageTitle>}>
       <Tabs
         items={[
           ...(hasPermission('edit.approve')

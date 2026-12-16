@@ -32,8 +32,11 @@ select {
 }
 
 :focus-visible {
-  outline: 3px solid var(--tms-plate);
+  outline: 3px solid var(--tms-action);
   outline-offset: 2px;
+}
+.driver-header :focus-visible {
+  outline-color: #ffffff;
 }
 
 .driver-shell {
@@ -47,7 +50,7 @@ select {
 .driver-header {
   background: var(--tms-brand);
   color: #ffffff;
-  padding: 12px 16px;
+  padding: 14px 16px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -72,6 +75,15 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+}
+.status-text > :first-child::before {
+  content: '';
+  display: inline-block;
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  background: currentcolor;
 }
 .status-bar.online {
   background: var(--tms-success-bg);
@@ -119,8 +131,9 @@ select {
 .card {
   background: var(--tms-surface);
   border: 1px solid var(--tms-line);
-  border-radius: 14px;
-  padding: 14px;
+  border-radius: 16px;
+  box-shadow: var(--tms-shadow);
+  padding: 16px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -207,7 +220,7 @@ details.stop > :not(summary) {
   font-weight: 500;
 }
 .info-box {
-  background: #e6eefb;
+  background: var(--tms-info-bg);
   color: var(--tms-brand);
 }
 
@@ -289,9 +302,35 @@ button:disabled {
   font: inherit;
   color: var(--tms-ink);
   background: var(--tms-surface);
-  border: 1.5px solid var(--tms-line);
-  border-radius: 12px;
+  border: 1px solid var(--tms-line);
+  border-radius: 16px;
+  box-shadow: var(--tms-shadow);
   cursor: pointer;
+}
+.trip-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.trip-section h2 {
+  margin: 0;
+  color: var(--tms-muted);
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.trip-section p {
+  margin: 0;
+}
+/* Chuyến đang chạy: viền màu nhấn, không tô nền đậm */
+.trip-item.running {
+  border: 2px solid var(--tms-action);
+}
+.trip-item.running .next-stop {
+  align-self: stretch;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--tms-ground);
 }
 .trip-item-head {
   display: flex;
@@ -317,7 +356,7 @@ button:disabled {
   flex: none;
   padding: 2px 10px;
   border-radius: 999px;
-  background: #e6eefb;
+  background: var(--tms-info-bg);
   color: var(--tms-brand);
   font-size: 0.85rem;
   font-weight: 700;
@@ -399,7 +438,11 @@ button:disabled {
   border-top: 1px solid var(--tms-line);
 }
 .nav-item {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   border: none;
   border-top: 4px solid transparent;
   background: transparent;
@@ -412,6 +455,27 @@ button:disabled {
   border-top-color: var(--tms-brand);
   color: var(--tms-brand);
   font-weight: 700;
+}
+.icon {
+  flex: none;
+  width: 1.2em;
+  height: 1.2em;
+  margin-right: 0.45em;
+  vertical-align: -0.22em;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.nav-icon {
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .nav-item.sos {
   margin: 6px 8px;

@@ -1,3 +1,4 @@
+import { FileTextOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime, getStatusMeta, PAPERWORK_STATUS, type PaperworkStatus } from '@tms/domain';
@@ -7,6 +8,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import { PAPERWORK_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type Row = components['schemas']['PaperworkView'];
 
@@ -69,7 +71,7 @@ export function PaperworkPage() {
   const driverName = new Map(driverOptions.map((d) => [d.value, d.label]));
 
   return (
-    <Card title={PAPERWORK_VI.title}>
+    <Card title={<PageTitle icon={<FileTextOutlined />}>{PAPERWORK_VI.title}</PageTitle>}>
       <Space wrap style={{ marginBottom: 12 }}>
         <Select
           aria-label={PAPERWORK_VI.status}

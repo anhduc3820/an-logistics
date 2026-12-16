@@ -1,3 +1,11 @@
+import {
+  BellOutlined,
+  CarOutlined,
+  InboxOutlined,
+  NodeIndexOutlined,
+  PlusOutlined,
+  ScheduleOutlined,
+} from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import {
@@ -11,7 +19,7 @@ import {
 } from '@tms/domain';
 import { Can, FieldErrorsAlert, PlateBadge, RouteProgress } from '@tms/ui';
 import { Button, Card, Empty, Input, Segmented, Space, Table, Tag } from 'antd';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { api } from '../../lib/api';
 import {
   EMPTY_OUTSOURCE,
@@ -23,6 +31,7 @@ import { TripDrawer } from './TripDrawer';
 import { CopyTrackingLinkButton } from '../orders/CopyTrackingLinkButton';
 import { DISPATCH_VI } from './vi';
 import { WorkItemsPanel } from './WorkItemsPanel';
+import { PageTitle } from '../../lib/PageTitle';
 
 type WaitingOrder = components['schemas']['WaitingOrderView'];
 type BoardVehicle = components['schemas']['BoardVehicleView'];
@@ -79,17 +88,20 @@ export function DispatchBoardPage() {
   });
   const openItems = (workItems.data?.items ?? []).filter((i) => i.status !== 'CLOSED').length;
   const running = trips.filter((t) => t.status === 'IN_PROGRESS').length;
-  const count = (label: string, value: number, alert = false) => (
+  const count = (icon: ReactNode, label: string, value: number, alert = false) => (
     <div className={`board-count${alert && value > 0 ? ' alert' : ''}`}>
       <strong>{value}</strong>
-      {label}
+      <span>
+        <span aria-hidden="true">{icon}</span>
+        {label}
+      </span>
     </div>
   );
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
       <Card
-        title={DISPATCH_VI.title}
+        title={<PageTitle icon={<ScheduleOutlined />}>{DISPATCH_VI.title}</PageTitle>}
         extra={
           <Input
             type="date"
@@ -105,14 +117,17 @@ export function DispatchBoardPage() {
       >
         <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
         <div className="board-counts" style={{ marginBottom: 16 }}>
-          {count(DISPATCH_VI.waitingTitle, waiting.length)}
-          {count(DISPATCH_VI.runningTrips, running)}
-          {count(DISPATCH_VI.tripsTitle, trips.length)}
-          {count(DISPATCH_VI.workItemsTitle, openItems, true)}
+          {count(<InboxOutlined />, DISPATCH_VI.waitingTitle, waiting.length)}
+          {count(<CarOutlined />, DISPATCH_VI.runningTrips, running)}
+          {count(<NodeIndexOutlined />, DISPATCH_VI.tripsTitle, trips.length)}
+          {count(<BellOutlined />, DISPATCH_VI.workItemsTitle, openItems, true)}
         </div>
         <div className="board-columns">
           <div>
-            <Card type="inner" title={DISPATCH_VI.waitingTitle}>
+            <Card
+              type="inner"
+              title={<PageTitle icon={<InboxOutlined />}>{DISPATCH_VI.waitingTitle}</PageTitle>}
+            >
               <Can permission="trip.dispatch">
                 <Space wrap style={{ marginBottom: 12 }}>
                   <Segmented
@@ -151,6 +166,7 @@ export function DispatchBoardPage() {
                       selected.length === 0 || (outsourced && !outsourceComplete(outsource))
                     }
                     loading={create.isPending}
+                    icon={<PlusOutlined aria-hidden />}
                     onClick={() => {
                       create.mutate();
                     }}
@@ -204,7 +220,11 @@ export function DispatchBoardPage() {
             </Card>
           </div>
           <div>
-            <Card type="inner" title={DISPATCH_VI.tripsTitle} loading={board.isLoading}>
+            <Card
+              type="inner"
+              title={<PageTitle icon={<NodeIndexOutlined />}>{DISPATCH_VI.tripsTitle}</PageTitle>}
+              loading={board.isLoading}
+            >
               {trips.length === 0 ? (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={DISPATCH_VI.noTrips} />
               ) : (
@@ -232,10 +252,12 @@ export function DispatchBoardPage() {
                             ) : null}
                           </span>
                         </div>
-                        <div className="trip-card-head">
-                          <PlateBadge plate={plate.get(trip.vehicleId)} />
-                          <span>{trip.driverName ?? '—'}</span>
-                        </div>
+                        {(plate.get(trip.vehicleId) ?? trip.driverName) ? (
+                          <div className="trip-card-head">
+                            <PlateBadge plate={plate.get(trip.vehicleId)} />
+                            <span>{trip.driverName ?? '—'}</span>
+                          </div>
+                        ) : null}
                         <RouteProgress
                           done={done}
                           total={total}
@@ -257,45 +279,47 @@ export function DispatchBoardPage() {
         </div>
       </Card>
 
-      <Card title={DISPATCH_VI.scheduleTitle}>
-        <Table<BoardVehicle>
-          size="small"
-          scroll={{ x: 'max-content' }}
-          rowKey={(row) => row.id ?? ''}
-          dataSource={vehicles.filter((v) => v.kind !== 'TRAILER')}
-          pagination={{ pageSize: 15, hideOnSinglePage: true }}
-          columns={[
-            { title: DISPATCH_VI.vehicle, render: (_, row) => <PlateBadge plate={row.plate} /> },
-            {
-              title: DISPATCH_VI.status,
-              render: (_, row) => {
-                const meta = getStatusMeta(VEHICLE_AVAILABILITY, row.availability);
-                return <Tag color={meta.color}>{meta.label}</Tag>;
+      <div className="board-lower">
+        <Card title={<PageTitle icon={<CarOutlined />}>{DISPATCH_VI.scheduleTitle}</PageTitle>}>
+          <Table<BoardVehicle>
+            size="small"
+            scroll={{ x: 'max-content' }}
+            rowKey={(row) => row.id ?? ''}
+            dataSource={vehicles.filter((v) => v.kind !== 'TRAILER')}
+            pagination={{ pageSize: 15, hideOnSinglePage: true }}
+            columns={[
+              { title: DISPATCH_VI.vehicle, render: (_, row) => <PlateBadge plate={row.plate} /> },
+              {
+                title: DISPATCH_VI.status,
+                render: (_, row) => {
+                  const meta = getStatusMeta(VEHICLE_AVAILABILITY, row.availability);
+                  return <Tag color={meta.color}>{meta.label}</Tag>;
+                },
               },
-            },
-            {
-              title: DISPATCH_VI.time,
-              render: (_, row) => {
-                const own = trips.filter((t) => t.vehicleId === row.id);
-                return own.length === 0 ? (
-                  DISPATCH_VI.freeAllDay
-                ) : (
-                  <Space wrap>
-                    {own.map((t) => (
-                      <Tag
-                        key={t.id}
-                        color={getStatusMeta(TRIP_STATUS, t.status).color}
-                      >{`${t.code ?? ''}: ${formatDateTime(t.plannedStartAt)} – ${formatDateTime(t.plannedEndAt)}`}</Tag>
-                    ))}
-                  </Space>
-                );
+              {
+                title: DISPATCH_VI.time,
+                render: (_, row) => {
+                  const own = trips.filter((t) => t.vehicleId === row.id);
+                  return own.length === 0 ? (
+                    DISPATCH_VI.freeAllDay
+                  ) : (
+                    <Space wrap>
+                      {own.map((t) => (
+                        <Tag
+                          key={t.id}
+                          color={getStatusMeta(TRIP_STATUS, t.status).color}
+                        >{`${t.code ?? ''}: ${formatDateTime(t.plannedStartAt)} – ${formatDateTime(t.plannedEndAt)}`}</Tag>
+                      ))}
+                    </Space>
+                  );
+                },
               },
-            },
-          ]}
-        />
-      </Card>
+            ]}
+          />
+        </Card>
 
-      <WorkItemsPanel />
+        <WorkItemsPanel />
+      </div>
 
       {openTrip ? (
         <TripDrawer
