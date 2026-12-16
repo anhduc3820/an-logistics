@@ -1,3 +1,4 @@
+import { DownloadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import { FieldErrorsAlert } from '@tms/ui';
@@ -67,6 +68,7 @@ export function ExportBar({
           ]}
         />
         <Button
+          icon={<DownloadOutlined aria-hidden />}
           loading={start.isPending || (Boolean(jobId) && job.data?.status !== 'DONE' && !failed)}
           onClick={() => {
             start.mutate();

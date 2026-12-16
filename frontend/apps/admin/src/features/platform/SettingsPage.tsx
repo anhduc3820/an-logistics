@@ -1,3 +1,4 @@
+import { SettingOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
@@ -16,6 +17,7 @@ import {
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { PLATFORM_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type SettingItem = components['schemas']['SettingItem'];
 
@@ -144,7 +146,7 @@ export function SettingsPage() {
 
   return (
     <Card
-      title={PLATFORM_VI.settings.title}
+      title={<PageTitle icon={<SettingOutlined />}>{PLATFORM_VI.settings.title}</PageTitle>}
       extra={
         <Can permission="settings.manage">
           <Button

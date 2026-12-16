@@ -24,6 +24,7 @@ import { type SyncStatus, SyncStatusBar } from './SyncStatusBar.js';
 import { StopExecution } from './StopExecution.js';
 import { type TripActionProps, TripActions } from './TripActions.js';
 import { WaybillView } from './WaybillView.js';
+import { Icon } from '../icons.js';
 
 const WITH_WAYBILL = new Set(['ACCEPTED', 'IN_PROGRESS', 'TRANSFERRED', 'COMPLETED']);
 
@@ -237,6 +238,7 @@ export function TripDetailScreen({
                     setShowWaybill(true);
                   }}
                 >
+                  <Icon name="document" />
                   {vi.waybill.open}
                 </button>
               )}

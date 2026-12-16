@@ -1,3 +1,4 @@
+import { BellOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime, getStatusMeta, WORK_ITEM_SEVERITY, WORK_ITEM_STATUS } from '@tms/domain';
@@ -7,6 +8,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useMe } from '../auth/useMe';
 import { DISPATCH_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type WorkItem = components['schemas']['WorkItemView'];
 
@@ -59,7 +61,7 @@ export function WorkItemsPanel() {
   const failed = query.error ?? take.error ?? close.error ?? resolve.error;
 
   return (
-    <Card title={DISPATCH_VI.workItemsTitle}>
+    <Card title={<PageTitle icon={<BellOutlined />}>{DISPATCH_VI.workItemsTitle}</PageTitle>}>
       <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
       <Table<WorkItem>
         size="small"
@@ -77,7 +79,11 @@ export function WorkItemsPanel() {
             },
           },
           { title: DISPATCH_VI.workItem, dataIndex: 'title' },
-          { title: DISPATCH_VI.openedAt, render: (_, row) => formatDateTime(row.openedAt) },
+          {
+            title: DISPATCH_VI.openedAt,
+            className: 'nowrap',
+            render: (_, row) => formatDateTime(row.openedAt),
+          },
           {
             title: DISPATCH_VI.status,
             render: (_, row) => (

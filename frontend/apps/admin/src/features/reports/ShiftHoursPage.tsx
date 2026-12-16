@@ -1,3 +1,4 @@
+import { ClockCircleOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError } from '@tms/api-client';
 import { formatDate, formatDateTime, formatNumber } from '@tms/domain';
@@ -6,6 +7,7 @@ import { Alert, Card, Input, Space, Table } from 'antd';
 import { useState } from 'react';
 import { type DriverShiftHours, fetchShiftHours, type ShiftLine } from './reportsApi';
 import { SHIFT_HOURS_VI as T } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 /** Số phút thành "8 giờ 30 phút"; chưa có thì gạch ngang. */
 export function durationText(minutes: number | null | undefined): string {
@@ -55,7 +57,7 @@ export function ShiftHoursPage() {
   });
 
   return (
-    <Card title={T.title}>
+    <Card title={<PageTitle icon={<ClockCircleOutlined />}>{T.title}</PageTitle>}>
       <Alert type="info" showIcon title={T.hint} style={{ marginBottom: 12 }} />
       <Space wrap style={{ marginBottom: 12 }}>
         <Input

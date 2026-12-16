@@ -1,3 +1,4 @@
+import { EnvironmentOutlined, PlusOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -28,6 +29,7 @@ import { z } from 'zod';
 import { api } from '../../lib/api';
 import { useLocationMap } from './useMapLibre';
 import { MASTERDATA_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type LocationView = components['schemas']['LocationView'];
 
@@ -189,11 +191,12 @@ export function LocationsPage({ search, page }: LocationsPageProps) {
 
   return (
     <Card
-      title={MASTERDATA_VI.locations.title}
+      title={<PageTitle icon={<EnvironmentOutlined />}>{MASTERDATA_VI.locations.title}</PageTitle>}
       extra={
         <Can permission="masterdata.write">
           <Button
             type="primary"
+            icon={<PlusOutlined aria-hidden />}
             onClick={() => {
               saveMutation.reset();
               setEditing(null);

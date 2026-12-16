@@ -1,3 +1,4 @@
+import { AccountBookOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import {
@@ -15,6 +16,7 @@ import { LinesTable } from './LinesTable';
 import { PeriodDrawer } from './PeriodDrawer';
 import { ReopenRequestsPanel } from './ReopenRequestsPanel';
 import { SETTLEMENT_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type Period = components['schemas']['PeriodView'];
 
@@ -56,7 +58,7 @@ export function SettlementPage() {
   const failed = periods.error ?? awaiting.error;
 
   return (
-    <Card title={SETTLEMENT_VI.title}>
+    <Card title={<PageTitle icon={<AccountBookOutlined />}>{SETTLEMENT_VI.title}</PageTitle>}>
       <Space wrap style={{ marginBottom: 12 }}>
         <Select
           aria-label={SETTLEMENT_VI.customer}

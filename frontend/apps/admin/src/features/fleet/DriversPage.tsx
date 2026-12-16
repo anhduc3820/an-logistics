@@ -1,3 +1,4 @@
+import { IdcardOutlined, PlusOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -25,6 +26,7 @@ import { api } from '../../lib/api';
 import { driverAccountOptions } from './driverAccounts';
 import { FLEET_VI } from './vi';
 import { RowActions } from '../../lib/RowActions';
+import { PageTitle } from '../../lib/PageTitle';
 
 type DriverDto = components['schemas']['DriverDto'];
 type ComplianceDocumentDto = components['schemas']['ComplianceDocumentDto'];
@@ -230,11 +232,12 @@ export function DriversPage({ status, page }: DriversPageProps) {
 
   return (
     <Card
-      title={FLEET_VI.drivers.title}
+      title={<PageTitle icon={<IdcardOutlined />}>{FLEET_VI.drivers.title}</PageTitle>}
       extra={
         <Can permission="fleet.write">
           <Button
             type="primary"
+            icon={<PlusOutlined aria-hidden />}
             onClick={() => {
               createMutation.reset();
               setCreateOpen(true);

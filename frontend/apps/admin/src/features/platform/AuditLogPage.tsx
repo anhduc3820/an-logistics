@@ -1,3 +1,4 @@
+import { AuditOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { type components, unwrapResponse } from '@tms/api-client';
@@ -6,6 +7,7 @@ import { Button, Card, Descriptions, Drawer, Input, Space, Table, Tag, Typograph
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { PLATFORM_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 type AuditEntry = components['schemas']['AuditEntry'];
 
@@ -52,7 +54,7 @@ export function AuditLogPage({ entityType, entityId, page }: AuditLogPageProps) 
   };
 
   return (
-    <Card title={PLATFORM_VI.audit.title}>
+    <Card title={<PageTitle icon={<AuditOutlined />}>{PLATFORM_VI.audit.title}</PageTitle>}>
       <Space style={{ marginBottom: 16 }} wrap>
         <Input.Search
           allowClear

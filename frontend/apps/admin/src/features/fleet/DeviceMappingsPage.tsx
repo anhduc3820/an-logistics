@@ -1,3 +1,4 @@
+import { EnvironmentOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import { formatDateTime } from '@tms/domain';
@@ -6,6 +7,7 @@ import { Button, Card, Input, Select, Space, Table } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { FLEET_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 const VI = FLEET_VI.devices;
 
@@ -54,7 +56,7 @@ export function DeviceMappingsPage() {
   const failed = save.error ?? mappings.error;
 
   return (
-    <Card title={VI.title}>
+    <Card title={<PageTitle icon={<EnvironmentOutlined />}>{VI.title}</PageTitle>}>
       <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
       <Space wrap style={{ marginBottom: 12 }}>
         <Input

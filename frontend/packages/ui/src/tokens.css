@@ -9,22 +9,24 @@
 @import '@fontsource/barlow-condensed/latin-600.css';
 
 :root {
-  --tms-brand: #0b3a6e;
-  --tms-brand-strong: #082c55;
-  --tms-action: #1557b0;
-  --tms-action-hover: #10468f;
-  --tms-plate: #f7c600;
-  --tms-ink: #17212b;
-  --tms-muted: #5a6773;
-  --tms-ground: #eef1f4;
+  --tms-brand: #2b3f55;
+  --tms-brand-strong: #1f2f41;
+  --tms-action: #2f6690;
+  --tms-action-hover: #264f70;
+  --tms-plate: #f5d14e;
+  --tms-ink: #1f2933;
+  --tms-muted: #5f6b78;
+  --tms-ground: #f6f7f9;
   --tms-surface: #ffffff;
-  --tms-line: #d8dee4;
-  --tms-success: #157347;
-  --tms-success-bg: #e3f3ea;
-  --tms-danger: #b3261e;
-  --tms-danger-bg: #fcebeb;
-  --tms-warning: #8a5a00;
-  --tms-warning-bg: #fdf1d6;
+  --tms-line: #e4e7ec;
+  --tms-info-bg: #edf3f8;
+  --tms-shadow: 0 1px 2px rgb(31 41 51 / 5%);
+  --tms-success: #2f7a52;
+  --tms-success-bg: #e8f3ed;
+  --tms-danger: #b0413a;
+  --tms-danger-bg: #f9eceb;
+  --tms-warning: #8a6116;
+  --tms-warning-bg: #faf1dc;
   --tms-font: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --tms-font-plate: 'Barlow Condensed', 'Arial Narrow', sans-serif;
 }

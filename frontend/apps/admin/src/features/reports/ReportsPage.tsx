@@ -1,3 +1,4 @@
+import { BarChartOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { ApiError } from '@tms/api-client';
 import { Can, FieldErrorsAlert } from '@tms/ui';
@@ -8,6 +9,7 @@ import { KpiCards } from './KpiCards';
 import { groupLabel, OperationsTable } from './OperationsTable';
 import { fetchKpis, fetchOperations, type GroupBy, type ReportFilter } from './reportsApi';
 import { REPORTS_VI } from './vi';
+import { PageTitle } from '../../lib/PageTitle';
 
 const ReportChart = lazy(() => import('./ReportChart'));
 
@@ -31,7 +33,7 @@ export function ReportsPage() {
   const values = useMemo(() => rows.map((r) => r.completedTrips ?? 0), [rows]);
 
   return (
-    <Card title={REPORTS_VI.title}>
+    <Card title={<PageTitle icon={<BarChartOutlined />}>{REPORTS_VI.title}</PageTitle>}>
       <Space wrap style={{ marginBottom: 12 }}>
         <Input
           type="date"

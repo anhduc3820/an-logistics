@@ -14,6 +14,7 @@ import { type DriverTab, EmergencyBar, IncidentReport } from './EmergencyBar.js'
 import { PushOptIn } from './PushOptIn.js';
 import { SyncStatusBar } from './SyncStatusBar.js';
 import { TripList } from './TripList.js';
+import { Icon } from '../icons.js';
 
 interface DriverHomeScreenProps {
   driverName: string;
@@ -185,6 +186,7 @@ export function DriverHomeScreen({
                     disabled={busy || hasRunningTrip}
                     onClick={() => void handleEndShiftClick()}
                   >
+                    <Icon name="power" />
                     {vi.home.endShift}
                   </button>
                   {hasRunningTrip && <p className="muted">{vi.home.endShiftBlockedTrip}</p>}
@@ -226,6 +228,7 @@ export function DriverHomeScreen({
               <h2>{vi.home.accountCard}</h2>
               {hotline && (
                 <a className="btn-secondary" href={`tel:${hotline}`}>
+                  <Icon name="phone" />
                   {vi.home.callHotline(hotline)}
                 </a>
               )}
@@ -235,6 +238,7 @@ export function DriverHomeScreen({
                 disabled={busy}
                 onClick={() => void handleLogoutClick()}
               >
+                <Icon name="logout" />
                 {vi.home.logout}
               </button>
             </section>

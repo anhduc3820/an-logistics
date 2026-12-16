@@ -22,6 +22,7 @@ import {
   SyncOutlined,
   TagsOutlined,
   TeamOutlined,
+  TruckOutlined,
   UserOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
@@ -273,7 +274,7 @@ export function AppLayout() {
       <Layout style={{ minHeight: '100vh' }}>
         <Sider
           width={232}
-          theme="dark"
+          theme="light"
           breakpoint="lg"
           collapsible
           trigger={null}
@@ -286,10 +287,13 @@ export function AppLayout() {
           className="app-sider"
         >
           <div className="app-brand">
-            {menuClosed && !narrow ? LAYOUT_VI.brandShort : LAYOUT_VI.brand}
+            <span className="app-brand-mark" aria-hidden="true">
+              <TruckOutlined />
+            </span>
+            {menuClosed && !narrow ? null : <span>{LAYOUT_VI.brand}</span>}
           </div>
           <Menu
-            theme="dark"
+            theme="light"
             mode="inline"
             selectedKeys={[
               pathname.startsWith('/orders')
