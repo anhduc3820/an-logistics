@@ -1,5 +1,6 @@
 export const LAYOUT_VI = {
   brand: 'An Logistics TMS',
+  brandShort: 'AL',
   dashboardTitle: 'Tổng quan quản trị',
   dashboardWelcome: 'Chọn mục ở thanh điều hướng bên trái để quản lý hệ thống và danh mục vận tải.',
   toggleMenu: 'Mở hoặc đóng menu',

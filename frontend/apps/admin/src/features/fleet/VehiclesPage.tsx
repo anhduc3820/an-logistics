@@ -32,6 +32,8 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
 import { FLEET_VI } from './vi';
+import { PlateBadge } from '@tms/ui';
+import { RowActions } from '../../lib/RowActions';
 
 type VehicleDto = components['schemas']['VehicleDto'];
 type ComplianceDocumentDto = components['schemas']['ComplianceDocumentDto'];
@@ -370,7 +372,7 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
           },
         }}
         columns={[
-          { title: FLEET_VI.vehicles.plate, dataIndex: 'plate' },
+          { title: FLEET_VI.vehicles.plate, render: (_, row) => <PlateBadge plate={row.plate} /> },
           { title: FLEET_VI.vehicles.vehicleType, dataIndex: 'kind' },
           {
             title: FLEET_VI.vehicles.payloadKg,
@@ -393,19 +395,27 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
           {
             title: FLEET_VI.common.actions,
             render: (_, row) => (
-              <Space>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setDocsTarget(row);
-                  }}
-                >
-                  {FLEET_VI.vehicles.documents}
-                </Button>
-                <Can permission="fleet.status">
-                  <Button
-                    size="small"
-                    onClick={() => {
+              <RowActions
+                primary={{
+                  label: FLEET_VI.common.edit,
+                  onClick: () => {
+                    saveMutation.reset();
+                    setEditing(row);
+                    form.reset(toVehicleFormValues(row));
+                    setModalOpen(true);
+                  },
+                  permission: 'fleet.write',
+                }}
+                more={[
+                  {
+                    label: FLEET_VI.vehicles.documents,
+                    onClick: () => {
+                      setDocsTarget(row);
+                    },
+                  },
+                  {
+                    label: FLEET_VI.vehicles.changeAvailability,
+                    onClick: () => {
                       availMutation.reset();
                       setAvailTarget(row);
                       availForm.reset({
@@ -415,25 +425,11 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
                             : 'AVAILABLE',
                         ...(row.availabilityNote ? { note: row.availabilityNote } : {}),
                       });
-                    }}
-                  >
-                    {FLEET_VI.vehicles.changeAvailability}
-                  </Button>
-                </Can>
-                <Can permission="fleet.write">
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      saveMutation.reset();
-                      setEditing(row);
-                      form.reset(toVehicleFormValues(row));
-                      setModalOpen(true);
-                    }}
-                  >
-                    {FLEET_VI.common.edit}
-                  </Button>
-                </Can>
-              </Space>
+                    },
+                    permission: 'fleet.status',
+                  },
+                ]}
+              />
             ),
           },
         ]}

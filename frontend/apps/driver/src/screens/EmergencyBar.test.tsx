@@ -23,7 +23,6 @@ describe('Nút SOS (DRV-08, Đ-19)', () => {
         hasOpenShift={hasOpenShift}
         hotline="0900000000"
         isOnline={false}
-        reasons={[]}
         captureLocation={() => Promise.resolve(null)}
         onQueued={() => undefined}
       />,

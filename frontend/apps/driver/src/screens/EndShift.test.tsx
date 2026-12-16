@@ -41,6 +41,7 @@ function renderHome(onEndShift: () => Promise<boolean>) {
       onDismissConflict={vitest.fn()}
       captureLocation={() => Promise.resolve(null)}
       onQueued={vitest.fn()}
+      tab="shift"
     />,
   );
 }

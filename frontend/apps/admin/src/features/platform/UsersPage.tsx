@@ -23,6 +23,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
 import { PLATFORM_VI } from './vi';
+import { RowActions } from '../../lib/RowActions';
 
 type UserView = components['schemas']['UserView'];
 type SessionView = components['schemas']['SessionView'];
@@ -282,41 +283,38 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
           {
             title: PLATFORM_VI.common.actions,
             render: (_, record) => (
-              <Can permission="user.manage">
-                <Space>
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      updateMutation.reset();
-                      setEditing(record);
-                      editForm.reset({
-                        fullName: record.fullName ?? '',
-                        phone: record.phone ?? '',
-                        status: record.status === 'DISABLED' ? 'DISABLED' : 'ACTIVE',
-                      });
-                    }}
-                  >
-                    {PLATFORM_VI.common.edit}
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => {
+              <RowActions
+                primary={{
+                  label: PLATFORM_VI.common.edit,
+                  onClick: () => {
+                    updateMutation.reset();
+                    setEditing(record);
+                    editForm.reset({
+                      fullName: record.fullName ?? '',
+                      phone: record.phone ?? '',
+                      status: record.status === 'DISABLED' ? 'DISABLED' : 'ACTIVE',
+                    });
+                  },
+                  permission: 'user.manage',
+                }}
+                more={[
+                  {
+                    label: PLATFORM_VI.users.resetPassword,
+                    onClick: () => {
                       resetMutation.reset();
                       setResetTarget(record);
-                    }}
-                  >
-                    {PLATFORM_VI.users.resetPassword}
-                  </Button>
-                  <Button
-                    size="small"
-                    onClick={() => {
+                    },
+                    permission: 'user.manage',
+                  },
+                  {
+                    label: PLATFORM_VI.users.sessions,
+                    onClick: () => {
                       setSessionsTarget(record);
-                    }}
-                  >
-                    {PLATFORM_VI.users.sessions}
-                  </Button>
-                </Space>
-              </Can>
+                    },
+                    permission: 'user.manage',
+                  },
+                ]}
+              />
             ),
           },
         ]}

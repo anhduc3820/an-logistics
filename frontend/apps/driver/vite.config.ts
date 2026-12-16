@@ -16,8 +16,8 @@ const WEB_MANIFEST = {
   scope: BASE_PATH,
   display: 'standalone',
   orientation: 'portrait',
-  theme_color: '#0f4c81',
-  background_color: '#f8fafc',
+  theme_color: '#0b3a6e',
+  background_color: '#eef1f4',
   lang: 'vi',
   icons: [
     {

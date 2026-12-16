@@ -2096,3 +2096,12 @@ Nguồn: khảo sát câu 51, 66 (ca ngày 8h–20h, ca đêm 17h–2h; giờ c�
 5. ADR-10 còn câu "khả dụng trong khung 5:00–22:00": không sửa ADR; Đ-56 thay cho phần giờ.
 
 Sửa: tab 8, `infra/bin/deploy-window.sh`, `infra/systemd/tms-backup-*.timer`, `docs/runbooks/deploy.md`, `.github/workflows/deploy-prod.yml`.
+
+## Đ-57. Làm lại giao diện web điều phối và app tài xế (2026-12-16)
+
+Chủ dự án duyệt thiết kế `docs/superpowers/specs/2026-12-16-uiux-admin-driver-design.md`. Không đổi API, CSDL, quyền hay luật nghiệp vụ.
+
+- **App tài xế:** thanh dưới `Chuyến` / `Ca của tôi` / `SOS`; SOS vẫn giữ 2 giây. Khung báo đã ghi SOS có thêm nút "Đã hiểu" để không che màn hình mãi; số trực vẫn gọi được ở `Ca của tôi`. "Đăng xuất", "Kết thúc ca", chia sẻ vị trí chuyển sang `Ca của tôi`; "Đồng bộ ngay" nằm ở dải đồng bộ. Chế độ chữ to 20 px (tab 5) được hiện thực, lưu trên máy.
+- **Web điều phối:** trang chủ hiện số liệu theo quyền (`trip.read`, `fleet.read`, `report.read`) bằng API sẵn có; bảng điều phối dùng thẻ cho chuyến trong ngày; thao tác phụ trên dòng nằm trong menu "Thêm thao tác"; thanh lưu dính đáy ở biểu mẫu đơn.
+- **Font:** Be Vietnam Pro và Barlow Condensed đóng gói qua `@fontsource`, không tải từ CDN.
+- Sửa: tab 5.

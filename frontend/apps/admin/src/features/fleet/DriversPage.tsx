@@ -24,6 +24,7 @@ import { z } from 'zod';
 import { api } from '../../lib/api';
 import { driverAccountOptions } from './driverAccounts';
 import { FLEET_VI } from './vi';
+import { RowActions } from '../../lib/RowActions';
 
 type DriverDto = components['schemas']['DriverDto'];
 type ComplianceDocumentDto = components['schemas']['ComplianceDocumentDto'];
@@ -299,41 +300,36 @@ export function DriversPage({ status, page }: DriversPageProps) {
           {
             title: FLEET_VI.common.actions,
             render: (_, row) => (
-              <Space>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setDocsTarget(row);
-                  }}
-                >
-                  {FLEET_VI.drivers.documents}
-                </Button>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setLeavesTarget(row);
-                  }}
-                >
-                  {FLEET_VI.drivers.leaves}
-                </Button>
-                <Can permission="fleet.write">
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      updateMutation.reset();
-                      setEditing(row);
-                      editForm.reset({
-                        ...(row.employeeCode ? { employeeCode: row.employeeCode } : {}),
-                        status: row.status === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE',
-                        ...(row.statusNote ? { statusNote: row.statusNote } : {}),
-                        archived: Boolean(row.archivedAt),
-                      });
-                    }}
-                  >
-                    {FLEET_VI.common.edit}
-                  </Button>
-                </Can>
-              </Space>
+              <RowActions
+                primary={{
+                  label: FLEET_VI.common.edit,
+                  onClick: () => {
+                    updateMutation.reset();
+                    setEditing(row);
+                    editForm.reset({
+                      ...(row.employeeCode ? { employeeCode: row.employeeCode } : {}),
+                      status: row.status === 'SUSPENDED' ? 'SUSPENDED' : 'ACTIVE',
+                      ...(row.statusNote ? { statusNote: row.statusNote } : {}),
+                      archived: Boolean(row.archivedAt),
+                    });
+                  },
+                  permission: 'fleet.write',
+                }}
+                more={[
+                  {
+                    label: FLEET_VI.drivers.documents,
+                    onClick: () => {
+                      setDocsTarget(row);
+                    },
+                  },
+                  {
+                    label: FLEET_VI.drivers.leaves,
+                    onClick: () => {
+                      setLeavesTarget(row);
+                    },
+                  },
+                ]}
+              />
             ),
           },
         ]}

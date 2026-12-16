@@ -1,11 +1,11 @@
 import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
-import { Card, Typography } from 'antd';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { CorrectionsPage } from './features/corrections/CorrectionsPage';
 import { SettlementPage } from './features/settlement/SettlementPage';
 import { ReportsPage } from './features/reports/ReportsPage';
 import { ShiftHoursPage } from './features/reports/ShiftHoursPage';
 import { LoginPage } from './features/auth/LoginPage';
+import { HomePage } from './features/home/HomePage';
 import { DispatchBoardPage } from './features/dispatch/DispatchBoardPage';
 import { FleetMapPage } from './features/map/FleetMapPage';
 import { PaperworkPage } from './features/documents/PaperworkPage';
@@ -32,7 +32,6 @@ import { RolesPage } from './features/platform/RolesPage';
 import { SettingsPage } from './features/platform/SettingsPage';
 import { UsersPage } from './features/platform/UsersPage';
 import { AppLayout } from './layout/AppLayout';
-import { LAYOUT_VI } from './layout/vi';
 
 const rootRoute = createRootRoute({
   component: () => <Outlet />,
@@ -59,14 +58,7 @@ const appLayoutRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => appLayoutRoute,
   path: '/',
-  component: function HomePage() {
-    return (
-      <Card>
-        <Typography.Title level={4}>{LAYOUT_VI.dashboardTitle}</Typography.Title>
-        <Typography.Paragraph>{LAYOUT_VI.dashboardWelcome}</Typography.Paragraph>
-      </Card>
-    );
-  },
+  component: HomePage,
 });
 
 const changePasswordRoute = createRoute({

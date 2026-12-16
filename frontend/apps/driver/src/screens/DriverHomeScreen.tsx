@@ -9,7 +9,8 @@ import { driverDb } from '../db/driverDb.js';
 import { type SwUpdateHandle } from '../pwa/registerSw.js';
 import { vi } from '../vi.js';
 import { CONSENT_POLICY_VERSION } from './ConsentScreen.js';
-import { EmergencyBar } from './EmergencyBar.js';
+import { applyTextSize, isLargeText } from '../textSize.js';
+import { type DriverTab, EmergencyBar, IncidentReport } from './EmergencyBar.js';
 import { PushOptIn } from './PushOptIn.js';
 import { SyncStatusBar } from './SyncStatusBar.js';
 import { TripList } from './TripList.js';
@@ -33,6 +34,9 @@ interface DriverHomeScreenProps {
   onDismissConflict: () => void;
   captureLocation: () => Promise<DriverEventLocationInput | null>;
   onQueued: () => void;
+  /** Mục đang mở; không truyền thì màn hình tự giữ. */
+  tab?: DriverTab;
+  onTab?: (tab: DriverTab) => void;
 }
 
 export function DriverHomeScreen({
@@ -53,7 +57,13 @@ export function DriverHomeScreen({
   onDismissConflict,
   captureLocation,
   onQueued,
+  tab: controlledTab,
+  onTab,
 }: DriverHomeScreenProps) {
+  const [ownTab, setOwnTab] = useState<DriverTab>('trips');
+  const tab = controlledTab ?? ownTab;
+  const changeTab = onTab ?? setOwnTab;
+  const [largeText, setLargeText] = useState(isLargeText);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -107,18 +117,15 @@ export function DriverHomeScreen({
     }
   };
 
+  const hotline = bootstrap.settings.sosHotline;
+
   return (
     <div className="driver-shell">
       <header className="driver-header">
-        <h1>{driverName || vi.appName}</h1>
-        <button
-          type="button"
-          className="btn-compact"
-          disabled={busy}
-          onClick={() => void handleLogoutClick()}
-        >
-          {vi.home.logout}
-        </button>
+        <div>
+          <h1>{driverName || vi.appName}</h1>
+          <p>{bootstrap.openShift ? vi.home.shiftOpen : vi.home.shiftClosed}</p>
+        </div>
       </header>
 
       <SyncStatusBar
@@ -128,32 +135,20 @@ export function DriverHomeScreen({
         warnMinutes={bootstrap.settings.syncPendingWarnMin}
         conflict={conflict}
         onDismissConflict={onDismissConflict}
+        onSyncNow={onSyncNow}
+        isSyncing={isSyncing}
       />
 
       {swUpdate && (
         <div className="banner" role="alert">
           <span>{vi.home.updateAvailable}</span>
-          <button
-            type="button"
-            className="btn-secondary"
-            style={{ width: 'auto' }}
-            onClick={swUpdate.applyUpdate}
-          >
+          <button type="button" className="btn-secondary btn-inline" onClick={swUpdate.applyUpdate}>
             {vi.home.updateNow}
           </button>
         </div>
       )}
 
       <main className="driver-main">
-        <EmergencyBar
-          db={driverDb}
-          hasOpenShift={Boolean(bootstrap.openShift)}
-          hotline={bootstrap.settings.sosHotline}
-          isOnline={isOnline}
-          reasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'INCIDENT')}
-          captureLocation={captureLocation}
-          onQueued={onQueued}
-        />
         {error && (
           <div className="error-box" role="alert">
             {error}
@@ -166,53 +161,97 @@ export function DriverHomeScreen({
           </div>
         )}
 
-        <section className="card">
-          <h2>{bootstrap.openShift ? vi.home.shiftOpen : vi.home.shiftClosed}</h2>
-          <p className="muted">
-            {bootstrap.consent.active ? vi.home.consentActive : vi.home.consentInactive}
-          </p>
-          {bootstrap.settings.sosHotline && (
-            <p className="muted">
-              {vi.home.hotlineLabel}: <strong>{bootstrap.settings.sosHotline}</strong>
-            </p>
-          )}
-          <button
-            type="button"
-            className="btn-secondary"
-            disabled={busy}
-            onClick={() => void handleToggleConsent()}
-          >
-            {bootstrap.consent.active ? vi.home.withdrawConsent : vi.home.grantConsent}
-          </button>
-          {bootstrap.openShift && (
-            <button
-              type="button"
-              className="btn-danger"
-              disabled={busy || hasRunningTrip}
-              onClick={() => void handleEndShiftClick()}
-            >
-              {vi.home.endShift}
-            </button>
-          )}
-          {bootstrap.openShift && hasRunningTrip && (
-            <p className="muted">{vi.home.endShiftBlockedTrip}</p>
-          )}
-        </section>
+        {tab === 'trips' ? (
+          <>
+            <PushOptIn publicKey={bootstrap.vapidPublicKey ?? null} />
+            <TripList db={driverDb} onOpen={onOpenTrip} />
+            <IncidentReport
+              db={driverDb}
+              hasOpenShift={Boolean(bootstrap.openShift)}
+              reasons={bootstrap.reasonCodes.filter((r) => r.groupCode === 'INCIDENT')}
+              captureLocation={captureLocation}
+              onQueued={onQueued}
+            />
+          </>
+        ) : (
+          <>
+            <section className="card">
+              <h2>{vi.home.shiftCard}</h2>
+              {bootstrap.openShift ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-danger"
+                    disabled={busy || hasRunningTrip}
+                    onClick={() => void handleEndShiftClick()}
+                  >
+                    {vi.home.endShift}
+                  </button>
+                  {hasRunningTrip && <p className="muted">{vi.home.endShiftBlockedTrip}</p>}
+                </>
+              ) : (
+                <p>{vi.home.shiftClosed}</p>
+              )}
+            </section>
 
-        <PushOptIn publicKey={bootstrap.vapidPublicKey ?? null} />
-        <TripList db={driverDb} onOpen={onOpenTrip} />
+            <section className="card">
+              <h2>{vi.home.locationCard}</h2>
+              <p>{bootstrap.consent.active ? vi.home.consentActive : vi.home.consentInactive}</p>
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={busy}
+                onClick={() => void handleToggleConsent()}
+              >
+                {bootstrap.consent.active ? vi.home.withdrawConsent : vi.home.grantConsent}
+              </button>
+            </section>
+
+            <section className="card">
+              <h2>{vi.home.displayCard}</h2>
+              <label className="toggle">
+                <input
+                  type="checkbox"
+                  checked={largeText}
+                  onChange={(e) => {
+                    applyTextSize(e.target.checked);
+                    setLargeText(e.target.checked);
+                  }}
+                />
+                {vi.home.largeText}
+              </label>
+            </section>
+
+            <section className="card">
+              <h2>{vi.home.accountCard}</h2>
+              {hotline && (
+                <a className="btn-secondary" href={`tel:${hotline}`}>
+                  {vi.home.callHotline(hotline)}
+                </a>
+              )}
+              <button
+                type="button"
+                className="btn-secondary"
+                disabled={busy}
+                onClick={() => void handleLogoutClick()}
+              >
+                {vi.home.logout}
+              </button>
+            </section>
+          </>
+        )}
       </main>
 
-      <div className="sticky-bottom">
-        <button
-          type="button"
-          className="btn-primary"
-          disabled={isSyncing || !isOnline}
-          onClick={onSyncNow}
-        >
-          {isSyncing ? vi.home.syncing : vi.home.syncNow}
-        </button>
-      </div>
+      <EmergencyBar
+        db={driverDb}
+        hasOpenShift={Boolean(bootstrap.openShift)}
+        hotline={hotline}
+        isOnline={isOnline}
+        captureLocation={captureLocation}
+        onQueued={onQueued}
+        tab={tab}
+        onTab={changeTab}
+      />
     </div>
   );
 }

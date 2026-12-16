@@ -1,3 +1,145 @@
+body {
+  margin: 0;
+  background: var(--tms-ground);
+  color: var(--tms-ink);
+  font-family: var(--tms-font);
+  font-variant-numeric: tabular-nums;
+}
+
+.app-sider {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+}
+.app-sider {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+.app-brand {
+  padding: 16px 20px;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 16px;
+  white-space: nowrap;
+}
+.app-sider .ant-menu-inline-collapsed .ant-menu-item-group-title {
+  visibility: hidden;
+  height: 12px;
+  padding: 0;
+}
+.app-header.ant-layout-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--tms-line);
+}
+.app-content.ant-layout-content {
+  padding: 20px;
+}
+
+/* Trang chủ */
+.stat-link {
+  display: block;
+  height: 100%;
+}
+.stat-card {
+  height: 100%;
+}
+.stat-value {
+  color: var(--tms-brand);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.stat-title {
+  color: var(--tms-muted);
+}
+.work-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.work-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--tms-line);
+}
+.work-title {
+  flex: 1;
+  min-width: 160px;
+}
+
+/* Bảng điều phối */
+.board-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.board-count {
+  min-width: 140px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: var(--tms-surface);
+  border: 1px solid var(--tms-line);
+}
+.board-count strong {
+  display: block;
+  font-size: 24px;
+  color: var(--tms-brand);
+}
+.board-count.alert {
+  background: var(--tms-danger-bg);
+  border-color: var(--tms-danger);
+}
+.board-count.alert strong {
+  color: var(--tms-danger);
+}
+.board-columns {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.trip-cards {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+}
+.trip-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--tms-line);
+  border-radius: 10px;
+}
+.trip-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.trip-card-head .ant-btn {
+  padding: 0;
+  font-weight: 700;
+}
+
+/* Biểu mẫu dài: nút lưu luôn trong tầm tay */
+.form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  margin: 0 -24px -24px;
+  padding: 12px 24px;
+  background: var(--tms-surface);
+  border-top: 1px solid var(--tms-line);
+  border-radius: 0 0 8px 8px;
+}
+
 /* Màn hình hẹp: bảng cuộn ngang trong khung của nó, hàng nút và bộ lọc xuống dòng thay vì đẩy tràn trang */
 .ant-table-content {
   overflow-x: auto;
@@ -12,8 +154,5 @@
 @media (max-width: 767px) {
   .app-content.ant-layout-content {
     padding: 12px;
-  }
-  .app-header .app-header-action > span:not(.ant-btn-icon) {
-    display: none;
   }
 }

@@ -1,0 +1,85 @@
+/* Hệ thiết kế dùng chung cho admin và app tài xế. Font tự đóng gói để app tài xế chạy khi mất mạng. */
+@import '@fontsource/be-vietnam-pro/vietnamese-400.css';
+@import '@fontsource/be-vietnam-pro/latin-400.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-500.css';
+@import '@fontsource/be-vietnam-pro/latin-500.css';
+@import '@fontsource/be-vietnam-pro/vietnamese-700.css';
+@import '@fontsource/be-vietnam-pro/latin-700.css';
+@import '@fontsource/barlow-condensed/vietnamese-600.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+
+:root {
+  --tms-brand: #0b3a6e;
+  --tms-brand-strong: #082c55;
+  --tms-action: #1557b0;
+  --tms-action-hover: #10468f;
+  --tms-plate: #f7c600;
+  --tms-ink: #17212b;
+  --tms-muted: #5a6773;
+  --tms-ground: #eef1f4;
+  --tms-surface: #ffffff;
+  --tms-line: #d8dee4;
+  --tms-success: #157347;
+  --tms-success-bg: #e3f3ea;
+  --tms-danger: #b3261e;
+  --tms-danger-bg: #fcebeb;
+  --tms-warning: #8a5a00;
+  --tms-warning-bg: #fdf1d6;
+  --tms-font: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --tms-font-plate: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+
+/* Biển số vàng của xe kinh doanh vận tải */
+.tms-plate {
+  display: inline-block;
+  padding: 0 0.4em;
+  background: var(--tms-plate);
+  color: var(--tms-ink);
+  border: 1.5px solid var(--tms-ink);
+  border-radius: 4px;
+  font-family: var(--tms-font-plate);
+  font-weight: 600;
+  font-size: 1.1em;
+  line-height: 1.35;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* Trục điểm dừng nằm ngang: chấm đặc là đã xong, chấm viền là chưa tới */
+.tms-route {
+  display: flex;
+  align-items: center;
+  min-width: 80px;
+}
+.tms-route-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--tms-brand);
+  background: var(--tms-surface);
+}
+.tms-route-dot.done {
+  background: var(--tms-brand);
+}
+.tms-route-dot.current {
+  background: var(--tms-plate);
+}
+.tms-route-line {
+  flex: 1;
+  min-width: 10px;
+  height: 3px;
+  background: var(--tms-line);
+}
+.tms-route-line.done {
+  background: var(--tms-brand);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

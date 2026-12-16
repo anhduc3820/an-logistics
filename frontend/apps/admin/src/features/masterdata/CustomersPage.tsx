@@ -27,6 +27,7 @@ import { z } from 'zod';
 import { api } from '../../lib/api';
 import { MASTERDATA_VI } from './vi';
 import { NotificationSettingsDrawer } from './NotificationSettingsDrawer';
+import { RowActions } from '../../lib/RowActions';
 
 type CustomerView = components['schemas']['CustomerView'];
 type PartyView = components['schemas']['PartyView'];
@@ -308,34 +309,29 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
           {
             title: MASTERDATA_VI.common.actions,
             render: (_, row) => (
-              <Space>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setPartiesCustomer(row);
-                  }}
-                >
-                  {MASTERDATA_VI.customers.parties}
-                </Button>
-                <Button
-                  size="small"
-                  onClick={() => {
-                    setNotifyCustomer(row);
-                  }}
-                >
-                  {MASTERDATA_VI.customers.notifications.button}
-                </Button>
-                <Can permission="masterdata.write">
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      openEdit(row);
-                    }}
-                  >
-                    {MASTERDATA_VI.common.edit}
-                  </Button>
-                </Can>
-              </Space>
+              <RowActions
+                primary={{
+                  label: MASTERDATA_VI.common.edit,
+                  onClick: () => {
+                    openEdit(row);
+                  },
+                  permission: 'masterdata.write',
+                }}
+                more={[
+                  {
+                    label: MASTERDATA_VI.customers.parties,
+                    onClick: () => {
+                      setPartiesCustomer(row);
+                    },
+                  },
+                  {
+                    label: MASTERDATA_VI.customers.notifications.button,
+                    onClick: () => {
+                      setNotifyCustomer(row);
+                    },
+                  },
+                ]}
+              />
             ),
           },
         ]}
