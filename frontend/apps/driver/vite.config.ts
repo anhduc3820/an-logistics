@@ -107,5 +107,12 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(APP_VERSION),
   },
   plugins: [react(), driverPwaPlugin()],
+  // Máy phát triển: chuyển /api sang backend như infra/Caddyfile, để cookie và CSRF cùng nguồn
+  server: {
+    port: 5174,
+    proxy: {
+      '/api': { target: 'http://localhost:8080' },
+    },
+  },
   test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'] },
 });

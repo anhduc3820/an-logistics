@@ -29,7 +29,8 @@ docker compose -f infra/compose.local.yaml --env-file infra/.env up -d
 
 # 3. Máy chủ: nạp biến từ infra/.env vào shell rồi chạy profile local
 Get-Content infra/.env | Where-Object { $_ -match '^[A-Z_]+=' } | ForEach-Object { $k, $v = $_ -split '=', 2; Set-Item "env:$k" $v }
-cd backend; ./mvnw spring-boot:run "-Dspring-boot.run.profiles=local"
+cd backend; ./mvnw spring-boot:run "-Dspring-boot.run.profiles=local" "-Dspring-boot.run.jvmArguments=-Duser.timezone=UTC"
+# -Duser.timezone=UTC: Windows đặt múi giờ JVM là Asia/Saigon, PostgreSQL trong ảnh không nhận tên này
 # kiểm: http://localhost:8080/actuator/health trả {"status":"UP"}
 
 # 4. Giao diện (cửa sổ khác)
@@ -38,9 +39,26 @@ pnpm dev:admin    # web điều phối
 pnpm dev:driver   # ứng dụng tài xế, đường dẫn /driver/
 ```
 
+Máy chủ Vite chuyển `/api` (web điều phối thêm `/p/`, `/t/`) sang `http://localhost:8080`, nên cần chạy bước 3 trước.
+
 Trên Linux/macOS: `set -a; . infra/.env; set +a` thay cho dòng `Get-Content` ở bước 3.
 
-> Bước 2 và 3 chưa được chạy thử trên máy phát triển (máy chưa có Docker lúc dựng khung, 2026-11-28). Gặp lỗi thì sửa file và cập nhật lại mục này.
+> Đã chạy thử ngày 2026-12-16 trên Windows với Docker Engine trong WSL (`wsl -- docker compose …`). Lỗi còn lại khi chạy local xem `docs/kiem-thu/`.
+
+## Chạy bằng IntelliJ IDEA (Ultimate)
+
+Cấu hình Run dùng chung nằm trong `.run/`, mở thư mục gốc của repo là thấy. Cần trước: `infra/.env`, `pnpm i` trong `frontend/`, Docker Engine trong WSL (các script ở `infra/local/` gọi `wsl -- docker compose`), và dự án Maven `backend/pom.xml` đã được IDE nạp.
+
+| Cấu hình | Việc làm |
+| --- | --- |
+| Chạy toàn bộ (local) | Backend, web điều phối (cổng 5173), app tài xế (cổng 5174, `/driver/`) |
+| Backend (local) | Bật hạ tầng trước, rồi chạy profile `local` với biến đọc từ `infra/.env`; debug được |
+| Web điều phối, App tài xế | Máy chủ Vite |
+| Hạ tầng: bật / dừng | PostGIS, Redis, RustFS; dừng thì dữ liệu vẫn giữ |
+| Nạp dữ liệu demo | `ops/seed`; chạy sau khi backend đã lên lần đầu, quyền có hiệu lực sau tối đa 60 giây |
+| Kiểm tra BE (bỏ IT), Kiểm tra FE | `./mvnw verify -DskipITs`, `pnpm verify` |
+
+Trên máy, cổng 5173 và 5174 dùng chung cookie (cùng `localhost`): đăng nhập tài xế sẽ thay phiên quản trị trong cùng trình duyệt. Muốn mở cả hai thì dùng thêm cửa sổ ẩn danh hoặc một trình duyệt khác.
 
 ## Kiểm thử
 
