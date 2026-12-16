@@ -1,5 +1,6 @@
 export const MASTERDATA_VI = {
   common: {
+    invalidNumber: 'Giá trị không hợp lệ: nhập số lớn hơn 0 hoặc để trống.',
     create: 'Thêm mới',
     edit: 'Chỉnh sửa',
     save: 'Lưu thay đổi',

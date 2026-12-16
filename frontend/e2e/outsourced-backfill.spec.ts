@@ -37,5 +37,5 @@ test('lập chuyến thuê ngoài, gửi đi rồi nhập bù một mốc', asyn
   await dialog.getByRole('button', { name: 'Ghi nhập bù' }).click();
 
   await expect(dialog).toBeHidden();
-  await expect(page.getByText('Đã tới điểm')).toBeVisible();
+  await expect(page.getByText('Đã tới điểm', { exact: true })).toBeVisible();
 });

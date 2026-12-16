@@ -43,6 +43,39 @@ async function collectFiles(dir: string, root: string): Promise<string[]> {
   return results;
 }
 
+/** Biên dịch src/sw.ts thành `outDir/sw.js`; tách riêng để test chạy được file đã build. */
+export async function buildServiceWorker(
+  rootDir: string,
+  outDir: string,
+  precacheEntries: Array<{ url: string; revision: string }>,
+): Promise<void> {
+  await viteBuild({
+    configFile: false,
+    root: rootDir,
+    logLevel: 'silent',
+    define: {
+      'self.__WB_MANIFEST': JSON.stringify(precacheEntries),
+      // Chế độ lib giữ nguyên process.env.NODE_ENV của Workbox, mà ServiceWorker không có `process`
+      'process.env.NODE_ENV': JSON.stringify('production'),
+    },
+    build: {
+      emptyOutDir: false,
+      outDir,
+      lib: {
+        entry: path.resolve(rootDir, 'src/sw.ts'),
+        formats: ['iife'],
+        name: 'TmsDriverSw',
+        fileName: () => 'sw.js',
+      },
+      rolldownOptions: {
+        output: {
+          codeSplitting: false,
+        },
+      },
+    },
+  });
+}
+
 /**
  * Plugin PWA nội bộ: phát manifest.webmanifest và biên dịch src/sw.ts thành dist/sw.js kèm danh sách
  * precache (self.__WB_MANIFEST) cho workbox-precaching. Không chèn inline script để giữ đúng CSP script-src 'self'.
@@ -73,29 +106,7 @@ function driverPwaPlugin(): Plugin {
         precacheEntries.push({ url: `${BASE_PATH}${rel}`, revision: hash });
       }
 
-      await viteBuild({
-        configFile: false,
-        root: rootDir,
-        logLevel: 'silent',
-        define: {
-          'self.__WB_MANIFEST': JSON.stringify(precacheEntries),
-        },
-        build: {
-          emptyOutDir: false,
-          outDir,
-          lib: {
-            entry: path.resolve(rootDir, 'src/sw.ts'),
-            formats: ['iife'],
-            name: 'TmsDriverSw',
-            fileName: () => 'sw.js',
-          },
-          rolldownOptions: {
-            output: {
-              codeSplitting: false,
-            },
-          },
-        },
-      });
+      await buildServiceWorker(rootDir, outDir, precacheEntries);
     },
   };
 }

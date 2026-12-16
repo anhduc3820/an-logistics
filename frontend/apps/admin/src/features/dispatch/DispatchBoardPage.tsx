@@ -142,6 +142,7 @@ export function DispatchBoardPage() {
               </Can>
               <Table<WaitingOrder>
                 size="small"
+                scroll={{ x: 'max-content' }}
                 rowKey={(row) => row.id ?? ''}
                 loading={board.isLoading}
                 dataSource={waiting}
@@ -180,6 +181,7 @@ export function DispatchBoardPage() {
             <Card type="inner" title={DISPATCH_VI.tripsTitle}>
               <Table<BoardTrip>
                 size="small"
+                scroll={{ x: 'max-content' }}
                 rowKey={(row) => row.id ?? ''}
                 loading={board.isLoading}
                 dataSource={trips}
@@ -232,6 +234,7 @@ export function DispatchBoardPage() {
       <Card title={DISPATCH_VI.scheduleTitle}>
         <Table<BoardVehicle>
           size="small"
+          scroll={{ x: 'max-content' }}
           rowKey={(row) => row.id ?? ''}
           dataSource={vehicles.filter((v) => v.kind !== 'TRAILER')}
           pagination={{ pageSize: 15, hideOnSinglePage: true }}

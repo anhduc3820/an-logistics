@@ -1,4 +1,5 @@
 import { GeoJSONSource, Map as MapLibreMap, Popup } from 'maplibre-gl';
+import '../../lib/maplibreWorker';
 import { useEffect, useRef } from 'react';
 import { buildMapStyle, ensurePmtilesProtocol } from '../masterdata/useMapLibre';
 import type { FleetFeatureCollection } from './fleetGeoJson';

@@ -55,6 +55,22 @@ class SyncConflictListenerTest {
     }
 
     @Test
+    void BR16_workItemTitleNamesTheActionInVietnamese() {
+        var event = conflict(UUID.randomUUID());
+        when(processed.firstTime(any(), eq(event.eventId()))).thenReturn(true);
+        when(ids.newId()).thenReturn(UUID.randomUUID());
+
+        listener.on(event);
+
+        verify(store)
+                .openSyncConflict(
+                        any(),
+                        eq(event),
+                        eq("Tài xế gửi thao tác \"Đã tới điểm\" cho chuyến đã đổi, cần kiểm tra"),
+                        eq(now));
+    }
+
+    @Test
     void duplicateDeliveryCreatesOnlyOneWorkItem() {
         var event = conflict(UUID.randomUUID());
         when(processed.firstTime(any(), eq(event.eventId()))).thenReturn(false);

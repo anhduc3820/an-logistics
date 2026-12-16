@@ -159,7 +159,12 @@ export function ReasonCodesPage({ group }: ReasonCodesPageProps) {
         dataSource={query.data ?? []}
         pagination={{ pageSize: 25 }}
         columns={[
-          { title: PLATFORM_VI.reasonCodes.group, dataIndex: 'groupCode' },
+          {
+            title: PLATFORM_VI.reasonCodes.group,
+            dataIndex: 'groupCode',
+            render: (v: keyof typeof PLATFORM_VI.reasonCodes.groups) =>
+              PLATFORM_VI.reasonCodes.groups[v],
+          },
           { title: PLATFORM_VI.reasonCodes.code, dataIndex: 'code' },
           { title: PLATFORM_VI.reasonCodes.label, dataIndex: 'label' },
           {

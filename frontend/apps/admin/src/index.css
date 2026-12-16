@@ -1,0 +1,19 @@
+/* Màn hình hẹp: bảng cuộn ngang trong khung của nó, hàng nút và bộ lọc xuống dòng thay vì đẩy tràn trang */
+.ant-table-content {
+  overflow-x: auto;
+}
+.ant-space:not(.ant-space-vertical),
+.ant-card-head-wrapper {
+  flex-wrap: wrap;
+}
+.ant-card-extra {
+  max-width: 100%;
+}
+@media (max-width: 767px) {
+  .app-content.ant-layout-content {
+    padding: 12px;
+  }
+  .app-header .app-header-action > span:not(.ant-btn-icon) {
+    display: none;
+  }
+}

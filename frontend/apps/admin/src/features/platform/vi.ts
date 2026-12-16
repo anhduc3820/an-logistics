@@ -71,6 +71,14 @@ export const PLATFORM_VI = {
     value: 'Giá trị hiện tại',
     defaultValue: 'Mặc định',
     saveAll: 'Lưu tất cả tham số',
+    options: {
+      WEEK: 'Theo tuần',
+      SEMI_MONTH: 'Nửa tháng (1–15, 16–cuối tháng)',
+      MONTH: 'Theo tháng',
+      LAST_DELIVERY_DONE: 'Theo ngày hoàn thành giao cuối cùng',
+      FIRST_PICKUP_DONE: 'Theo ngày hoàn thành lấy hàng đầu tiên',
+      PAPERWORK_RECEIVED: 'Theo ngày văn phòng nhận đủ chứng từ gốc',
+    },
     readOnlyHint: 'Bạn chỉ có quyền xem. Cần quyền quản trị tham số để chỉnh sửa.',
   },
   reasonCodes: {

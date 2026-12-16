@@ -5,6 +5,7 @@ import {
   Marker,
   type StyleSpecification,
 } from 'maplibre-gl';
+import '../../lib/maplibreWorker';
 import { Protocol } from 'pmtiles';
 import { useEffect, useRef } from 'react';
 import { MASTERDATA_VI } from './vi';

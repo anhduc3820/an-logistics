@@ -29,11 +29,10 @@ class PhotoLinkCleanupJob {
     @Transactional
     @Scheduled(cron = "0 0 3 * * *", zone = "Asia/Ho_Chi_Minh")
     @SchedulerLock(name = "settlement.photoLinkCleanup", lockAtMostFor = "PT10M", lockAtLeastFor = "PT1M")
-    int deleteExpired() {
+    void deleteExpired() {
         int deleted = store.deleteExpired(Instant.now(clock));
         if (deleted > 0) {
             log.info("Deleted {} expired photo link(s)", deleted);
         }
-        return deleted;
     }
 }

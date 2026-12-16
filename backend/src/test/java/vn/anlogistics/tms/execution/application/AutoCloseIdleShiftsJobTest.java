@@ -1,6 +1,5 @@
 package vn.anlogistics.tms.execution.application;
 
-import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -39,9 +38,8 @@ class AutoCloseIdleShiftsJobTest {
         when(shiftStore.closeShift(shiftId, NOW, "AUTO_IDLE", null)).thenReturn(true);
 
         var job = new AutoCloseIdleShiftsJob(shiftStore, settingsApi, tripChecker, FIXED_CLOCK);
-        int closed = job.closeIdleShifts();
+        job.closeIdleShifts();
 
-        assertThat(closed).isEqualTo(1);
         verify(shiftStore).closeShift(shiftId, NOW, "AUTO_IDLE", null);
     }
 
@@ -62,9 +60,8 @@ class AutoCloseIdleShiftsJobTest {
         when(tripChecker.hasTripInProgress(companyId, driverUserId)).thenReturn(true);
 
         var job = new AutoCloseIdleShiftsJob(shiftStore, settingsApi, tripChecker, FIXED_CLOCK);
-        int closed = job.closeIdleShifts();
+        job.closeIdleShifts();
 
-        assertThat(closed).isZero();
         verify(shiftStore, never()).closeShift(shiftId, NOW, "AUTO_IDLE", null);
     }
 }

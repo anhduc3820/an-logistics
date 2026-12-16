@@ -6,6 +6,7 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 
 import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.domain.JavaConstructorCall;
+import com.tngtech.archunit.core.domain.JavaMethod;
 import com.tngtech.archunit.core.domain.JavaMethodCall;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
@@ -60,6 +61,21 @@ class ArchitectureRulesTest {
             .should(notCallWallClock())
             .allowEmptyShould(true)
             .because("thời gian lấy từ Clock được tiêm vào (tab 9 § Quy ước máy chủ)");
+
+    @ArchTest
+    static final ArchRule schedulerLockedJobsReturnNoPrimitive = methods()
+            .that()
+            .areAnnotatedWith("net.javacrumbs.shedlock.spring.annotation.SchedulerLock")
+            .should(new ArchCondition<JavaMethod>("return void or an object") {
+                @Override
+                public void check(JavaMethod method, ConditionEvents events) {
+                    var type = method.getRawReturnType();
+                    if (type.isPrimitive() && !type.getName().equals("void")) {
+                        events.add(SimpleConditionEvent.violated(method, method.getFullName() + " returns " + type));
+                    }
+                }
+            })
+            .because("ShedLock ném LockingNotSupportedException khi khoá method trả kiểu nguyên thuỷ");
 
     @ArchTest
     static final ArchRule noMethodSecurityAnnotations = noClasses()

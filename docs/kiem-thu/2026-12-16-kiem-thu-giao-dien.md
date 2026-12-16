@@ -120,3 +120,24 @@ Mở thẳng `/users`, `/roles`, `/audit-log` bằng Điều phối/Kế toán/G
 L-01, L-02 (nhỏ, ảnh hưởng lớn) → L-03, L-04, L-05 → L-06 đến L-09 → phần còn lại.
 
 Dữ liệu trong database local đã có nhiều bản ghi thử (`TST-*`, `Kiểm thử …`, `E2E-*`).
+
+## Kết quả sửa (16/12/2026, nhánh `fix/kiem-thu-giao-dien`)
+
+| Mã | Đã sửa | Kiểm bằng |
+| --- | --- | --- |
+| L-01 | Thêm `process.env.NODE_ENV` khi build `sw.js`; đăng ký ngay nếu trang đã tải xong | test build + đăng ký, e2e mới `driver-offline-shell`, trình duyệt |
+| L-02 | Hai job trả `void`; thêm luật ArchUnit cho `@SchedulerLock` | ArchUnit; job đóng ca chạy lúc 13:45 UTC không lỗi (job dọn link chưa tới giờ chạy) |
+| L-03 | Bỏ qua `null` khi nạp form; hiện lỗi ở ô số | test, trình duyệt |
+| L-04 | Khoá nút "Kết thúc ca" khi còn chuyến chạy, nói lý do; không báo thành công khi máy chủ từ chối | test, trình duyệt |
+| L-05 | `setWorkerUrl` cho MapLibre | trình duyệt |
+| L-06 | Chọn tài khoản Tài xế chưa có hồ sơ | test, trình duyệt |
+| L-07 | Ô ngày `type="date"` (hiển thị theo ngôn ngữ trình duyệt) | trình duyệt |
+| L-08 | Không hiện mục tiêu hay dấu `%` khi giá trị `null` | test, trình duyệt |
+| L-09 | Nhãn tiếng Việt cho chu kỳ bảng kê, tham số, nhóm lý do, tiêu đề việc cần xử lý (việc tạo trước đó giữ nguyên tiêu đề cũ). Mã ở Nhật ký thao tác **chưa đổi**, chờ quyết định | test, trình duyệt |
+| L-10 | Bảng cuộn ngang trong khung | quét 4 cỡ màn hình |
+| L-11 | Trang báo "Bạn không có quyền xem trang này" | test, trình duyệt |
+| L-12 | `s3-init` trong `compose.local.yaml` đặt CORS | đọc lại CORS của bucket |
+
+**Responsive (ngoài 12 lỗi trên):** menu trái không thu gọn (nội dung còn 134 px ở màn 390 px) và bảng làm tràn trang ở 390–1024 px. Đã sửa; quét lại 25 trang ở 390, 768, 1024, 1366 px không còn tràn. App tài xế ở 320, 390, 768 px không tràn.
+
+**Chạy lại:** `pnpm verify` và `./mvnw verify -DskipITs` đạt. Playwright: 16/17 trên database đã dùng; `driver-trip-execution` không chạy được vì chuyến `CX-DEMO-0001` đã ở `IN_PROGRESS` từ lượt trước. `*IT` và luồng đó cần CI kiểm.

@@ -26,7 +26,7 @@ import { MASTERDATA_VI } from './vi';
 
 type VehicleTypeView = components['schemas']['VehicleTypeView'];
 
-const schema = z.object({
+export const vehicleTypeFormSchema = z.object({
   code: z.string().trim().min(1, MASTERDATA_VI.common.codeRequired).max(40),
   name: z.string().trim().min(1, MASTERDATA_VI.common.nameRequired).max(120),
   kind: z.enum(['TRUCK', 'TRACTOR', 'TRAILER']),
@@ -38,7 +38,8 @@ const schema = z.object({
   archived: z.boolean(),
 });
 
-type FormValues = z.infer<typeof schema>;
+export type VehicleTypeFormValues = z.infer<typeof vehicleTypeFormSchema>;
+type FormValues = VehicleTypeFormValues;
 
 const KIND_OPTIONS = Object.entries(MASTERDATA_VI.vehicleTypes.kinds).map(([value, label]) => ({
   value,
@@ -48,6 +49,21 @@ const BODY_OPTIONS = Object.entries(MASTERDATA_VI.vehicleTypes.bodyTypes).map(([
   value,
   label,
 }));
+
+export function toVehicleTypeFormValues(row: VehicleTypeView): VehicleTypeFormValues {
+  return {
+    code: row.code ?? '',
+    name: row.name ?? '',
+    kind: row.kind === 'TRACTOR' || row.kind === 'TRAILER' ? row.kind : 'TRUCK',
+    ...(row.bodyType ? { bodyType: row.bodyType } : {}),
+    // API trả null cho số để trống, nên kiểm kiểu thay vì so với undefined
+    ...(typeof row.payloadKg === 'number' ? { payloadKg: row.payloadKg } : {}),
+    ...(typeof row.grossWeightKg === 'number' ? { grossWeightKg: row.grossWeightKg } : {}),
+    ...(typeof row.volumeM3 === 'number' ? { volumeM3: row.volumeM3 } : {}),
+    ...(typeof row.palletCapacity === 'number' ? { palletCapacity: row.palletCapacity } : {}),
+    archived: Boolean(row.archivedAt),
+  };
+}
 
 export function VehicleTypesPage() {
   const qc = useQueryClient();
@@ -65,7 +81,7 @@ export function VehicleTypesPage() {
   });
 
   const form = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(vehicleTypeFormSchema),
     defaultValues: { code: '', name: '', kind: 'TRUCK', archived: false },
   });
 
@@ -116,17 +132,7 @@ export function VehicleTypesPage() {
   const openEdit = (row: VehicleTypeView) => {
     saveMutation.reset();
     setEditing(row);
-    form.reset({
-      code: row.code ?? '',
-      name: row.name ?? '',
-      kind: row.kind === 'TRACTOR' || row.kind === 'TRAILER' ? row.kind : 'TRUCK',
-      ...(row.bodyType ? { bodyType: row.bodyType } : {}),
-      ...(row.payloadKg !== undefined ? { payloadKg: row.payloadKg } : {}),
-      ...(row.grossWeightKg !== undefined ? { grossWeightKg: row.grossWeightKg } : {}),
-      ...(row.volumeM3 !== undefined ? { volumeM3: row.volumeM3 } : {}),
-      ...(row.palletCapacity !== undefined ? { palletCapacity: row.palletCapacity } : {}),
-      archived: Boolean(row.archivedAt),
-    });
+    form.reset(toVehicleTypeFormValues(row));
     setModalOpen(true);
   };
 
@@ -281,7 +287,13 @@ export function VehicleTypesPage() {
           </Row>
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item label={MASTERDATA_VI.vehicleTypes.payloadKg}>
+              <Form.Item
+                label={MASTERDATA_VI.vehicleTypes.payloadKg}
+                validateStatus={form.formState.errors.payloadKg ? 'error' : ''}
+                help={
+                  form.formState.errors.payloadKg ? MASTERDATA_VI.common.invalidNumber : undefined
+                }
+              >
                 <Controller
                   name="payloadKg"
                   control={form.control}
@@ -299,7 +311,15 @@ export function VehicleTypesPage() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label={MASTERDATA_VI.vehicleTypes.grossWeightKg}>
+              <Form.Item
+                label={MASTERDATA_VI.vehicleTypes.grossWeightKg}
+                validateStatus={form.formState.errors.grossWeightKg ? 'error' : ''}
+                help={
+                  form.formState.errors.grossWeightKg
+                    ? MASTERDATA_VI.common.invalidNumber
+                    : undefined
+                }
+              >
                 <Controller
                   name="grossWeightKg"
                   control={form.control}
@@ -319,7 +339,13 @@ export function VehicleTypesPage() {
           </Row>
           <Row gutter={12}>
             <Col span={12}>
-              <Form.Item label={MASTERDATA_VI.vehicleTypes.volumeM3}>
+              <Form.Item
+                label={MASTERDATA_VI.vehicleTypes.volumeM3}
+                validateStatus={form.formState.errors.volumeM3 ? 'error' : ''}
+                help={
+                  form.formState.errors.volumeM3 ? MASTERDATA_VI.common.invalidNumber : undefined
+                }
+              >
                 <Controller
                   name="volumeM3"
                   control={form.control}
@@ -337,7 +363,15 @@ export function VehicleTypesPage() {
               </Form.Item>
             </Col>
             <Col span={12}>
-              <Form.Item label={MASTERDATA_VI.vehicleTypes.palletCapacity}>
+              <Form.Item
+                label={MASTERDATA_VI.vehicleTypes.palletCapacity}
+                validateStatus={form.formState.errors.palletCapacity ? 'error' : ''}
+                help={
+                  form.formState.errors.palletCapacity
+                    ? MASTERDATA_VI.common.invalidNumber
+                    : undefined
+                }
+              >
                 <Controller
                   name="palletCapacity"
                   control={form.control}

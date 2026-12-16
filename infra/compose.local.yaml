@@ -51,6 +51,11 @@ services:
         for b in tms-local-proofs tms-local-static tms-local-documents; do
           aws --endpoint-url http://s3:9000 s3 mb "s3://$$b" 2>/dev/null || true
         done
+        # Trình duyệt PUT ảnh thẳng lên S3 bằng URL ký sẵn, như aws_s3_bucket_cors_configuration ở infra/terraform
+        cors='{"CORSRules":[{"AllowedOrigins":["http://localhost:5173","http://localhost:5174"],"AllowedMethods":["GET","PUT"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3000}]}'
+        for b in tms-local-proofs tms-local-documents; do
+          aws --endpoint-url http://s3:9000 s3api put-bucket-cors --bucket "$$b" --cors-configuration "$$cors" || true
+        done
         aws --endpoint-url http://s3:9000 s3 ls
 
 volumes:
