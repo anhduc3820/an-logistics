@@ -24,13 +24,15 @@ afterEach(() => {
 
 function show(permissions: string[]) {
   get.mockResolvedValue({ data: [], response: new Response(null, { status: 200 }) });
+  const client = new QueryClient();
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <PermissionsProvider permissions={permissions}>
         <HomePage />
       </PermissionsProvider>
     </QueryClientProvider>,
   );
+  return client;
 }
 
 const calledPaths = () => get.mock.calls.map((call) => call[0] as string);
@@ -49,5 +51,19 @@ describe('trang chủ theo quyền', () => {
     });
     expect(screen.getByText(HOME_VI.expiring)).toBeInTheDocument();
     expect(screen.queryByText(HOME_VI.waitingOrders)).not.toBeInTheDocument();
+  });
+
+  it('không nạp sẵn cache của bảng điều phối, để trang đó luôn tải mới khi mở', async () => {
+    const client = show(['trip.read']);
+    await waitFor(() => {
+      expect(calledPaths()).toContain('/api/v1/dispatch-board');
+    });
+    const keys = client
+      .getQueryCache()
+      .getAll()
+      .map((query) => query.queryKey);
+    const boardKeys = keys.filter((key) => key[0] === 'dispatch-board');
+    expect(boardKeys.map((key) => key[1])).toEqual(['home']);
+    expect(keys).not.toContainEqual(['work-items']);
   });
 });

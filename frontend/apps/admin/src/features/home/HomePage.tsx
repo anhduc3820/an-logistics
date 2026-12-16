@@ -19,6 +19,9 @@ interface StatProps {
   readonly failed: boolean;
 }
 
+// Khoá cache riêng (vẫn cùng tiền tố để luồng trực tiếp làm mới): nếu dùng chung khoá với trang chi
+// tiết thì trang đó hiện lại số tải lúc đăng nhập, thiếu dữ liệu vừa tạo.
+
 /** Một con số dẫn tới đúng trang xử lý nó. Khối lỗi chỉ báo ở khối đó. */
 function Stat({ title, value, to, loading, failed }: StatProps) {
   return (
@@ -37,7 +40,7 @@ function Stat({ title, value, to, loading, failed }: StatProps) {
 function TripStats() {
   const [date] = useState(() => toVietnamInput(new Date().toISOString()).slice(0, 10));
   const board = useQuery({
-    queryKey: ['dispatch-board', date],
+    queryKey: ['dispatch-board', 'home', date],
     queryFn: async () =>
       unwrapResponse(await api.GET('/api/v1/dispatch-board', { params: { query: { date } } })),
   });
@@ -62,7 +65,7 @@ function TripStats() {
 
 function ExpiringStat() {
   const query = useQuery({
-    queryKey: ['expiring-documents'],
+    queryKey: ['expiring-documents', 'home'],
     queryFn: async () => unwrapResponse(await api.GET('/api/v1/fleet/expiring-documents', {})),
   });
   return (
@@ -96,7 +99,7 @@ function KpiStats() {
 
 function WorkItemList() {
   const query = useQuery({
-    queryKey: ['work-items'],
+    queryKey: ['work-items', 'home'],
     queryFn: async () =>
       unwrapResponse(await api.GET('/api/v1/work-items', { params: { query: { size: 100 } } })),
   });
