@@ -12,7 +12,9 @@ import {
   IdcardOutlined,
   KeyOutlined,
   LogoutOutlined,
+  MenuFoldOutlined,
   MenuOutlined,
+  MenuUnfoldOutlined,
   SafetyOutlined,
   ScheduleOutlined,
   SettingOutlined,
@@ -26,7 +28,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
 import { PermissionsProvider } from '@tms/ui';
-import { Button, Layout, Menu, Result, Space, Spin, Typography, type MenuProps } from 'antd';
+import { Button, Dropdown, Layout, Menu, Result, Spin, type MenuProps } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useMe } from '../features/auth/useMe';
 import { useLiveStream } from '../lib/liveStream';
@@ -270,8 +272,8 @@ export function AppLayout() {
     <PermissionsProvider permissions={permissions}>
       <Layout style={{ minHeight: '100vh' }}>
         <Sider
-          width={240}
-          theme="light"
+          width={232}
+          theme="dark"
           breakpoint="lg"
           collapsible
           trigger={null}
@@ -280,20 +282,14 @@ export function AppLayout() {
             setNarrow(broken);
             setMenuClosed(broken);
           }}
-          collapsedWidth={0}
-          style={{ borderRight: '1px solid #f0f0f0' }}
+          collapsedWidth={narrow ? 0 : 64}
+          className="app-sider"
         >
-          <div
-            style={{
-              padding: '16px 20px',
-              fontWeight: 700,
-              fontSize: 16,
-              borderBottom: '1px solid #f0f0f0',
-            }}
-          >
-            {LAYOUT_VI.brand}
+          <div className="app-brand">
+            {menuClosed && !narrow ? LAYOUT_VI.brandShort : LAYOUT_VI.brand}
           </div>
           <Menu
+            theme="dark"
             mode="inline"
             selectedKeys={[
               pathname.startsWith('/orders')
@@ -311,56 +307,42 @@ export function AppLayout() {
         </Sider>
         {/* minWidth 0 để bảng rộng cuộn trong khung thay vì kéo giãn cả cột nội dung */}
         <Layout style={{ minWidth: 0 }}>
-          <Header
-            className="app-header"
-            style={{
-              background: '#fff',
-              padding: '0 24px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'flex-end',
-              borderBottom: '1px solid #f0f0f0',
-            }}
-          >
-            {narrow && (
-              <Button
-                type="text"
-                style={{ marginRight: 'auto' }}
-                aria-label={LAYOUT_VI.toggleMenu}
-                icon={<MenuOutlined />}
-                onClick={() => {
-                  setMenuClosed((closed) => !closed);
-                }}
-              />
-            )}
-            <Space>
-              <Typography.Text strong>{me.fullName ?? me.phone}</Typography.Text>
-              <Button
-                type="text"
-                className="app-header-action"
-                aria-label={LAYOUT_VI.changePassword}
-                icon={<KeyOutlined />}
-                onClick={() => {
-                  void navigate({ to: '/change-password' });
-                }}
-              >
-                {LAYOUT_VI.changePassword}
+          <Header className="app-header">
+            <Button
+              type="text"
+              aria-label={LAYOUT_VI.toggleMenu}
+              icon={
+                narrow ? (
+                  <MenuOutlined />
+                ) : menuClosed ? (
+                  <MenuUnfoldOutlined />
+                ) : (
+                  <MenuFoldOutlined />
+                )
+              }
+              onClick={() => {
+                setMenuClosed((closed) => !closed);
+              }}
+            />
+            <Dropdown
+              trigger={['click']}
+              menu={{
+                items: [
+                  { key: 'password', label: LAYOUT_VI.changePassword, icon: <KeyOutlined /> },
+                  { key: 'logout', label: LAYOUT_VI.logout, icon: <LogoutOutlined /> },
+                ],
+                onClick: ({ key }) => {
+                  if (key === 'logout') logoutMutation.mutate();
+                  else void navigate({ to: '/change-password' });
+                },
+              }}
+            >
+              <Button type="text" icon={<UserOutlined />} loading={logoutMutation.isPending}>
+                {me.fullName ?? me.phone}
               </Button>
-              <Button
-                type="text"
-                className="app-header-action"
-                aria-label={LAYOUT_VI.logout}
-                icon={<LogoutOutlined />}
-                loading={logoutMutation.isPending}
-                onClick={() => {
-                  logoutMutation.mutate();
-                }}
-              >
-                {LAYOUT_VI.logout}
-              </Button>
-            </Space>
+            </Dropdown>
           </Header>
-          <Content className="app-content" style={{ padding: 24, background: '#f5f7fa' }}>
+          <Content className="app-content">
             {canOpenPath(pathname, new Set(permissions)) ? (
               <Outlet />
             ) : (

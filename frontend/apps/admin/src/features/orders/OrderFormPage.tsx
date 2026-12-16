@@ -619,21 +619,23 @@ function OrderForm({
           </Row>
         ) : null}
 
-        <Space>
-          <Button type="primary" htmlType="submit" loading={save.isPending}>
-            {ORDERS_VI.save}
-          </Button>
-          <Button
-            onClick={() => {
-              void navigate({
-                to: '/orders',
-                search: { q: undefined, status: undefined, customerId: undefined, page: 0 },
-              });
-            }}
-          >
-            {ORDERS_VI.back}
-          </Button>
-        </Space>
+        <div className="form-actions">
+          <Space>
+            <Button type="primary" htmlType="submit" loading={save.isPending}>
+              {ORDERS_VI.save}
+            </Button>
+            <Button
+              onClick={() => {
+                void navigate({
+                  to: '/orders',
+                  search: { q: undefined, status: undefined, customerId: undefined, page: 0 },
+                });
+              }}
+            >
+              {ORDERS_VI.back}
+            </Button>
+          </Space>
+        </div>
       </Form>
 
       <VersionConflictModal

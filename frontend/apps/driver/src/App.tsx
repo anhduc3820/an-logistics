@@ -15,6 +15,7 @@ import { registerDriverServiceWorker, type SwUpdateHandle } from './pwa/register
 import { ConsentScreen } from './screens/ConsentScreen.js';
 import { LOCAL_SHIFT_KEY } from './trips/localEffects.js';
 import { useInShift } from './trips/useInShift.js';
+import { type DriverTab } from './screens/EmergencyBar.js';
 import { DriverHomeScreen } from './screens/DriverHomeScreen.js';
 import { DriverLoginScreen } from './screens/DriverLoginScreen.js';
 import { InstallGuideScreen } from './screens/InstallGuideScreen.js';
@@ -43,6 +44,7 @@ export function App() {
   const [openTripId, setOpenTripId] = useState<string | null>(() =>
     tripIdFromUrl(window.location.search),
   );
+  const [tab, setTab] = useState<DriverTab>('trips');
   const [hasConflict, setHasConflict] = useState(false);
 
   const pendingCount =
@@ -321,6 +323,10 @@ export function App() {
         hasOpenShift={Boolean(bootstrap.openShift)}
         captureLocation={captureLocation}
         onQueued={trySync}
+        onTab={(next) => {
+          setTab(next);
+          setOpenTripId(null);
+        }}
       />
     );
   }
@@ -347,6 +353,8 @@ export function App() {
         onOpenTrip={setOpenTripId}
         conflict={syncStatus.conflict}
         onDismissConflict={syncStatus.onDismissConflict}
+        tab={tab}
+        onTab={setTab}
       />
     );
   }

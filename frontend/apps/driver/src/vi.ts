@@ -46,7 +46,14 @@ export const vi = {
     saving: 'Đang lưu lựa chọn...',
     error: 'Không thể lưu lựa chọn lúc này. Vui lòng thử lại.',
   },
+  nav: { label: 'Chuyển mục', trips: 'Chuyến', shift: 'Ca của tôi' },
   home: {
+    shiftCard: 'Ca làm việc',
+    locationCard: 'Chia sẻ vị trí',
+    displayCard: 'Hiển thị',
+    largeText: 'Chữ to',
+    accountCard: 'Tài khoản',
+    callHotline: (phone: string) => `Gọi số trực ${phone}`,
     online: 'Đã kết nối mạng',
     offline: 'Đang ngoại tuyến — thao tác được lưu trên máy',
     pendingSync: (count: number) => `Còn ${String(count)} mục chờ gửi`,
@@ -77,6 +84,9 @@ export const vi = {
       `Có ${String(count)} sự kiện bị máy chủ từ chối và đã gửi log kỹ thuật.`,
   },
   trips: {
+    progress: (done: number, total: number) => `${String(done)}/${String(total)} điểm đã xong`,
+    nextStop: 'Điểm tiếp theo',
+    call: (name: string) => (name ? `Gọi ${name}` : 'Gọi liên hệ'),
     current: 'Chuyến hiện tại',
     history: 'Lịch sử',
     empty: 'Chưa có chuyến được giao.',
@@ -152,6 +162,8 @@ export const vi = {
   emergency: {
     title: 'Sự cố và SOS',
     sos: 'SOS – giữ 2 giây',
+    sosShort: 'SOS',
+    holdHint: 'Giữ 2 giây để gửi SOS',
     sent: 'Đã ghi SOS, đang gửi. Hãy gọi số trực.',
     failed: 'Không ghi được SOS – hãy gọi số trực',
     offline: 'Chưa gửi được – hãy gọi số trực',

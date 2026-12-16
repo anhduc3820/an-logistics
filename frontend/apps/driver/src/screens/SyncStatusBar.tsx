@@ -8,6 +8,8 @@ export interface SyncStatus {
   /** Có sự kiện máy chủ trả CONFLICT mà tài xế chưa đóng thông báo (tab 5). */
   conflict?: boolean;
   onDismissConflict?: () => void;
+  onSyncNow?: () => void;
+  isSyncing?: boolean;
 }
 
 /** Số thao tác chờ gửi phải thấy được ở mọi màn hình (tab 5). */
@@ -18,12 +20,28 @@ export function SyncStatusBar({
   warnMinutes,
   conflict,
   onDismissConflict,
+  onSyncNow,
+  isSyncing = false,
 }: SyncStatus) {
   return (
     <>
       <div className={`status-bar ${isOnline ? 'online' : 'offline'}`} role="status">
-        <span>{isOnline ? vi.home.online : vi.home.offline}</span>
-        <span>{pendingCount > 0 ? vi.home.pendingSync(pendingCount) : vi.home.allSynced}</span>
+        <span className="status-text">
+          <span>{isOnline ? vi.home.online : vi.home.offline}</span>
+          <strong>
+            {pendingCount > 0 ? vi.home.pendingSync(pendingCount) : vi.home.allSynced}
+          </strong>
+        </span>
+        {onSyncNow && (
+          <button
+            type="button"
+            className="btn-sync"
+            disabled={isSyncing || !isOnline}
+            onClick={onSyncNow}
+          >
+            {isSyncing ? vi.home.syncing : vi.home.syncNow}
+          </button>
+        )}
       </div>
       {pendingOverdue && (
         <div className="banner" role="alert">

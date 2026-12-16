@@ -43,6 +43,7 @@ describe('Đăng xuất khi còn dữ liệu trên máy (tab 5)', () => {
       />,
     );
 
+    fireEvent.click(screen.getByRole('button', { name: vi.nav.shift }));
     fireEvent.click(screen.getByRole('button', { name: vi.home.logout }));
 
     expect(screen.getByText(vi.home.logoutBlockedRejected)).toBeInTheDocument();

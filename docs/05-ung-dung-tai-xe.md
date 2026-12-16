@@ -154,8 +154,8 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 
 ## SOS (Đ-19)
 
-- Nút SOS cố định, giữ 2 giây để gửi.
-- Số `sos.hotline` tải về qua `/driver/bootstrap` và lưu trong `meta`. Gửi SOS xong, ứng dụng luôn hiện nút lớn "Gọi trực ngay" (`tel:`).
+- Nút SOS cố định ở thanh dưới (cạnh mục `Chuyến` và `Ca của tôi`), giữ 2 giây để gửi; chạm ngắn chỉ hiện nhắc "Giữ 2 giây". SOS không mở trang riêng, chỉ hiện khi đang trong ca (Đ-57).
+- Số `sos.hotline` tải về qua `/driver/bootstrap` và lưu trong `meta`. Gửi SOS xong, ứng dụng luôn hiện nút lớn "Gọi trực ngay" (`tel:`) cho tới khi tài xế bấm "Đã hiểu"; số trực vẫn gọi được ở mục `Ca của tôi` (Đ-57).
 - Nếu mất sóng lúc bấm SOS: sự kiện vẫn vào hàng chờ, màn hình báo "Chưa gửi được – hãy gọi số trực" và hiện nút gọi ngay, không chờ đồng bộ.
 
 ## Cài đặt, lưu trữ và cập nhật
@@ -174,6 +174,7 @@ Bản phát hành đầu cài từ trình duyệt như dưới đây; đóng gó
 - Mỗi màn hình một việc chính và một nút chính lớn ở cuối màn hình, bấm được bằng ngón cái.
 - Thanh trạng thái luôn hiện: có mạng / mất mạng, số thao tác chờ gửi.
 - Nút SOS cố định, cần giữ 2 giây để tránh bấm nhầm.
+- Thanh dưới có hai mục: `Chuyến` (chuyến hiện tại, điểm tiếp theo, dẫn đường, gọi) và `Ca của tôi` (kết ca, chia sẻ vị trí, chữ to, số trực, đăng xuất). Điểm đã xong thu một dòng (Đ-57).
 - Lý do (từ chối, ngoại lệ, sự cố) chọn từ danh sách, ghi chú là tuỳ chọn.
 - Toàn bộ tiếng Việt, không dùng thuật ngữ kỹ thuật.
 

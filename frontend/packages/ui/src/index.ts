@@ -3,6 +3,8 @@ export {
   toFieldErrorMap,
   type FieldErrorsAlertProps,
 } from './FieldErrorsAlert.js';
+export { PlateBadge } from './PlateBadge.js';
+export { RouteProgress } from './RouteProgress.js';
 export {
   Can,
   PermissionsProvider,

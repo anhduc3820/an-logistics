@@ -78,7 +78,7 @@ export function TripActions({
       )}
 
       {trip.status === 'DISPATCHED' && !rejecting && (
-        <section className="card">
+        <section className="action-bar">
           <button
             type="button"
             className="btn-primary"

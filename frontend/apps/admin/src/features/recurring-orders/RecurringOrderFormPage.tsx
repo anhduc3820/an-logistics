@@ -587,9 +587,11 @@ function RecurringForm({
           </Button>
         </Card>
 
-        <Button type="primary" htmlType="submit" loading={save.isPending}>
-          {RECURRING_VI.save}
-        </Button>
+        <div className="form-actions">
+          <Button type="primary" htmlType="submit" loading={save.isPending}>
+            {RECURRING_VI.save}
+          </Button>
+        </div>
       </Form>
       <VersionConflictModal
         open={conflictOpen}

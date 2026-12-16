@@ -299,3 +299,16 @@ export async function completeTask(
     blobs,
   });
 }
+
+/**
+ * Điểm đang làm: điểm đầu tiên còn mốc phải ghi. Điểm đã bỏ qua chỉ quay lại khi không còn điểm nào
+ * khác (Đ-29).
+ */
+export function activeStop<T extends Parameters<typeof nextStopStep>[0]>(
+  stops: readonly T[],
+): T | undefined {
+  return (
+    stops.find((s) => s.status !== 'SKIPPED' && nextStopStep(s) !== 'NONE') ??
+    stops.find((s) => nextStopStep(s) !== 'NONE')
+  );
+}

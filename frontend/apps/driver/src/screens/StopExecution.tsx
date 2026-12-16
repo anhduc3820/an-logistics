@@ -7,6 +7,7 @@ import {
   type TmsDriverDb,
 } from '../db/driverDb.js';
 import {
+  activeStop,
   arriveStop,
   departStop,
   nextStopStep,
@@ -47,6 +48,11 @@ interface StopExecutionProps {
 /** Điểm chưa bắt đầu làm: được đổi vị trí. Điểm đã bắt đầu hoặc kết thúc giữ nguyên vị trí đầu (Đ-39). */
 const MOVABLE = new Set(['PENDING', 'EN_ROUTE', 'SKIPPED']);
 const EXCLUDED = new Set(['CANCELLED', 'TRANSFERRED']);
+/** Biểu mẫu mở từ thanh đáy nằm trên đầu trang: kéo vào tầm nhìn. */
+const reveal = (element: HTMLElement | null) => {
+  // jsdom không có scrollIntoView
+  if (element && 'scrollIntoView' in element) element.scrollIntoView({ block: 'start' });
+};
 
 /** Nút lớn cuối màn hình theo thứ tự mốc tại điểm, kèm bắt đầu chuyến, bỏ qua và đổi thứ tự (DRV-04, DRV-05). */
 export function StopExecution({
@@ -86,13 +92,15 @@ export function StopExecution({
 
   if (trip.status === 'ACCEPTED') {
     return sheet === 'start' ? (
-      <StartTripSheet
-        db={db}
-        trip={trip}
-        captureLocation={captureLocation}
-        onQueued={onQueued}
-        onClose={close}
-      />
+      <div ref={reveal} className="sheet">
+        <StartTripSheet
+          db={db}
+          trip={trip}
+          captureLocation={captureLocation}
+          onQueued={onQueued}
+          onClose={close}
+        />
+      </div>
     ) : (
       <div className="action-bar">
         <button
@@ -116,9 +124,7 @@ export function StopExecution({
   // Điểm đã bỏ qua chỉ quay lại khi không còn điểm nào khác (Đ-29). Chuyến đã chuyển xe chỉ còn
   // việc kết thúc chuyến (Đ-04)
   const open = trip.status === 'TRANSFERRED' ? [] : stops;
-  const active =
-    open.find((s) => s.status !== 'SKIPPED' && nextStopStep(s) !== 'NONE') ??
-    open.find((s) => nextStopStep(s) !== 'NONE');
+  const active = activeStop(open);
   // Điểm bỏ qua tính là đã kết thúc: được kết thúc chuyến mà không ghé lại
   const canFinish = !active || active.status === 'SKIPPED';
   const movable = stops.filter((s) => MOVABLE.has(s.status));
@@ -129,58 +135,66 @@ export function StopExecution({
 
   if (sheet === 'reorder') {
     return (
-      <ReorderStopsSheet
-        db={db}
-        tripId={trip.id}
-        stops={movable}
-        lockedIds={lockedIds}
-        reasons={skipReasons}
-        captureLocation={captureLocation}
-        onQueued={onQueued}
-        onClose={close}
-      />
+      <div ref={reveal} className="sheet">
+        <ReorderStopsSheet
+          db={db}
+          tripId={trip.id}
+          stops={movable}
+          lockedIds={lockedIds}
+          reasons={skipReasons}
+          captureLocation={captureLocation}
+          onQueued={onQueued}
+          onClose={close}
+        />
+      </div>
     );
   }
 
   if (typeof sheet === 'object' && active && sheet.mode !== 'complete') {
     return (
-      <ExceptionSheet
-        mode={sheet.mode}
-        db={db}
-        trip={trip}
-        stop={active}
-        task={sheet.task}
-        reasons={sheet.mode === 'issue' ? issueReasons : failReasons}
-        captureLocation={captureLocation}
-        onQueued={onQueued}
-        onClose={close}
-      />
+      <div ref={reveal} className="sheet">
+        <ExceptionSheet
+          mode={sheet.mode}
+          db={db}
+          trip={trip}
+          stop={active}
+          task={sheet.task}
+          reasons={sheet.mode === 'issue' ? issueReasons : failReasons}
+          captureLocation={captureLocation}
+          onQueued={onQueued}
+          onClose={close}
+        />
+      </div>
     );
   }
 
   if (typeof sheet === 'object' && active) {
     return (
-      <TaskProofForm
-        db={db}
-        trip={trip}
-        stop={active}
-        task={sheet.task}
-        captureLocation={captureLocation}
-        onQueued={onQueued}
-        onClose={close}
-      />
+      <div ref={reveal} className="sheet">
+        <TaskProofForm
+          db={db}
+          trip={trip}
+          stop={active}
+          task={sheet.task}
+          captureLocation={captureLocation}
+          onQueued={onQueued}
+          onClose={close}
+        />
+      </div>
     );
   }
 
   if (sheet === 'finish') {
     return (
-      <CompleteTripSheet
-        db={db}
-        trip={trip}
-        captureLocation={captureLocation}
-        onQueued={onQueued}
-        onClose={close}
-      />
+      <div ref={reveal} className="sheet">
+        <CompleteTripSheet
+          db={db}
+          trip={trip}
+          captureLocation={captureLocation}
+          onQueued={onQueued}
+          onClose={close}
+        />
+      </div>
     );
   }
 
@@ -209,61 +223,107 @@ export function StopExecution({
 
   return (
     <>
-      {movable.length > 1 && (
-        <button
-          type="button"
-          className="btn-secondary"
-          onClick={() => {
-            setSheet('reorder');
-          }}
-        >
-          {vi.stops.reorder}
-        </button>
-      )}
-      {sheet === 'skip' && (
-        <section className="card" aria-label={vi.stops.skip}>
-          <div className="field">
-            <label htmlFor="skip-reason">{vi.stops.skipReason}</label>
-            <select
-              id="skip-reason"
-              value={skipReason}
-              onChange={(e) => {
-                setSkipReason(e.target.value);
-              }}
+      <div className="stop-actions">
+        {movable.length > 1 && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setSheet('reorder');
+            }}
+          >
+            {vi.stops.reorder}
+          </button>
+        )}
+        {sheet === 'skip' && (
+          <section ref={reveal} className="card" aria-label={vi.stops.skip}>
+            <div className="field">
+              <label htmlFor="skip-reason">{vi.stops.skipReason}</label>
+              <select
+                id="skip-reason"
+                value={skipReason}
+                onChange={(e) => {
+                  setSkipReason(e.target.value);
+                }}
+              >
+                <option value="">{vi.stops.chooseReason}</option>
+                {skipReasons.map((r) => (
+                  <option key={r.code} value={r.code}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field">
+              <label htmlFor="skip-note">{vi.stops.note}</label>
+              <input
+                id="skip-note"
+                value={skipNote}
+                onChange={(e) => {
+                  setSkipNote(e.target.value);
+                }}
+              />
+            </div>
+            <button
+              type="button"
+              className="btn-danger"
+              disabled={busy || !reasonOk || (reasonOk.requiresNote && !skipNote.trim())}
+              onClick={() =>
+                void run((loc) => skipStop(db, trip.id, active.id, skipReason, skipNote, loc))
+              }
             >
-              <option value="">{vi.stops.chooseReason}</option>
-              {skipReasons.map((r) => (
-                <option key={r.code} value={r.code}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor="skip-note">{vi.stops.note}</label>
-            <input
-              id="skip-note"
-              value={skipNote}
-              onChange={(e) => {
-                setSkipNote(e.target.value);
-              }}
-            />
-          </div>
+              {vi.stops.confirmSkip}
+            </button>
+            <button type="button" className="btn-secondary" onClick={close}>
+              {vi.stops.cancel}
+            </button>
+          </section>
+        )}
+        {step === 'COMPLETE' && pendingTask && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setSheet({ task: pendingTask, mode: 'issue' });
+            }}
+          >
+            {vi.exception.openIssue}
+          </button>
+        )}
+        {(step === 'COMPLETE' || step === 'START_WORK') && pendingDelivery && (
           <button
             type="button"
             className="btn-danger"
-            disabled={busy || !reasonOk || (reasonOk.requiresNote && !skipNote.trim())}
-            onClick={() =>
-              void run((loc) => skipStop(db, trip.id, active.id, skipReason, skipNote, loc))
-            }
+            onClick={() => {
+              setSheet({ task: pendingDelivery, mode: 'fail' });
+            }}
           >
-            {vi.stops.confirmSkip}
+            {vi.exception.openFail}
           </button>
-          <button type="button" className="btn-secondary" onClick={close}>
-            {vi.stops.cancel}
+        )}
+        {issuedTask && (
+          <button
+            type="button"
+            className="btn-secondary"
+            onClick={() => {
+              setSheet({ task: issuedTask, mode: 'issue' });
+            }}
+          >
+            {vi.exception.more}
           </button>
-        </section>
-      )}
+        )}
+        {step === 'ARRIVE' && (
+          <button
+            type="button"
+            className="btn-danger"
+            onClick={() => {
+              setSheet('skip');
+            }}
+          >
+            {vi.stops.skip}
+          </button>
+        )}
+      </div>
       <div className="action-bar">
         <p className="muted">
           {vi.stops.nextStop}: {active.data.addressText}
@@ -306,51 +366,7 @@ export function StopExecution({
             {vi.stops.step[step]}
           </button>
         )}
-        {step === 'COMPLETE' && pendingTask && (
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => {
-              setSheet({ task: pendingTask, mode: 'issue' });
-            }}
-          >
-            {vi.exception.openIssue}
-          </button>
-        )}
-        {(step === 'COMPLETE' || step === 'START_WORK') && pendingDelivery && (
-          <button
-            type="button"
-            className="btn-danger"
-            onClick={() => {
-              setSheet({ task: pendingDelivery, mode: 'fail' });
-            }}
-          >
-            {vi.exception.openFail}
-          </button>
-        )}
-        {issuedTask && (
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => {
-              setSheet({ task: issuedTask, mode: 'issue' });
-            }}
-          >
-            {vi.exception.more}
-          </button>
-        )}
         {finishButton}
-        {step === 'ARRIVE' && (
-          <button
-            type="button"
-            className="btn-danger"
-            onClick={() => {
-              setSheet('skip');
-            }}
-          >
-            {vi.stops.skip}
-          </button>
-        )}
       </div>
     </>
   );

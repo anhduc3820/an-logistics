@@ -9,8 +9,8 @@ import {
   TRIP_STATUS,
   VEHICLE_AVAILABILITY,
 } from '@tms/domain';
-import { Can, FieldErrorsAlert } from '@tms/ui';
-import { Button, Card, Col, Input, Row, Segmented, Space, Table, Tag } from 'antd';
+import { Can, FieldErrorsAlert, PlateBadge, RouteProgress } from '@tms/ui';
+import { Button, Card, Empty, Input, Segmented, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import {
@@ -24,7 +24,6 @@ import { CopyTrackingLinkButton } from '../orders/CopyTrackingLinkButton';
 import { DISPATCH_VI } from './vi';
 import { WorkItemsPanel } from './WorkItemsPanel';
 
-type BoardTrip = components['schemas']['BoardTripView'];
 type WaitingOrder = components['schemas']['WaitingOrderView'];
 type BoardVehicle = components['schemas']['BoardVehicleView'];
 
@@ -72,6 +71,20 @@ export function DispatchBoardPage() {
     },
   });
   const failed = create.error ?? board.error;
+  // Cùng khoá với khối "Việc cần xử lý" bên dưới nên chỉ tải một lần
+  const workItems = useQuery({
+    queryKey: ['work-items'],
+    queryFn: async () =>
+      unwrapResponse(await api.GET('/api/v1/work-items', { params: { query: { size: 100 } } })),
+  });
+  const openItems = (workItems.data?.items ?? []).filter((i) => i.status !== 'CLOSED').length;
+  const running = trips.filter((t) => t.status === 'IN_PROGRESS').length;
+  const count = (label: string, value: number, alert = false) => (
+    <div className={`board-count${alert && value > 0 ? ' alert' : ''}`}>
+      <strong>{value}</strong>
+      {label}
+    </div>
+  );
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
@@ -91,8 +104,14 @@ export function DispatchBoardPage() {
         }
       >
         <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
-        <Row gutter={16}>
-          <Col xs={24} xl={12}>
+        <div className="board-counts" style={{ marginBottom: 16 }}>
+          {count(DISPATCH_VI.waitingTitle, waiting.length)}
+          {count(DISPATCH_VI.runningTrips, running)}
+          {count(DISPATCH_VI.tripsTitle, trips.length)}
+          {count(DISPATCH_VI.workItemsTitle, openItems, true)}
+        </div>
+        <div className="board-columns">
+          <div>
             <Card type="inner" title={DISPATCH_VI.waitingTitle}>
               <Can permission="trip.dispatch">
                 <Space wrap style={{ marginBottom: 12 }}>
@@ -161,8 +180,15 @@ export function DispatchBoardPage() {
                     title: DISPATCH_VI.weight,
                     render: (_, row) => formatWeightKg(row.totalWeightKg),
                   },
-                  { title: DISPATCH_VI.pickup, dataIndex: 'pickupAddress' },
-                  { title: DISPATCH_VI.delivery, dataIndex: 'deliveryAddress' },
+                  {
+                    title: DISPATCH_VI.route,
+                    render: (_, row) => (
+                      <div style={{ minWidth: 180 }}>
+                        {row.pickupAddress}
+                        <br />→ {row.deliveryAddress}
+                      </div>
+                    ),
+                  },
                   {
                     title: DISPATCH_VI.trackingLink,
                     render: (_, row) => (
@@ -176,59 +202,59 @@ export function DispatchBoardPage() {
                 ]}
               />
             </Card>
-          </Col>
-          <Col xs={24} xl={12}>
-            <Card type="inner" title={DISPATCH_VI.tripsTitle}>
-              <Table<BoardTrip>
-                size="small"
-                scroll={{ x: 'max-content' }}
-                rowKey={(row) => row.id ?? ''}
-                loading={board.isLoading}
-                dataSource={trips}
-                pagination={{ pageSize: 10, hideOnSinglePage: true }}
-                columns={[
-                  {
-                    title: DISPATCH_VI.tripCode,
-                    render: (_, row) => (
-                      <Button
-                        type="link"
-                        onClick={() => {
-                          setOpenTrip(row.id);
-                        }}
-                      >
-                        {row.code}
-                      </Button>
-                    ),
-                  },
-                  {
-                    title: DISPATCH_VI.status,
-                    render: (_, row) => (
-                      <Space>
-                        <Tag color={getStatusMeta(TRIP_STATUS, row.status).color}>
-                          {getStatusMeta(TRIP_STATUS, row.status).label}
-                        </Tag>
-                        {row.status === 'DISPATCHED' && !row.firstSeenAt ? (
-                          <Tag color="warning">{DISPATCH_VI.notSeen}</Tag>
-                        ) : null}
-                      </Space>
-                    ),
-                  },
-                  {
-                    title: DISPATCH_VI.vehicle,
-                    render: (_, row) => plate.get(row.vehicleId) ?? '—',
-                  },
-                  { title: DISPATCH_VI.driver, render: (_, row) => row.driverName ?? '—' },
-                  {
-                    title: DISPATCH_VI.progress,
-                    render: (_, row) =>
-                      `${String(row.finishedStopCount ?? 0)}/${String(row.stopCount ?? 0)}`,
-                  },
-                  { title: DISPATCH_VI.nextStop, dataIndex: 'nextStopAddress' },
-                ]}
-              />
+          </div>
+          <div>
+            <Card type="inner" title={DISPATCH_VI.tripsTitle} loading={board.isLoading}>
+              {trips.length === 0 ? (
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={DISPATCH_VI.noTrips} />
+              ) : (
+                <div className="trip-cards">
+                  {trips.map((trip) => {
+                    const meta = getStatusMeta(TRIP_STATUS, trip.status);
+                    const done = trip.finishedStopCount ?? 0;
+                    const total = trip.stopCount ?? 0;
+                    const progress = `${String(done)}/${String(total)}`;
+                    return (
+                      <div key={trip.id} className="trip-card">
+                        <div className="trip-card-head">
+                          <Button
+                            type="link"
+                            onClick={() => {
+                              setOpenTrip(trip.id);
+                            }}
+                          >
+                            {trip.code}
+                          </Button>
+                          <span>
+                            <Tag color={meta.color}>{meta.label}</Tag>
+                            {trip.status === 'DISPATCHED' && !trip.firstSeenAt ? (
+                              <Tag color="warning">{DISPATCH_VI.notSeen}</Tag>
+                            ) : null}
+                          </span>
+                        </div>
+                        <div className="trip-card-head">
+                          <PlateBadge plate={plate.get(trip.vehicleId)} />
+                          <span>{trip.driverName ?? '—'}</span>
+                        </div>
+                        <RouteProgress
+                          done={done}
+                          total={total}
+                          label={`${DISPATCH_VI.progress}: ${progress}`}
+                        />
+                        <div>
+                          {DISPATCH_VI.progress}: {progress}
+                          {trip.nextStopAddress
+                            ? ` · ${DISPATCH_VI.nextStop}: ${trip.nextStopAddress}`
+                            : ''}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </Card>
-          </Col>
-        </Row>
+          </div>
+        </div>
       </Card>
 
       <Card title={DISPATCH_VI.scheduleTitle}>
@@ -239,7 +265,7 @@ export function DispatchBoardPage() {
           dataSource={vehicles.filter((v) => v.kind !== 'TRAILER')}
           pagination={{ pageSize: 15, hideOnSinglePage: true }}
           columns={[
-            { title: DISPATCH_VI.vehicle, dataIndex: 'plate' },
+            { title: DISPATCH_VI.vehicle, render: (_, row) => <PlateBadge plate={row.plate} /> },
             {
               title: DISPATCH_VI.status,
               render: (_, row) => {

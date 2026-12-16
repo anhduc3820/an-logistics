@@ -13,40 +13,53 @@ import { type RejectReason } from './TripActions.js';
 export const SOS_HOLD_MS = 2000;
 const SOS_LOCATION_WAIT_MS = 500;
 
+export type DriverTab = 'trips' | 'shift';
+
 interface EmergencyBarProps {
   db: TmsDriverDb;
   /** Ca đang mở theo lần tải gần nhất; chuyến đang chạy trên máy cũng tính là trong ca (BR-27). */
   hasOpenShift: boolean;
   hotline: string;
   isOnline: boolean;
-  reasons: RejectReason[];
   captureLocation: () => Promise<DriverEventLocationInput | null>;
   onQueued: () => void;
+  tab?: DriverTab;
+  onTab?: ((tab: DriverTab) => void) | undefined;
 }
 
-/** DRV-08: báo sự cố và SOS, luôn kèm nút gọi số trực (Đ-19). */
+/**
+ * Thanh dưới: chuyển mục và nút SOS cố định (DRV-08). SOS không mở trang riêng, giữ 2 giây là gửi và
+ * luôn kèm nút gọi số trực (Đ-19).
+ */
 export function EmergencyBar({
   db,
   hasOpenShift,
   hotline,
   isOnline,
-  reasons,
   captureLocation,
   onQueued,
+  tab = 'trips',
+  onTab,
 }: EmergencyBarProps) {
   const inShift = useInShift(db, hasOpenShift);
   const [sent, setSent] = useState<'no' | 'queued' | 'failed'>('no');
-  const [reporting, setReporting] = useState(false);
+  const [hint, setHint] = useState(false);
+  const [holding, setHolding] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hintRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(
+    () => () => {
+      clearTimeout(timerRef.current);
+      clearTimeout(hintRef.current);
+    },
+    [],
+  );
 
   const cancel = () => {
     clearTimeout(timerRef.current);
+    setHolding(false);
   };
-  useEffect(() => cancel, []);
-
-  if (!inShift) {
-    return null;
-  }
 
   const send = async () => {
     // Không chờ định vị (tab 5): quá hạn ngắn thì gửi không kèm toạ độ
@@ -64,26 +77,47 @@ export function EmergencyBar({
   };
   const hold = () => {
     cancel();
-    timerRef.current = setTimeout(() => void send(), SOS_HOLD_MS);
+    setHint(false);
+    setHolding(true);
+    timerRef.current = setTimeout(() => {
+      setHolding(false);
+      void send();
+    }, SOS_HOLD_MS);
+  };
+  const release = () => {
+    // Nhả trước khi đủ giờ: nhắc cách dùng thay vì im lặng
+    if (holding) {
+      setHint(true);
+      clearTimeout(hintRef.current);
+      hintRef.current = setTimeout(() => {
+        setHint(false);
+      }, SOS_HOLD_MS);
+    }
+    cancel();
   };
 
+  const tabButton = (key: DriverTab, label: string) => (
+    <button
+      type="button"
+      className={`nav-item${tab === key ? ' active' : ''}`}
+      aria-current={tab === key ? 'page' : undefined}
+      onClick={() => {
+        onTab?.(key);
+      }}
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <>
-      <div className="sos-bar">
-        <button
-          type="button"
-          className="btn-danger"
-          onPointerDown={hold}
-          onPointerUp={cancel}
-          onPointerLeave={cancel}
-          onPointerCancel={cancel}
-          onContextMenu={(e) => {
-            e.preventDefault();
-          }}
-        >
-          {vi.emergency.sos}
-        </button>
-        {sent !== 'no' && (
+    <div className="bottom-bar">
+      {inShift && hint && (
+        <p className="sos-panel" role="status">
+          {vi.emergency.holdHint}
+        </p>
+      )}
+      {inShift && sent !== 'no' && (
+        <div className="sos-panel">
           <p role="alert">
             {sent === 'failed'
               ? vi.emergency.failed
@@ -91,37 +125,90 @@ export function EmergencyBar({
                 ? vi.emergency.sent
                 : vi.emergency.offline}
           </p>
-        )}
-        {sent !== 'no' && hotline && (
-          <a className="btn-primary" href={`tel:${hotline}`}>
-            {vi.emergency.call}
-          </a>
-        )}
-      </div>
-      <section className="card" aria-label={vi.emergency.title}>
-        {reporting ? (
-          <IncidentForm
-            db={db}
-            reasons={reasons}
-            captureLocation={captureLocation}
-            onQueued={onQueued}
-            onClose={() => {
-              setReporting(false);
-            }}
-          />
-        ) : (
+          {hotline && (
+            <a className="btn-primary" href={`tel:${hotline}`}>
+              {vi.emergency.call}
+            </a>
+          )}
           <button
             type="button"
             className="btn-secondary"
             onClick={() => {
-              setReporting(true);
+              setSent('no');
             }}
           >
-            {vi.emergency.report}
+            {vi.actions.dismiss}
+          </button>
+        </div>
+      )}
+      <nav className="bottom-nav" aria-label={vi.nav.label}>
+        {tabButton('trips', vi.nav.trips)}
+        {tabButton('shift', vi.nav.shift)}
+        {inShift && (
+          <button
+            type="button"
+            className={`nav-item sos${holding ? ' holding' : ''}`}
+            aria-label={vi.emergency.sos}
+            onPointerDown={hold}
+            onPointerUp={release}
+            onPointerLeave={cancel}
+            onPointerCancel={cancel}
+            onContextMenu={(e) => {
+              e.preventDefault();
+            }}
+          >
+            {vi.emergency.sosShort}
           </button>
         )}
-      </section>
-    </>
+      </nav>
+    </div>
+  );
+}
+
+interface IncidentReportProps {
+  db: TmsDriverDb;
+  hasOpenShift: boolean;
+  reasons: RejectReason[];
+  captureLocation: () => Promise<DriverEventLocationInput | null>;
+  onQueued: () => void;
+}
+
+/** Báo sự cố trong ca (DRV-08): nút phụ, mở biểu mẫu tại chỗ. */
+export function IncidentReport({
+  db,
+  hasOpenShift,
+  reasons,
+  captureLocation,
+  onQueued,
+}: IncidentReportProps) {
+  const inShift = useInShift(db, hasOpenShift);
+  const [reporting, setReporting] = useState(false);
+
+  if (!inShift) {
+    return null;
+  }
+  return reporting ? (
+    <section className="card" aria-label={vi.emergency.title}>
+      <IncidentForm
+        db={db}
+        reasons={reasons}
+        captureLocation={captureLocation}
+        onQueued={onQueued}
+        onClose={() => {
+          setReporting(false);
+        }}
+      />
+    </section>
+  ) : (
+    <button
+      type="button"
+      className="btn-secondary"
+      onClick={() => {
+        setReporting(true);
+      }}
+    >
+      {vi.emergency.report}
+    </button>
   );
 }
 
