@@ -40,6 +40,7 @@ public class SearchAuditLogUseCase {
             @Nullable String entityType,
             @Nullable UUID entityId,
             @Nullable UUID actorUserId,
+            @Nullable String action,
             @Nullable Instant from,
             @Nullable Instant to,
             int page,
@@ -69,7 +70,8 @@ public class SearchAuditLogUseCase {
                 : AccessScope.auditLimitedTo(companyId, SETTLEMENT_ENTITY_TYPES);
         return log.search(
                 scope,
-                new AuditLogQuery.Filter(query.entityType(), query.entityId(), query.actorUserId(), from, to),
+                new AuditLogQuery.Filter(
+                        query.entityType(), query.entityId(), query.actorUserId(), query.action(), from, to),
                 query.page(),
                 query.size(),
                 query.ascending());

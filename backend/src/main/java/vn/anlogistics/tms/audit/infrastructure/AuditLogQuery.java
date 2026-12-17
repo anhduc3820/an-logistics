@@ -30,6 +30,7 @@ public class AuditLogQuery {
             @Nullable String entityType,
             @Nullable UUID entityId,
             @Nullable UUID actorUserId,
+            @Nullable String action,
             @Nullable Instant from,
             @Nullable Instant to) {}
 
@@ -61,6 +62,10 @@ public class AuditLogQuery {
         if (filter.actorUserId() != null) {
             where.append(" and actor_user_id = :actor");
             params.put("actor", filter.actorUserId());
+        }
+        if (filter.action() != null) {
+            where.append(" and action = :action");
+            params.put("action", filter.action());
         }
         if (filter.from() != null) {
             where.append(" and occurred_at >= :from");

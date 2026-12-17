@@ -1,6 +1,8 @@
+# shellcheck shell=bash
 # Shared helpers for the start/stop scripts. PIDs and logs go to scripts/logs/.
 set -euo pipefail
 SCRIPTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck disable=SC2034 # dùng ở các script nạp file này
 ROOT="$(dirname "$SCRIPTS")"
 LOG_DIR="$SCRIPTS/logs"
 mkdir -p "$LOG_DIR"

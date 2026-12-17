@@ -167,6 +167,7 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
                     entityType: 'Order',
                     entityId: orderId,
                     actorUserId: undefined,
+                    action: undefined,
                     from: undefined,
                     to: undefined,
                     page: 0,

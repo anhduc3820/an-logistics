@@ -146,17 +146,19 @@ const auditLogRoute = createRoute({
     entityType: text(search['entityType']),
     entityId: text(search['entityId']),
     actorUserId: text(search['actorUserId']),
+    action: text(search['action']),
     from: text(search['from']),
     to: text(search['to']),
     page: pageNum(search['page']),
   }),
   component: function AuditLogRouteComponent() {
-    const { entityType, entityId, actorUserId, from, to, page } = auditLogRoute.useSearch();
+    const { entityType, entityId, actorUserId, action, from, to, page } = auditLogRoute.useSearch();
     return (
       <AuditLogPage
         entityType={entityType}
         entityId={entityId}
         actorUserId={actorUserId}
+        action={action}
         from={from}
         to={to}
         page={page}

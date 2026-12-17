@@ -313,7 +313,9 @@ function ShiftTypesInput({
   return (
     <Space orientation="vertical" size={8} style={{ width: '100%' }}>
       {rows.map((row, idx) => (
-        <Space key={`${row.code}-${row.start}-${row.end}`} wrap>
+        // khoá theo vị trí: mọi ô đều do props điều khiển, khoá theo nội dung làm mất ô đang gõ
+        // eslint-disable-next-line @eslint-react/no-array-index-key
+        <Space key={idx} wrap>
           <Input
             disabled={disabled}
             aria-label={S.code}

@@ -50,6 +50,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-38 | P10 (2026-12-08): luật tải khi gán, giấy tờ thiếu, giờ dự kiến bắt buộc, kiểm lại khi sửa và gửi; sửa, huỷ chuyến; nhắc hạn; việc cần xử lý; màn hình điều phối | 2, 4 | Chốt · đã gộp |
 | Đ-39 | P11 (2026-12-09): cột `stops.actual_seq` và lý do `STOPS_REORDERED`; quy tắc tiến mốc sai thứ tự (BR-11); hợp đồng `POST /driver/uploads`; `captureFallbackKeys` và `reasonCode` trong `events:batch`; chuyển `EN_ROUTE` tự động | 2, 3, 4, 5 | Chốt · đã gộp |
 | Đ-56 | P26 (2026-12-15): khung triển khai và bảo trì 03:00–06:00 (thay 22:00–05:00), sao lưu full và differential dời 02:00 → 03:30 | 8 | Chốt · đã gộp |
+| Đ-59 | Tham số lọc ở máy chủ cho `/audit-log` (`action`) và `/paperwork` (`orderCode`, `from`, `to`) (2026-12-18) | 4 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2114,3 +2115,16 @@ Bổ sung cho Đ-57, không đổi API, CSDL, quyền hay luật nghiệp vụ. 
 - **Icon:** web điều phối dùng bộ outlined của Ant Design cho tiêu đề trang, khối số liệu và nút chính; app tài xế dùng SVG nét mảnh đóng sẵn trong mã. Icon luôn đi kèm chữ.
 - **Web điều phối:** thanh bên nền trắng; trang đăng nhập chia hai nửa; lịch xe và việc cần xử lý đứng cạnh nhau từ 1360 px; mã và ngày giờ không gãy dòng.
 - **App tài xế:** chuyến đang chạy có viền màu nhấn; thanh dưới có icon kèm chữ.
+
+---
+
+## Đ-59. Lọc nhật ký theo hành động và lọc chứng từ theo mã đơn, ngày (2026-12-18)
+
+**Vênh:** giao diện thêm ô lọc "Hành động" ở nhật ký, "Mã đơn" và "Từ ngày – Đến ngày" ở chứng từ gốc, nhưng tab 4 không có tham số tương ứng nên trình duyệt chỉ lọc trang đang xem: bản ghi ở trang khác bị coi như không có.
+
+**Chốt:** thêm tham số (chỉ thêm, `/api/v1` giữ tương thích), quyền không đổi.
+
+- `GET /audit-log?action=`: khớp đúng mã hành động; chỉ thu hẹp thêm, không nới phạm vi của `audit.read.settlement`.
+- `GET /paperwork?orderCode=`: khớp một phần mã đơn, không phân biệt hoa thường. `documents` hỏi `OrderApi` danh sách đơn, không JOIN sang `ordering`.
+- `GET /paperwork?from=&to=`: theo `created_at` của bản ghi chứng từ (sinh khi tạo đơn), vì đơn chưa thu chưa có ngày thu hay ngày nhận.
+

@@ -32,12 +32,13 @@ class AuditLogController {
             @RequestParam(required = false) @Pattern(regexp = "[A-Za-z]{1,64}") @Nullable String entityType,
             @RequestParam(required = false) @Nullable UUID entityId,
             @RequestParam(required = false) @Nullable UUID actorUserId,
+            @RequestParam(required = false) @Pattern(regexp = "[A-Z_]{1,64}") @Nullable String action,
             @RequestParam(required = false) @Nullable Instant from,
             @RequestParam(required = false) @Nullable Instant to,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size,
             @RequestParam(defaultValue = "occurredAt,desc") @Pattern(regexp = "occurredAt,(asc|desc)") String sort) {
         return search.handle(new SearchAuditLogUseCase.Query(
-                entityType, entityId, actorUserId, from, to, page, size, sort.endsWith(",asc")));
+                entityType, entityId, actorUserId, action, from, to, page, size, sort.endsWith(",asc")));
     }
 }

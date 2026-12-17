@@ -3783,6 +3783,25 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: orderCode
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 40
+          minLength: 0
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
       - name: page
         in: query
         required: false
@@ -4194,6 +4213,12 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: action
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: "[A-Z_]{1,64}"
       - name: from
         in: query
         required: false

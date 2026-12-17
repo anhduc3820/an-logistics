@@ -28,6 +28,7 @@ export interface AuditLogPageProps {
   readonly entityType?: string | undefined;
   readonly entityId?: string | undefined;
   readonly actorUserId?: string | undefined;
+  readonly action?: string | undefined;
   readonly from?: string | undefined;
   readonly to?: string | undefined;
   readonly page: number;
@@ -70,6 +71,7 @@ export function AuditLogPage({
   entityType,
   entityId,
   actorUserId,
+  action,
   from,
   to,
   page,
@@ -78,13 +80,12 @@ export function AuditLogPage({
   const { hasPermission } = usePermissions();
   const canReadUsers = hasPermission('user.manage');
   const [selected, setSelected] = useState<AuditEntry | null>(null);
-  const [actionFilter, setActionFilter] = useState<string>();
 
   const fromIso = toStartInstant(from);
   const toIso = toEndInstant(to);
 
   const query = useQuery({
-    queryKey: ['audit-log', { entityType, entityId, actorUserId, fromIso, toIso, page }],
+    queryKey: ['audit-log', { entityType, entityId, actorUserId, action, fromIso, toIso, page }],
     queryFn: async () =>
       unwrapResponse(
         await api.GET('/api/v1/audit-log', {
@@ -93,6 +94,7 @@ export function AuditLogPage({
               ...(entityType ? { entityType } : {}),
               ...(entityId ? { entityId } : {}),
               ...(actorUserId ? { actorUserId } : {}),
+              ...(action ? { action } : {}),
               ...(fromIso ? { from: fromIso } : {}),
               ...(toIso ? { to: toIso } : {}),
               page,
@@ -168,6 +170,7 @@ export function AuditLogPage({
     entityType?: string | undefined;
     entityId?: string | undefined;
     actorUserId?: string | undefined;
+    action?: string | undefined;
     from?: string | undefined;
     to?: string | undefined;
     page?: number;
@@ -178,6 +181,7 @@ export function AuditLogPage({
         entityType: 'entityType' in next ? next.entityType : entityType,
         entityId: 'entityId' in next ? next.entityId : entityId,
         actorUserId: 'actorUserId' in next ? next.actorUserId : actorUserId,
+        action: 'action' in next ? next.action : action,
         from: 'from' in next ? next.from : from,
         to: 'to' in next ? next.to : to,
         page: next.page ?? 0,
@@ -202,14 +206,6 @@ export function AuditLogPage({
     return '—';
   };
 
-  const items = useMemo(() => {
-    const raw = query.data?.items ?? [];
-    if (!actionFilter) {
-      return raw;
-    }
-    return raw.filter((item) => item.action === actionFilter);
-  }, [query.data?.items, actionFilter]);
-
   return (
     <Card title={<PageTitle icon={<AuditOutlined />}>{PLATFORM_VI.audit.title}</PageTitle>}>
       <Space style={{ marginBottom: 16 }} wrap>
@@ -228,11 +224,11 @@ export function AuditLogPage({
           allowClear
           showSearch={{ optionFilterProp: 'label' }}
           placeholder={PLATFORM_VI.audit.action}
-          value={actionFilter}
+          value={action}
           style={{ width: 220 }}
           options={actionOptions}
           onChange={(val: string | undefined) => {
-            setActionFilter(val);
+            updateFilter({ action: val, page: 0 });
           }}
         />
         {canReadUsers ? (
@@ -280,11 +276,11 @@ export function AuditLogPage({
       <Table<AuditEntry>
         rowKey={(r) => String(r.id ?? '')}
         loading={query.isLoading}
-        dataSource={items}
+        dataSource={query.data?.items ?? []}
         pagination={{
           current: page + 1,
           pageSize: 25,
-          total: actionFilter ? items.length : (query.data?.total ?? 0),
+          total: query.data?.total ?? 0,
           onChange: (p) => {
             updateFilter({ page: p - 1 });
           },
