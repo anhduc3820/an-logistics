@@ -350,7 +350,21 @@ export function AppLayout() {
             {canOpenPath(pathname, new Set(permissions)) ? (
               <Outlet />
             ) : (
-              <Result status="403" title={LAYOUT_VI.forbidden} />
+              <Result
+                status="403"
+                title={LAYOUT_VI.forbidden}
+                subTitle={LAYOUT_VI.forbiddenHint}
+                extra={
+                  <Button
+                    type="primary"
+                    onClick={() => {
+                      void navigate({ to: '/' });
+                    }}
+                  >
+                    {LAYOUT_VI.backHome}
+                  </Button>
+                }
+              />
             )}
           </Content>
         </Layout>

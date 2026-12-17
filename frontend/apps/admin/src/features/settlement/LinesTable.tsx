@@ -44,8 +44,17 @@ export function LinesTable({
           title: SETTLEMENT_VI.completedAt,
           render: (_, row) => formatDateTime(row.data?.completedAt),
         },
-        { title: SETTLEMENT_VI.trip, render: (_, row) => row.data?.tripCode ?? '—' },
-        { title: SETTLEMENT_VI.plate, render: (_, row) => row.data?.vehiclePlate ?? '—' },
+        {
+          title: SETTLEMENT_VI.trip,
+          render: (_, row) =>
+            row.data?.tripCode ??
+            (row.data?.tripId ? <Tag color="processing">{SETTLEMENT_VI.tripRunning}</Tag> : '—'),
+        },
+        {
+          title: SETTLEMENT_VI.plate,
+          render: (_, row) =>
+            row.data?.vehiclePlate ?? (row.data?.tripId && !row.data.tripCode ? '…' : '—'),
+        },
         { title: SETTLEMENT_VI.pickup, render: (_, row) => places(row.data?.pickupPlaces) },
         { title: SETTLEMENT_VI.delivery, render: (_, row) => places(row.data?.deliveryPlaces) },
         {

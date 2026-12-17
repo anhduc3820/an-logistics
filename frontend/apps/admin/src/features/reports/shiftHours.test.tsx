@@ -8,7 +8,7 @@ vi.mock('../../lib/api', () => ({
   api: { GET: (...args: unknown[]) => get(...args) as unknown },
 }));
 
-import { durationText, ShiftHoursPage } from './ShiftHoursPage';
+import { durationText, ShiftHoursPage, shiftTypeText } from './ShiftHoursPage';
 
 afterEach(() => {
   cleanup();
@@ -20,6 +20,8 @@ describe('RPT-03 giờ ca theo tài xế', () => {
     expect(durationText(510)).toBe('8 giờ 30 phút');
     expect(durationText(0)).toBe('0 giờ 0 phút');
     expect(durationText(undefined)).toBe('—');
+    expect(shiftTypeText('NIGHT')).toBe('Ca đêm');
+    expect(shiftTypeText('DAY')).toBe('Ca ngày');
   });
 
   it('RPT03_showsDriverTotalsFromServer', async () => {

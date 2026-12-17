@@ -9,9 +9,9 @@ import {
   Checkbox,
   Col,
   Divider,
-  List,
   Row,
   Space,
+  Spin,
   Tag,
   Typography,
 } from 'antd';
@@ -148,36 +148,55 @@ export function RolesPage() {
     <Row gutter={16}>
       <Col xs={24} md={8}>
         <Card title={<PageTitle icon={<SafetyOutlined />}>{PLATFORM_VI.roles.title}</PageTitle>}>
-          <List
-            loading={rolesQuery.isLoading}
-            dataSource={rolesQuery.data ?? []}
-            renderItem={(role) => (
-              <List.Item
-                style={{
-                  cursor: 'pointer',
-                  padding: '10px 12px',
-                  borderRadius: 6,
-                  background: selectedRole?.id === role.id ? '#e6f4ff' : undefined,
-                }}
-                onClick={() => {
-                  saveMutation.reset();
-                  setEditedChecked(null);
-                  setSelectedRole(role);
-                }}
-              >
-                <Space orientation="vertical" size={2} style={{ width: '100%' }}>
-                  <Space>
-                    <Typography.Text strong>{role.name}</Typography.Text>
-                    <Tag>{role.code}</Tag>
-                    <Tag color={role.isSystem ? 'blue' : 'purple'}>
-                      {role.isSystem ? PLATFORM_VI.roles.systemRole : PLATFORM_VI.roles.customRole}
-                    </Tag>
-                  </Space>
-                  {role.archivedAt && <Tag color="default">{PLATFORM_VI.common.archived}</Tag>}
-                </Space>
-              </List.Item>
-            )}
-          />
+          {rolesQuery.isLoading ? (
+            <Spin />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {(rolesQuery.data ?? []).map((role) => {
+                const active = selectedRole?.id === role.id;
+                return (
+                  <div
+                    key={role.id ?? role.code ?? ''}
+                    role="button"
+                    tabIndex={0}
+                    style={{
+                      cursor: 'pointer',
+                      padding: '10px 12px',
+                      borderRadius: 6,
+                      border: active ? '1px solid #91caff' : '1px solid var(--tms-line)',
+                      background: active ? '#e6f4ff' : undefined,
+                    }}
+                    onClick={() => {
+                      saveMutation.reset();
+                      setEditedChecked(null);
+                      setSelectedRole(role);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        saveMutation.reset();
+                        setEditedChecked(null);
+                        setSelectedRole(role);
+                      }
+                    }}
+                  >
+                    <Space orientation="vertical" size={2} style={{ width: '100%' }}>
+                      <Space wrap>
+                        <Typography.Text strong>{role.name}</Typography.Text>
+                        <Tag>{role.code}</Tag>
+                        <Tag color={role.isSystem ? 'blue' : 'purple'}>
+                          {role.isSystem
+                            ? PLATFORM_VI.roles.systemRole
+                            : PLATFORM_VI.roles.customRole}
+                        </Tag>
+                      </Space>
+                      {role.archivedAt && <Tag color="default">{PLATFORM_VI.common.archived}</Tag>}
+                    </Space>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </Card>
       </Col>
 
@@ -236,10 +255,15 @@ export function RolesPage() {
                     <Divider titlePlacement="left" style={{ margin: '8px 0' }}>
                       {group.title}
                     </Divider>
-                    <Row gutter={[8, 8]}>
+                    <Row gutter={[12, 10]}>
                       {group.codes.map((code) => (
-                        <Col xs={24} sm={12} lg={8} key={code}>
-                          <Checkbox value={code}>{code}</Checkbox>
+                        <Col xs={24} sm={12} key={code}>
+                          <Checkbox value={code}>
+                            <span>{PLATFORM_VI.roles.permissions[code] ?? code}</span>{' '}
+                            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                              ({code})
+                            </Typography.Text>
+                          </Checkbox>
                         </Col>
                       ))}
                     </Row>

@@ -161,6 +161,7 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
     value: c.id ?? '',
     label: `${c.code ?? ''} — ${c.name ?? ''}`,
   }));
+  const customerMap = new Map(customerOptions.map((c) => [c.value, c.label]));
 
   return (
     <Card
@@ -194,7 +195,7 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
       <Space style={{ marginBottom: 16 }}>
         <Select
           allowClear
-          showSearch
+          showSearch={{ optionFilterProp: 'label' }}
           placeholder={MASTERDATA_VI.contracts.allCustomers}
           value={customerId}
           style={{ width: 320 }}
@@ -212,6 +213,11 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
         pagination={{ pageSize: 20 }}
         columns={[
           { title: MASTERDATA_VI.common.code, dataIndex: 'code' },
+          {
+            title: MASTERDATA_VI.contracts.customer,
+            dataIndex: 'customerId',
+            render: (id: string | undefined) => (id ? (customerMap.get(id) ?? '—') : '—'),
+          },
           {
             title: MASTERDATA_VI.contracts.validFrom,
             dataIndex: 'validFrom',
@@ -283,7 +289,7 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
         open={modalOpen}
         width={640}
         title={editing ? MASTERDATA_VI.contracts.editTitle : MASTERDATA_VI.contracts.createTitle}
-        okText={MASTERDATA_VI.common.save}
+        okText={editing ? MASTERDATA_VI.common.save : MASTERDATA_VI.common.create}
         cancelText={MASTERDATA_VI.common.cancel}
         confirmLoading={saveMutation.isPending}
         onCancel={() => {
@@ -308,7 +314,13 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
               <Controller
                 name="customerId"
                 control={form.control}
-                render={({ field }) => <Select {...field} showSearch options={customerOptions} />}
+                render={({ field }) => (
+                  <Select
+                    {...field}
+                    showSearch={{ optionFilterProp: 'label' }}
+                    options={customerOptions}
+                  />
+                )}
               />
             </Form.Item>
           )}

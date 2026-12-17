@@ -4,6 +4,9 @@ export const LAYOUT_VI = {
   dashboardWelcome: 'Chọn mục ở thanh điều hướng bên trái để quản lý hệ thống và danh mục vận tải.',
   toggleMenu: 'Mở hoặc đóng menu',
   forbidden: 'Bạn không có quyền xem trang này.',
+  forbiddenHint:
+    'Chức năng này dành cho vai trò nghiệp vụ chuyên trách theo ma trận phân quyền của hệ thống.',
+  backHome: 'Về trang chủ',
   loadingSession: 'Đang kiểm tra phiên đăng nhập...',
   changePassword: 'Đổi mật khẩu',
   logout: 'Đăng xuất',

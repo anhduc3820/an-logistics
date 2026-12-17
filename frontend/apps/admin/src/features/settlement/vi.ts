@@ -12,6 +12,7 @@ export const SETTLEMENT_VI = {
   order: 'Mã đơn',
   completedAt: 'Hoàn thành',
   trip: 'Chuyến',
+  tripRunning: 'Chuyến đang chạy',
   plate: 'Biển số',
   pickup: 'Nơi lấy',
   delivery: 'Nơi giao',

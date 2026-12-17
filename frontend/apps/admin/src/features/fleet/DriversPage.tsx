@@ -63,11 +63,12 @@ const LICENSE_CLASS_OPTIONS = ['B', 'B2', 'C1', 'C', 'BE', 'C1E', 'CE', 'FB2', '
 }));
 
 export interface DriversPageProps {
+  readonly q?: string | undefined;
   readonly status?: string | undefined;
   readonly page: number;
 }
 
-export function DriversPage({ status, page }: DriversPageProps) {
+export function DriversPage({ q, status, page }: DriversPageProps) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { message } = AntdApp.useApp();
@@ -77,8 +78,11 @@ export function DriversPage({ status, page }: DriversPageProps) {
   const [leavesTarget, setLeavesTarget] = useState<DriverDto | null>(null);
   const [conflictOpen, setConflictOpen] = useState(false);
 
+  const normalizedQ = q?.trim().toLowerCase() ?? '';
+  const hasSearch = normalizedQ.length > 0;
+
   const driversQuery = useQuery({
-    queryKey: ['drivers', { status, page }],
+    queryKey: ['drivers', { status, page: hasSearch ? 'all' : page }],
     queryFn: async () =>
       unwrapResponse(
         await api.GET('/api/v1/drivers', {
@@ -86,13 +90,40 @@ export function DriversPage({ status, page }: DriversPageProps) {
             query: {
               ...(status ? { status } : {}),
               includeArchived: true,
-              page,
-              size: 20,
+              page: hasSearch ? 0 : page,
+              size: hasSearch ? 200 : 20,
             },
           },
         }),
       ),
   });
+
+  const allItems = driversQuery.data?.items ?? [];
+  const filteredItems = hasSearch
+    ? allItems.filter((d) => {
+        const hay = `${d.employeeCode ?? ''} ${d.fullName ?? ''} ${d.phone ?? ''}`.toLowerCase();
+        return hay.includes(normalizedQ);
+      })
+    : allItems;
+  const displayedItems = hasSearch
+    ? filteredItems.slice(page * 20, (page + 1) * 20)
+    : filteredItems;
+  const displayedTotal = hasSearch ? filteredItems.length : (driversQuery.data?.total ?? 0);
+
+  const updateFilter = (next: {
+    q?: string | undefined;
+    status?: string | undefined;
+    page?: number;
+  }) => {
+    void navigate({
+      to: '/drivers',
+      search: {
+        q: 'q' in next ? next.q : q,
+        status: 'status' in next ? next.status : status,
+        page: next.page ?? 0,
+      },
+    });
+  };
 
   const docsQuery = useQuery({
     queryKey: ['driver-docs', docsTarget?.id],
@@ -248,7 +279,16 @@ export function DriversPage({ status, page }: DriversPageProps) {
         </Can>
       }
     >
-      <Space style={{ marginBottom: 16 }}>
+      <Space style={{ marginBottom: 16 }} wrap>
+        <Input.Search
+          allowClear
+          defaultValue={q ?? ''}
+          placeholder={FLEET_VI.drivers.searchPlaceholder}
+          style={{ width: 280 }}
+          onSearch={(val) => {
+            updateFilter({ q: val.trim() || undefined, page: 0 });
+          }}
+        />
         <Select
           allowClear
           placeholder={FLEET_VI.drivers.allStatuses}
@@ -259,7 +299,7 @@ export function DriversPage({ status, page }: DriversPageProps) {
             label: meta.label,
           }))}
           onChange={(v: string | undefined) => {
-            void navigate({ to: '/drivers', search: { status: v, page: 0 } });
+            updateFilter({ status: v, page: 0 });
           }}
         />
       </Space>
@@ -267,13 +307,13 @@ export function DriversPage({ status, page }: DriversPageProps) {
       <Table<DriverDto>
         rowKey={(r) => r.id ?? ''}
         loading={driversQuery.isLoading}
-        dataSource={driversQuery.data?.items ?? []}
+        dataSource={displayedItems}
         pagination={{
           current: page + 1,
           pageSize: 20,
-          total: driversQuery.data?.total ?? 0,
+          total: displayedTotal,
           onChange: (p) => {
-            void navigate({ to: '/drivers', search: { status, page: p - 1 } });
+            updateFilter({ page: p - 1 });
           },
         }}
         columns={[
@@ -529,11 +569,19 @@ export function DriversPage({ status, page }: DriversPageProps) {
           dataSource={docsQuery.data ?? []}
           pagination={false}
           columns={[
-            { title: FLEET_VI.vehicles.docType, dataIndex: 'docType' },
+            {
+              title: FLEET_VI.vehicles.docType,
+              dataIndex: 'docType',
+              render: (v: string | undefined) =>
+                v === 'DRIVER_LICENSE' ? FLEET_VI.drivers.driverLicenseLabel : (v ?? '—'),
+            },
             {
               title: FLEET_VI.drivers.licenseScheme,
               dataIndex: 'licenseScheme',
-              render: (v: string | undefined) => v ?? '—',
+              render: (v: string | undefined) =>
+                v && v in FLEET_VI.drivers.schemes
+                  ? FLEET_VI.drivers.schemes[v as keyof typeof FLEET_VI.drivers.schemes]
+                  : (v ?? '—'),
             },
             {
               title: FLEET_VI.drivers.licenseClasses,

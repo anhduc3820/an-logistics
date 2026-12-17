@@ -25,6 +25,13 @@ function endReasonText(reason: string | undefined): string {
   return labels[reason] ?? reason;
 }
 
+export function shiftTypeText(code: string | undefined): string {
+  if (!code) {
+    return '—';
+  }
+  return T.shiftTypes[code] ?? code;
+}
+
 function ShiftLines({ lines }: { readonly lines: readonly ShiftLine[] }) {
   return (
     <Table<ShiftLine>
@@ -34,7 +41,7 @@ function ShiftLines({ lines }: { readonly lines: readonly ShiftLine[] }) {
       pagination={false}
       columns={[
         { title: T.businessDate, render: (_, l) => formatDate(l.businessDate) },
-        { title: T.shiftType, dataIndex: 'shiftType' },
+        { title: T.shiftType, render: (_, l) => shiftTypeText(l.shiftType) },
         { title: T.startedAt, render: (_, l) => formatDateTime(l.startedAt) },
         {
           title: T.endedAt,

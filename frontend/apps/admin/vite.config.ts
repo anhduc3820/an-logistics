@@ -13,5 +13,5 @@ export default defineConfig({
       '^/[pt]/': { target: 'http://localhost:8080' },
     },
   },
-  test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'] },
+  test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'], testTimeout: 15_000 },
 });

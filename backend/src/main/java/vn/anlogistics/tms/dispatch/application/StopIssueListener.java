@@ -2,6 +2,7 @@ package vn.anlogistics.tms.dispatch.application;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -24,6 +25,15 @@ import vn.anlogistics.tms.shared.security.SystemOnly;
 class StopIssueListener {
 
     static final String LISTENER_NAME = "dispatch.stop-issue";
+
+    /** Tên ngoại lệ theo BR-13 (Đ-12), để người điều phối không phải đọc mã kỹ thuật. */
+    private static final Map<String, String> ISSUE_NAMES = Map.of(
+            "NOT_READY", "Hàng chưa sẵn sàng",
+            "SHORT", "Thiếu hàng",
+            "OVER", "Thừa hàng",
+            "WRONG_GOODS", "Sai hàng",
+            "DAMAGED", "Hàng hư hỏng",
+            "PARTIAL_REJECT", "Từ chối một phần");
 
     private final ProcessedEventRegistry processedEvents;
     private final WorkItemStore store;
@@ -63,7 +73,7 @@ class StopIssueListener {
         UUID itemId = ids.newId();
         String title = event.issueType() == null
                 ? "Việc tại điểm thất bại, cần xử lý"
-                : "Ngoại lệ tại điểm: " + event.issueType();
+                : "Ngoại lệ tại điểm: " + ISSUE_NAMES.getOrDefault(event.issueType(), event.issueType());
         store.openStopIssue(itemId, event, json.writeValueAsString(event.items()), title, now);
         events.publishEvent(
                 new AuditRecord(event.companyId(), "WORK_ITEM_OPENED", "WorkItem", itemId, null, title, null, null));

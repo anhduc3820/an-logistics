@@ -236,7 +236,7 @@ export function CarriersPage() {
       <Modal
         open={modalOpen}
         title={editing ? MASTERDATA_VI.carriers.editTitle : MASTERDATA_VI.carriers.createTitle}
-        okText={MASTERDATA_VI.common.save}
+        okText={editing ? MASTERDATA_VI.common.save : MASTERDATA_VI.common.create}
         cancelText={MASTERDATA_VI.common.cancel}
         confirmLoading={saveMutation.isPending}
         onCancel={() => {

@@ -272,6 +272,12 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
     value: vt.id ?? '',
     label: `${vt.code ?? ''} — ${vt.name ?? ''}`,
   }));
+  const vtNameMap = new Map(
+    (vehicleTypesQuery.data ?? []).map((vt) => [vt.id ?? '', vt.name ?? vt.code ?? '']),
+  );
+  const docTypeNameMap = new Map(
+    (docTypesQuery.data ?? []).map((t) => [t.code ?? '', t.name ?? t.code ?? '']),
+  );
 
   const vehicleDocTypeOptions = (docTypesQuery.data ?? [])
     .filter((t) => t.ownerType === 'VEHICLE' && !t.archivedAt)
@@ -337,12 +343,11 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
           allowClear
           placeholder={FLEET_VI.vehicles.allKinds}
           value={kind}
-          style={{ width: 160 }}
-          options={[
-            { value: 'TRUCK', label: 'Xe tải' },
-            { value: 'TRACTOR', label: 'Đầu kéo' },
-            { value: 'TRAILER', label: 'Rơ-moóc' },
-          ]}
+          style={{ width: 200 }}
+          options={Object.entries(FLEET_VI.vehicles.kinds).map(([value, label]) => ({
+            value,
+            label,
+          }))}
           onChange={(v: string | undefined) => {
             updateFilter({ kind: v, page: 0 });
           }}
@@ -376,7 +381,16 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
         }}
         columns={[
           { title: FLEET_VI.vehicles.plate, render: (_, row) => <PlateBadge plate={row.plate} /> },
-          { title: FLEET_VI.vehicles.vehicleType, dataIndex: 'kind' },
+          {
+            title: FLEET_VI.vehicles.kind,
+            dataIndex: 'kind',
+            render: (k: string | undefined) => (k ? (FLEET_VI.vehicles.kinds[k] ?? k) : '—'),
+          },
+          {
+            title: FLEET_VI.vehicles.vehicleType,
+            dataIndex: 'vehicleTypeId',
+            render: (id: string | undefined) => (id ? (vtNameMap.get(id) ?? '—') : '—'),
+          },
           {
             title: FLEET_VI.vehicles.payloadKg,
             dataIndex: 'payloadKg',
@@ -441,7 +455,7 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
       <Modal
         open={modalOpen}
         title={editing ? FLEET_VI.vehicles.editTitle : FLEET_VI.vehicles.createTitle}
-        okText={FLEET_VI.common.save}
+        okText={editing ? FLEET_VI.common.save : FLEET_VI.common.create}
         cancelText={FLEET_VI.common.cancel}
         confirmLoading={saveMutation.isPending}
         onCancel={() => {
@@ -692,7 +706,11 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
           dataSource={docsQuery.data ?? []}
           pagination={false}
           columns={[
-            { title: FLEET_VI.vehicles.docType, dataIndex: 'docType' },
+            {
+              title: FLEET_VI.vehicles.docType,
+              dataIndex: 'docType',
+              render: (v: string | undefined) => (v ? (docTypeNameMap.get(v) ?? v) : '—'),
+            },
             {
               title: FLEET_VI.vehicles.docNo,
               dataIndex: 'docNo',
@@ -728,7 +746,16 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
           columns={[
             { title: FLEET_VI.vehicles.docType, dataIndex: 'code' },
             { title: FLEET_VI.vehicles.note, dataIndex: 'name' },
-            { title: FLEET_VI.common.status, dataIndex: 'ownerType' },
+            {
+              title: FLEET_VI.ownerType,
+              dataIndex: 'ownerType',
+              render: (v: string | undefined) =>
+                v === 'DRIVER'
+                  ? FLEET_VI.ownerDriver
+                  : v === 'VEHICLE'
+                    ? FLEET_VI.ownerVehicle
+                    : (v ?? '—'),
+            },
           ]}
         />
       </Drawer>

@@ -14,8 +14,9 @@ vi.mock('../../lib/api', () => ({
 
 import { expiryLevel } from '../fleet/ExpiringDocumentsPage';
 import { AssignDialog } from './AssignDialog';
-import { moveStop } from './tripEdit';
+import { canMoveStop, lockedOrderIds, moveStop } from './tripEdit';
 import { DISPATCH_VI } from './vi';
+import { formatWorkItemTitle } from './workItemText';
 
 afterEach(() => {
   cleanup();
@@ -155,6 +156,37 @@ describe('sửa chuyến và hạn giấy tờ', () => {
   it('đổi chỗ điểm dừng và giữ nguyên ở hai đầu', () => {
     expect(moveStop(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
     expect(moveStop(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('chặn đổi chỗ điểm dừng đã hoàn tất hoặc vượt qua điểm đã hoàn tất', () => {
+    const stops = [
+      { status: 'DONE' as const },
+      { status: 'PENDING' as const },
+      { status: 'PENDING' as const },
+    ];
+    expect(canMoveStop(stops, 0, 1)).toBe(false);
+    expect(canMoveStop(stops, 1, -1)).toBe(false);
+    expect(canMoveStop(stops, 1, 1)).toBe(true);
+    expect(canMoveStop(stops, 2, -1)).toBe(true);
+  });
+
+  it('khoá gỡ đơn đã có việc hoàn tất và Việt hoá tiêu đề việc cần xử lý', () => {
+    const locked = lockedOrderIds({
+      stops: [
+        {
+          tasks: [
+            { orderId: 'o1', status: 'DONE' },
+            { orderId: 'o2', status: 'PENDING' },
+          ],
+        },
+      ],
+    });
+    expect(locked.has('o1')).toBe(true);
+    expect(locked.has('o2')).toBe(false);
+    expect(formatWorkItemTitle('Ngoại lệ tại điểm: SHORT')).toBe('Ngoại lệ tại điểm: Thiếu hàng');
+    expect(formatWorkItemTitle('Tài xế gửi thao tác STOP_ARRIVED cho chuyến đã đổi')).toContain(
+      '"Đã tới điểm"',
+    );
   });
 
   it('BR21_phân mức theo số ngày còn lại', () => {

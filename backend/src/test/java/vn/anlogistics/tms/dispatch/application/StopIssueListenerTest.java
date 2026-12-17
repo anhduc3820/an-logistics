@@ -53,7 +53,7 @@ class StopIssueListenerTest {
         listener.on(first);
         listener.on(second);
 
-        verify(store).openStopIssue(any(), eq(first), any(), eq("Ngoại lệ tại điểm: SHORT"), eq(NOW));
+        verify(store).openStopIssue(any(), eq(first), any(), eq("Ngoại lệ tại điểm: Thiếu hàng"), eq(NOW));
         verify(store).openStopIssue(any(), eq(second), any(), eq("Việc tại điểm thất bại, cần xử lý"), eq(NOW));
     }
 

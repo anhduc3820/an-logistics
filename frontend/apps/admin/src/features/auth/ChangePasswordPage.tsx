@@ -13,7 +13,7 @@ import { AUTH_VI } from './vi';
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, AUTH_VI.passwordRequired),
-    newPassword: z.string().min(8, AUTH_VI.newPasswordMin),
+    newPassword: z.string().min(1, AUTH_VI.newPasswordRequired).min(8, AUTH_VI.newPasswordMin),
     confirmPassword: z.string().min(1, AUTH_VI.passwordRequired),
   })
   .refine((data) => data.newPassword === data.confirmPassword, {

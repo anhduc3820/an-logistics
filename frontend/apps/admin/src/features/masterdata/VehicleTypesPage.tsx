@@ -214,7 +214,7 @@ export function VehicleTypesPage() {
         title={
           editing ? MASTERDATA_VI.vehicleTypes.editTitle : MASTERDATA_VI.vehicleTypes.createTitle
         }
-        okText={MASTERDATA_VI.common.save}
+        okText={editing ? MASTERDATA_VI.common.save : MASTERDATA_VI.common.create}
         cancelText={MASTERDATA_VI.common.cancel}
         confirmLoading={saveMutation.isPending}
         onCancel={() => {

@@ -3,6 +3,7 @@ import {
   GeoJSONSource,
   Map as MapLibreMap,
   Marker,
+  NavigationControl,
   type StyleSpecification,
 } from 'maplibre-gl';
 import '../../lib/maplibreWorker';
@@ -47,6 +48,54 @@ function circleGeoJson(lat: number, lng: number, radiusM: number) {
   };
 }
 
+export function hasPmtilesBasemap(): boolean {
+  const pmtilesUrl = import.meta.env.VITE_PMTILES_URL as string | undefined;
+  return Boolean(pmtilesUrl && pmtilesUrl.trim().length > 0);
+}
+
+/** Lưới kinh/vĩ độ nội bộ quanh Việt Nam khi môi trường cục bộ chưa gắn file PMTiles (tuân thủ ADR-09, không gọi tile bên ngoài). */
+function buildLocalGraticuleGeoJson() {
+  const features: {
+    type: 'Feature';
+    properties: { major: boolean };
+    geometry: { type: 'LineString'; coordinates: [number, number][] };
+  }[] = [];
+  const minLng = 102;
+  const maxLng = 110;
+  const minLat = 8;
+  const maxLat = 24;
+  const step = 0.05;
+  for (let i = 0; i <= Math.round((maxLng - minLng) / step); i += 1) {
+    const lng = Number((minLng + i * step).toFixed(4));
+    features.push({
+      type: 'Feature',
+      properties: { major: i % 5 === 0 },
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [lng, minLat],
+          [lng, maxLat],
+        ],
+      },
+    });
+  }
+  for (let i = 0; i <= Math.round((maxLat - minLat) / step); i += 1) {
+    const lat = Number((minLat + i * step).toFixed(4));
+    features.push({
+      type: 'Feature',
+      properties: { major: i % 5 === 0 },
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [minLng, lat],
+          [maxLng, lat],
+        ],
+      },
+    });
+  }
+  return { type: 'FeatureCollection' as const, features };
+}
+
 export function buildMapStyle(): StyleSpecification {
   const pmtilesUrl = import.meta.env.VITE_PMTILES_URL as string | undefined;
   if (pmtilesUrl && pmtilesUrl.trim().length > 0) {
@@ -72,11 +121,32 @@ export function buildMapStyle(): StyleSpecification {
       ],
     };
   }
-  // Nền vector tối giản khi chưa có file PMTiles cục bộ (không gọi tile.openstreetmap.org, ADR-09)
+  // Nền vector lưới toạ độ cục bộ khi chưa có file PMTiles (không gọi tile.openstreetmap.org, ADR-09)
   return {
     version: 8,
-    sources: {},
-    layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#eef2f6' } }],
+    sources: {
+      graticule: {
+        type: 'geojson',
+        data: buildLocalGraticuleGeoJson(),
+      },
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#f1f5f9' } },
+      {
+        id: 'graticule-minor',
+        type: 'line',
+        source: 'graticule',
+        filter: ['==', ['get', 'major'], false],
+        paint: { 'line-color': '#e2e8f0', 'line-width': 1 },
+      },
+      {
+        id: 'graticule-major',
+        type: 'line',
+        source: 'graticule',
+        filter: ['==', ['get', 'major'], true],
+        paint: { 'line-color': '#cbd5e1', 'line-width': 1.4 },
+      },
+    ],
   };
 }
 
@@ -112,6 +182,7 @@ export function useLocationMap({ lat, lng, radiusM, onPick }: UseLocationMapOpti
       zoom: 14,
       attributionControl: { customAttribution: MASTERDATA_VI.locations.osmAttribution },
     });
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
 
     const marker = new Marker({ draggable: true }).setLngLat([initial.lng, initial.lat]).addTo(map);
     marker.on('dragend', () => {
