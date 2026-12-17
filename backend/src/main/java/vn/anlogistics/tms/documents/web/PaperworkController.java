@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
+import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,7 +19,6 @@ import vn.anlogistics.tms.documents.application.ListPaperworkUseCase;
 import vn.anlogistics.tms.documents.application.PaperworkViews;
 import vn.anlogistics.tms.documents.application.ReceivePaperworkUseCase;
 import vn.anlogistics.tms.documents.application.ReturnPaperworkUseCase;
-import vn.anlogistics.tms.documents.domain.PaperworkFilter;
 import vn.anlogistics.tms.documents.domain.PaperworkStatus;
 import vn.anlogistics.tms.shared.PageResult;
 import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
@@ -49,9 +49,13 @@ class PaperworkController {
             @RequestParam(required = false) @Nullable PaperworkStatus status,
             @RequestParam(required = false) @Nullable UUID driverId,
             @RequestParam(required = false) @Nullable UUID customerId,
+            @RequestParam(required = false) @Size(max = 40) @Nullable String orderCode,
+            @RequestParam(required = false) @Nullable Instant from,
+            @RequestParam(required = false) @Nullable Instant to,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
-        return list.handle(new PaperworkFilter(status, driverId, customerId), page, size);
+        return list.handle(
+                new ListPaperworkUseCase.Query(status, driverId, customerId, orderCode, from, to), page, size);
     }
 
     @PostMapping("/{orderId}/receive")

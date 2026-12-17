@@ -7672,6 +7672,9 @@ export interface operations {
                 status?: "NOT_REQUIRED" | "NOT_COLLECTED" | "COLLECTED_BY_DRIVER" | "RECEIVED_BY_OFFICE" | "RETURNED_TO_CUSTOMER";
                 driverId?: string;
                 customerId?: string;
+                orderCode?: string;
+                from?: string;
+                to?: string;
                 page?: number;
                 size?: number;
             };
@@ -7991,6 +7994,7 @@ export interface operations {
                 entityType?: string;
                 entityId?: string;
                 actorUserId?: string;
+                action?: string;
                 from?: string;
                 to?: string;
                 page?: number;

@@ -15,6 +15,7 @@ import { Card, Col, Row, Space, Spin, Tag, Typography } from 'antd';
 import { type ReactNode, useState } from 'react';
 import { api } from '../../lib/api';
 import { LAYOUT_VI } from '../../layout/vi';
+import { formatWorkItemTitle } from '../dispatch/workItemText';
 import { percentText } from '../reports/KpiCards';
 import { fetchKpis } from '../reports/reportsApi';
 import { HOME_VI } from './vi';
@@ -147,18 +148,38 @@ function WorkItemList() {
       ) : items.length === 0 ? (
         <Typography.Text type="secondary">{HOME_VI.noWorkItems}</Typography.Text>
       ) : (
-        <ul className="work-list">
-          {items.slice(0, 8).map((item) => {
-            const meta = getStatusMeta(WORK_ITEM_SEVERITY, item.severity);
-            return (
-              <li key={item.id}>
-                <Tag color={meta.color}>{meta.label}</Tag>
-                <span className="work-title">{item.title}</span>
-                <Typography.Text type="secondary">{formatDateTime(item.openedAt)}</Typography.Text>
-              </li>
-            );
-          })}
-        </ul>
+        <>
+          <ul className="work-list">
+            {items.slice(0, 8).map((item) => {
+              const meta = getStatusMeta(WORK_ITEM_SEVERITY, item.severity);
+              return (
+                <li key={item.id}>
+                  <Tag color={meta.color}>{meta.label}</Tag>
+                  <span className="work-title">{formatWorkItemTitle(item.title)}</span>
+                  <Typography.Text type="secondary">
+                    {formatDateTime(item.openedAt)}
+                  </Typography.Text>
+                </li>
+              );
+            })}
+          </ul>
+          {items.length > 8 ? (
+            <div
+              style={{
+                marginTop: 10,
+                display: 'flex',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 8,
+              }}
+            >
+              <Typography.Text type="secondary">
+                {HOME_VI.showingTopWorkItems(8, items.length)}
+              </Typography.Text>
+              <Link to="/dispatch">{HOME_VI.viewAllWorkItems(items.length)}</Link>
+            </div>
+          ) : null}
+        </>
       )}
     </Card>
   );

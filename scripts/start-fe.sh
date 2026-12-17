@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Starts the admin web (5173) and the driver app (5174, /driver/) in the background. Run `pnpm i` in frontend/ once first.
+# shellcheck source=scripts/_common.sh
 . "$(dirname "$0")/_common.sh"
 start_process admin 5173 "$ROOT/frontend" pnpm dev:admin
 start_process driver 5174 "$ROOT/frontend" pnpm dev:driver

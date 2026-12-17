@@ -91,6 +91,12 @@ export const ORDERS_VI = {
   parentOrder: 'Đơn gốc (đã tách)',
   returnOf: 'Trả hàng cho đơn',
   viewOrder: 'Xem đơn',
+  linkedTrips: 'Chuyến vận chuyển liên quan',
+  tripCode: 'Mã chuyến',
+  plannedStart: 'Giờ đi dự kiến',
+  plannedEnd: 'Giờ về dự kiến',
+  openDispatch: 'Mở bảng điều phối',
+  viewAuditLog: 'Nhật ký thay đổi',
   saved: 'Đã lưu đơn.',
   done: 'Đã thực hiện.',
   errors: {

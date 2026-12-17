@@ -17,7 +17,9 @@ vi.mock('@tanstack/react-router', async (importOriginal) => {
   };
 });
 
-import { LoginPage } from '../auth/LoginPage';
+import { LoginPage, loginSchema } from '../auth/LoginPage';
+import { changePasswordSchema } from '../auth/ChangePasswordPage';
+import { parseSearch, stringifySearch } from '../../router';
 
 afterEach(() => {
   cleanup();
@@ -137,5 +139,21 @@ describe('P06 complex form schemas & flows', () => {
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith({ to: '/change-password' });
     });
+  });
+
+  it('validates login phone format, empty new password, and clean URL search serialization', () => {
+    expect(loginSchema.safeParse({ phone: 'abc', password: 'secret' }).success).toBe(false);
+    expect(loginSchema.safeParse({ phone: '0901234567', password: 'secret' }).success).toBe(true);
+
+    const emptyNewPwd = changePasswordSchema.safeParse({
+      currentPassword: 'oldpassword',
+      newPassword: '',
+      confirmPassword: '',
+    });
+    expect(emptyNewPwd.success).toBe(false);
+    expect(emptyNewPwd.error?.issues[0]?.message).toBe(AUTH_VI.newPasswordRequired);
+
+    expect(stringifySearch({ q: '900.01', page: 0 })).toBe('?q=900.01&page=0');
+    expect(parseSearch('?q=900.01&page=0')).toEqual({ q: '900.01', page: '0' });
   });
 });

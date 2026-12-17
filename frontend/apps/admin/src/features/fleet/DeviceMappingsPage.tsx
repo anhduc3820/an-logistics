@@ -20,6 +20,7 @@ interface Mapping {
 export function DeviceMappingsPage() {
   const [deviceId, setDeviceId] = useState('');
   const [vehicleId, setVehicleId] = useState<string>();
+  const [searchText, setSearchText] = useState('');
 
   const mappings = useQuery({
     queryKey: ['device-mappings'],
@@ -53,6 +54,10 @@ export function DeviceMappingsPage() {
     deviceId: r.deviceId ?? '',
     vehicleId: r.vehicleId ?? '',
   }));
+  const q = searchText.trim().toLowerCase();
+  const filteredRows = q
+    ? rows.filter((r) => `${r.deviceId ?? ''} ${r.plate ?? ''}`.toLowerCase().includes(q))
+    : rows;
   const failed = save.error ?? mappings.error;
 
   return (
@@ -95,12 +100,21 @@ export function DeviceMappingsPage() {
         >
           {VI.link}
         </Button>
+        <Input.Search
+          allowClear
+          value={searchText}
+          placeholder={VI.searchPlaceholder}
+          style={{ width: 260 }}
+          onChange={(e) => {
+            setSearchText(e.target.value);
+          }}
+        />
       </Space>
       <Table<(typeof rows)[number]>
         size="small"
         rowKey={(row) => row.deviceId ?? ''}
         loading={mappings.isLoading}
-        dataSource={rows}
+        dataSource={filteredRows}
         columns={[
           { title: VI.deviceId, dataIndex: 'deviceId' },
           { title: VI.vehicle, render: (_, row) => row.plate ?? '—' },

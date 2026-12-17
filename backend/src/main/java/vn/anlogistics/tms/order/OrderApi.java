@@ -18,6 +18,9 @@ public interface OrderApi {
      */
     List<DispatchOrder> dispatchViews(UUID companyId, Collection<UUID> orderIds);
 
+    /** Đơn có mã chứa {@code fragment}, không phân biệt hoa thường (tìm chứng từ theo mã đơn, Đ-59). */
+    List<UUID> orderIdsByCode(UUID companyId, String fragment);
+
     record DispatchOrder(
             UUID id,
             String code,

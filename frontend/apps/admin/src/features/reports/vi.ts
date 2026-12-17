@@ -76,6 +76,10 @@ export const SHIFT_HOURS_VI = {
   overtime: 'Vượt chuẩn',
   businessDate: 'Ngày nghiệp vụ',
   shiftType: 'Kiểu ca',
+  shiftTypes: {
+    DAY: 'Ca ngày',
+    NIGHT: 'Ca đêm',
+  } as Record<string, string>,
   startedAt: 'Mở ca',
   endedAt: 'Đóng ca',
   endReason: 'Cách đóng',

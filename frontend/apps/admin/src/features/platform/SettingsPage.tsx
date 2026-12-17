@@ -1,4 +1,4 @@
-import { SettingOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
@@ -10,21 +10,83 @@ import {
   Input,
   InputNumber,
   Select,
+  Space,
   Switch,
   Table,
   Typography,
 } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
-import { PLATFORM_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { PLATFORM_VI } from './vi';
 
 type SettingItem = components['schemas']['SettingItem'];
+
+interface ShiftTypeRow {
+  readonly code: string;
+  readonly start: string;
+  readonly end: string;
+  readonly breakMinutes: number;
+}
 
 /** Nhãn tiếng Việt cho giá trị liệt kê của tham số; chuỗi khác giữ nguyên. */
 function enumLabel(value: string): string {
   const labels: Partial<Record<string, string>> = PLATFORM_VI.settings.options;
   return labels[value] ?? value;
+}
+
+function isShiftTypeRow(v: unknown): v is ShiftTypeRow {
+  if (typeof v !== 'object' || v === null) {
+    return false;
+  }
+  const rec = v as Record<string, unknown>;
+  return (
+    typeof rec['code'] === 'string' &&
+    typeof rec['start'] === 'string' &&
+    typeof rec['end'] === 'string' &&
+    typeof rec['breakMinutes'] === 'number'
+  );
+}
+
+function toShiftRows(value: unknown): ShiftTypeRow[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+  return value.filter(isShiftTypeRow);
+}
+
+function formatDefaultValue(item: SettingItem): string {
+  const v: unknown = item.defaultValue;
+  if (v === null || v === undefined || v === '') {
+    return '—';
+  }
+  const meta = item.key ? PLATFORM_VI.settings.items[item.key] : undefined;
+  if (item.type === 'BOOLEAN') {
+    return v === true || v === 'true' ? PLATFORM_VI.common.yes : PLATFORM_VI.common.no;
+  }
+  if (item.type === 'INTEGER') {
+    const text = typeof v === 'number' || typeof v === 'string' ? String(v) : '—';
+    return meta?.unit ? `${text} ${meta.unit}` : text;
+  }
+  if (item.type === 'INTEGER_LIST' || item.type === 'UUID_LIST') {
+    return Array.isArray(v) && v.length > 0 ? v.map(String).join(', ') : '—';
+  }
+  if (item.type === 'OBJECT_LIST') {
+    const shifts = toShiftRows(v);
+    if (shifts.length > 0) {
+      return shifts
+        .map((s) => {
+          const name = PLATFORM_VI.settings.shiftEditor.knownCodes[s.code] ?? s.code;
+          return `${name} (${s.start}–${s.end}, ${String(s.breakMinutes)} ${PLATFORM_VI.settings.shiftEditor.breakSuffix})`;
+        })
+        .join('; ');
+    }
+    return Array.isArray(v) && v.length === 0 ? '—' : JSON.stringify(v);
+  }
+  if (typeof v === 'string') {
+    return v.length > 0 ? enumLabel(v) : '—';
+  }
+  return JSON.stringify(v);
 }
 
 export function SettingsPage() {
@@ -62,6 +124,7 @@ export function SettingsPage() {
 
   const renderControl = (item: SettingItem) => {
     const key = item.key ?? '';
+    const meta = PLATFORM_VI.settings.items[key];
     const value = key in edits ? edits[key] : item.value;
     if (item.type === 'BOOLEAN') {
       return (
@@ -76,22 +139,25 @@ export function SettingsPage() {
     }
     if (item.type === 'INTEGER') {
       return (
-        <InputNumber
-          disabled={!canEdit}
-          {...(item.min !== undefined ? { min: item.min } : {})}
-          {...(item.max !== undefined ? { max: item.max } : {})}
-          value={typeof value === 'number' ? value : Number(value ?? 0)}
-          onChange={(val) => {
-            setEdits((prev) => ({ ...prev, [key]: val ?? 0 }));
-          }}
-        />
+        <Space>
+          <InputNumber
+            disabled={!canEdit}
+            {...(item.min !== undefined ? { min: item.min } : {})}
+            {...(item.max !== undefined ? { max: item.max } : {})}
+            value={typeof value === 'number' ? value : Number(value ?? 0)}
+            onChange={(val) => {
+              setEdits((prev) => ({ ...prev, [key]: val ?? 0 }));
+            }}
+          />
+          {meta?.unit ? <Typography.Text type="secondary">{meta.unit}</Typography.Text> : null}
+        </Space>
       );
     }
     if (item.type === 'ENUM' && item.allowedValues) {
       return (
         <Select
           disabled={!canEdit}
-          style={{ width: 220 }}
+          style={{ width: 260 }}
           value={typeof value === 'string' ? value : ''}
           options={item.allowedValues.map((v) => ({ value: v, label: enumLabel(v) }))}
           onChange={(val) => {
@@ -101,6 +167,17 @@ export function SettingsPage() {
       );
     }
     if (item.type === 'OBJECT_LIST') {
+      if (key === 'shift.types') {
+        return (
+          <ShiftTypesInput
+            disabled={!canEdit}
+            rows={toShiftRows(value)}
+            onChange={(next) => {
+              setEdits((prev) => ({ ...prev, [key]: next }));
+            }}
+          />
+        );
+      }
       return (
         <JsonListInput
           disabled={!canEdit}
@@ -114,23 +191,30 @@ export function SettingsPage() {
     if (item.type === 'INTEGER_LIST' || item.type === 'UUID_LIST') {
       const text = Array.isArray(value) ? value.join(', ') : '';
       return (
-        <Input
-          disabled={!canEdit}
-          value={text}
-          onChange={(e) => {
-            const parts = e.target.value
-              .split(',')
-              .map((s) => s.trim())
-              .filter(Boolean);
-            setEdits((prev) => ({
-              ...prev,
-              [key]:
-                item.type === 'INTEGER_LIST'
-                  ? parts.map(Number).filter((n) => !Number.isNaN(n))
-                  : parts,
-            }));
-          }}
-        />
+        <Space orientation="vertical" size={2} style={{ width: '100%' }}>
+          <Input
+            disabled={!canEdit}
+            value={text}
+            onChange={(e) => {
+              const parts = e.target.value
+                .split(',')
+                .map((s) => s.trim())
+                .filter(Boolean);
+              setEdits((prev) => ({
+                ...prev,
+                [key]:
+                  item.type === 'INTEGER_LIST'
+                    ? parts.map(Number).filter((n) => !Number.isNaN(n))
+                    : parts,
+              }));
+            }}
+          />
+          {meta?.unit ? (
+            <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+              {meta.unit}
+            </Typography.Text>
+          ) : null}
+        </Space>
       );
     }
     return (
@@ -181,7 +265,19 @@ export function SettingsPage() {
           {
             title: PLATFORM_VI.settings.key,
             dataIndex: 'key',
-            render: (k: string | undefined) => <Typography.Text code>{k}</Typography.Text>,
+            width: 340,
+            render: (k: string | undefined) => {
+              const key = k ?? '';
+              const meta = PLATFORM_VI.settings.items[key];
+              return (
+                <Space orientation="vertical" size={2}>
+                  <Typography.Text strong>{meta?.label ?? key}</Typography.Text>
+                  <Typography.Text code style={{ fontSize: 12 }}>
+                    {key}
+                  </Typography.Text>
+                </Space>
+              );
+            },
           },
           {
             title: PLATFORM_VI.settings.value,
@@ -189,11 +285,9 @@ export function SettingsPage() {
           },
           {
             title: PLATFORM_VI.settings.defaultValue,
-            dataIndex: 'defaultValue',
-            render: (v: unknown) => (
-              <Typography.Text type="secondary">
-                {typeof v === 'string' ? enumLabel(v) : JSON.stringify(v)}
-              </Typography.Text>
+            width: 240,
+            render: (_, item) => (
+              <Typography.Text type="secondary">{formatDefaultValue(item)}</Typography.Text>
             ),
           },
         ]}
@@ -202,7 +296,109 @@ export function SettingsPage() {
   );
 }
 
-/** Danh sách đối tượng (vd. `shift.types`) sửa dạng JSON; chỉ đẩy lên khi chuỗi đang gõ là JSON mảng hợp lệ. */
+function ShiftTypesInput({
+  rows,
+  disabled,
+  onChange,
+}: {
+  readonly rows: readonly ShiftTypeRow[];
+  readonly disabled: boolean;
+  readonly onChange: (next: ShiftTypeRow[]) => void;
+}) {
+  const S = PLATFORM_VI.settings.shiftEditor;
+  const updateRow = (index: number, patch: Partial<ShiftTypeRow>) => {
+    onChange(rows.map((r, i) => (i === index ? { ...r, ...patch } : r)));
+  };
+
+  return (
+    <Space orientation="vertical" size={8} style={{ width: '100%' }}>
+      {rows.map((row, idx) => (
+        // khoá theo vị trí: mọi ô đều do props điều khiển, khoá theo nội dung làm mất ô đang gõ
+        // eslint-disable-next-line @eslint-react/no-array-index-key
+        <Space key={idx} wrap>
+          <Input
+            disabled={disabled}
+            aria-label={S.code}
+            placeholder={S.code}
+            style={{ width: 110 }}
+            value={row.code}
+            onChange={(e) => {
+              updateRow(idx, { code: e.target.value.toUpperCase() });
+            }}
+          />
+          <Input
+            type="time"
+            disabled={disabled}
+            aria-label={S.start}
+            style={{ width: 120 }}
+            value={row.start}
+            onChange={(e) => {
+              updateRow(idx, { start: e.target.value });
+            }}
+          />
+          <span>→</span>
+          <Input
+            type="time"
+            disabled={disabled}
+            aria-label={S.end}
+            style={{ width: 120 }}
+            value={row.end}
+            onChange={(e) => {
+              updateRow(idx, { end: e.target.value });
+            }}
+          />
+          <InputNumber
+            disabled={disabled}
+            aria-label={S.breakMinutes}
+            min={0}
+            max={360}
+            style={{ width: 90 }}
+            value={row.breakMinutes}
+            onChange={(val) => {
+              updateRow(idx, { breakMinutes: val ?? 0 });
+            }}
+          />
+          <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+            {S.breakSuffix}
+          </Typography.Text>
+          {!disabled && rows.length > 1 ? (
+            <Button
+              size="small"
+              danger
+              icon={<DeleteOutlined aria-hidden />}
+              onClick={() => {
+                onChange(rows.filter((_, i) => i !== idx));
+              }}
+            >
+              {S.removeShift}
+            </Button>
+          ) : null}
+        </Space>
+      ))}
+      {!disabled ? (
+        <Button
+          size="small"
+          icon={<PlusOutlined aria-hidden />}
+          onClick={() => {
+            onChange([
+              ...rows,
+              {
+                code: `SHIFT_${String(rows.length + 1)}`,
+                start: '08:00',
+                end: '17:00',
+                breakMinutes: 60,
+              },
+            ]);
+          }}
+        >
+          {S.addShift}
+        </Button>
+      ) : null}
+    </Space>
+  );
+}
+
+/** Dự phòng cho tham số `OBJECT_LIST` khác nếu thêm về sau. */
 function JsonListInput({
   value,
   disabled,

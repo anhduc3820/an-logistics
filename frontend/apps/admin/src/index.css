@@ -261,6 +261,42 @@ body {
   font-weight: 700;
 }
 
+.stop-list {
+  border: 1px solid var(--tms-line);
+  border-radius: 8px;
+  background: var(--tms-surface);
+}
+.stop-list-header {
+  padding: 10px 14px;
+  font-weight: 600;
+  border-bottom: 1px solid var(--tms-line);
+}
+.stop-list-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--tms-line);
+}
+.stop-list-item:last-child {
+  border-bottom: none;
+}
+
+.fleet-plate-label {
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--tms-ink);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--tms-line);
+  border-radius: 4px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 /* Biểu mẫu dài: nút lưu luôn trong tầm tay */
 .form-actions {
   position: sticky;

@@ -1,9 +1,15 @@
 import { FileTextOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
-import { formatDateTime, getStatusMeta, PAPERWORK_STATUS, type PaperworkStatus } from '@tms/domain';
+import {
+  formatDateTime,
+  fromVietnamInput,
+  getStatusMeta,
+  PAPERWORK_STATUS,
+  type PaperworkStatus,
+} from '@tms/domain';
 import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
-import { Button, Card, Select, Space, Table, Tag } from 'antd';
+import { Button, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
@@ -14,14 +20,24 @@ type Row = components['schemas']['PaperworkView'];
 
 const PAGE_SIZE = 50;
 
+/** 00:00 giờ Việt Nam của ngày `date`, lùi/tiến `days` ngày. */
+function dayStart(date: string, days = 0): string | undefined {
+  const start = date ? fromVietnamInput(`${date}T00:00`) : null;
+  return start ? new Date(Date.parse(start) + days * 86_400_000).toISOString() : undefined;
+}
+
 /** Đơn còn nợ chứng từ gốc (DOC-01, BR-20). */
 export function PaperworkPage() {
   const [status, setStatus] = useState<PaperworkStatus>();
   const [customerId, setCustomerId] = useState<string>();
   const [driverId, setDriverId] = useState<string>();
+  const [orderCode, setOrderCode] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
   const [page, setPage] = useState(0);
   const customers = useCustomerOptions();
   const { hasPermission } = usePermissions();
+  const canReadOrder = hasPermission('order.read');
 
   const drivers = useQuery({
     queryKey: ['drivers', 'options'],
@@ -36,8 +52,12 @@ export function PaperworkPage() {
     label: d.fullName ?? d.employeeCode ?? '',
   }));
 
+  const from = dayStart(fromDate);
+  // `to` không gồm cả, nên lấy 00:00 của ngày kế tiếp
+  const to = dayStart(toDate, 1);
+
   const list = useQuery({
-    queryKey: ['paperwork', status, customerId, driverId, page],
+    queryKey: ['paperwork', status, customerId, driverId, orderCode, fromDate, toDate, page],
     queryFn: async () =>
       unwrapResponse(
         await api.GET('/api/v1/paperwork', {
@@ -48,6 +68,9 @@ export function PaperworkPage() {
               ...(status ? { status } : {}),
               ...(customerId ? { customerId } : {}),
               ...(driverId ? { driverId } : {}),
+              ...(orderCode ? { orderCode } : {}),
+              ...(from ? { from } : {}),
+              ...(to ? { to } : {}),
             },
           },
         }),
@@ -73,6 +96,16 @@ export function PaperworkPage() {
   return (
     <Card title={<PageTitle icon={<FileTextOutlined />}>{PAPERWORK_VI.title}</PageTitle>}>
       <Space wrap style={{ marginBottom: 12 }}>
+        <Input.Search
+          allowClear
+          maxLength={40}
+          placeholder={PAPERWORK_VI.searchOrderPlaceholder}
+          style={{ width: 220 }}
+          onSearch={(value) => {
+            setOrderCode(value.trim());
+            setPage(0);
+          }}
+        />
         <Select
           aria-label={PAPERWORK_VI.status}
           placeholder={PAPERWORK_VI.owed}
@@ -106,6 +139,7 @@ export function PaperworkPage() {
             aria-label={PAPERWORK_VI.driver}
             placeholder={PAPERWORK_VI.driver}
             allowClear
+            showSearch={{ optionFilterProp: 'label' }}
             style={{ width: 220 }}
             value={driverId ?? null}
             options={driverOptions}
@@ -115,6 +149,26 @@ export function PaperworkPage() {
             }}
           />
         ) : null}
+        <Input
+          type="date"
+          aria-label={PAPERWORK_VI.fromDate}
+          value={fromDate}
+          style={{ width: 155 }}
+          onChange={(e) => {
+            setFromDate(e.target.value);
+            setPage(0);
+          }}
+        />
+        <Input
+          type="date"
+          aria-label={PAPERWORK_VI.toDate}
+          value={toDate}
+          style={{ width: 155 }}
+          onChange={(e) => {
+            setToDate(e.target.value);
+            setPage(0);
+          }}
+        />
       </Space>
       <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
       <Table<Row>
@@ -132,7 +186,15 @@ export function PaperworkPage() {
           },
         }}
         columns={[
-          { title: PAPERWORK_VI.order, render: (_, row) => row.orderCode ?? '—' },
+          {
+            title: PAPERWORK_VI.order,
+            render: (_, row) =>
+              canReadOrder && row.orderId ? (
+                <a href={`/orders/${row.orderId}`}>{row.orderCode ?? '—'}</a>
+              ) : (
+                (row.orderCode ?? '—')
+              ),
+          },
           {
             title: PAPERWORK_VI.customer,
             render: (_, row) => customerName.get(row.customerId ?? '') ?? '—',

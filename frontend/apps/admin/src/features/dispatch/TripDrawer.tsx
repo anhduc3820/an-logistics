@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery } from '@tanstack/react-query';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import {
   assignmentReasonLabel,
@@ -8,8 +8,8 @@ import {
   toVietnamInput,
   TRIP_STATUS,
 } from '@tms/domain';
-import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
-import { Alert, Button, Drawer, Input, List, Modal, Select, Space, Spin, Tag } from 'antd';
+import { Can, FieldErrorsAlert, usePermissions, VersionConflictModal } from '@tms/ui';
+import { Alert, Button, Drawer, Input, Modal, Select, Space, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useReasonOptions } from '../orders/useOrderCatalogs';
@@ -22,7 +22,7 @@ import {
   outsourceComplete,
   type OutsourceDraft,
 } from './OutsourceFields';
-import { activeOrderIds, moveStop, type TripDetail } from './tripEdit';
+import { activeOrderIds, canMoveStop, lockedOrderIds, moveStop, type TripDetail } from './tripEdit';
 import { DISPATCH_VI } from './vi';
 import { WaybillButton } from './WaybillButton';
 
@@ -146,7 +146,28 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
   const problem = failed instanceof ApiError ? failed.problem : null;
   const warnings = problem?.code === 'WARNINGS_NOT_ACKNOWLEDGED' ? (problem.warnings ?? []) : [];
   const editable = EDITABLE.includes(status);
-  const orderLabel = new Map(waitingOrders.map((o) => [o.value, o.label]));
+  const { hasPermission } = usePermissions();
+  const canReadOrders = hasPermission('order.read');
+  const waitingLabelMap = new Map(waitingOrders.map((o) => [o.value, o.label]));
+  const missingOrderIds = savedOrders.filter((oid) => !waitingLabelMap.has(oid));
+  const savedOrderQueries = useQueries({
+    queries: missingOrderIds.map((oid) => ({
+      queryKey: ['order', oid],
+      enabled: editable && canReadOrders,
+      staleTime: 60_000,
+      queryFn: async () =>
+        unwrapResponse(await api.GET('/api/v1/orders/{id}', { params: { path: { id: oid } } })),
+    })),
+  });
+  const orderLabel = new Map(waitingLabelMap);
+  missingOrderIds.forEach((oid, idx) => {
+    const code = savedOrderQueries[idx]?.data?.order?.code;
+    if (code) {
+      orderLabel.set(oid, code);
+    }
+  });
+  const lockedOrders = lockedOrderIds(trip);
+  const orderedStops = sequence.flatMap((stopId) => stops.filter((s) => s.id === stopId));
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
@@ -208,66 +229,71 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
         </span>
       ) : null}
 
-      <List
-        header={DISPATCH_VI.stops}
-        bordered
-        dataSource={sequence.flatMap((stopId) => stops.filter((s) => s.id === stopId))}
-        renderItem={(stop, index) => (
-          <List.Item
-            actions={
-              editable
-                ? [
-                    <Button
-                      key="up"
-                      size="small"
-                      disabled={index === 0}
-                      onClick={() => {
-                        setSequence(moveStop(sequence, index, -1));
-                      }}
-                    >
-                      {DISPATCH_VI.moveUp}
-                    </Button>,
-                    <Button
-                      key="down"
-                      size="small"
-                      disabled={index === sequence.length - 1}
-                      onClick={() => {
-                        setSequence(moveStop(sequence, index, 1));
-                      }}
-                    >
-                      {DISPATCH_VI.moveDown}
-                    </Button>,
-                  ]
-                : []
-            }
+      <div className="stop-list">
+        <div className="stop-list-header">{DISPATCH_VI.stops}</div>
+        {orderedStops.map((stop, index) => (
+          <div
+            key={stop.id ?? `${String(stop.seq ?? 0)}-${stop.addressText ?? ''}`}
+            className="stop-list-item"
           >
-            <Space>
+            <Space wrap>
               <span>{index + 1}.</span>
               <span>{stop.addressText ?? '—'}</span>
               <Tag color={getStatusMeta(STOP_STATUS, stop.status).color}>
                 {getStatusMeta(STOP_STATUS, stop.status).label}
               </Tag>
             </Space>
-          </List.Item>
-        )}
-      />
+            {editable ? (
+              <Space size={6}>
+                <Button
+                  size="small"
+                  disabled={!canMoveStop(orderedStops, index, -1)}
+                  onClick={() => {
+                    setSequence(moveStop(sequence, index, -1));
+                  }}
+                >
+                  {DISPATCH_VI.moveUp}
+                </Button>
+                <Button
+                  size="small"
+                  disabled={!canMoveStop(orderedStops, index, 1)}
+                  onClick={() => {
+                    setSequence(moveStop(sequence, index, 1));
+                  }}
+                >
+                  {DISPATCH_VI.moveDown}
+                </Button>
+              </Space>
+            ) : null}
+          </div>
+        ))}
+      </div>
 
       {editable ? (
-        <Select
-          mode="multiple"
-          aria-label={DISPATCH_VI.addOrders}
-          placeholder={DISPATCH_VI.addOrders}
-          style={{ width: '100%' }}
-          value={orderIds}
-          onChange={setOrderIds}
-          options={[
-            ...savedOrders.map((orderId) => ({
-              value: orderId,
-              label: orderLabel.get(orderId) ?? orderId.slice(-8),
-            })),
-            ...waitingOrders.filter((o) => !savedOrders.includes(o.value)),
-          ]}
-        />
+        <div>
+          <Typography.Text strong style={{ display: 'block', marginBottom: 6 }}>
+            {DISPATCH_VI.tripOrders}
+          </Typography.Text>
+          <Select
+            mode="multiple"
+            aria-label={DISPATCH_VI.addOrders}
+            placeholder={DISPATCH_VI.addOrdersPlaceholder}
+            style={{ width: '100%' }}
+            value={orderIds}
+            onChange={(next) => {
+              const preserved = savedOrders.filter((oid) => lockedOrders.has(oid));
+              setOrderIds([...new Set([...preserved, ...next])]);
+            }}
+            options={[
+              ...savedOrders.map((orderId) => ({
+                value: orderId,
+                label: orderLabel.get(orderId) ?? orderId.slice(-8),
+                disabled: lockedOrders.has(orderId),
+              })),
+              ...waitingOrders.filter((o) => !savedOrders.includes(o.value)),
+            ]}
+          />
+        </div>
       ) : null}
 
       <Can permission="trip.dispatch">

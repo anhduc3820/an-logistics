@@ -44,6 +44,11 @@ class OrderFacade implements OrderApi {
     }
 
     @Override
+    public List<UUID> orderIdsByCode(UUID companyId, String fragment) {
+        return store.findIdsByCode(companyId, fragment);
+    }
+
+    @Override
     public List<BillingView> billingViews(UUID companyId, Collection<UUID> orderIds) {
         return orderIds.stream()
                 .flatMap(id -> store.findById(companyId, id).stream())

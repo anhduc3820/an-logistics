@@ -1,6 +1,6 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ApiError, unwrapResponse } from '@tms/api-client';
+import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import {
   formatDateTime,
   formatNumber,
@@ -9,11 +9,13 @@ import {
   getStatusMeta,
   ORDER_POINT_STATUS,
   ORDER_STATUS,
+  TRIP_STATUS,
 } from '@tms/domain';
-import { Can, FieldErrorsAlert } from '@tms/ui';
+import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
 import { App as AntdApp, Button, Card, Descriptions, Space, Spin, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { WaybillButton } from '../dispatch/WaybillButton';
 import { CopyTrackingLinkButton } from './CopyTrackingLinkButton';
 import { OrderNotificationsCard } from './OrderNotificationsCard';
 import { CancelDialog, RescheduleDialog, ReturnDialog, SplitDialog } from './OrderDialogs';
@@ -47,6 +49,8 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { message } = AntdApp.useApp();
+  const { hasPermission } = usePermissions();
+  const canReadTrip = hasPermission('trip.read');
   const [dialog, setDialog] = useState<Dialog>(null);
   const customers = useCustomerOptions();
   const query = useQuery({
@@ -54,6 +58,25 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
     queryFn: async () =>
       unwrapResponse(await api.GET('/api/v1/orders/{id}', { params: { path: { id: orderId } } })),
   });
+
+  const pointTripIds = [
+    ...new Set(
+      (query.data?.points ?? []).map((p) => p.tripId).filter((id): id is string => Boolean(id)),
+    ),
+  ];
+  const tripQueries = useQueries({
+    queries: pointTripIds.map((tid) => ({
+      queryKey: ['trip', tid],
+      enabled: canReadTrip,
+      staleTime: 30_000,
+      queryFn: async () =>
+        unwrapResponse(await api.GET('/api/v1/trips/{id}', { params: { path: { id: tid } } })),
+    })),
+  });
+  const linkedTrips = tripQueries
+    .map((q) => q.data)
+    .filter((t): t is components['schemas']['TripDetailView'] => Boolean(t));
+  const tripCodeMap = new Map(linkedTrips.map((t) => [t.id ?? '', t.code ?? '']));
 
   if (query.error instanceof ApiError) {
     return <FieldErrorsAlert problem={query.error.problem} />;
@@ -133,8 +156,28 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
         </Space>
       }
       extra={
-        <Space>
+        <Space wrap>
           <CopyTrackingLinkButton orderId={orderId} orderCode={order.code ?? ''} />
+          <Can permission="audit.read">
+            <Button
+              onClick={() => {
+                void navigate({
+                  to: '/audit-log',
+                  search: {
+                    entityType: 'Order',
+                    entityId: orderId,
+                    actorUserId: undefined,
+                    action: undefined,
+                    from: undefined,
+                    to: undefined,
+                    page: 0,
+                  },
+                });
+              }}
+            >
+              {ORDERS_VI.viewAuditLog}
+            </Button>
+          </Can>
           <Can permission="order.write">
             <Space>
               <Button
@@ -241,9 +284,50 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
           { title: ORDERS_VI.address, render: (_, p) => p.addressText ?? '—' },
           { title: ORDERS_VI.windowFrom, render: (_, p) => formatDateTime(p.windowFrom) },
           { title: ORDERS_VI.windowTo, render: (_, p) => formatDateTime(p.windowTo) },
+          {
+            title: ORDERS_VI.tripCode,
+            render: (_, p) =>
+              p.tripId ? (tripCodeMap.get(p.tripId) ?? p.tripId.slice(0, 8)) : '—',
+          },
           { title: ORDERS_VI.status, render: (_, p) => statusTag(ORDER_POINT_STATUS, p.status) },
         ]}
       />
+
+      {linkedTrips.length > 0 ? (
+        <Table<components['schemas']['TripDetailView']>
+          title={() => (
+            <Space style={{ width: '100%', justifyContent: 'space-between' }}>
+              <span>{ORDERS_VI.linkedTrips}</span>
+              <Link to="/dispatch">{ORDERS_VI.openDispatch}</Link>
+            </Space>
+          )}
+          style={{ marginTop: 16 }}
+          rowKey={(t) => t.id ?? ''}
+          dataSource={linkedTrips}
+          pagination={false}
+          size="small"
+          columns={[
+            { title: ORDERS_VI.tripCode, dataIndex: 'code' },
+            {
+              title: ORDERS_VI.status,
+              render: (_, t) => statusTag(TRIP_STATUS, t.status),
+            },
+            {
+              title: ORDERS_VI.plannedStart,
+              render: (_, t) => formatDateTime(t.plannedStartAt),
+            },
+            {
+              title: ORDERS_VI.plannedEnd,
+              render: (_, t) => formatDateTime(t.plannedEndAt),
+            },
+            {
+              title: '',
+              render: (_, t) =>
+                t.id ? <WaybillButton tripId={t.id} tripCode={t.code ?? t.id} /> : null,
+            },
+          ]}
+        />
+      ) : null}
 
       {(detail.items ?? []).length > 0 ? (
         <Table<OrderItem>

@@ -10,8 +10,14 @@ import { z } from 'zod';
 import { api } from '../../lib/api';
 import { AUTH_VI } from './vi';
 
+const PHONE_REGEX = /^(\+84|0)\d{8,11}$/;
+
 export const loginSchema = z.object({
-  phone: z.string().trim().min(1, AUTH_VI.phoneRequired),
+  phone: z
+    .string()
+    .trim()
+    .min(1, AUTH_VI.phoneRequired)
+    .refine((val) => PHONE_REGEX.test(val.replace(/[\s.-]/g, '')), AUTH_VI.phoneInvalid),
   password: z.string().min(1, AUTH_VI.passwordRequired),
 });
 

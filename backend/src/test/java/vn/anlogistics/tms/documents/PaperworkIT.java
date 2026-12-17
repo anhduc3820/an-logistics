@@ -55,6 +55,52 @@ class PaperworkIT extends TripScenario {
         act(login("ACCOUNTANT"), order, "receive", 0).then().statusCode(409);
     }
 
+    @Test
+    void DOC01_filtersByOrderCodeAndCreationTimeOnServer() {
+        var dispatcher = login("DISPATCHER");
+        var accountant = login("ACCOUNTANT");
+        UUID customer = customer();
+        jdbc.sql("update masterdata.customers set paperwork_required = true where id = :id")
+                .param("id", customer)
+                .update();
+        String order = order(dispatcher, customer);
+        String other = order(dispatcher, customer);
+        awaitStatus(order, "NOT_COLLECTED");
+        awaitStatus(other, "NOT_COLLECTED");
+        var code = jdbc.sql("select code from ordering.orders where id = :id")
+                .param("id", UUID.fromString(order))
+                .query(String.class)
+                .single();
+
+        as(accountant)
+                .queryParam("orderCode", code.toLowerCase())
+                .get("/api/v1/paperwork")
+                .then()
+                .statusCode(200)
+                .body("total", equalTo(1))
+                .body("items[0].orderId", equalTo(order));
+        as(accountant)
+                .queryParam("orderCode", "%")
+                .get("/api/v1/paperwork")
+                .then()
+                .statusCode(200)
+                .body("total", equalTo(0));
+        as(accountant)
+                .queryParam("customerId", customer.toString())
+                .queryParam("to", "2000-01-01T00:00:00Z")
+                .get("/api/v1/paperwork")
+                .then()
+                .statusCode(200)
+                .body("total", equalTo(0));
+        as(accountant)
+                .queryParam("customerId", customer.toString())
+                .queryParam("from", "2000-01-01T00:00:00Z")
+                .get("/api/v1/paperwork")
+                .then()
+                .statusCode(200)
+                .body("total", equalTo(2));
+    }
+
     private void awaitStatus(String order, String status) {
         await().atMost(Duration.ofSeconds(10))
                 .until(() -> jdbc.sql("select status from documents.paperwork where order_id = :id")

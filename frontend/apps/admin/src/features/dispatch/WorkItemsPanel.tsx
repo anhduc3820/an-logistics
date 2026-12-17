@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useMe } from '../auth/useMe';
 import { DISPATCH_VI } from './vi';
+import { formatWorkItemTitle } from './workItemText';
 import { PageTitle } from '../../lib/PageTitle';
 
 type WorkItem = components['schemas']['WorkItemView'];
@@ -78,7 +79,10 @@ export function WorkItemsPanel() {
               return <Tag color={meta.color}>{meta.label}</Tag>;
             },
           },
-          { title: DISPATCH_VI.workItem, dataIndex: 'title' },
+          {
+            title: DISPATCH_VI.workItem,
+            render: (_, row) => formatWorkItemTitle(row.title),
+          },
           {
             title: DISPATCH_VI.openedAt,
             className: 'nowrap',

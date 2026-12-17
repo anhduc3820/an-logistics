@@ -179,6 +179,17 @@ class AuditLogApiIT extends IntegrationTestBase {
     }
 
     @Test
+    void filtersByActionAcrossPages() {
+        insert(company, "2026-11-04T01:00:00Z", "ORDER_CANCELLED", "Order", UUID.randomUUID());
+        search(admin, Map.of("action", "ORDER_CANCELLED", "size", 1))
+                .statusCode(200)
+                .body("total", equalTo(2))
+                .body("items.action", contains("ORDER_CANCELLED"));
+        // bộ lọc chỉ thu hẹp, không mở rộng phạm vi phần đối soát
+        search(accountant, Map.of("action", "ORDER_CANCELLED")).statusCode(200).body("total", equalTo(0));
+    }
+
+    @Test
     void filtersByActor() {
         as(admin)
                 .queryParam("actorUserId", UUID.randomUUID().toString())

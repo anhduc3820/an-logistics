@@ -10,6 +10,17 @@ export const FLEET_VI = {
   expired: 'Đã hết hạn',
   daysLeftPrefix: 'Còn',
   daysLeftSuffix: 'ngày',
+  expiringFilters: {
+    searchPlaceholder: 'Tìm theo biển số hoặc tên tài xế...',
+    allOwners: 'Mọi đối tượng',
+    allDocTypes: 'Mọi loại giấy tờ',
+    allWindows: 'Mọi mức hạn',
+    windowExpired: 'Đã hết hạn',
+    window7: 'Trong 7 ngày tới (kể cả quá hạn)',
+    window15: 'Trong 15 ngày tới (kể cả quá hạn)',
+    window30: 'Trong 30 ngày tới (kể cả quá hạn)',
+    openRecord: 'Mở hồ sơ',
+  },
   common: {
     invalidNumber: 'Giá trị không hợp lệ: nhập số lớn hơn 0 hoặc để trống.',
     create: 'Thêm mới',
@@ -30,6 +41,12 @@ export const FLEET_VI = {
     plate: 'Biển số xe',
     plateRequired: 'Vui lòng nhập biển số xe',
     defaultDriver: 'Tài xế mặc định',
+    kind: 'Nhóm xe',
+    kinds: {
+      TRUCK: 'Xe tải',
+      TRACTOR: 'Xe đầu kéo',
+      TRAILER: 'Sơ mi rơ-moóc / Rơ-moóc',
+    } as Record<string, string>,
     vehicleType: 'Loại xe',
     vehicleTypeRequired: 'Vui lòng chọn loại xe',
     ownership: 'Sở hữu',
@@ -60,7 +77,9 @@ export const FLEET_VI = {
   },
   drivers: {
     title: 'Tài xế, GPLX & Ngày nghỉ',
+    searchPlaceholder: 'Tìm theo mã NV, họ tên hoặc số điện thoại...',
     allStatuses: 'Mọi trạng thái',
+    driverLicenseLabel: 'Giấy phép lái xe',
     fullName: 'Họ và tên',
     phone: 'Số điện thoại',
     userId: 'Tài khoản tài xế',
@@ -88,6 +107,7 @@ export const FLEET_VI = {
   },
   devices: {
     title: 'Thiết bị giám sát hành trình',
+    searchPlaceholder: 'Lọc theo mã thiết bị hoặc biển số...',
     deviceId: 'Mã thiết bị',
     vehicle: 'Xe',
     since: 'Gắn từ',

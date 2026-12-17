@@ -72,7 +72,7 @@ function LocationMapPicker({
         }}
       />
       <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        {MASTERDATA_VI.locations.mapHint} ({MASTERDATA_VI.locations.osmAttribution})
+        {MASTERDATA_VI.locations.mapHint}
       </Typography.Text>
     </div>
   );
@@ -298,7 +298,7 @@ export function LocationsPage({ search, page }: LocationsPageProps) {
         width={720}
         destroyOnHidden
         title={editing ? MASTERDATA_VI.locations.editTitle : MASTERDATA_VI.locations.createTitle}
-        okText={MASTERDATA_VI.common.save}
+        okText={editing ? MASTERDATA_VI.common.save : MASTERDATA_VI.common.create}
         cancelText={MASTERDATA_VI.common.cancel}
         confirmLoading={saveMutation.isPending}
         onCancel={() => {

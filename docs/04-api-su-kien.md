@@ -74,7 +74,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, PUT | `/settings` | Tham số vận hành | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
 | GET, POST, PUT | `/reason-codes` | Danh mục lý do theo nhóm | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
 | GET, POST | `/notifications`, `/notifications/{id}/read` | Thông báo trong ứng dụng của chính mình (`unreadOnly`, phân trang); của người khác trả 404 | đã đăng nhập | PLT-03 |
-| GET | `/audit-log` | Tra cứu nhật ký (lọc theo đối tượng, người, thời gian). Chỉ có `audit.read.settlement` thì chỉ thấy dòng thuộc phần đối soát (lọc bằng `AccessScope`, tab 7). Tham số: `entityType`, `entityId`, `actorUserId`, `from` (gồm), `to` (không gồm), `page`, `size`, `sort=occurredAt,asc\|desc`. Trả `id, occurredAt, actorUserId, actorRoles, action, entityType, entityId, before, after, reasonCode, reasonText, requestId`; `id` của dòng nhật ký là số nguyên theo DDL tab 3, ngoại lệ của quy ước ID; không trả `ip`, `userAgent` (Đ-32) | `audit.read` hoặc `audit.read.settlement` (`anyOf`, Đ-29) | PLT-04 |
+| GET | `/audit-log` | Tra cứu nhật ký (lọc theo đối tượng, người, thời gian). Chỉ có `audit.read.settlement` thì chỉ thấy dòng thuộc phần đối soát (lọc bằng `AccessScope`, tab 7). Tham số: `entityType`, `entityId`, `actorUserId`, `action` (khớp đúng mã, Đ-59), `from` (gồm), `to` (không gồm), `page`, `size`, `sort=occurredAt,asc\|desc`. Trả `id, occurredAt, actorUserId, actorRoles, action, entityType, entityId, before, after, reasonCode, reasonText, requestId`; `id` của dòng nhật ký là số nguyên theo DDL tab 3, ngoại lệ của quy ước ID; không trả `ip`, `userAgent` (Đ-32) | `audit.read` hoặc `audit.read.settlement` (`anyOf`, Đ-29) | PLT-04 |
 
 ### Danh mục và đội xe
 
@@ -134,7 +134,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET | `/fleet-map` | Vị trí mới nhất của mọi xe. Trạng thái chuyến và điểm kế tiếp lấy từ `/dispatch-board`, giao diện ghép theo `vehicleId` (Đ-24) | `map.view` | TRK-01 |
 | GET | `/stream` | Server-Sent Events: vị trí, trạng thái chuyến, việc cần xử lý | `map.view` hoặc `trip.read` (`@RequiresPermission(anyOf = …)`, Đ-25) | TRK-01, DSP-03 |
 | GET, PUT | `/tracking/device-mappings` | Gắn mã thiết bị GSHT với xe; `PUT {mappings: [{deviceId, vehicleId}]}` thay toàn bộ, ghép bị bỏ thì đóng `active_to` (Đ-42) | `fleet.write` | TRK-02 |
-| GET | `/paperwork?status=&driverId=&customerId=` | Đơn còn nợ chứng từ gốc | `paperwork.read` | DOC-01 |
+| GET | `/paperwork?status=&driverId=&customerId=&orderCode=&from=&to=` | Đơn còn nợ chứng từ gốc. `orderCode` khớp một phần mã đơn, không phân biệt hoa thường; `from` (gồm), `to` (không gồm) theo lúc tạo bản ghi, tức lúc tạo đơn (Đ-59) | `paperwork.read` | DOC-01 |
 | POST | `/paperwork/{orderId}/receive` · `/return-to-customer` | Văn phòng đã nhận; đã trả khách. Thân `{version, note?}` (Đ-42) | `paperwork.office` | DOC-01 |
 | GET | `/settlement/periods`, `/settlement/periods/{id}/lines` | Kỳ và dòng bảng kê | `statement.read` | RPT-01 |
 | GET | `/settlement/periods/{id}/export?template=&format=xlsx\|pdf` | Xuất bảng kê theo mẫu | `statement.export` | RPT-01 |

@@ -61,6 +61,7 @@ export const MASTERDATA_VI = {
     paperworkReturnRequired: 'Phải trả chứng từ gốc cho khách',
     palletReturnRequired: 'Thu hồi vỏ pallet khi giao (nhập số giao và số vỏ thu về)',
     noShare: 'Không ghép chung chuyến với khách khác',
+    contractsButton: 'Hợp đồng',
     parties: 'Bên gửi / nhận',
     partiesTitle: 'Danh sách bên gửi / nhận',
     notifications: {

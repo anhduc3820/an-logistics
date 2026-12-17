@@ -321,6 +321,12 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
                 }}
                 more={[
                   {
+                    label: MASTERDATA_VI.customers.contractsButton,
+                    onClick: () => {
+                      void navigate({ to: '/contracts', search: { customerId: row.id } });
+                    },
+                  },
+                  {
                     label: MASTERDATA_VI.customers.parties,
                     onClick: () => {
                       setPartiesCustomer(row);
@@ -343,7 +349,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
         open={modalOpen}
         width={680}
         title={editing ? MASTERDATA_VI.customers.editTitle : MASTERDATA_VI.customers.createTitle}
-        okText={MASTERDATA_VI.common.save}
+        okText={editing ? MASTERDATA_VI.common.save : MASTERDATA_VI.common.create}
         cancelText={MASTERDATA_VI.common.cancel}
         confirmLoading={saveMutation.isPending}
         onCancel={() => {
@@ -589,7 +595,16 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
               render: (v: string | undefined) => v ?? '—',
             },
             { title: MASTERDATA_VI.common.name, dataIndex: 'name' },
-            { title: MASTERDATA_VI.customers.partyKind, dataIndex: 'kind' },
+            {
+              title: MASTERDATA_VI.customers.partyKind,
+              dataIndex: 'kind',
+              render: (v: string | undefined) =>
+                v && v in MASTERDATA_VI.customers.partyKinds
+                  ? MASTERDATA_VI.customers.partyKinds[
+                      v as keyof typeof MASTERDATA_VI.customers.partyKinds
+                    ]
+                  : (v ?? '—'),
+            },
             {
               title: MASTERDATA_VI.customers.contactPhone,
               dataIndex: 'contactPhone',

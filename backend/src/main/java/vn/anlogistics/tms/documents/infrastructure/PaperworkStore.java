@@ -45,7 +45,9 @@ public class PaperworkStore {
                    and (status in ('NOT_COLLECTED','COLLECTED_BY_DRIVER')
                         or (status = 'RECEIVED_BY_OFFICE' and return_required))))
               and (cast(:driverId as uuid) is null or driver_id = :driverId)
-              and (cast(:customerId as uuid) is null or customer_id = :customerId)""";
+              and (cast(:customerId as uuid) is null or customer_id = :customerId)
+              and (cast(:from as timestamptz) is null or created_at >= :from)
+              and (cast(:to as timestamptz) is null or created_at < :to)""";
 
     private final JdbcClient jdbc;
 
@@ -116,7 +118,8 @@ public class PaperworkStore {
 
     public List<Row> list(UUID companyId, PaperworkFilter filter, int page, int size) {
         return filtered(
-                        "select " + COLUMNS + FILTER + " order by created_at, id limit :size offset :offset",
+                        "select " + COLUMNS + FILTER,
+                        " order by created_at, id limit :size offset :offset",
                         companyId,
                         filter)
                 .param("size", size)
@@ -126,15 +129,22 @@ public class PaperworkStore {
     }
 
     public long count(UUID companyId, PaperworkFilter filter) {
-        return filtered("select count(*)" + FILTER, companyId, filter)
+        return filtered("select count(*)" + FILTER, "", companyId, filter)
                 .query(Long.class)
                 .single();
     }
 
-    private JdbcClient.StatementSpec filtered(String sql, UUID companyId, PaperworkFilter filter) {
+    private JdbcClient.StatementSpec filtered(String sql, String tail, UUID companyId, PaperworkFilter filter) {
         var status = filter.status();
-        return jdbc.sql(sql)
-                .param("companyId", companyId)
+        var orderIds = filter.orderIds();
+        // danh sách rỗng đã được use case trả sớm, nên in (...) luôn có phần tử
+        var spec = jdbc.sql(sql + (orderIds == null ? "" : " and order_id in (:orderIds)") + tail);
+        if (orderIds != null) {
+            spec = spec.param("orderIds", orderIds);
+        }
+        return spec.param("companyId", companyId)
+                .param("from", timestamp(filter.from()))
+                .param("to", timestamp(filter.to()))
                 .param("status", status == null ? null : status.name())
                 .param("driverId", filter.driverId())
                 .param("customerId", filter.customerId());

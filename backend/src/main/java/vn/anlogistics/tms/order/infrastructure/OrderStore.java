@@ -331,6 +331,17 @@ public class OrderStore {
             @Nullable String deliveryAddress,
             @Nullable UUID deliveryLocationId) {}
 
+    public List<UUID> findIdsByCode(UUID companyId, String fragment) {
+        // position thay cho ilike để % và _ người dùng gõ được hiểu là ký tự thường
+        return jdbc.sql("""
+                        select id from ordering.orders
+                        where company_id = :companyId and position(lower(:fragment) in lower(code)) > 0""")
+                .param("companyId", companyId)
+                .param("fragment", fragment)
+                .query(UUID.class)
+                .list();
+    }
+
     /** Đơn chờ điều phối, kèm địa chỉ điểm lấy đầu và điểm giao cuối (lượt mới nhất). */
     public List<WaitingRow> findWaiting(UUID companyId, int limit) {
         return jdbc.sql("""

@@ -1,5 +1,8 @@
 export const PAPERWORK_VI = {
   title: 'Chứng từ gốc',
+  searchOrderPlaceholder: 'Tìm theo mã đơn hàng...',
+  fromDate: 'Đơn tạo từ ngày',
+  toDate: 'Đơn tạo đến ngày',
   order: 'Đơn hàng',
   customer: 'Khách hàng',
   driver: 'Tài xế',

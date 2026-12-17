@@ -186,6 +186,13 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
     },
   });
 
+  const roleNameMap = new Map<string, string>(Object.entries(PLATFORM_VI.users.roleNames));
+  for (const r of rolesQuery.data ?? []) {
+    if (r.code && r.name) {
+      roleNameMap.set(r.code, r.name);
+    }
+  }
+
   const roleOptions = (rolesQuery.data ?? [])
     .filter((r) => !r.archivedAt)
     .map((r) => ({ value: r.code ?? '', label: `${r.name ?? ''} (${r.code ?? ''})` }));
@@ -269,7 +276,9 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
             render: (roles: string[] | undefined) => (
               <Space wrap>
                 {(roles ?? []).map((r) => (
-                  <Tag key={r}>{r}</Tag>
+                  <Tag key={r} color="blue">
+                    {roleNameMap.get(r) ?? r}
+                  </Tag>
                 ))}
               </Space>
             ),
