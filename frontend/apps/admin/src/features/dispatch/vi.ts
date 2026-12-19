@@ -48,6 +48,9 @@ export const DISPATCH_VI = {
   save: 'Lưu thay đổi',
   assign: 'Gán xe và tài xế',
   dispatch: 'Gửi tài xế',
+  needTimeToAssign:
+    'Nhập giờ đi và giờ về dự kiến rồi bấm "Lưu thay đổi" để gán được xe và tài xế.',
+  needAssignToSend: 'Gán xe và tài xế trước khi gửi chuyến.',
   recall: 'Thu hồi',
   cancelTrip: 'Huỷ chuyến',
   transferTrip: 'Chuyển chuyến (xe hỏng)',

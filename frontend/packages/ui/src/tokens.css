@@ -84,4 +84,19 @@
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+  /*
+   * Popup của antd (Dropdown, Select, Popover…) được đặt vị trí bằng cách gán left/top rồi đo lại ngay.
+   * Nếu left/top còn chạy transition (dù chỉ 0.01ms) thì số đo sai, popup nhảy ra ngoài màn hình và nhấp nháy
+   * (BUG-R2-02). Máy bật "giảm chuyển động" nên phải tắt hẳn transition trên các popup này.
+   */
+  .ant-dropdown,
+  .ant-select-dropdown,
+  .ant-picker-dropdown,
+  .ant-cascader-dropdown,
+  .ant-tree-select-dropdown,
+  .ant-popover,
+  .ant-tooltip,
+  .ant-popconfirm {
+    transition: none !important;
+  }
 }

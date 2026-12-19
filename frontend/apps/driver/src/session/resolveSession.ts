@@ -16,7 +16,9 @@ function screenFor(bootstrap: DriverBootstrapData): 'home' | 'consent' {
 
 export async function resolveSession(db: TmsDriverDb): Promise<SessionOutcome> {
   try {
-    const [me, bootstrap] = await Promise.all([fetchMe(), fetchBootstrap()]);
+    // Chưa đăng nhập thì dừng ở /me, khỏi gọi thêm bootstrap để nhận 401 nữa
+    const me = await fetchMe();
+    const bootstrap = await fetchBootstrap();
     await claimLocalTrips(db, me.userId);
     await db.meta.put({ key: COMPANY_ID_KEY, value: me.companyId });
     return { screen: screenFor(bootstrap), driverName: me.fullName, bootstrap };

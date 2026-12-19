@@ -3,7 +3,7 @@ import { PlateBadge } from '@tms/ui/plate';
 import { RouteProgress } from '@tms/ui/route';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type LocalTrip, type TmsDriverDb } from '../db/driverDb.js';
-import { sortStopsForRoute } from '../trips/localEffects.js';
+import { sortStopsForRoute, visibleStops } from '../trips/localEffects.js';
 import { activeStop, directionsUrl, nextStopStep } from '../trips/stopActions.js';
 import { vi } from '../vi.js';
 import { Icon } from '../icons.js';
@@ -29,7 +29,9 @@ export function TripList({ db, onOpen }: TripListProps) {
   const history = byStart.filter((t) => FINISHED.has(t.status)).reverse();
 
   const routeOf = (tripId: string) => {
-    const route = sortStopsForRoute((stops ?? []).filter((stop) => stop.tripId === tripId));
+    const route = sortStopsForRoute(
+      visibleStops((stops ?? []).filter((stop) => stop.tripId === tripId)),
+    );
     const open = route.filter((stop) => stop.status !== 'SKIPPED' && nextStopStep(stop) !== 'NONE');
     return { total: route.length, done: route.length - open.length, next: activeStop(route) };
   };

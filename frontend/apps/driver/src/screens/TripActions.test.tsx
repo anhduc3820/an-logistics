@@ -33,7 +33,7 @@ describe('Nhận, từ chối, thay đổi từ điều phối (P09-T05b, DRV-02
     await applyTripsPage(db, { trips: [trip], visibleTripIds: [trip.id], nextCursor: 'c' });
   }
 
-  function open() {
+  function open(onRejected?: () => void) {
     render(
       <TripDetailScreen
         db={db}
@@ -43,6 +43,7 @@ describe('Nhận, từ chối, thay đổi từ điều phối (P09-T05b, DRV-02
         rejectReasons={reasons}
         captureLocation={() => Promise.resolve(null)}
         onQueued={vitest.fn()}
+        onRejected={onRejected}
       />,
     );
   }
@@ -120,6 +121,21 @@ describe('Nhận, từ chối, thay đổi từ điều phối (P09-T05b, DRV-02
       note: 'Xe hỏng',
     });
     expect((await db.trips.get('trip-1'))?.rejected).toBe(true);
+  });
+
+  it('gửi từ chối xong thì báo để rời trang chi tiết', async () => {
+    await receive();
+    const onRejected = vitest.fn();
+    open(onRejected);
+    await clickButton(vi.actions.reject);
+    fireEvent.change(await screen.findByLabelText(vi.actions.reason), {
+      target: { value: 'SICK' },
+    });
+    await clickButton(vi.actions.confirmReject);
+
+    await waitFor(() => {
+      expect(onRejected).toHaveBeenCalledOnce();
+    });
   });
 
   it('waybillVersion tăng thì báo thay đổi, bấm "Đã xem" gửi CHANGE_ACKNOWLEDGED', async () => {

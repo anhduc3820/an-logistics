@@ -80,35 +80,44 @@ export function ChangePasswordPage() {
         >
           <Form.Item
             label={AUTH_VI.currentPasswordLabel}
+            htmlFor="currentPassword"
             validateStatus={errors.currentPassword ? 'error' : ''}
             help={errors.currentPassword?.message}
           >
             <Controller
               name="currentPassword"
               control={control}
-              render={({ field }) => <Input.Password {...field} autoComplete="current-password" />}
+              render={({ field }) => (
+                <Input.Password id="currentPassword" {...field} autoComplete="current-password" />
+              )}
             />
           </Form.Item>
           <Form.Item
             label={AUTH_VI.newPasswordLabel}
+            htmlFor="newPassword"
             validateStatus={errors.newPassword ? 'error' : ''}
             help={errors.newPassword?.message}
           >
             <Controller
               name="newPassword"
               control={control}
-              render={({ field }) => <Input.Password {...field} autoComplete="new-password" />}
+              render={({ field }) => (
+                <Input.Password id="newPassword" {...field} autoComplete="new-password" />
+              )}
             />
           </Form.Item>
           <Form.Item
             label={AUTH_VI.confirmPasswordLabel}
+            htmlFor="confirmPassword"
             validateStatus={errors.confirmPassword ? 'error' : ''}
             help={errors.confirmPassword?.message}
           >
             <Controller
               name="confirmPassword"
               control={control}
-              render={({ field }) => <Input.Password {...field} autoComplete="new-password" />}
+              render={({ field }) => (
+                <Input.Password id="confirmPassword" {...field} autoComplete="new-password" />
+              )}
             />
           </Form.Item>
           <Button type="primary" htmlType="submit" block loading={mutation.isPending}>

@@ -112,7 +112,7 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
           disabled={disabled || busy}
           onClick={() => void openCamera()}
         >
-          {vi.proof.capture}: {label}
+          {busy ? vi.proof.processing : `${vi.proof.capture}: ${label}`}
         </button>
       )}
       {live && (
@@ -124,7 +124,7 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
             disabled={busy}
             onClick={() => void takePhoto()}
           >
-            {vi.proof.takePhoto}
+            {busy ? vi.proof.processing : vi.proof.takePhoto}
           </button>
           <button type="button" className="btn-secondary" onClick={closeCamera}>
             {vi.proof.closeCamera}
@@ -134,6 +134,7 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
       {fallback && (
         <div className="field">
           <p className="muted">{vi.proof.cameraUnavailable}</p>
+          {busy && <p role="status">{vi.proof.processing}</p>}
           <label htmlFor={`fallback-${label}`}>{vi.proof.fallbackLabel}</label>
           <input
             id={`fallback-${label}`}

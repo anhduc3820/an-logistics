@@ -195,7 +195,10 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
 
   const roleOptions = (rolesQuery.data ?? [])
     .filter((r) => !r.archivedAt)
-    .map((r) => ({ value: r.code ?? '', label: `${r.name ?? ''} (${r.code ?? ''})` }));
+    .map((r) => ({
+      value: r.code ?? '',
+      label: roleNameMap.get(r.code ?? '') ?? r.name ?? r.code ?? '',
+    }));
 
   const updateSearch = (next: {
     search?: string | undefined;
@@ -353,35 +356,42 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
         <Form layout="vertical">
           <Form.Item
             label={PLATFORM_VI.users.fullName}
+            htmlFor="createForm-fullName"
             validateStatus={createForm.formState.errors.fullName ? 'error' : ''}
             help={createForm.formState.errors.fullName?.message}
           >
             <Controller
               name="fullName"
               control={createForm.control}
-              render={({ field }) => <Input {...field} />}
+              render={({ field }) => (
+                <Input id="createForm-fullName" autoComplete="off" {...field} />
+              )}
             />
           </Form.Item>
           <Form.Item
             label={PLATFORM_VI.users.phone}
+            htmlFor="createForm-phone"
             validateStatus={createForm.formState.errors.phone ? 'error' : ''}
             help={createForm.formState.errors.phone?.message}
           >
             <Controller
               name="phone"
               control={createForm.control}
-              render={({ field }) => <Input {...field} />}
+              render={({ field }) => <Input id="createForm-phone" autoComplete="off" {...field} />}
             />
           </Form.Item>
           <Form.Item
             label={PLATFORM_VI.users.password}
+            htmlFor="createForm-password"
             validateStatus={createForm.formState.errors.password ? 'error' : ''}
             help={createForm.formState.errors.password?.message}
           >
             <Controller
               name="password"
               control={createForm.control}
-              render={({ field }) => <Input.Password {...field} />}
+              render={({ field }) => (
+                <Input.Password id="createForm-password" autoComplete="new-password" {...field} />
+              )}
             />
           </Form.Item>
           <Form.Item label={PLATFORM_VI.users.roles}>
@@ -415,24 +425,26 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
         <Form layout="vertical">
           <Form.Item
             label={PLATFORM_VI.users.fullName}
+            htmlFor="editForm-fullName"
             validateStatus={editForm.formState.errors.fullName ? 'error' : ''}
             help={editForm.formState.errors.fullName?.message}
           >
             <Controller
               name="fullName"
               control={editForm.control}
-              render={({ field }) => <Input {...field} />}
+              render={({ field }) => <Input id="editForm-fullName" autoComplete="off" {...field} />}
             />
           </Form.Item>
           <Form.Item
             label={PLATFORM_VI.users.phone}
+            htmlFor="editForm-phone"
             validateStatus={editForm.formState.errors.phone ? 'error' : ''}
             help={editForm.formState.errors.phone?.message}
           >
             <Controller
               name="phone"
               control={editForm.control}
-              render={({ field }) => <Input {...field} />}
+              render={({ field }) => <Input id="editForm-phone" autoComplete="off" {...field} />}
             />
           </Form.Item>
           <Form.Item label={PLATFORM_VI.common.status}>
@@ -475,13 +487,16 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
         <Form layout="vertical">
           <Form.Item
             label={PLATFORM_VI.users.newPassword}
+            htmlFor="resetForm-newPassword"
             validateStatus={resetForm.formState.errors.newPassword ? 'error' : ''}
             help={resetForm.formState.errors.newPassword?.message}
           >
             <Controller
               name="newPassword"
               control={resetForm.control}
-              render={({ field }) => <Input.Password {...field} />}
+              render={({ field }) => (
+                <Input.Password id="resetForm-newPassword" autoComplete="new-password" {...field} />
+              )}
             />
           </Form.Item>
         </Form>
