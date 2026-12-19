@@ -47,16 +47,14 @@ export function canMoveStop(
   return !isFixedStop(current) && !isFixedStop(neighbor);
 }
 
-/** Đổi chỗ một điểm với điểm liền trước (`-1`) hoặc liền sau (`1`); ra ngoài danh sách thì giữ nguyên. */
-export function moveStop(sequence: readonly string[], index: number, step: -1 | 1): string[] {
-  const next = [...sequence];
-  const target = index + step;
-  const moved = next[index];
-  const other = next[target];
-  if (moved === undefined || other === undefined) {
-    return next;
+/** Đổi chỗ hai điểm trong thứ tự đầy đủ, dùng khi danh sách hiển thị đã ẩn bớt điểm ở giữa. */
+export function swapStops(
+  sequence: readonly string[],
+  a: string | undefined,
+  b: string | undefined,
+): string[] {
+  if (a === undefined || b === undefined) {
+    return [...sequence];
   }
-  next[index] = other;
-  next[target] = moved;
-  return next;
+  return sequence.map((id) => (id === a ? b : id === b ? a : id));
 }

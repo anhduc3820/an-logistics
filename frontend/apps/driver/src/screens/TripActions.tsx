@@ -18,6 +18,8 @@ export interface TripActionProps {
   captureLocation: () => Promise<DriverEventLocationInput | null>;
   /** Gọi sau khi một thao tác đã vào hàng chờ, để thử gửi ngay. */
   onQueued: () => void;
+  /** Đã ghi từ chối chuyến: rời trang chi tiết, vì chuyến sẽ bị gỡ khỏi máy. */
+  onRejected?: (() => void) | undefined;
 }
 
 interface TripActionsProps extends TripActionProps {
@@ -31,6 +33,7 @@ export function TripActions({
   rejectReasons,
   captureLocation,
   onQueued,
+  onRejected,
 }: TripActionsProps) {
   const [busy, setBusy] = useState(false);
   const [rejecting, setRejecting] = useState(false);
@@ -134,7 +137,9 @@ export function TripActions({
             className="btn-danger"
             disabled={busy || !canReject}
             onClick={() =>
-              void run((location) => rejectTrip(db, trip.id, reasonCode, note, location))
+              void run((location) => rejectTrip(db, trip.id, reasonCode, note, location)).then(
+                onRejected,
+              )
             }
           >
             {vi.actions.confirmReject}

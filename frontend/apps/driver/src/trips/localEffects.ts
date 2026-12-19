@@ -33,6 +33,11 @@ export function effectiveSeq(stop: Pick<LocalStop, 'seq' | 'data'>): number {
   return stop.data.actualSeq ?? stop.seq;
 }
 
+export function visibleStops<T extends Pick<LocalStop, 'status'>>(stops: T[]): T[] {
+  // Điểm của đơn đã gỡ hay huỷ: không còn gì để làm, không hiện và không tính vào tiến độ
+  return stops.filter((stop) => stop.status !== 'CANCELLED');
+}
+
 export function sortStopsForRoute<T extends Pick<LocalStop, 'seq' | 'data'>>(stops: T[]): T[] {
   return [...stops].sort((a, b) => effectiveSeq(a) - effectiveSeq(b) || a.seq - b.seq);
 }

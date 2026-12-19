@@ -31,6 +31,8 @@ interface DriverHomeScreenProps {
   onConsentChanged: (active: boolean) => void;
   onLogout: () => Promise<void>;
   onOpenTrip: (tripId: string) => void;
+  /** Thông báo mang từ màn hình trước, vd. vừa từ chối chuyến. */
+  initialNotice?: string | null;
   conflict: boolean;
   onDismissConflict: () => void;
   captureLocation: () => Promise<DriverEventLocationInput | null>;
@@ -54,6 +56,7 @@ export function DriverHomeScreen({
   onConsentChanged,
   onLogout,
   onOpenTrip,
+  initialNotice = null,
   conflict,
   onDismissConflict,
   captureLocation,
@@ -65,7 +68,7 @@ export function DriverHomeScreen({
   const tab = controlledTab ?? ownTab;
   const changeTab = onTab ?? setOwnTab;
   const [largeText, setLargeText] = useState(isLargeText);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(initialNotice);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 

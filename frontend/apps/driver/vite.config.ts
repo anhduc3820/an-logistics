@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { build as viteBuild, type Plugin } from 'vite';
@@ -7,27 +7,6 @@ import { defineConfig } from 'vitest/config';
 
 const APP_VERSION = '1.0.0';
 const BASE_PATH = '/driver/';
-
-const WEB_MANIFEST = {
-  name: 'An Logistics – Tài xế',
-  short_name: 'TMS Tài xế',
-  description: 'Ứng dụng tài xế chạy tuyến, hoạt động offline-first',
-  start_url: BASE_PATH,
-  scope: BASE_PATH,
-  display: 'standalone',
-  orientation: 'portrait',
-  theme_color: '#2b3f55',
-  background_color: '#f6f7f9',
-  lang: 'vi',
-  icons: [
-    {
-      src: `${BASE_PATH}icons/icon.svg`,
-      sizes: 'any',
-      type: 'image/svg+xml',
-      purpose: 'any maskable',
-    },
-  ],
-};
 
 async function collectFiles(dir: string, root: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -77,7 +56,7 @@ export async function buildServiceWorker(
 }
 
 /**
- * Plugin PWA nội bộ: phát manifest.webmanifest và biên dịch src/sw.ts thành dist/sw.js kèm danh sách
+ * Plugin PWA nội bộ: biên dịch src/sw.ts thành dist/sw.js kèm danh sách
  * precache (self.__WB_MANIFEST) cho workbox-precaching. Không chèn inline script để giữ đúng CSP script-src 'self'.
  */
 function driverPwaPlugin(): Plugin {
@@ -92,9 +71,6 @@ function driverPwaPlugin(): Plugin {
       rootDir = config.root;
     },
     async closeBundle() {
-      const manifestPath = path.join(outDir, 'manifest.webmanifest');
-      await writeFile(manifestPath, JSON.stringify(WEB_MANIFEST, null, 2), 'utf8');
-
       const files = await collectFiles(outDir, outDir);
       const precacheEntries: Array<{ url: string; revision: string }> = [];
       for (const rel of files) {

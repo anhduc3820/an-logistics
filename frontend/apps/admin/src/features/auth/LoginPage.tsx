@@ -52,6 +52,8 @@ export function LoginPage({ reason }: LoginPageProps) {
       return unwrapResponse(res);
     },
     onSuccess: (user) => {
+      // Phiên trước hết hạn thì cache của người đó còn trong tab: người đăng nhập sau không được thấy
+      qc.clear();
       qc.setQueryData(['me'], user);
       if (user.mustChangePassword) {
         void navigate({ to: '/change-password' });
@@ -105,6 +107,7 @@ export function LoginPage({ reason }: LoginPageProps) {
           >
             <Form.Item
               label={AUTH_VI.phoneLabel}
+              htmlFor="phone"
               validateStatus={errors.phone ? 'error' : ''}
               help={errors.phone?.message}
             >
@@ -113,6 +116,7 @@ export function LoginPage({ reason }: LoginPageProps) {
                 control={control}
                 render={({ field }) => (
                   <Input
+                    id="phone"
                     {...field}
                     placeholder={AUTH_VI.phonePlaceholder}
                     autoComplete="username"
@@ -123,6 +127,7 @@ export function LoginPage({ reason }: LoginPageProps) {
 
             <Form.Item
               label={AUTH_VI.passwordLabel}
+              htmlFor="password"
               validateStatus={errors.password ? 'error' : ''}
               help={errors.password?.message}
             >
@@ -131,6 +136,7 @@ export function LoginPage({ reason }: LoginPageProps) {
                 control={control}
                 render={({ field }) => (
                   <Input.Password
+                    id="password"
                     {...field}
                     placeholder={AUTH_VI.passwordPlaceholder}
                     autoComplete="current-password"
