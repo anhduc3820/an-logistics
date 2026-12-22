@@ -38,7 +38,7 @@
         <bucket4j.version>8.23.0</bucket4j.version>
         <resilience4j.version>2.4.0</resilience4j.version>
         <poi.version>6.0.1</poi.version>
-        <openhtmltopdf.version>1.2.4</openhtmltopdf.version>
+        <openhtmltopdf.version>1.2.7</openhtmltopdf.version>
         <jasperreports-fonts.version>7.1.1</jasperreports-fonts.version>
         <libphonenumber.version>9.0.45</libphonenumber.version>
         <uuid-creator.version>6.1.1</uuid-creator.version>
