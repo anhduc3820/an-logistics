@@ -120,6 +120,8 @@ describe('Màn hình tại điểm (P11-T05, DRV-03/04/05; BR-10…BR-14)', () =
       },
       { timeout: 4000 },
     );
+    // Chụp xong chưa được tự gửi: tài xế xem lại rồi mới bấm "Bắt đầu đi"
+    expect(await types()).toEqual([]);
     fireEvent.click(submit);
 
     await waitFor(async () => {

@@ -1,0 +1,20 @@
+{
+  "name": "An Logistics – Tài xế",
+  "short_name": "TMS Tài xế",
+  "description": "Ứng dụng tài xế chạy tuyến, hoạt động offline-first",
+  "start_url": "/driver/",
+  "scope": "/driver/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "theme_color": "#2b3f55",
+  "background_color": "#f6f7f9",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "/driver/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ import {
   toVietnamInput,
   TRIP_STATUS,
 } from '@tms/domain';
-import { Can, FieldErrorsAlert, usePermissions, VersionConflictModal } from '@tms/ui';
+import { Can, FieldErrorsAlert, PlateBadge, usePermissions, VersionConflictModal } from '@tms/ui';
 import { Alert, Button, Drawer, Input, Modal, Select, Space, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
@@ -22,7 +22,13 @@ import {
   outsourceComplete,
   type OutsourceDraft,
 } from './OutsourceFields';
-import { activeOrderIds, canMoveStop, lockedOrderIds, moveStop, type TripDetail } from './tripEdit';
+import {
+  activeOrderIds,
+  canMoveStop,
+  lockedOrderIds,
+  swapStops,
+  type TripDetail,
+} from './tripEdit';
 import { DISPATCH_VI } from './vi';
 import { WaybillButton } from './WaybillButton';
 
@@ -167,7 +173,17 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
     }
   });
   const lockedOrders = lockedOrderIds(trip);
-  const orderedStops = sequence.flatMap((stopId) => stops.filter((s) => s.id === stopId));
+  // Điểm đã huỷ không hiện nhưng vẫn nằm trong `sequence`: máy chủ đòi đủ mọi điểm (STOP_SEQUENCE_INVALID)
+  const orderedStops = sequence
+    .flatMap((stopId) => stops.filter((s) => s.id === stopId))
+    .filter((s) => s.status !== 'CANCELLED');
+  const move = (index: number, step: -1 | 1) => {
+    setSequence(swapStops(sequence, orderedStops[index]?.id, orderedStops[index + step]?.id));
+  };
+  // Theo giờ đã lưu, không theo ô đang gõ: máy chủ chỉ biết giờ đã lưu (Đ-38)
+  const missingTime = !trip.plannedStartAt || !trip.plannedEndAt;
+  const unassigned = !trip.vehicleId || !trip.driverId;
+  const ownDraft = !outsourced && status === 'DRAFT';
 
   return (
     <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
@@ -219,6 +235,8 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
         </label>
       </Space>
 
+      {!outsourced && trip.vehicleId ? <Assignment trip={trip} /> : null}
+
       {outsourced && status === 'DRAFT' ? (
         <OutsourceFields value={outsource} onChange={setOutsource} />
       ) : null}
@@ -249,7 +267,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
                   size="small"
                   disabled={!canMoveStop(orderedStops, index, -1)}
                   onClick={() => {
-                    setSequence(moveStop(sequence, index, -1));
+                    move(index, -1);
                   }}
                 >
                   {DISPATCH_VI.moveUp}
@@ -258,7 +276,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
                   size="small"
                   disabled={!canMoveStop(orderedStops, index, 1)}
                   onClick={() => {
-                    setSequence(moveStop(sequence, index, 1));
+                    move(index, 1);
                   }}
                 >
                   {DISPATCH_VI.moveDown}
@@ -316,6 +334,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
             <>
               {outsourced ? null : (
                 <Button
+                  disabled={missingTime}
                   onClick={() => {
                     setAssigning(true);
                   }}
@@ -325,6 +344,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
               )}
               <Button
                 type="primary"
+                disabled={ownDraft && unassigned}
                 loading={send.isPending}
                 onClick={() => {
                   send.mutate('dispatch');
@@ -364,6 +384,14 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
           ) : null}
         </Space>
       </Can>
+
+      {ownDraft && (missingTime || unassigned) ? (
+        <Can permission="trip.dispatch">
+          <Typography.Text type="secondary">
+            {missingTime ? DISPATCH_VI.needTimeToAssign : DISPATCH_VI.needAssignToSend}
+          </Typography.Text>
+        </Can>
+      ) : null}
 
       {BACKFILLABLE.includes(status) ? (
         <Can permission="trip.backfill">
@@ -443,6 +471,38 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
         }}
         onReload={onChanged}
       />
+    </Space>
+  );
+}
+
+/** Xe, rơ-moóc, tài xế đang gán. Tên lấy từ bảng điều phối đúng ngày của chuyến, có thể khác ngày đang xem. */
+function Assignment({ trip }: { readonly trip: TripDetail }) {
+  const date = toVietnamInput(trip.plannedStartAt).slice(0, 10);
+  const board = useQuery({
+    queryKey: ['trip-assignment', trip.id, trip.version],
+    enabled: date !== '',
+    queryFn: async () =>
+      unwrapResponse(await api.GET('/api/v1/dispatch-board', { params: { query: { date } } })),
+  });
+  const plate = (vehicleId: string | undefined) =>
+    board.data?.vehicles?.find((v) => v.id === vehicleId)?.plate;
+  const driverName = board.data?.trips?.find((t) => t.id === trip.id)?.driverName;
+  return (
+    <Space wrap>
+      <span>{DISPATCH_VI.vehicle}:</span>
+      <PlateBadge plate={plate(trip.vehicleId)} />
+      {trip.trailerId ? (
+        <>
+          <span>{DISPATCH_VI.trailer}:</span>
+          <PlateBadge plate={plate(trip.trailerId)} />
+        </>
+      ) : null}
+      {/* Bảng điều phối không trả chuyến đã huỷ: không có tên thì không hiện dòng tài xế */}
+      {driverName ? (
+        <span>
+          {DISPATCH_VI.driver}: {driverName}
+        </span>
+      ) : null}
     </Space>
   );
 }

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { TRIP_STATUS } from '@tms/domain';
 import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vitest';
 import { TmsDriverDb } from '../db/driverDb.js';
-import { tripFixture } from '../trips/fixtures.js';
+import { stopFixture, tripFixture } from '../trips/fixtures.js';
 import { applyTripsPage } from '../trips/tripStore.js';
 import { vi } from '../vi.js';
 import { TripDetailScreen } from './TripDetailScreen.js';
@@ -78,5 +78,26 @@ describe('Danh sách và chi tiết chuyến (P09-T05a, DRV-02)', () => {
     await waitFor(() => {
       expect(screen.getByText(vi.trips.gone)).toBeInTheDocument();
     });
+  });
+
+  it('điểm đã huỷ của đơn bị gỡ thì không hiện và không tính vào tiến độ', async () => {
+    const stops = [
+      stopFixture(),
+      stopFixture({ id: 'stop-2', seq: 2, addressText: 'Kho đã gỡ', status: 'CANCELLED' }),
+    ];
+    await applyTripsPage(db, {
+      trips: [tripFixture({ waybillVersion: 2, stops })],
+      visibleTripIds: ['trip-1'],
+      nextCursor: 'c2',
+    });
+    render(<TripList db={db} onOpen={vitest.fn()} />);
+    expect(await screen.findByLabelText(vi.trips.progress(0, 1))).toBeInTheDocument();
+    cleanup();
+
+    render(
+      <TripDetailScreen db={db} tripId="trip-1" onBack={vitest.fn()} sync={sync} {...actions} />,
+    );
+    expect(await screen.findByText(vi.trips.progress(0, 1))).toBeInTheDocument();
+    expect(screen.queryByText('Kho đã gỡ')).not.toBeInTheDocument();
   });
 });

@@ -15,7 +15,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { type DriverTripOrder, type DriverTripTask } from '../api/driverApi.js';
 import { type TmsDriverDb } from '../db/driverDb.js';
-import { sortStopsForRoute } from '../trips/localEffects.js';
+import { sortStopsForRoute, visibleStops } from '../trips/localEffects.js';
 import { activeStop, directionsUrl, nextStopStep } from '../trips/stopActions.js';
 import { markTripSeen } from '../trips/tripActions.js';
 import { vi } from '../vi.js';
@@ -122,7 +122,9 @@ export function TripDetailScreen({
     if (!trip) {
       return null;
     }
-    const stops = sortStopsForRoute(await db.stops.where('tripId').equals(tripId).toArray());
+    const stops = sortStopsForRoute(
+      visibleStops(await db.stops.where('tripId').equals(tripId).toArray()),
+    );
     const tasks = await db.tasks.where('tripId').equals(tripId).toArray();
     return { trip, stops, tasks };
   }, [db, tripId]);

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { PermissionsProvider } from '@tms/ui';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const get = vi.fn();
@@ -14,7 +15,8 @@ vi.mock('../../lib/api', () => ({
 
 import { expiryLevel } from '../fleet/ExpiringDocumentsPage';
 import { AssignDialog } from './AssignDialog';
-import { canMoveStop, lockedOrderIds, moveStop } from './tripEdit';
+import { TripDrawer } from './TripDrawer';
+import { canMoveStop, lockedOrderIds, swapStops } from './tripEdit';
 import { DISPATCH_VI } from './vi';
 import { formatWorkItemTitle } from './workItemText';
 
@@ -154,8 +156,8 @@ describe('gán xe và tài xế (BR-07, BR-09)', () => {
 
 describe('sửa chuyến và hạn giấy tờ', () => {
   it('đổi chỗ điểm dừng và giữ nguyên ở hai đầu', () => {
-    expect(moveStop(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
-    expect(moveStop(['a', 'b', 'c'], 2, 1)).toEqual(['a', 'b', 'c']);
+    expect(swapStops(['a', 'x', 'b'], 'a', 'b')).toEqual(['b', 'x', 'a']);
+    expect(swapStops(['a', 'b'], 'b', undefined)).toEqual(['a', 'b']);
   });
 
   it('chặn đổi chỗ điểm dừng đã hoàn tất hoặc vượt qua điểm đã hoàn tất', () => {
@@ -193,5 +195,65 @@ describe('sửa chuyến và hạn giấy tờ', () => {
     expect(expiryLevel(-1).color).toBe('error');
     expect(expiryLevel(7).color).toBe('warning');
     expect(expiryLevel(8).color).toBe('gold');
+  });
+});
+
+describe('ngăn kéo chuyến nháp', () => {
+  const times = { plannedStartAt: '2026-12-19T01:00:00Z', plannedEndAt: '2026-12-19T05:00:00Z' };
+
+  function renderDrawer(trip: object) {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(
+        ok(
+          path === '/api/v1/trips/{id}'
+            ? { id: 't1', kind: 'OWN', status: 'DRAFT', version: 1, stops: [], ...trip }
+            : path === '/api/v1/dispatch-board'
+              ? {
+                  trips: [{ id: 't1', driverName: 'Tài xế B' }],
+                  vehicles: [{ id: 'v1', plate: '51C-900.01' }],
+                }
+              : {},
+        ),
+      ),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PermissionsProvider permissions={['trip.dispatch']}>
+          <TripDrawer tripId="t1" waitingOrders={[]} onClose={vi.fn()} onChanged={vi.fn()} />
+        </PermissionsProvider>
+      </QueryClientProvider>,
+    );
+  }
+  const button = (name: string) => screen.findByRole('button', { name });
+
+  it('DSP02_chưa có giờ dự kiến thì khoá gán và gửi, kèm nhắc nhập giờ', async () => {
+    renderDrawer({});
+    expect(await button(DISPATCH_VI.assign)).toBeDisabled();
+    expect(await button(DISPATCH_VI.dispatch)).toBeDisabled();
+    expect(screen.getByText(DISPATCH_VI.needTimeToAssign)).toBeInTheDocument();
+  });
+
+  it('DSP02_có giờ nhưng chưa gán thì gán được, chưa gửi được', async () => {
+    renderDrawer(times);
+    expect(await button(DISPATCH_VI.assign)).toBeEnabled();
+    expect(await button(DISPATCH_VI.dispatch)).toBeDisabled();
+    expect(screen.getByText(DISPATCH_VI.needAssignToSend)).toBeInTheDocument();
+  });
+
+  it('DSP02_đã gán thì hiện biển số, tài xế và gửi được; ẩn điểm đã huỷ', async () => {
+    renderDrawer({
+      ...times,
+      vehicleId: 'v1',
+      driverId: 'd1',
+      stops: [
+        { id: 's1', addressText: 'Kho A', status: 'PENDING' },
+        { id: 's2', addressText: 'Kho đã gỡ', status: 'CANCELLED' },
+      ],
+    });
+    expect(await screen.findByText('51C-900.01')).toBeInTheDocument();
+    expect(screen.getByText(/Tài xế B/)).toBeInTheDocument();
+    expect(await button(DISPATCH_VI.dispatch)).toBeEnabled();
+    expect(screen.getByText('Kho A')).toBeInTheDocument();
+    expect(screen.queryByText('Kho đã gỡ')).not.toBeInTheDocument();
   });
 });

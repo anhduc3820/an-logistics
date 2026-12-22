@@ -203,6 +203,9 @@ export function AppLayout() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  // `location` đổi trước, `Outlet` vẫn vẽ trang cũ: kiểm quyền phải theo trang đang được vẽ, nếu không
+  // rời trang bị cấm sẽ mount trang đó trong chốc lát và gọi API của nó (BUG-RBAC-01)
+  const renderedPath = useRouterState({ select: (s) => s.matches.at(-1)?.pathname }) ?? pathname;
   const { data: me, isLoading } = useMe();
   // Màn hẹp: menu mở đè lên chỗ của nội dung, nên đóng lại sau khi chọn mục
   const [narrow, setNarrow] = useState(false);
@@ -347,7 +350,7 @@ export function AppLayout() {
             </Dropdown>
           </Header>
           <Content className="app-content">
-            {canOpenPath(pathname, new Set(permissions)) ? (
+            {canOpenPath(renderedPath, new Set(permissions)) ? (
               <Outlet />
             ) : (
               <Result

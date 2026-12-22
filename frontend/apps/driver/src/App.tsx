@@ -45,6 +45,7 @@ export function App() {
     tripIdFromUrl(window.location.search),
   );
   const [tab, setTab] = useState<DriverTab>('trips');
+  const [homeNotice, setHomeNotice] = useState<string | null>(null);
   const [hasConflict, setHasConflict] = useState(false);
 
   const pendingCount =
@@ -66,6 +67,7 @@ export function App() {
         },
         onUnauthorized: () => {
           setOpenTripId(null);
+          setHomeNotice(null);
           setHasConflict(false);
           setBootstrap(null);
           setScreen('login');
@@ -113,7 +115,8 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    registerDriverServiceWorker(setSwUpdate);
+    // sw.js chỉ có sau khi build: máy phát triển đăng ký sẽ nhận index.html và báo sai MIME
+    if (!import.meta.env.DEV) registerDriverServiceWorker(setSwUpdate);
   }, []);
 
   useEffect(() => {
@@ -249,6 +252,7 @@ export function App() {
     } finally {
       await forgetSession(driverDb);
       setOpenTripId(null);
+      setHomeNotice(null);
       setHasConflict(false);
       setBootstrap(null);
       setDriverName('');
@@ -323,6 +327,10 @@ export function App() {
         hasOpenShift={Boolean(bootstrap.openShift)}
         captureLocation={captureLocation}
         onQueued={trySync}
+        onRejected={() => {
+          setHomeNotice(vi.actions.rejectSent);
+          setOpenTripId(null);
+        }}
         onTab={(next) => {
           setTab(next);
           setOpenTripId(null);
@@ -350,7 +358,11 @@ export function App() {
           setBootstrap((prev) => (prev ? { ...prev, consent: { ...prev.consent, active } } : prev));
         }}
         onLogout={handleLogout}
-        onOpenTrip={setOpenTripId}
+        initialNotice={homeNotice}
+        onOpenTrip={(id) => {
+          setHomeNotice(null);
+          setOpenTripId(id);
+        }}
         conflict={syncStatus.conflict}
         onDismissConflict={syncStatus.onDismissConflict}
         tab={tab}
