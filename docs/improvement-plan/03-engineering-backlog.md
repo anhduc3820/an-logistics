@@ -206,7 +206,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | S | G1 | IMP-008, AUD-03, GAP-02, TD-10 | None |
+| IN_REVIEW | P1 | S | G1 | IMP-008, AUD-03, GAP-02, TD-10 | None |
 
 - **Business domain:** Driver, offline sync
 - **Problem:** Every failure is treated the same, so a phone repeats a request that can never succeed.
@@ -232,7 +232,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | M | G1 | IMP-008, AUD-03, GAP-02, T-03 | [ENG-008](#eng-008--driver-app-classify-sync-errors-and-back-off) |
+| IN_REVIEW | P1 | M | G1 | IMP-008, AUD-03, GAP-02, T-03 | [ENG-008](#eng-008--driver-app-classify-sync-errors-and-back-off) |
 
 - **Business domain:** Driver, offline sync
 - **Problem:** One event that the server refuses with an HTTP error blocks all later work of that driver.
@@ -260,7 +260,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | M | G1 | IMP-007, AUD-03, GAP-02, T-02 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
+| IN_REVIEW | P1 | M | G1 | IMP-007, AUD-03, GAP-02, T-02 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
 
 - **Business domain:** Driver, event intake
 - **Problem:** An unexpected error in one event makes the whole batch answer 500, although earlier events are already saved.
@@ -420,7 +420,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | M | G1 | IMP-010, AUD-04, GAP-02, TD-09, T-09 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
+| IN_REVIEW | P1 | M | G1 | IMP-010, AUD-04, GAP-02, TD-09, T-09 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
 
 - **Business domain:** Driver, offline sync
 - **Problem:** Queued events have no author. If the session ends and a colleague logs in on the same phone, events are sent under the wrong name.
@@ -448,7 +448,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | M | G1 | IMP-010, AUD-04, GAP-02 | None |
+| IN_REVIEW | P1 | M | G1 | IMP-010, AUD-04, GAP-02 | None |
 
 - **Business domain:** Driver, event intake
 - **Problem:** A refused event exists only on the phone. The office cannot see it, and the server log does not contain its content.
@@ -476,7 +476,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | S | G1 | IMP-010, AUD-04, GAP-02 | [ENG-101](#eng-101--local-queue-version-2-with-an-owner-per-event), [ENG-102](#eng-102--server-intake-for-events-that-cannot-be-processed) |
+| IN_REVIEW | P1 | S | G1 | IMP-010, AUD-04, GAP-02 | [ENG-101](#eng-101--local-queue-version-2-with-an-owner-per-event), [ENG-102](#eng-102--server-intake-for-events-that-cannot-be-processed) |
 
 - **Business domain:** Driver, offline sync
 - **Problem:** One refused event blocks logout for ever.
@@ -502,7 +502,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | M | G1 | IMP-010, AUD-04, GAP-02 | [ENG-102](#eng-102--server-intake-for-events-that-cannot-be-processed) |
+| IN_REVIEW | P1 | M | G1 | IMP-010, AUD-04, GAP-02 | [ENG-102](#eng-102--server-intake-for-events-that-cannot-be-processed) |
 
 - **Business domain:** Dispatch
 - **Problem:** The office needs the content of a failed event in order to enter it or dismiss it.
@@ -528,7 +528,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | M | G1 | IMP-009, AUD-03, GAP-02, T-04 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
+| IN_REVIEW | P1 | M | G1 | IMP-009, AUD-03, GAP-02, T-04 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
 
 - **Business domain:** Driver, proof of delivery
 - **Problem:** One photo that fails permanently holds back every later event.
@@ -2289,7 +2289,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P2 | S | G1 | IMP-027, AUD-17, T-15 | None |
+| IN_REVIEW | P2 | S | G1 | IMP-027, AUD-17, T-15 | None |
 
 - **Business domain:** Platform
 - **Problem:** A slow S3 can hold all database connections, and nothing limits the wait.
@@ -2388,7 +2388,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P3 | S | G1 | IMP-036, AUD-27, TD-12, TD-13 | None |
+| IN_REVIEW | P3 | S | G1 | IMP-036, AUD-27, TD-12, TD-13 | None |
 
 - **Business domain:** Frontend
 - **Problem:** Coverage of the most critical client code can fall unnoticed.

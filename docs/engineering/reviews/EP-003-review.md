@@ -131,3 +131,36 @@ Tests run in this round: `npx vitest run` in `apps/driver`: 167 tests passed. `.
 
 - As in round 1: nothing that needs CI has ever run, and neither real phones nor the real S3 were used.
 - The two new Playwright flows and the integration tests were only read.
+
+## Round 3 · 2026-12-23 · APPROVED · ebb76f0
+
+Reviewed: the correction of R07, the office part of V08 that EP-004 built, and the [CI run](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489) of `ebb76f0`, in which every job passed. Not independent: same session as the work on EP-004.
+
+### Findings
+
+| Finding | Result | Evidence |
+| --- | --- | --- |
+| EP-003-R07 | CLOSED | `syncEngine.ts:1185` (`uploadPhotos`): an error of a `FAILED` photo stores the time of the attempt and is not returned as `lastError`. `photoLoss.test.ts` repeats the scenario of round 2: arrivals leave in the same run, one attempt per hour. Run again: 31 tests passed |
+| EP-003-V08 | CLOSED | The phone reports an event with a lost photo (`handover.test.ts`, TC-103-U3). `GetUndeliveredEventUseCase` asks the storage for each photo; `UndeliveredEventDialog.tsx` shows the stop and the missing photos (`undelivered.test.tsx`, TC-104-U1 and U2). EP-004-T03 and T04 are ACCEPTED |
+| EP-003-R05, R06 | OPEN (INFO) | Unchanged |
+
+### Criteria
+
+| Criterion | Result |
+| --- | --- |
+| T02-AC1, AC2 | Also confirmed in the browser: TC-009-E1 |
+| T03-AC1 | VERIFIED: `DriverEventIsolationIT`, 5 tests on a real database |
+| T04-AC1 | Also confirmed in the browser: TC-105-E1 |
+| T04-AC2 | VERIFIED: driver TC-105-E1, office as above. No single browser flow covers the office view of a missing photo |
+| T05-AC1 | Also confirmed by `StorageTimeoutIT` |
+| T06-AC1 | VERIFIED: values printed in the job `frontend`; the failure below the threshold was shown locally (TC-606-I1), not in CI |
+
+All tasks are `ACCEPTED`.
+
+### Not reviewed
+
+- Real phones and the real S3.
+
+### Final acceptance · 2026-12-23
+
+`check EP-003 --for accept` was OK. The project owner accepted EP-003 in the chat. The ENG tasks are `IN_REVIEW` in the backlog, not `DONE`, because `DONE` needs the merge of pull request 115.

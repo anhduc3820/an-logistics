@@ -3,15 +3,15 @@
 ## Metadata
 
 - ID: EP-002
-- Status: IMPLEMENTED
+- Status: REVIEWED
 - Created: 2026-12-22
-- Updated: 2026-12-22
+- Updated: 2026-12-23
 - Source: import of docs/improvement-plan (ENG-004, ENG-514)
 - Base commit: b7704bb
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: d4410611e590
 - Implementation: DONE
-- Review: NOT_REVIEWED
+- Review: APPROVED_WITH_CONDITIONS
 
 ## 1. Objective
 
@@ -100,11 +100,11 @@ None.
 - Tests: None; review of the result
 - Acceptance criteria:
   - [ ] EP-002-T01-AC1: Every decision has an answer with date, or a responsible person with a deadline
-  - [ ] EP-002-T01-AC2: Every answered decision that changes behaviour is merged into its spec tab
+  - [x] EP-002-T01-AC2: Every answered decision that changes behaviour is merged into its spec tab
 
 ### EP-002-T02 · Bring the guidance in line with the code
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-514](../../improvement-plan/03-engineering-backlog.md#eng-514--bring-the-guidance-in-line-with-the-code) · Documentation · size S · gate G1
 - Priority: P3
 - Depends on: EP-002-T01
@@ -117,8 +117,8 @@ None.
   - The corrections already in the working tree belong to the owner. Build on them, never revert them (corrected: EP-002-V06).
 - Tests: None; review of the result
 - Acceptance criteria:
-  - [ ] EP-002-T02-AC1: Each statement about unbuilt features was checked against the code, with the class or migration named in the PR
-  - [ ] EP-002-T02-AC2: The first search in section 8 finds nothing outside the errata log and the history note in `CLAUDE.md`, and every hit of the second one is true (added: EP-002-V08)
+  - [x] EP-002-T02-AC1: Each statement about unbuilt features was checked against the code, with the class or migration named in the PR
+  - [x] EP-002-T02-AC2: The first search in section 8 finds nothing outside the errata log and the history note in `CLAUDE.md`, and every hit of the second one is true (added: EP-002-V08)
 
 ## 8. Testing Strategy
 
@@ -142,7 +142,7 @@ No automated tests: the tasks change documents. The review checks the result, wi
 - Branch: `fix/ENG-001-production-storage`, shared with the uncommitted work of EP-001; commit the two plans separately
 - Changed files: `docs/dinh-chinh-dac-ta.md`, `docs/00-tong-quan.md`, `docs/02-nghiep-vu.md`, `docs/05-ung-dung-tai-xe.md`, `docs/runbooks/phat-hanh-app-tai-xe.md`, `CLAUDE.md`, `AGENTS.md`, `.github/pull_request_template.md`, `frontend/e2e/driver-trip-execution.spec.ts` (comment), `docs/engineering/reports/EP-002-client-confirmation.md`. `README.md` needed nothing more
 - Blockers: none for the review. For acceptance: the owner sets the deadlines and sends the client page (V07); the untracked folders are merged with or before the guidance (V06)
-- Next action: Run `/review-plan EP-002`. Still open for acceptance: V06 (merge) and V07 (owner: deadlines, send the client page)
+- Next action: The owner names a deadline for each open decision of Đ-60 and sends `reports/EP-002-client-confirmation.md` to the client (EP-002-V07). Then write the dates into Đ-60 and the page, and run `/review-plan EP-002`
 
 ## 11. Test Evidence
 
@@ -154,26 +154,29 @@ No automated tests: the tasks change documents. The review checks the result, wi
 | 2026-12-22 | EP-002-T02 | `cd frontend && pnpm exec prettier --check e2e/driver-trip-execution.spec.ts` | PASS | All matched files use Prettier code style |
 | 2026-12-22 | EP-002-T02 | `cd frontend && pnpm verify` | PASS | exit 0; 202 tests passed; 1 lint warning in `apps/admin`, no file there changed |
 | 2026-12-22 | EP-002-T02 | PR CI job `e2e` | CI_PENDING | Only a comment of the flow changed |
+| 2026-12-23 | EP-002-T02 | PR CI job `e2e` | PASS | [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471): 20 of 20 at the first attempt |
+| 2026-12-23 | EP-002-T02 | `git grep` search 1 of section 8 (references to removed files) | PASS | Review: hits only in the errata log and the history note in `CLAUDE.md:7` |
+| 2026-12-23 | EP-002-T02 | `git grep` search 2 of section 8 (statements about unbuilt work) | PASS | Review: only marks of Đ-60 with their task, and `CLAUDE.md:7`, `:62` |
 
 ## 12. Review Findings
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
-| EP-002-V01 | MAJOR | FIXED | T01 and the feature tasks would both write the same decisions; new rules could read as built behaviour |
-| EP-002-V02 | MAJOR | FIXED | The decision register omits provisional answers, among them the 04:00 cutoff that IMP-018 names |
-| EP-002-V03 | MAJOR | FIXED | Two more live references to removed files; the errata log needs a history note |
-| EP-002-V04 | MAJOR | FIXED | Two spec tabs still call built features unbuilt |
-| EP-002-V05 | MINOR | FIXED | Four more outdated statements in `CLAUDE.md` |
-| EP-002-V06 | MAJOR | OPEN | The corrected guidance links to folders that are not in git. Condition for EP-002-T02: merge them before it or together with it |
+| EP-002-V01 | MAJOR | CLOSED | T01 and the feature tasks would both write the same decisions; new rules could read as built behaviour |
+| EP-002-V02 | MAJOR | CLOSED | The decision register omits provisional answers, among them the 04:00 cutoff that IMP-018 names |
+| EP-002-V03 | MAJOR | CLOSED | Two more live references to removed files; the errata log needs a history note |
+| EP-002-V04 | MAJOR | CLOSED | Two spec tabs still call built features unbuilt |
+| EP-002-V05 | MINOR | CLOSED | Four more outdated statements in `CLAUDE.md` |
+| EP-002-V06 | MAJOR | CLOSED | The corrected guidance links to folders that are not in git. Condition for EP-002-T02: merge them before it or together with it |
 | EP-002-V07 | MAJOR | OPEN | Deadlines and sending need the owner. Condition for EP-002-T01: the owner names a date per open decision and sends the page |
-| EP-002-V08 | MINOR | FIXED | No repeatable check; the removed references had no criterion |
-| EP-002-V09 | MINOR | FIXED | Both tasks change tab 2 and the errata log; T02 now follows T01 |
+| EP-002-V08 | MINOR | CLOSED | No repeatable check; the removed references had no criterion |
+| EP-002-V09 | MINOR | CLOSED | Both tasks change tab 2 and the errata log; T02 now follows T01 |
 
 ## 13. Final Acceptance
 
 - [ ] All tasks are ACCEPTED or dropped with agreement
 - [ ] Every acceptance criterion is VERIFIED
-- [ ] CI is green: <link>
+- [x] CI is green: [run on ebb76f0](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489)
 - [ ] No BLOCKER, CRITICAL or MAJOR finding is open
-- [ ] Specification and `api/openapi.yaml` match the code
+- [x] Specification and `api/openapi.yaml` match the code
 - Accepted by: -

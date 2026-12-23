@@ -108,12 +108,12 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 | `AC-006-2` | Rollback after a migration succeeds within the maintenance window | TC-006-I1 | – |
 | `AC-007-1` | The runbook has a line with date, database size, duration and data age | TC-007-I1 | – |
 | `AC-007-2` | Data age is at most 15 minutes and duration at most 4 hours, or a task exists for the difference | TC-007-I1 | – |
-| `AC-008-1` | During a one-hour outage a phone sends at most 20 batch requests | TC-008-U1…U2 | – |
-| `AC-008-2` | After the outage all events are sent in order, and none is lost or marked as refused | TC-008-U1…U2 | – |
-| `AC-009-1` | One permanently refused event delays the others by at most one sync run | TC-009-U1…U3, TC-009-E1 | – |
-| `AC-009-2` | No code path deletes an event without a known final result | TC-009-U1…U3, TC-009-E1 | – |
-| `AC-010-1` | No single event can fail the same batch twice for a permanent reason | TC-010-U1, TC-010-I1…I2 | – |
-| `AC-010-2` | The metric for received events counts refusals caused by internal errors separately | TC-010-U1, TC-010-I1…I2 | – |
+| `AC-008-1` | During a one-hour outage a phone sends at most 20 batch requests | TC-008-U1…U2 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582) |
+| `AC-008-2` | After the outage all events are sent in order, and none is lost or marked as refused | TC-008-U1…U2 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582) |
+| `AC-009-1` | One permanently refused event delays the others by at most one sync run | TC-009-U1…U3, TC-009-E1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582), [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471) |
+| `AC-009-2` | No code path deletes an event without a known final result | TC-009-U1…U3, TC-009-E1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582) |
+| `AC-010-1` | No single event can fail the same batch twice for a permanent reason | TC-010-U1, TC-010-I1…I2 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704512) |
+| `AC-010-2` | The metric for received events counts refusals caused by internal errors separately | TC-010-U1, TC-010-I1…I2 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704477) |
 | `AC-011-1` | The query "PENDING tasks on COMPLETED trips" returns 0 after every completion test | TC-011-U1, TC-011-I1…I2, TC-011-E1 | – |
 | `AC-011-2` | The order can be put on a new trip without any manual repair | TC-011-U1, TC-011-I1…I2, TC-011-E1 | – |
 | `AC-012-1` | A driver cannot complete a trip with skipped stops without seeing their names | TC-012-U1…U2 | – |
@@ -126,14 +126,14 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 
 | ID | Criterion | Shown by | Evidence |
 | --- | --- | --- | --- |
-| `AC-101-1` | No event is sent in a session of another user | TC-101-U1…U3, TC-101-E1 | – |
-| `AC-101-2` | No event is lost during the upgrade in the tests above | TC-101-U1…U3, TC-101-E1 | – |
-| `AC-102-1` | Every accepted event is visible as a work item within one minute | TC-102-U1, TC-102-I1…I3 | – |
-| `AC-102-2` | The endpoint accepts any event the batch endpoint refuses, except invalid JSON | TC-102-U1, TC-102-I1…I3 | – |
-| `AC-103-1` | While the phone is online there is no state in which logout stays blocked for more than one sync run | TC-103-U1…U2, TC-103-E1 | – |
-| `AC-104-1` | The office can finish every undelivered event without a developer | TC-104-U1, TC-104-I1, TC-104-E1 | – |
-| `AC-105-1` | Later stops reach the office although one photo failed | TC-105-U1…U3, TC-105-E1 | – |
-| `AC-105-2` | Driver and office both see which stop lacks its photo | TC-105-U1…U3, TC-105-E1 | – |
+| `AC-101-1` | No event is sent in a session of another user | TC-101-U1…U3, TC-101-E1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582), [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471) |
+| `AC-101-2` | No event is lost during the upgrade in the tests above | TC-101-U1…U3, TC-101-E1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582). Not yet on a real phone (EP-004-V30) |
+| `AC-102-1` | Every accepted event is visible as a work item within one minute | TC-102-U1, TC-102-I1…I3 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704512) |
+| `AC-102-2` | The endpoint accepts any event the batch endpoint refuses, except invalid JSON | TC-102-U1, TC-102-I1…I3 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704512) |
+| `AC-103-1` | While the phone is online there is no state in which logout stays blocked for more than one sync run | TC-103-U1…U2, TC-103-E1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582), [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471). Exception accepted by the project owner on 2026-12-23: [EP-004-R14](../engineering/plans/EP-004-driver-event-handover.md#12-review-findings) |
+| `AC-104-1` | The office can finish every undelivered event without a developer | TC-104-U1, TC-104-I1, TC-104-E1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704512), [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471) |
+| `AC-105-1` | Later stops reach the office although one photo failed | TC-105-U1…U3, TC-105-E1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582), [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471) |
+| `AC-105-2` | Driver and office both see which stop lacks its photo | TC-105-U1…U3, TC-105-E1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582), [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471) |
 | `AC-106-1` | 20 consecutive CI runs of the new tests give the same result | TC-106-I1…I2 | – |
 | `AC-106-2` | The helper is described in `docs/09-quy-chuan-phat-trien.md` with one example | TC-106-I1…I2 | – |
 | `AC-107-1` | Each test fails when the related lock or unique key is removed (shown once in the PR) | TC-107-I1…I2 | – |
@@ -238,12 +238,12 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 | --- | --- | --- | --- |
 | `AC-601-1` | A dated report shows each NFR as met or not, with a task for each miss | TC-601-I1 | – |
 | `AC-601-2` | No container reaches its memory limit during the peak | TC-601-I1 | – |
-| `AC-602-1` | No storage call lasts longer than its limit | TC-602-U1, TC-602-I1 | – |
+| `AC-602-1` | No storage call lasts longer than its limit | TC-602-U1, TC-602-I1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704512) |
 | `AC-603-1` | No storage request happens while a connection is held in the driver event path | TC-603-U1, TC-603-I1 | – |
 | `AC-604-1` | The diff contains moved code and new constructors only | TC-604-I1 | – |
 | `AC-604-2` | Each new class has one stated purpose | TC-604-I1 | – |
 | `AC-605-1` | No page file has more than 400 lines after its PR | TC-605-U1 | – |
-| `AC-606-1` | The coverage value is visible in every PR, and a fall below the threshold fails the job | TC-606-I1 | – |
+| `AC-606-1` | The coverage value is visible in every PR, and a fall below the threshold fails the job | TC-606-I1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582). Failure below the threshold shown locally only |
 | `AC-607-1` | The size is printed in every PR that changes the frontend | TC-607-U1, TC-607-E1 | – |
 
 ### Phase 7 · Advanced logistics capabilities

@@ -3,7 +3,7 @@
 ## Metadata
 
 - ID: EP-004
-- Status: IMPLEMENTED
+- Status: ACCEPTED
 - Created: 2026-12-22
 - Updated: 2026-12-23
 - Source: import of docs/improvement-plan (ENG-101, ENG-102, ENG-103, ENG-104)
@@ -11,7 +11,7 @@
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 47ff9320b879
 - Implementation: DONE
-- Review: CHANGES_REQUIRED
+- Review: APPROVED_WITH_CONDITIONS
 
 ## 1. Objective
 
@@ -120,7 +120,7 @@ A new version of the local database stores the owner. The server gets an intake 
 
 ### EP-004-T01 · Local queue version 2 with an owner per event
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-101](../../improvement-plan/03-engineering-backlog.md#eng-101--local-queue-version-2-with-an-owner-per-event) · Driver, offline sync · size M · gate G1
 - Priority: P1
 - Depends on: EP-003-T02
@@ -165,7 +165,7 @@ A new version of the local database stores the owner. The server gets an intake 
 
 ### EP-004-T03 · Driver app: hand over failed events and unblock logout
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-103](../../improvement-plan/03-engineering-backlog.md#eng-103--driver-app-hand-over-failed-events-and-unblock-logout) · Driver, offline sync · size S · gate G1
 - Priority: P1
 - Depends on: EP-004-T01, EP-004-T02
@@ -202,11 +202,11 @@ A new version of the local database stores the owner. The server gets an intake 
   - (corrected: EP-004-V27) An error 426 of any request in a run, for example the address request for a photo, counts as `upgradeRequired`, not as `SERVER_ERROR`. Events that can be sent are still sent in this run. Then the update screen appears; the driver is not asked to give up a photo, and nothing except an SOS is handed over.
 - Tests: TC-103-U1, TC-103-U2, TC-103-U3, TC-103-U4, TC-103-U5, TC-103-U6, TC-103-U7, TC-103-U8, TC-103-U9, TC-103-U10, TC-103-U11, TC-103-U12, TC-103-U13, TC-103-U14, TC-103-E1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-004-T03-AC1: While the phone is online there is no state in which logout stays blocked for more than one sync run
+  - [x] EP-004-T03-AC1: While the phone is online there is no state in which logout stays blocked for more than one sync run
 
 ### EP-004-T04 · Office screen for undelivered driver events
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-104](../../improvement-plan/03-engineering-backlog.md#eng-104--office-screen-for-undelivered-driver-events) · Dispatch · size M · gate G1
 - Priority: P1
 - Depends on: EP-004-T02, EP-004-T03
@@ -221,7 +221,7 @@ A new version of the local database stores the owner. The server gets an intake 
   - A resolution publishes `UndeliveredEventResolved`; the listener of EP-004-T02 closes the work item. The general "close" button is hidden for these items.
 - Tests: TC-104-U1, TC-104-U2, TC-104-U3, TC-104-I1, TC-104-I2, TC-104-E1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-004-T04-AC1: The office can finish every undelivered event without a developer
+  - [x] EP-004-T04-AC1: The office can finish every undelivered event without a developer
 
 ## 8. Testing Strategy
 
@@ -288,7 +288,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
   - T04: `execution/application/{Get,Resolve}UndeliveredEventUseCase.java`, `execution/web/UndeliveredEventController.java`, `UndeliveredEventStore.java`, `BackfillPolicy.java`, `WorkItemViews.java`, `api/openapi.yaml`, `schema.d.ts`, `frontend/apps/admin/src/features/dispatch`, e2e spec, tab 4, Đ-62
 - Blockers: -
 - Correction of EP-004-R01, R02, R03 and R08: commit 3e5e543, pushed. Pull request: https://github.com/anhduc3820/an-logistics/pull/115 (EP-001 to EP-004)
-- Next action: When CI of pull request 115 has results, run `/review-plan EP-004` (round 4: EP-004-R10, R11, R12 and the `CI_PENDING` rows). Before acceptance the project owner must confirm the exception to EP-004-T03-AC1 (review round 2). EP-004-V30 stays a condition for the release to phones
+- Next action: None in this plan. After pull request 115 is merged, set ENG-101 to ENG-104 in the backlog from `IN_REVIEW` to `DONE`, when the dependency ENG-009 is `DONE` too. EP-004-V30 (upgrade on real phones) stays a condition for the release to phones
 
 ## 11. Test Evidence
 
@@ -344,6 +344,10 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-23 | EP-004-T04 | Playwright `driver-offline-sync.spec.ts`, TC-104-E1 | CI_PENDING | After the correction of EP-004-R12 |
 | 2026-12-23 | EP-004-T01 | `npx vitest run` in `apps/driver` | PASS | 27 files, 238 tests; with the field name of the contract in the mock data 6 of them failed before the correction |
 | 2026-12-23 | EP-004-T01 | Built app in Chrome against a mock API with the real answer of `/me` | PASS | Before: no request for trips after login or "Đồng bộ ngay". After: both ask for the trips |
+| 2026-12-23 | EP-004-T04 | `UndeliveredEventsIT` (TC-104-I1, I2), `EndpointPermissionIT`, `OpenApiExportIT` | PASS | 12 of 12, 936 and 1, contract file equal, oasdiff passed: [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51352101605/job/158650477957), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51352101605/job/158650477870) on 3330144; no backend change since |
+| 2026-12-23 | EP-004-T01 | Playwright `driver-offline-sync.spec.ts`, TC-101-E1 | PASS | 20 of 20 at the first attempt, [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471) on ebb76f0 |
+| 2026-12-23 | EP-004-T03 | Playwright `driver-offline-sync.spec.ts`, TC-103-E1 | PASS | 20 of 20 at the first attempt, [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471) on ebb76f0 |
+| 2026-12-23 | EP-004-T04 | Playwright `driver-offline-sync.spec.ts`, TC-104-E1 | PASS | 20 of 20 at the first attempt, [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471) on ebb76f0 |
 
 ## 12. Review Findings
 
@@ -388,15 +392,17 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-004-R07 | INFO | OPEN | Helper files outside the file lists; commits too large for one pull request |
 | EP-004-R08 | MINOR | CLOSED | The first test TC-103-U13 fails at random when its file runs alone; the app itself is correct |
 | EP-004-R09 | INFO | OPEN | An event without an owner whose photo is refused for good stays on the phone; the office already has it |
-| EP-004-R10 | MINOR | FIXED | TC-104-I2 sends `appVersion` and `tripId` to the later entry and gets 400; a test defect, but the flow is unproven on a real database |
-| EP-004-R11 | MINOR | FIXED | `api/openapi.yaml` was edited by hand: `UndeliveredPhoto` stands in another place than in the generated file; same content |
-| EP-004-R12 | CRITICAL | FIXED | The app read `userId` from `/api/v1/me`, the server sends `id`: no owner of the session was known, so the real app never synchronised after login. Unit tests had the same wrong name in their mock data |
+| EP-004-R10 | MINOR | CLOSED | TC-104-I2 sends `appVersion` and `tripId` to the later entry and gets 400; a test defect, but the flow is unproven on a real database |
+| EP-004-R11 | MINOR | CLOSED | `api/openapi.yaml` was edited by hand: `UndeliveredPhoto` stands in another place than in the generated file; same content |
+| EP-004-R12 | CRITICAL | CLOSED | The app read `userId` from `/api/v1/me`, the server sends `id`: no owner of the session was known, so the real app never synchronised after login. Unit tests had the same wrong name in their mock data |
+| EP-004-R13 | INFO | OPEN | The answers of bootstrap and batch still have hand-written types; they match the contract today |
+| EP-004-R14 | MINOR | ACCEPTED_RISK | Exception to EP-004-T03-AC1: logout stays blocked while the photo storage fails, on 429, or with an old server without the intake. Project owner, 2026-12-23: accepted, so that no photo or event is lost |
 
 ## 13. Final Acceptance
 
-- [ ] All tasks are ACCEPTED or dropped with agreement
-- [ ] Every acceptance criterion is VERIFIED
-- [ ] CI is green: <link>
+- [x] All tasks are ACCEPTED or dropped with agreement
+- [x] Every acceptance criterion is VERIFIED
+- [x] CI is green: https://github.com/anhduc3820/an-logistics/actions/runs/51355696489
 - [x] No BLOCKER, CRITICAL or MAJOR finding is open
-- [ ] Specification and `api/openapi.yaml` match the code
-- Accepted by: -
+- [x] Specification and `api/openapi.yaml` match the code
+- Accepted by: project owner, 2026-12-23

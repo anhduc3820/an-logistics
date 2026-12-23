@@ -185,3 +185,93 @@ EP-004-T02 becomes `ACCEPTED`: both criteria are VERIFIED and its CI tests passe
 ### Not reviewed
 
 - Results of the jobs that were still running, and the upgrade on real phones (EP-004-V30).
+
+## Round 4 · 2026-12-23 · APPROVED_WITH_CONDITIONS · ebb76f0
+
+Reviewed: commits `3330144` (EP-004-R10, R11) and `ebb76f0` (EP-004-R12), and their CI runs. The review is not independent: same session as the implementation.
+
+Reason for the decision: no finding above MINOR is open, and the open test rows wait only for CI. **Condition:** the job `e2e` on `ebb76f0` must be green. The only complete run of `e2e` so far found EP-004-R12, which three review rounds and 238 unit tests had missed, and the steps after opening a trip have never run. A failure there is a new finding and takes the plan back to IN_PROGRESS.
+
+### Earlier findings
+
+| ID | New state | Checked |
+| --- | --- | --- |
+| EP-004-R10 | CLOSED | `UndeliveredEventsIT` 12 of 12 in [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51352101605/job/158650477957). TC-104-I2 now runs to its end: row `ENTERED`, work item closed, copy of the driver `DUPLICATE`. No assertion was changed |
+| EP-004-R11 | CLOSED | The comparison of `api/openapi.yaml` and oasdiff passed in [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51352101605/job/158650477870) |
+| EP-004-R12 | CLOSED | `resolveSession.ts:22` reads `me.id`; `DriverMeData` (`driverApi.ts:74`) comes from the contract. With the real field name in the mock data 6 tests failed before the change and 238 pass after it. The built app in Chrome asks for trips after login; before it did not |
+| EP-004-R05, R06, R07, R09 | OPEN | Unchanged, INFO |
+
+### EP-004-R12 in full
+
+- Severity CRITICAL. Place: `driverApi.ts` (`DriverMeData.userId`) and `resolveSession.ts:22` in `3330144`.
+- Reproduce: log in to the built driver app against the real server. `/api/v1/me` answers with `id`, so `claimLocalTrips` stored no owner and every synchronisation ended at `readSessionOwner`.
+- Business impact: a driver sees no trip and sends no action, while the screen says that everything is synchronised.
+- Technical impact: five Playwright tests failed. The wrong name is older than EP-004, which made it fatal.
+- Why it was missed: the type was written by hand, the mock data repeated the wrong name, and the review trusted both.
+
+### New finding
+
+**EP-004-R13 · INFO · OPEN** – The answers of `/driver/bootstrap` and `/driver/events:batch` still have hand-written types.
+- Place: `frontend/apps/driver/src/api/driverApi.ts:31-71`.
+- Checked: every field name equals the generated schema today, so there is no defect. A later change of the contract would not be noticed by the compiler, as with EP-004-R12.
+- Correction: derive them from the contract like `DriverMeData`, in a later change.
+
+### CI
+
+| Commit | Result |
+| --- | --- |
+| `3330144` | All jobs passed except `e2e` (EP-004-R12): 1003 unit tests, 138 and 1089 integration tests |
+| `ebb76f0` | [Run](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489) in progress at the time of the review: backend (a), security, terraform and postgres-image passed; backend (b), frontend, containers and e2e were running |
+
+### Criteria
+
+| Criterion | Label | Reason |
+| --- | --- | --- |
+| EP-004-T01-AC1, AC2 | VERIFIED | As before; the owner is now also known in the real app |
+| EP-004-T02-AC1, AC2 | VERIFIED | As in round 3 |
+| EP-004-T03-AC1 | OBSERVED | Needs the confirmation of the project owner, see round 2 |
+| EP-004-T04-AC1 | VERIFIED | "Dismiss" by TC-104-I1 and "enter now" by TC-104-I2 on the real database, the screen by the admin tests |
+
+EP-004-T01, T03 and T04 stay `REVIEW_REQUIRED` until their Playwright rows have a result.
+
+### Not reviewed
+
+- Playwright on `ebb76f0`, and the upgrade on real phones (EP-004-V30).
+
+### Decision of the project owner after round 4 · 2026-12-23
+
+**EP-004-R14 · MINOR · ACCEPTED_RISK** – Exception to EP-004-T03-AC1, described in round 2. While the phone is online, logout stays blocked for more than one sync run when the photo storage fails, when the server answers 429, or when an old server has no intake. The project owner accepted this in the chat, so that no photo or event is lost. EP-004-T03-AC1 is therefore VERIFIED with this exception. EP-004-T03 stays `REVIEW_REQUIRED` until TC-103-E1 has a result.
+
+## Round 5 · 2026-12-23 · APPROVED_WITH_CONDITIONS · ebb76f0
+
+Reviewed: the CI results of `ebb76f0`. No code changed since round 4. The review is not independent: same session as the implementation.
+
+Reason for the decision: the condition of round 4 is met. Only EP-004-V30 (MINOR) and INFO findings are open. **Condition for the release to phones, not for the merge:** EP-004-V30, the upgrade of the local database on real phones and with full storage.
+
+### CI on ebb76f0
+
+[Run](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489): every job passed. [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471): 20 of 20 Playwright tests passed at the first attempt, none repeated or skipped.
+
+| Test | What it proves on the real stack |
+| --- | --- |
+| TC-101-E1 | The waiting event of the first driver is not in any batch sent under the second driver, and reaches the server when the first driver logs in again |
+| TC-103-E1 | A refused event does not stop the next stop, the office gets exactly one work item, and the driver can log out |
+| TC-104-E1 | The dispatcher enters that event from the work item; the item closes and stop 1 is `DONE` |
+
+Limits: the refusal is simulated with an answer 422 in the browser, and the service worker is switched off in these tests.
+
+### Criteria and tasks
+
+All criteria are VERIFIED, EP-004-T03-AC1 with the exception EP-004-R14. EP-004-T01, T03 and T04 become `ACCEPTED`; T02 already was.
+
+### Findings
+
+No new finding. EP-004-R05, R06, R07, R09 and R13 stay OPEN as INFO.
+
+### Not reviewed
+
+- The upgrade on real phones (EP-004-V30).
+
+### Final acceptance · 2026-12-23
+
+`check EP-004 --for accept` was OK. The project owner accepted EP-004 in the chat. ENG-101 to ENG-104 are `IN_REVIEW` in the backlog, not `DONE`, because `DONE` needs the merge of pull request 115. EP-004-V30 stays a condition for the release to phones.

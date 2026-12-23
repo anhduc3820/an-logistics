@@ -3,15 +3,15 @@
 ## Metadata
 
 - ID: EP-001
-- Status: IMPLEMENTED
+- Status: REVIEWED
 - Created: 2026-12-22
-- Updated: 2026-12-22
+- Updated: 2026-12-23
 - Source: import of docs/improvement-plan (ENG-001, ENG-002, ENG-003, ENG-504)
 - Base commit: b7704bb
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: cf009137bb72
 - Implementation: DONE
-- Review: NOT_REVIEWED
+- Review: APPROVED_WITH_CONDITIONS
 
 ## 1. Objective
 
@@ -97,7 +97,7 @@ None.
 
 ### EP-001-T01 · Use S3 in the AWS profile and refuse local storage in production
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-001](../../improvement-plan/03-engineering-backlog.md#eng-001--use-s3-in-the-aws-profile-and-refuse-local-storage-in-production) · Platform, proof of delivery · size S · gate G0
 - Priority: P0
 - Depends on: -
@@ -106,12 +106,12 @@ None.
 - Implementation: In S3 mode `StorageConfig` also refuses a region, proofs or exports bucket that is blank or still contains `${`, and names the key (corrected: EP-001-V01). `AwsProfileConfigTest` expects `bucket-static` today, and `FakeAdapterGuardTest` starts `prod` without a storage mode: adapt both, without weakening them. Set `tms.storage.mode: s3` and `bucket-exports: ${S3_BUCKET_PROOFS}` (Đ-35) in the `aws` profile. Make `StorageConfig` accept only `s3` and `local`, and throw for anything else. Extend `FakeAdapterGuard` so that `tms.env=prod` refuses a mode that is missing, empty or not `s3`. Remove the unused `bucket-static` key; keep `S3_BUCKET_STATIC` in `render-env.sh`, because `infra/compose.yaml:11` gives it to Caddy.
 - Tests: TC-001-U1, TC-001-U2, TC-001-U3, TC-001-U4 (section 8)
 - Acceptance criteria:
-  - [ ] EP-001-T01-AC1: An app started with only the variables written by `infra/bin/render-env.sh` returns `https://` upload addresses for the configured proofs bucket
-  - [ ] EP-001-T01-AC2: `prod` with a local or unknown storage mode does not start
+  - [x] EP-001-T01-AC1: An app started with only the variables written by `infra/bin/render-env.sh` returns `https://` upload addresses for the configured proofs bucket
+  - [x] EP-001-T01-AC2: `prod` with a local or unknown storage mode does not start
 
 ### EP-001-T02 · CI test that starts the app from the generated server settings
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-002](../../improvement-plan/03-engineering-backlog.md#eng-002--ci-test-that-starts-the-app-from-the-generated-server-settings) · Platform, delivery pipeline · size M · gate G0
 - Priority: P0
 - Depends on: EP-001-T01
@@ -120,8 +120,8 @@ None.
 - Implementation: In the smoke test, generate the file with `render-env.sh` from the test parameters, start the container with it, and override only the addresses of PostgreSQL, Redis and the S3 endpoint (RustFS, as in `infra/ci/e2e-stack.sh`). The parameters are inline in `render-env.test.sh:25-42` today: move them to `infra/tests/fixtures` and use them in both tests. Remove the single quotes of the generated file first, because `docker run --env-file` keeps them. Also needed: `TMS_S3_ENDPOINT`, test credentials through `AWS_ACCESS_KEY_ID` and `AWS_SECRET_ACCESS_KEY`, `TMS_COOKIE_SECURE=false` for HTTP, `ops/seed/run.sh` with `TMS_ENV=staging`, and a wait for the policy reload of up to 60 s. No other override (corrected: EP-001-V05). Log in as a seeded driver, request an upload address, PUT a small JPEG, and check that the object exists in the bucket.
 - Tests: TC-002-I1, TC-002-I2 (section 8)
 - Acceptance criteria:
-  - [ ] EP-001-T02-AC1: Reverting ENG-001 makes this CI step fail
-  - [ ] EP-001-T02-AC2: The step runs in the PR workflow whenever `backend/` or `infra/` changes
+  - [x] EP-001-T02-AC1: Reverting ENG-001 makes this CI step fail
+  - [x] EP-001-T02-AC2: The step runs in the PR workflow whenever `backend/` or `infra/` changes
 
 ### EP-001-T03 · Upload and export check after every deployment
 
@@ -139,7 +139,7 @@ None.
 
 ### EP-001-T04 · Require an explicit state for every integration in production
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-504](../../improvement-plan/03-engineering-backlog.md#eng-504--require-an-explicit-state-for-every-integration-in-production) · Platform · size S · gate G1
 - Priority: P1
 - Depends on: EP-001-T01, EP-001-T02
@@ -148,7 +148,7 @@ None.
 - Implementation: In `prod`, `FakeAdapterGuard` requires `TMS_PUSH_SENDER`, `TMS_MAIL_SENDER`, `TMS_TRACKING_PROVIDER` and `TMS_GEOCODING_PROVIDER` to be written; `none` is allowed. To notice a missing value, the guard reads the four environment variables themselves; missing and blank are refused. The defaults in `application.yaml` stay, because removing them in the `aws` profile also stops staging (corrected: EP-001-V02). The guard accepts only known values, so that a typing error is not a silent "off": push `none`, `webpush`; mail `none`, `ses` with a sender address; geocoding `none`, `vietmap`; tracking `none` until EP-016 adds a provider (corrected: EP-001-V03). Add the tracking parameter to the script and make all four required there. Add them to Terraform as variables without a default, set per environment in `envs/*/main.tf`. Terraform then owns them: replace the manual steps for `config/push-sender` and `config/geocoding-provider` in `deploy.md` (corrected: EP-001-V07).
 - Tests: TC-504-U1, TC-504-I1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-001-T04-AC1: A production server does not start while the state of an integration is unknown
+  - [x] EP-001-T04-AC1: A production server does not start while the state of an integration is unknown
 
 ## 8. Testing Strategy
 
@@ -179,7 +179,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: fix/ENG-001-production-storage
 - Changed files: listed per task in [the report](../reports/EP-001-implementation.md); not committed
 - Blockers: -
-- Next action: Run `/review-plan EP-001`. Still open: PR CI, the staging evidence for T03 (DEC-01), the owner decision on production test accounts (EP-001-V04)
+- Next action: Outside this repository, before acceptance: (1) the owner decides whether test accounts may exist in production (EP-001-V04); (2) staging exists (DEC-01), then prove EP-001-T03-AC1 and AC2 there. After that `/review-plan EP-001`
 
 ## 11. Test Evidence
 
@@ -208,26 +208,29 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-22 | EP-001-T04 | `shellcheck:v0.11.0` on `infra/bin/*.sh`, `infra/tests/*.sh` | PASS | exit 0 |
 | 2026-12-22 | all | `cd backend && ./mvnw -B verify -DskipITs` | PASS | `Tests run: 916, Failures: 0, Errors: 0, Skipped: 0`, `BUILD SUCCESS` |
 | 2026-12-22 | EP-001-T04 | PR workflow, jobs `backend`, `containers`, `terraform` | CI_PENDING | Not pushed |
+| 2026-12-23 | EP-001-T02 | PR workflow, job `containers` | PASS | [containers](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704397): `app-smoke.test.sh`, photo found in the bucket of the generated file |
+| 2026-12-23 | EP-001-T03 | PR workflow, job `containers` | PASS | [containers](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704397): `smoke.test.sh`, and `ok   xuất và tải file`, `ok   tải ảnh lên S3` |
+| 2026-12-23 | EP-001-T04 | PR workflow, jobs `backend`, `containers`, `terraform` | PASS | [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704512), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704477), [containers](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704397), [terraform](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704437): 26 passed, 0 failed |
 
 ## 12. Review Findings
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
-| EP-001-V01 | MAJOR | FIXED | A missing bucket variable does not stop the app; the plan assumed that it does |
-| EP-001-V02 | MAJOR | FIXED | Removing the defaults in the `aws` profile also stops staging |
-| EP-001-V03 | MAJOR | FIXED | An unknown push or tracking value switches the integration off silently; `ses` starts without a sender |
+| EP-001-V01 | MAJOR | CLOSED | A missing bucket variable does not stop the app; the plan assumed that it does |
+| EP-001-V02 | MAJOR | CLOSED | Removing the defaults in the `aws` profile also stops staging |
+| EP-001-V03 | MAJOR | CLOSED | An unknown push or tracking value switches the integration off silently; `ses` starts without a sender |
 | EP-001-V04 | MAJOR | OPEN | No workflow passes `SMOKE_*`. Condition for EP-001-T03: pass them, and the owner decides on test accounts in production |
-| EP-001-V05 | MAJOR | FIXED | T02 needs more overrides than named, the parameter fixtures do not exist, and no test covered the `https://` addresses |
-| EP-001-V06 | MAJOR | FIXED | Test photos would never expire, and a failed export answers 200 |
-| EP-001-V07 | MAJOR | FIXED | T04 lacked the Terraform files and collided with the manual parameters of the runbook |
-| EP-001-V08 | MINOR | FIXED | Wrong line number; T03 and T04 also change files or tests of T02, dependency added |
+| EP-001-V05 | MAJOR | CLOSED | T02 needs more overrides than named, the parameter fixtures do not exist, and no test covered the `https://` addresses |
+| EP-001-V06 | MAJOR | CLOSED | Test photos would never expire, and a failed export answers 200 |
+| EP-001-V07 | MAJOR | CLOSED | T04 lacked the Terraform files and collided with the manual parameters of the runbook |
+| EP-001-V08 | MINOR | CLOSED | Wrong line number; T03 and T04 also change files or tests of T02, dependency added |
 | EP-001-V09 | INFO | OPEN | `bucket-documents` has no value on AWS; no code uses it |
 
 ## 13. Final Acceptance
 
 - [ ] All tasks are ACCEPTED or dropped with agreement
 - [ ] Every acceptance criterion is VERIFIED
-- [ ] CI is green: <link>
+- [x] CI is green: [run on ebb76f0](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489)
 - [ ] No BLOCKER, CRITICAL or MAJOR finding is open
-- [ ] Specification and `api/openapi.yaml` match the code
+- [x] Specification and `api/openapi.yaml` match the code
 - Accepted by: -

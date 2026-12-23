@@ -3,7 +3,7 @@
 ## Metadata
 
 - ID: EP-003
-- Status: IMPLEMENTED
+- Status: ACCEPTED
 - Created: 2026-12-22
 - Updated: 2026-12-23
 - Source: import of docs/improvement-plan (ENG-008, ENG-009, ENG-010, ENG-105, ENG-602, ENG-606)
@@ -11,7 +11,7 @@
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: c89e445ffc66
 - Implementation: DONE
-- Review: APPROVED_WITH_CONDITIONS
+- Review: APPROVED
 
 ## 1. Objective
 
@@ -149,7 +149,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-003-T02 · Driver app: isolate a refused event
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-009](../../improvement-plan/03-engineering-backlog.md#eng-009--driver-app-isolate-a-refused-event) · Driver, offline sync · size M · gate G1
 - Priority: P1
 - Depends on: EP-003-T01
@@ -169,7 +169,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-003-T03 · Server: isolate failures per driver event
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-010](../../improvement-plan/03-engineering-backlog.md#eng-010--server-isolate-failures-per-driver-event) · Driver, event intake · size M · gate G1
 - Priority: P1
 - Depends on: EP-003-T02
@@ -183,13 +183,13 @@ Tasks that the text mentions without a declared dependency:
   - (corrected: EP-003-V06) Tab 5 and Đ-02 define `REJECTED` as a fault of the app: add the internal error there, in a new Đ entry.
 - Tests: TC-010-U1, TC-010-I1, TC-010-I2, TC-010-I3 (section 8)
 - Acceptance criteria:
-  - [ ] EP-003-T03-AC1: No single event can fail the same batch twice for a permanent reason
+  - [x] EP-003-T03-AC1: No single event can fail the same batch twice for a permanent reason
   - [x] EP-003-T03-AC2: The metric for received events counts refusals caused by internal errors separately
   - (corrected: EP-003-V06) Use a new counter; the tag `result` of `tms.driver_events.received` stays as it is, because the alarm in `infra/terraform/modules/tms-env/alarms.tf` reads exactly these dimensions.
 
 ### EP-003-T04 · Handle photos that can never be uploaded
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-105](../../improvement-plan/03-engineering-backlog.md#eng-105--handle-photos-that-can-never-be-uploaded) · Driver, proof of delivery · size M · gate G1
 - Priority: P1
 - Depends on: EP-003-T02
@@ -202,12 +202,12 @@ Tasks that the text mentions without a declared dependency:
 - Tests: TC-105-U1, TC-105-U2, TC-105-U3, TC-105-E1 (section 8)
 - Acceptance criteria:
   - [x] EP-003-T04-AC1: Later stops reach the office although one photo failed
-  - [ ] EP-003-T04-AC2: Driver and office both see which stop lacks its photo
+  - [x] EP-003-T04-AC2: Driver and office both see which stop lacks its photo
   - Condition (EP-003-V08): the office part needs EP-004-T03 and EP-004-T04, because this task changes nothing on the server.
 
 ### EP-003-T05 · Time limits for storage calls and an explicit connection pool
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-602](../../improvement-plan/03-engineering-backlog.md#eng-602--time-limits-for-storage-calls-and-an-explicit-connection-pool) · Platform · size S · gate G1
 - Priority: P2
 - Depends on: EP-003-T03
@@ -224,7 +224,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-003-T06 · Coverage threshold for sync and form code
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-606](../../improvement-plan/03-engineering-backlog.md#eng-606--coverage-threshold-for-sync-and-form-code) · Frontend · size S · gate G1
 - Priority: P3
 - Depends on: EP-003-T02, EP-003-T04
@@ -235,7 +235,7 @@ Tasks that the text mentions without a declared dependency:
   - (corrected: EP-003-V09) "Form logic" in the admin app means the pages that use `useForm` and their schemas.
 - Tests: TC-606-I1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-003-T06-AC1: The coverage value is visible in every PR, and a fall below the threshold fails the job
+  - [x] EP-003-T06-AC1: The coverage value is visible in every PR, and a fall below the threshold fails the job
 
 ## 8. Testing Strategy
 
@@ -278,7 +278,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: `fix/ENG-001-production-storage` (not committed, together with EP-001 and EP-002)
 - Changed files: see `reports/EP-003-implementation.md`
 - Blockers: -
-- Next action: `/review-plan EP-003`, third round: check EP-003-R07 (FIXED). Integration tests and Playwright wait for CI, which needs commit, push and PR (decision of the user). EP-003-T04-AC2 and the acceptance of the plan wait for EP-004-T03 and EP-004-T04 (V08)
+- Next action: None. After the merge of pull request 115 set ENG-008, 009, 010, 105, 602 and 606 to `DONE`
 
 ## 11. Test Evidence
 
@@ -305,6 +305,13 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-23 | EP-003-T05 | `./mvnw -o test` with the 8 unit and architecture test classes of T03 and T05 (review, round 2) | PASS | 74 tests, 0 failures |
 | 2026-12-23 | EP-003-T04 | `npx vitest run src/sync/photoLoss.test.ts` in `apps/driver` after R07 | PASS | 31 tests; the 3 new tests failed before the change |
 | 2026-12-23 | EP-003-T04 | `pnpm -r lint`, `typecheck`, `test`, `build` after R07 | PASS | 278 frontend tests, coverage thresholds met, exit 0 |
+| 2026-12-23 | EP-003-T02 | Playwright `driver-offline-sync.spec.ts` | PASS | [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471): TC-009-E1 |
+| 2026-12-23 | EP-003-T03 | `DriverEventIsolationIT`, `DriverEventsBatchIT`, `OpenApiExportIT` | PASS | [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704512): 5 and 3 tests; [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704477): 1 test, `api/openapi.yaml` equals the generated file |
+| 2026-12-23 | EP-003-T04 | Playwright `driver-trip-execution.spec.ts` | PASS | [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471): TC-105-E1 |
+| 2026-12-23 | EP-003-T04 | Playwright `driver-trip-execution.spec.ts` after R01, R02, R03 | PASS | [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471): TC-105-E1 |
+| 2026-12-23 | EP-003-T04 | `npx vitest run src/sync/photoLoss.test.ts` in `apps/driver` (review, round 3) | PASS | 31 tests passed |
+| 2026-12-23 | EP-003-T05 | `StorageTimeoutIT`, `TaskCompletedIT` | PASS | [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704512): 1 and 1 test |
+| 2026-12-23 | EP-003-T06 | `pr.yml`, job `frontend` with coverage and PR size | PASS | [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582): driver 94.74% lines, 86.24% branches; admin 14.1% and 17.96%; PR size printed by job `changes` |
 
 ## 12. Review Findings
 
@@ -317,7 +324,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-003-V05 | MAJOR | CLOSED | Retaking a photo ignored the keys in the event and photos without a stop |
 | EP-003-V06 | MAJOR | CLOSED | Server isolation: error types, invalid items, 503, repeated locations and documents were incomplete |
 | EP-003-V07 | MAJOR | CLOSED | Storage limits: missing dependency on T03, HTTP client, values and a test that never calls the storage |
-| EP-003-V08 | MAJOR | OPEN | The office cannot see a missing photo yet. Condition for EP-003-T04: accept AC2 only after EP-004-T03 and EP-004-T04 |
+| EP-003-V08 | MAJOR | CLOSED | The office cannot see a missing photo yet. Condition for EP-003-T04: accept AC2 only after EP-004-T03 and EP-004-T04 |
 | EP-003-V09 | MINOR | CLOSED | Coverage package, lock file and order of T06 were missing |
 | EP-003-V10 | MINOR | CLOSED | The proof stores `deviceTime` as capture time, also for a photo taken again later. Condition for EP-003-T04: tab 5 says so, and the time printed on the photo is the real one |
 | EP-003-V11 | MAJOR | CLOSED | Isolation by halving would send about 100 requests in an hour of 500 and break T01-AC1 |
@@ -329,13 +336,13 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-003-R04 | MINOR | CLOSED | Exhausted connections before the first event give 500, not the documented 503. Belongs to EP-003-T05 |
 | EP-003-R05 | INFO | OPEN | No test shows the effect of the connection timeout |
 | EP-003-R06 | INFO | OPEN | Files outside the lists of the plan, all explained |
-| EP-003-R07 | MINOR | FIXED | A refused photo that is sent again during an S3 outage delays unrelated events by up to 5 minutes. Correct in EP-003-T04 |
+| EP-003-R07 | MINOR | CLOSED | A refused photo that is sent again during an S3 outage delays unrelated events by up to 5 minutes. Correct in EP-003-T04 |
 
 ## 13. Final Acceptance
 
-- [ ] All tasks are ACCEPTED or dropped with agreement
-- [ ] Every acceptance criterion is VERIFIED
-- [ ] CI is green: <link>
-- [ ] No BLOCKER, CRITICAL or MAJOR finding is open
-- [ ] Specification and `api/openapi.yaml` match the code
-- Accepted by: -
+- [x] All tasks are ACCEPTED or dropped with agreement
+- [x] Every acceptance criterion is VERIFIED
+- [x] CI is green: [run on ebb76f0](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489)
+- [x] No BLOCKER, CRITICAL or MAJOR finding is open
+- [x] Specification and `api/openapi.yaml` match the code
+- Accepted by: project owner, 2026-12-23
