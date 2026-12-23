@@ -23,6 +23,7 @@ import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.RequestIds;
+import vn.anlogistics.tms.shared.StorageUnavailableException;
 
 /**
  * Chuyển mọi lỗi thành Problem Details RFC 9457 có {@code code} và {@code requestId} (tab 4 § Quy ước API, § Mã lỗi).
@@ -32,10 +33,18 @@ import vn.anlogistics.tms.shared.RequestIds;
 class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final String RETRY_AFTER_SECONDS = "20";
 
     @ExceptionHandler(BusinessRuleViolation.class)
     ResponseEntity<ProblemDetail> businessRule(BusinessRuleViolation violation) {
         return respond(ProblemDetailsFactory.of(violation.code(), null, violation.details(), RequestIds.current()));
+    }
+
+    /** Kho tệp tạm thời hỏng: máy gọi được gửi lại sau (503 kèm {@code Retry-After}, tab 4 § Mã lỗi). */
+    @ExceptionHandler(StorageUnavailableException.class)
+    ResponseEntity<ProblemDetail> storageUnavailable(StorageUnavailableException ex) {
+        log.error("File storage unavailable", ex);
+        return respond(ProblemDetailsFactory.of(ErrorCode.SERVICE_UNAVAILABLE, null, List.of(), RequestIds.current()));
     }
 
     @ExceptionHandler({ObjectOptimisticLockingFailureException.class, OptimisticLockException.class})
@@ -132,7 +141,11 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     }
 
     private static ResponseEntity<ProblemDetail> respond(ProblemDetail problem) {
-        return ResponseEntity.status(problem.getStatus()).body(problem);
+        var response = ResponseEntity.status(problem.getStatus());
+        if (problem.getStatus() == ErrorCode.SERVICE_UNAVAILABLE.status()) {
+            response.header(HttpHeaders.RETRY_AFTER, RETRY_AFTER_SECONDS);
+        }
+        return response.body(problem);
     }
 
     private static ResponseEntity<Object> asObject(ProblemDetail problem) {

@@ -35,7 +35,14 @@ export interface LocalTask {
   data: DriverTripTask;
 }
 
-export type OutboxStatus = 'PENDING' | 'REJECTED';
+/**
+ * `QUARANTINED`: máy chủ không xử lý được riêng sự kiện này (lỗi HTTP, kết quả lạ). Giữ trên máy, không tự gửi lại,
+ * không chặn sự kiện khác; việc tài xế đã làm vẫn hiện trên máy.
+ */
+export type OutboxStatus = 'PENDING' | 'REJECTED' | 'QUARANTINED';
+
+/** Sự kiện máy chủ chưa ghi nhận nhưng tài xế đã làm: kết quả của nó phải còn hiện trên máy. */
+export const LOCAL_EFFECT_STATUSES: readonly OutboxStatus[] = ['PENDING', 'QUARANTINED'];
 
 export interface OutboxEvent {
   eventId: string;
@@ -53,7 +60,14 @@ export interface OutboxEvent {
   lastError: string | null;
 }
 
-export type LocalBlobStatus = 'PENDING' | 'UPLOADED';
+/**
+ * - `PHOTO_UNREADABLE`: dữ liệu trên máy hỏng, chỉ còn cách chụp lại.
+ * - `PHOTO_REFUSED`, `PHOTO_FORBIDDEN`: ảnh còn nguyên nhưng máy chủ hoặc S3 từ chối; có thể là lỗi chung của máy chủ.
+ */
+export type PhotoLossReason = 'PHOTO_UNREADABLE' | 'PHOTO_REFUSED' | 'PHOTO_FORBIDDEN';
+
+/** `FAILED`: không tải lên được, không giữ các sự kiện sau; tài xế được mời chụp lại. */
+export type LocalBlobStatus = 'PENDING' | 'UPLOADED' | 'FAILED';
 
 export interface LocalBlob {
   blobId: string;
@@ -66,6 +80,9 @@ export interface LocalBlob {
   sha256?: string;
   /** Chụp qua `<input capture>` khi camera không dùng được (Đ-03). */
   captureFallback?: boolean;
+  /** Vì sao và khi nào ảnh thành `FAILED`; ảnh còn nguyên thì vẫn được thử gửi lại. */
+  failReason?: PhotoLossReason;
+  failedAt?: number;
   createdAt: number;
 }
 

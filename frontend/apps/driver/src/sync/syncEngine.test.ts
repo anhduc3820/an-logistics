@@ -112,7 +112,7 @@ describe('DriverSyncEngine & Dexie offline outbox (P07-T05)', () => {
     // Có mạng lại → thử lại thành công
     failNetwork = false;
     const engine2 = new DriverSyncEngine(db, transport);
-    const summary = await engine2.syncNow();
+    const summary = await engine2.syncNow('manual');
     expect(summary.removedCount).toBe(1);
     expect(await hasPendingOutbox(db)).toBe(false);
   });

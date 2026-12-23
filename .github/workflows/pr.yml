@@ -49,6 +49,14 @@ jobs:
             echo "postgres=$(pick '^infra/postgres/|^infra/tests/postgres[.]test[.]sh$|^[.]trivyignore$')"
             echo "e2e=$(pick '^(backend|frontend|api|infra|ops)/')"
           } >> "$GITHUB_OUTPUT"
+      # Chỉ để biết (tab 9: dưới khoảng 400 dòng), không chặn PR
+      - name: độ lớn của PR
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          size=$(git diff --shortstat "$BASE_SHA...$HEAD_SHA" -- . ':!frontend/pnpm-lock.yaml' ':!api/openapi.yaml' ':!frontend/packages/api-client/src/generated')
+          echo "Độ lớn của PR, không tính mã sinh tự động: ${size:-không đổi}" | tee -a "$GITHUB_STEP_SUMMARY"
 
   backend: # bước 1
     needs: changes
@@ -143,6 +151,14 @@ jobs:
           git diff --exit-code packages/api-client/src/generated/schema.d.ts
       - name: pnpm verify (lint, typecheck, test, build)
         run: pnpm verify
+      - name: độ phủ kiểm thử (ngưỡng ở vite.config.ts của từng ứng dụng)
+        if: always()
+        run: |
+          for app in driver admin; do
+            file="apps/$app/coverage/coverage-summary.json"
+            [ -f "$file" ] || continue
+            jq -r --arg app "$app" '.total | "Độ phủ \($app): dòng \(.lines.pct)%, nhánh \(.branches.pct)%"' "$file" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
 
   security: # bước 4
     runs-on: ubuntu-latest

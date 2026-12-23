@@ -1,4 +1,4 @@
-import { type LocalStop, type TmsDriverDb } from '../db/driverDb.js';
+import { LOCAL_EFFECT_STATUSES, type LocalStop, type TmsDriverDb } from '../db/driverDb.js';
 
 /** Một sự kiện tài xế vừa ghi hoặc còn trong hàng chờ; chỉ các trường cần để dựng lại kết quả trên máy. */
 export interface EffectEvent {
@@ -214,7 +214,7 @@ export async function applyLocalEffect(db: TmsDriverDb, ev: EffectEvent): Promis
 
 /** Dựng lại kết quả của mọi sự kiện còn chờ của một chuyến, theo đúng thứ tự thiết bị. */
 export async function replayPendingEffects(db: TmsDriverDb, tripId: string): Promise<void> {
-  const pending = (await db.outbox.where('status').equals('PENDING').toArray())
+  const pending = (await db.outbox.where('status').anyOf(LOCAL_EFFECT_STATUSES).toArray())
     .filter((ev) => ev.tripId === tripId)
     .sort((a, b) => a.deviceTime.localeCompare(b.deviceTime) || a.createdAt - b.createdAt);
   for (const ev of pending) {

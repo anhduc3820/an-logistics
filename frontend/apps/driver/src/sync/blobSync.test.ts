@@ -146,7 +146,7 @@ describe('Ảnh lên S3 trước, sự kiện gửi sau (tab 5 § đồng bộ, 
     await engine.syncNow();
     expect((await db.outbox.get('ev-sos'))?.status).toBe('PENDING');
 
-    await engine.syncNow();
+    await engine.syncNow('manual');
     expect(await db.outbox.count()).toBe(0);
   });
 

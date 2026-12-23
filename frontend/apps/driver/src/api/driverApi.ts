@@ -1,4 +1,10 @@
-import { ApiError, type components, parseProblemDetails, readBrowserCookie } from '@tms/api-client';
+import {
+  ApiError,
+  type components,
+  parseProblemDetails,
+  type ProblemDetails,
+  readBrowserCookie,
+} from '@tms/api-client';
 import { DRIVER_APP_VERSION } from '../pwa/deviceIdentity.js';
 
 export type DriverEventBatchResult =
@@ -106,8 +112,36 @@ async function parseJsonSafe(res: Response): Promise<unknown> {
   }
 }
 
-async function requestJson<T>(path: string, method: string, body?: unknown): Promise<T> {
+/** Lỗi HTTP kèm thời gian máy chủ yêu cầu chờ (header `Retry-After`). */
+export class ApiHttpError extends ApiError {
+  readonly retryAfterMs: number | null;
+
+  constructor(problem: ProblemDetails, retryAfterMs: number | null) {
+    super(problem);
+    this.retryAfterMs = retryAfterMs;
+  }
+}
+
+function httpError(res: Response, parsed: unknown): ApiHttpError {
+  const seconds = Number(res.headers.get('Retry-After') ?? Number.NaN);
+  return new ApiHttpError(
+    parseProblemDetails(parsed, res.status),
+    Number.isFinite(seconds) ? seconds * 1000 : null,
+  );
+}
+
+/** Yêu cầu treo sẽ giữ khoá đồng bộ mãi, nên mọi yêu cầu của bộ đồng bộ đều có thời hạn. */
+const SYNC_TIMEOUT_MS = 30_000;
+const PHOTO_TIMEOUT_MS = 120_000;
+
+async function requestJson<T>(
+  path: string,
+  method: string,
+  body?: unknown,
+  timeoutMs?: number,
+): Promise<T> {
   const res = await fetch(path, {
+    ...(timeoutMs !== undefined ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     method,
     credentials: 'include',
     headers: buildHeaders(method, body !== undefined),
@@ -115,7 +149,7 @@ async function requestJson<T>(path: string, method: string, body?: unknown): Pro
   });
   const parsed = await parseJsonSafe(res);
   if (!res.ok) {
-    throw new ApiError(parseProblemDetails(parsed, res.status));
+    throw httpError(res, parsed);
   }
   return parsed as T;
 }
@@ -163,6 +197,7 @@ export async function sendEventsBatch(
     credentials: 'include',
     headers: buildHeaders('POST', true),
     body: JSON.stringify({ deviceId, events }),
+    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
   });
   const parsed = (await parseJsonSafe(res)) as Record<string, unknown> | undefined;
 
@@ -176,7 +211,7 @@ export async function sendEventsBatch(
   }
 
   if (!res.ok) {
-    throw new ApiError(parseProblemDetails(parsed, res.status));
+    throw httpError(res, parsed);
   }
 
   const data = parsed as { results: DriverEventResultItem[]; serverTime: string };
@@ -191,10 +226,12 @@ export async function sendClientLogs(
   deviceId: string,
   entries: DriverClientLogEntry[],
 ): Promise<void> {
-  await requestJson<unknown>('/api/v1/driver/client-logs', 'POST', {
-    deviceId,
-    entries,
-  });
+  await requestJson<unknown>(
+    '/api/v1/driver/client-logs',
+    'POST',
+    { deviceId, entries },
+    SYNC_TIMEOUT_MS,
+  );
 }
 
 type Schema = components['schemas'];
@@ -277,13 +314,14 @@ export async function fetchDriverTrips(since?: string | null): Promise<DriverTri
     method: 'GET',
     credentials: 'include',
     headers: buildHeaders('GET', false),
+    signal: AbortSignal.timeout(SYNC_TIMEOUT_MS),
   });
   if (res.status === 404) {
     return null;
   }
   const parsed = await parseJsonSafe(res);
   if (!res.ok) {
-    throw new ApiError(parseProblemDetails(parsed, res.status));
+    throw httpError(res, parsed);
   }
   return parsed as DriverTripsPage;
 }
@@ -315,13 +353,29 @@ export type DriverPresignedUpload = Required<Schema['PresignedUpload']>;
 export async function requestDriverUpload(
   req: DriverUploadRequest,
 ): Promise<DriverPresignedUpload> {
-  return requestJson<DriverPresignedUpload>('/api/v1/driver/uploads', 'POST', req);
+  return requestJson<DriverPresignedUpload>('/api/v1/driver/uploads', 'POST', req, SYNC_TIMEOUT_MS);
+}
+
+/** S3 từ chối ảnh; `status` là mã HTTP của S3. */
+export class S3UploadError extends Error {
+  readonly status: number;
+
+  constructor(status: number) {
+    super(`S3_PUT_FAILED_${String(status)}`);
+    this.name = 'S3UploadError';
+    this.status = status;
+  }
 }
 
 /** PUT thẳng lên S3 bằng URL ký sẵn; không gửi cookie của ứng dụng cho S3. */
 export async function putToPresignedUrl(upload: DriverPresignedUpload, data: Blob): Promise<void> {
-  const res = await fetch(upload.url, { method: 'PUT', headers: upload.headers, body: data });
+  const res = await fetch(upload.url, {
+    method: 'PUT',
+    headers: upload.headers,
+    body: data,
+    signal: AbortSignal.timeout(PHOTO_TIMEOUT_MS),
+  });
   if (!res.ok) {
-    throw new Error(`S3_PUT_FAILED_${String(res.status)}`);
+    throw new S3UploadError(res.status);
   }
 }

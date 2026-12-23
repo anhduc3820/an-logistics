@@ -12,6 +12,7 @@ import { CONSENT_POLICY_VERSION } from './ConsentScreen.js';
 import { applyTextSize, isLargeText } from '../textSize.js';
 import { type DriverTab, EmergencyBar, IncidentReport } from './EmergencyBar.js';
 import { PushOptIn } from './PushOptIn.js';
+import { LostPhotos } from './LostPhotos.js';
 import { SyncStatusBar } from './SyncStatusBar.js';
 import { TripList } from './TripList.js';
 import { Icon } from '../icons.js';
@@ -22,6 +23,9 @@ interface DriverHomeScreenProps {
   isOnline: boolean;
   pendingCount: number;
   rejectedCount: number;
+  /** Sự kiện máy chủ không xử lý được, giữ lại trên máy. */
+  quarantinedCount?: number;
+  lostPhotoCount?: number;
   pendingOverdue: boolean;
   isSyncing: boolean;
   swUpdate: SwUpdateHandle | null;
@@ -48,6 +52,8 @@ export function DriverHomeScreen({
   isOnline,
   pendingCount,
   rejectedCount,
+  quarantinedCount = 0,
+  lostPhotoCount = 0,
   pendingOverdue,
   isSyncing,
   swUpdate,
@@ -108,7 +114,7 @@ export function DriverHomeScreen({
       setError(vi.home.logoutBlockedPending);
       return;
     }
-    if (rejectedCount > 0) {
+    if (rejectedCount + quarantinedCount + lostPhotoCount > 0) {
       setError(vi.home.logoutBlockedRejected);
       return;
     }
@@ -136,6 +142,8 @@ export function DriverHomeScreen({
         isOnline={isOnline}
         pendingCount={pendingCount}
         pendingOverdue={pendingOverdue}
+        quarantinedCount={quarantinedCount}
+        lostPhotoCount={lostPhotoCount}
         warnMinutes={bootstrap.settings.syncPendingWarnMin}
         conflict={conflict}
         onDismissConflict={onDismissConflict}
@@ -164,6 +172,8 @@ export function DriverHomeScreen({
             {vi.home.rejectedCount(rejectedCount)}
           </div>
         )}
+
+        <LostPhotos db={driverDb} captureLocation={captureLocation} onQueued={onQueued} />
 
         {tab === 'trips' ? (
           <>

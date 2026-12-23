@@ -40,11 +40,13 @@ sequenceDiagram
 ```
 
 1. Khi tài xế bấm, ứng dụng tạo sự kiện có `eventId` (UUIDv7), `deviceTime` và vị trí; lưu vào `outbox` cùng giao dịch IndexedDB với việc cập nhật bản sao trạng thái trên máy, rồi hiện kết quả ngay.
-2. Bộ đồng bộ chạy ngay sau thao tác, khi trang hiện lại (`visibilitychange`), khi có mạng (`online`), và mỗi 20 giây nếu còn việc chờ. Chỉ một vòng đồng bộ chạy tại một thời điểm (khoá bằng Web Locks API).
-3. Ảnh được tải trước: xin URL ký sẵn, `PUT` thẳng lên S3 kèm checksum SHA-256, đánh dấu đã tải. Sự kiện chỉ được gửi khi mọi ảnh nó tham chiếu đã lên S3.
-4. Sự kiện gửi theo lô tối đa 50, đúng thứ tự `deviceTime`. Sự kiện còn chờ ảnh thì mọi sự kiện sau nó cũng chờ. Riêng `SOS_RAISED` và `LOCATION_SAMPLES` được gửi vượt hàng; nếu bị từ chối khi đang vượt hàng thì ứng dụng giữ lại để gửi tiếp (Đ-41). Máy chủ xử lý từng sự kiện trong giao dịch riêng và trả kết quả cho từng cái; sự kiện đã nhận (kể cả trùng) bị xoá khỏi `outbox`.
+2. Bộ đồng bộ chạy ngay sau thao tác, khi trang hiện lại (`visibilitychange`), khi có mạng (`online`), và mỗi 20 giây nếu còn việc chờ. Chỉ một vòng đồng bộ chạy tại một thời điểm (khoá bằng Web Locks API). Sau lỗi mạng hoặc lỗi máy chủ, ứng dụng chờ 20, 40, 80, 160 rồi 300 giây (lệch ngẫu nhiên tối đa 10 %, theo `Retry-After` nếu có, không quá 300 giây) trước khi tự gửi lại; thời gian chờ lưu trên máy nên tắt mở ứng dụng không làm mất. Chỉ nút "Đồng bộ ngay", lúc có mạng lại và SOS bỏ qua thời gian chờ. Mỗi yêu cầu có thời hạn (sự kiện và chuyến 30 giây, ảnh 120 giây); quá hạn tính như lỗi mạng.
+3. Ảnh được tải trước: xin URL ký sẵn, `PUT` thẳng lên S3 kèm checksum SHA-256, đánh dấu đã tải. Sự kiện chỉ được gửi khi mọi ảnh nó tham chiếu đã lên S3. Lỗi mạng, `5xx` và địa chỉ hết hạn là tạm thời, thử lại mãi. Lỗi mạng hoặc quá thời hạn dừng việc tải ảnh của lượt đó, để các sự kiện không phải chờ thêm. Ảnh thành `FAILED` khi dữ liệu trên máy không đọc được hoặc khác mã SHA-256 lúc chụp, khi yêu cầu xin địa chỉ bị từ chối (`400`, `413`, `422`), hoặc khi S3 trả `403` ở hai địa chỉ mới liên tiếp: sự kiện của nó bị cách ly như ở bước 4 và các sự kiện sau vẫn được gửi.
+4. Sự kiện gửi theo lô tối đa 50, đúng thứ tự `deviceTime`. Sự kiện còn chờ ảnh thì mọi sự kiện sau nó cũng chờ. Riêng `LOCATION_SAMPLES` được gửi vượt hàng; nếu bị từ chối khi đang vượt hàng thì ứng dụng giữ lại để gửi tiếp (Đ-41). `SOS_RAISED` đi trước tất cả, một mình trong yêu cầu (xem mục SOS). Máy chủ xử lý từng sự kiện trong giao dịch riêng và trả kết quả cho từng cái; sự kiện đã nhận (kể cả trùng) bị xoá khỏi `outbox`.
+   - Khi máy chủ từ chối cả yêu cầu (`400`, `413`, `422`), hoặc trả `500` ba lần liền cho cùng một sự kiện đầu lô, ứng dụng gửi từng sự kiện rồi chia đôi lô để tìm sự kiện hỏng. Sự kiện đó thành `QUARANTINED`: nằm lại trên máy, không tự gửi nữa, không chặn sự kiện sau, việc tài xế đã làm vẫn hiện trên máy. Chỉ cách ly khi máy chủ có nhận sự kiện khác trong cùng lượt; nếu mọi thứ đều lỗi thì là máy chủ hỏng và ứng dụng chờ như bước 2.
+   - Kết quả ứng dụng không biết thì sự kiện cũng bị cách ly; thiếu kết quả thì sự kiện vẫn chờ. Không sự kiện nào bị xoá khi chưa có kết quả cuối.
 5. Sau khi gửi, ứng dụng kéo thay đổi bằng `GET /driver/trips?since=` và ghi đè bản sao trên máy bằng trạng thái từ máy chủ. Thay đổi từ điều phối (thêm điểm, đổi thứ tự, huỷ, gắn đơn trả hàng vào chuyến theo Đ-17) hiện thành thông báo và tài xế phải bấm "Đã xem".
-6. Màn hình luôn hiện số thao tác chờ gửi. Còn việc chờ quá [sync.pending_warn_min = 30] phút thì nhắc tài xế mở ứng dụng ở nơi có sóng. Đăng xuất bị chặn khi còn việc chờ.
+6. Màn hình luôn hiện số thao tác chờ gửi. Còn việc chờ quá [sync.pending_warn_min = 30] phút thì nhắc tài xế mở ứng dụng ở nơi có sóng. Đăng xuất bị chặn khi còn việc chờ hoặc việc bị cách ly; khi còn việc bị cách ly, thanh đồng bộ báo số mục và không hiện "Đã đồng bộ tất cả".
 7. Chuyến và người liên hệ trên máy bị xoá khi đăng xuất, khi hết hoặc bị thu hồi phiên (`401`), và khi người khác đăng nhập trên cùng máy; hàng chờ gửi giữ nguyên. Mở lại ứng dụng lúc mất sóng thì dùng phiên lưu lần gần nhất để xem chuyến (Đ-37).
 
 Mọi yêu cầu gửi header `X-App-Version` (Đ-03). Yêu cầu bằng chứng của từng việc (số ảnh, chữ ký, ảnh biên bản, tên người nhận, thu chứng từ) đi kèm việc trong `/driver/trips`: đây là bản `dispatch` chép từ khách lúc gửi chuyến, nên ứng dụng và máy chủ luôn kiểm cùng một quy tắc (Đ-24).
@@ -114,9 +116,11 @@ POST /api/v1/driver/events:batch
 | `APPLIED_WITH_FLAGS` | Đã ghi, kèm cờ (`geofence_mismatch`, `clock_skew`, `out_of_order`) | Xoá khỏi hàng chờ |
 | `DUPLICATE` | `eventId` đã nhận trước đó | Xoá khỏi hàng chờ |
 | `CONFLICT` | Đã ghi nhưng xung đột với thay đổi của điều phối; việc cần xử lý đã được tạo (BR-16) | Xoá khỏi hàng chờ, hiện thông báo "Điều phối sẽ kiểm tra" |
-| `REJECTED` | Không hợp lệ vì lỗi của ứng dụng (thiếu trường, ảnh chưa có trên S3). **Không lưu** vào `driver_events`, nên gửi lại cùng `eventId` sau khi sửa vẫn được xử lý (Đ-02) | Giữ lại, đánh dấu lỗi, gửi log qua `POST /driver/client-logs` (Đ-10); không tự xoá để không mất dữ liệu |
+| `REJECTED` | Không hợp lệ vì lỗi của ứng dụng (thiếu trường, ảnh chưa có trên S3), hoặc máy chủ gặp lỗi không lường trước với riêng sự kiện này (`reasonCode` là `INTERNAL_ERROR`, Đ-61). **Không lưu** vào `driver_events`, nên gửi lại cùng `eventId` sau khi sửa vẫn được xử lý (Đ-02) | Giữ lại, đánh dấu lỗi, gửi log qua `POST /driver/client-logs` (Đ-10); không tự xoá để không mất dữ liệu |
 
 Sự kiện tới muộn của người đang hoặc từng được giao chuyến mà tiền điều kiện không còn đúng (thu hồi, đổi tài xế, huỷ) là `CONFLICT`, không phải `REJECTED`; `REJECTED` chỉ khi chuyến không tồn tại, người gửi chưa từng được giao, hoặc thiếu trường (Đ-37).
+
+Lỗi của một sự kiện không làm hỏng cả lô: các sự kiện khác vẫn được xử lý. Chỉ lỗi tạm thời (cơ sở dữ liệu, khoá, kho ảnh) mới dừng lô với `503 SERVICE_UNAVAILABLE`; ứng dụng gửi lại nguyên lô sau, sự kiện đã lưu trả `DUPLICATE` (Đ-61).
 
 Chỉ `APPLIED`, `APPLIED_WITH_FLAGS`, `CONFLICT` được lưu trong `driver_events`; `DUPLICATE` và `REJECTED` chỉ có trong phản hồi (Đ-02).
 
@@ -131,6 +135,10 @@ Máy chủ không bao giờ từ chối một sự kiện hợp lệ chỉ vì t
 5. Nếu trình duyệt không cho dùng camera, dùng dự phòng `<input type="file" accept="image/*" capture="environment">` và gắn cờ `capture_fallback` trên Proof (cột đã có trong DDL, Đ-03).
 
 Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt, cùng luồng tải như ảnh.
+
+Ảnh bị máy chủ hoặc S3 từ chối mà dữ liệu còn nguyên thì được gửi lại chính ảnh cũ: ngay khi tài xế bấm "Đồng bộ ngay", tự động tối đa mỗi giờ một lần, vì có thể lỗi nằm ở máy chủ. Lần gửi lại gặp bất kỳ lỗi nào cũng tính là một lần thử và không bắt các sự kiện khác phải chờ. Gửi được thì sự kiện trở lại hàng chờ. Chỉ ảnh hỏng dữ liệu là bắt buộc chụp lại.
+
+Ảnh `FAILED` được nêu tên điểm hoặc chuyến ở trang chủ và trong chuyến, kèm nút chụp lại (chữ ký thì ký lại). Ảnh bắt đầu chuyến hiện ở mọi chuyến, vì thiếu `TRIP_STARTED` thì máy chủ chưa mở ca, không nhận SOS và vị trí. Ảnh mới thay ảnh cũ trong đúng sự kiện đó, sự kiện chờ gửi lại khi không còn ảnh nào hỏng. `deviceTime` của sự kiện giữ nguyên, nên Proof ghi giờ của thao tác gốc; giờ in trên ảnh là giờ chụp lại thật. Văn phòng chưa thấy việc nào đang thiếu ảnh cho tới khi có EP-004.
 
 ## Vị trí điện thoại
 
@@ -157,6 +165,7 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 - Nút SOS cố định ở thanh dưới (cạnh mục `Chuyến` và `Ca của tôi`), giữ 2 giây để gửi; chạm ngắn chỉ hiện nhắc "Giữ 2 giây". SOS không mở trang riêng, chỉ hiện khi đang trong ca (Đ-57).
 - Số `sos.hotline` tải về qua `/driver/bootstrap` và lưu trong `meta`. Gửi SOS xong, ứng dụng luôn hiện nút lớn "Gọi trực ngay" (`tel:`) cho tới khi tài xế bấm "Đã hiểu"; số trực vẫn gọi được ở mục `Ca của tôi` (Đ-57).
 - Nếu mất sóng lúc bấm SOS: sự kiện vẫn vào hàng chờ, màn hình báo "Chưa gửi được – hãy gọi số trực" và hiện nút gọi ngay, không chờ đồng bộ.
+- SOS được gửi đầu tiên và một mình, trước ảnh và các sự kiện khác. Lỗi mạng, lỗi máy chủ hay `INTERNAL_ERROR` không đưa SOS ra khỏi hàng chờ; ứng dụng thử lại sau mỗi 20 giây và không bao giờ cách ly SOS. Nếu máy chủ từ chối theo quy tắc (ví dụ ca chưa mở vì `TRIP_STARTED` còn trên máy), SOS được gửi lại một mình ở đúng chỗ của nó trong hàng chờ; chỉ lời từ chối ở đó, khi không còn `TRIP_STARTED` trên máy, mới là kết quả cuối (`REJECTED`).
 
 ## Cài đặt, lưu trữ và cập nhật
 

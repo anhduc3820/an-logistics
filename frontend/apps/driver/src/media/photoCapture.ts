@@ -49,7 +49,11 @@ export function stampText({ at, location, tripCode }: StampInfo): string {
 }
 
 export async function sha256Hex(blob: Blob): Promise<string> {
-  const digest = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+  return sha256OfBytes(await blob.arrayBuffer());
+}
+
+export async function sha256OfBytes(data: ArrayBuffer): Promise<string> {
+  const digest = await crypto.subtle.digest('SHA-256', data);
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 

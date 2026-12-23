@@ -21,6 +21,7 @@ import { markTripSeen } from '../trips/tripActions.js';
 import { vi } from '../vi.js';
 import { type DriverTab, EmergencyBar, IncidentReport } from './EmergencyBar.js';
 import { type SyncStatus, SyncStatusBar } from './SyncStatusBar.js';
+import { LostPhotos } from './LostPhotos.js';
 import { StopExecution } from './StopExecution.js';
 import { type TripActionProps, TripActions } from './TripActions.js';
 import { WaybillView } from './WaybillView.js';
@@ -192,6 +193,7 @@ export function TripDetailScreen({
       <SyncStatusBar {...sync} />
 
       <main className="driver-main">
+        <LostPhotos db={db} tripId={tripId} captureLocation={captureLocation} onQueued={onQueued} />
         {detail === null && <div className="info-box">{vi.trips.gone}</div>}
         {waybill && <WaybillView waybill={waybill} />}
         {detail && !waybill && (

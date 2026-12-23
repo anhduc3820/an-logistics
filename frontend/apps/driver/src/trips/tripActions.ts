@@ -1,5 +1,5 @@
 import { type DriverEventLocationInput } from '../api/driverApi.js';
-import { recordDriverAction, type TmsDriverDb } from '../db/driverDb.js';
+import { LOCAL_EFFECT_STATUSES, recordDriverAction, type TmsDriverDb } from '../db/driverDb.js';
 import { saveAckedVersion } from './tripStore.js';
 
 type Location = DriverEventLocationInput | null;
@@ -15,7 +15,7 @@ export async function markTripSeen(db: TmsDriverDb, tripId: string): Promise<boo
     async () => {
       const queued = await db.outbox
         .where('status')
-        .equals('PENDING')
+        .anyOf(LOCAL_EFFECT_STATUSES)
         .filter((event) => event.type === 'TRIP_SEEN' && event.tripId === tripId)
         .count();
       if (queued > 0) {

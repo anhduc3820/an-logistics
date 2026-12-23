@@ -6,6 +6,10 @@ export interface SyncStatus {
   pendingCount: number;
   pendingOverdue: boolean;
   warnMinutes: number;
+  /** Sự kiện máy chủ không xử lý được, giữ lại trên máy. */
+  quarantinedCount?: number;
+  /** Ảnh không gửi được, tài xế phải chụp lại. */
+  lostPhotoCount?: number;
   /** Có sự kiện máy chủ trả CONFLICT mà tài xế chưa đóng thông báo (tab 5). */
   conflict?: boolean;
   onDismissConflict?: () => void;
@@ -19,6 +23,8 @@ export function SyncStatusBar({
   pendingCount,
   pendingOverdue,
   warnMinutes,
+  quarantinedCount = 0,
+  lostPhotoCount = 0,
   conflict,
   onDismissConflict,
   onSyncNow,
@@ -30,7 +36,11 @@ export function SyncStatusBar({
         <span className="status-text">
           <span>{isOnline ? vi.home.online : vi.home.offline}</span>
           <strong>
-            {pendingCount > 0 ? vi.home.pendingSync(pendingCount) : vi.home.allSynced}
+            {pendingCount > 0
+              ? vi.home.pendingSync(pendingCount)
+              : quarantinedCount + lostPhotoCount > 0
+                ? vi.home.othersSynced
+                : vi.home.allSynced}
           </strong>
         </span>
         {onSyncNow && (
@@ -48,6 +58,16 @@ export function SyncStatusBar({
       {pendingOverdue && (
         <div className="banner" role="alert">
           <span>{vi.home.pendingWarning(warnMinutes)}</span>
+        </div>
+      )}
+      {lostPhotoCount > 0 && (
+        <div className="banner" role="alert">
+          <span>{vi.lostPhotos.count(lostPhotoCount)}</span>
+        </div>
+      )}
+      {quarantinedCount > 0 && (
+        <div className="banner" role="alert">
+          <span>{vi.home.quarantined(quarantinedCount)}</span>
         </div>
       )}
       {conflict && (

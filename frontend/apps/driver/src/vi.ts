@@ -58,6 +58,9 @@ export const vi = {
     offline: 'Đang ngoại tuyến — thao tác được lưu trên máy',
     pendingSync: (count: number) => `Còn ${String(count)} mục chờ gửi`,
     allSynced: 'Đã đồng bộ tất cả',
+    othersSynced: 'Đã gửi các mục còn lại',
+    quarantined: (count: number) =>
+      `Có ${String(count)} mục chưa gửi được, vẫn lưu trên máy. Vui lòng báo điều phối.`,
     pendingWarning: (minutes: number) =>
       `Có dữ liệu chờ gửi quá ${String(minutes)} phút. Vui lòng kiểm tra kết nối mạng.`,
     syncNow: 'Đồng bộ ngay',
@@ -237,6 +240,19 @@ export const vi = {
       RECIPIENT_NAME: 'Thiếu tên người nhận',
       PALLETS: 'Thiếu số pallet giao hoặc vỏ thu về',
     },
+  },
+  lostPhotos: {
+    title: 'Ảnh không gửi được, hãy chụp lại',
+    hint: 'Các việc sau vẫn được gửi. Nếu đã rời điểm, hãy bấm "Đồng bộ ngay" để thử gửi lại ảnh cũ.',
+    kind: {
+      PHOTO: 'Ảnh hàng hoá hoặc hiện trường',
+      DOCUMENT: 'Ảnh biên bản',
+      SIGNATURE: 'Chữ ký người nhận',
+      ODOMETER: 'Ảnh đồng hồ công-tơ-mét',
+    },
+    saveSignature: 'Lưu chữ ký mới',
+    count: (count: number) =>
+      `Có ${String(count)} ảnh không gửi được. Hãy chụp lại ở trang chủ hoặc trong chuyến.`,
   },
   waybill: {
     open: 'Giấy vận tải',

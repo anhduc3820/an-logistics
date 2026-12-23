@@ -1,5 +1,5 @@
 import { type DriverTrip, type DriverTripsPage } from '../api/driverApi.js';
-import { type TmsDriverDb } from '../db/driverDb.js';
+import { LOCAL_EFFECT_STATUSES, type TmsDriverDb } from '../db/driverDb.js';
 import { replayPendingEffects } from './localEffects.js';
 
 export const TRIPS_CURSOR_KEY = 'tripsCursor';
@@ -35,7 +35,7 @@ async function putTrip(db: TmsDriverDb, trip: DriverTrip, nowIso: string): Promi
   await saveAckedVersion(db, trip.id, acked);
   // Thao tác còn trong hàng chờ chưa tới máy chủ: giữ kết quả của nó trên máy
   const pending = new Set(
-    (await db.outbox.where('status').equals('PENDING').toArray())
+    (await db.outbox.where('status').anyOf(LOCAL_EFFECT_STATUSES).toArray())
       .filter((event) => event.tripId === trip.id)
       .map((event) => event.type),
   );

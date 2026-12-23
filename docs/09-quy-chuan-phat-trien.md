@@ -66,7 +66,7 @@ Phần quan trọng nhất cần kiểm thử kỹ là quy tắc nghiệp vụ (
 | Kiến trúc | `ApplicationModules.verify()`, ArchUnit | Ranh giới phân hệ theo bảng Đ-24, đồ thị phụ thuộc không có vòng; sự kiện giữa phân hệ chỉ do phân hệ chủ phát (`shared.events.<phân hệ>`, ADR-24); `domain/` không import Spring; mỗi use case có đúng một đánh dấu quyền; không gọi `Instant.now()` | Chạy trong mọi PR |
 | Quyền | Kiểm thử chính sách Casbin (không cần HTTP); REST Assured, bảng tham số sinh từ ma trận quyền | Ma trận 5 vai trò × 32 quyền; mọi endpoint × mọi vai trò: 2xx / 403 / 404 đúng mong đợi; bốn ca nhiều máy chủ ở ADR-21 | Bắt buộc, không được bỏ qua |
 | Hợp đồng API | oasdiff | Không có thay đổi phá vỡ trong `v1` (ngoại lệ liệt kê từng dòng ở `api/oasdiff-err-ignore.txt`, mỗi ngoại lệ cần chủ dự án duyệt) | Chạy trong mọi PR |
-| Giao diện đơn vị | Vitest + Testing Library, `fake-indexeddb` | Hàng chờ đồng bộ, xử lý ảnh, hàm định dạng, biểu mẫu phức tạp | Bắt buộc cho bộ đồng bộ |
+| Giao diện đơn vị | Vitest + Testing Library, `fake-indexeddb` | Hàng chờ đồng bộ, xử lý ảnh, hàm định dạng, biểu mẫu phức tạp | Bắt buộc cho bộ đồng bộ. `pnpm test` đo độ phủ và lỗi khi thấp hơn ngưỡng trong `vite.config.ts`: `sync`, `db`, `trips` của ứng dụng tài xế; các trang có biểu mẫu của web điều phối. Ngưỡng là mức đo được, chỉ tăng. Chạy một file: `npx vitest run <file>` |
 | Đầu cuối | Playwright | Luồng điều phối trên màn hình máy tính; luồng tài xế trên màn hình điện thoại giả lập, có ngắt mạng giữa chừng | 10 luồng chính bên dưới |
 | Tải | k6 | 60 tài xế gửi sự kiện, 15 người dùng web, 30 xe gửi vị trí mỗi 15 giây, trong 1 giờ | p95 API < 300 ms, không lỗi; chạy trước M6 trên máy giống mức A |
 

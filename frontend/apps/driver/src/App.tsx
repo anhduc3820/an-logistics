@@ -14,6 +14,7 @@ import { tripIdFromUrl } from './pwa/pushMessage.js';
 import { registerDriverServiceWorker, type SwUpdateHandle } from './pwa/registerSw.js';
 import { ConsentScreen } from './screens/ConsentScreen.js';
 import { LOCAL_SHIFT_KEY } from './trips/localEffects.js';
+import { isPhotoLoss } from './trips/photoRetake.js';
 import { useInShift } from './trips/useInShift.js';
 import { type DriverTab } from './screens/EmergencyBar.js';
 import { DriverHomeScreen } from './screens/DriverHomeScreen.js';
@@ -52,6 +53,18 @@ export function App() {
     useLiveQuery(() => driverDb.outbox.where('status').equals('PENDING').count(), []) ?? 0;
   const rejectedCount =
     useLiveQuery(() => driverDb.outbox.where('status').equals('REJECTED').count(), []) ?? 0;
+  const quarantinedCount =
+    useLiveQuery(
+      () =>
+        driverDb.outbox
+          .where('status')
+          .equals('QUARANTINED')
+          .filter((e) => !isPhotoLoss(e))
+          .count(),
+      [],
+    ) ?? 0;
+  const lostPhotoCount =
+    useLiveQuery(() => driverDb.blobs.where('status').equals('FAILED').count(), []) ?? 0;
   const warnMinutes = bootstrap?.settings.syncPendingWarnMin ?? 30;
   const pendingOverdue =
     useLiveQuery(() => isPendingOverdue(driverDb, warnMinutes), [warnMinutes]) ?? false;
@@ -230,6 +243,8 @@ export function App() {
     pendingCount,
     pendingOverdue,
     warnMinutes,
+    quarantinedCount,
+    lostPhotoCount,
     conflict: hasConflict,
     onDismissConflict: () => {
       setHasConflict(false);
@@ -237,7 +252,7 @@ export function App() {
   };
 
   const handleSyncNow = () => {
-    void syncEngine.syncNow();
+    void syncEngine.syncNow('manual');
   };
 
   const handleLogout = async () => {
@@ -349,6 +364,8 @@ export function App() {
         isOnline={isOnline}
         pendingCount={pendingCount}
         rejectedCount={rejectedCount}
+        quarantinedCount={quarantinedCount}
+        lostPhotoCount={lostPhotoCount}
         pendingOverdue={pendingOverdue}
         isSyncing={isSyncing}
         swUpdate={swUpdate}

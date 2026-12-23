@@ -22,7 +22,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 
 | HTTP | `code` | Khi nào |
 | --- | --- | --- |
-| 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu |
+| 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu. Riêng `events:batch`: sự kiện sai chỉ bị từ chối riêng nó; cả yêu cầu bị từ chối khi có sự kiện không đọc được `eventId` (Đ-61) |
 | 401 | `UNAUTHENTICATED`, `SESSION_REVOKED` | Chưa đăng nhập; phiên bị thu hồi (đăng xuất từ xa) |
 | 403 | `FORBIDDEN` | Thiếu quyền; tự duyệt đề nghị của mình (BR-25) hoặc lần sửa của mình (BR-22, Đ-15) |
 | 404 | `NOT_FOUND` | Không tồn tại hoặc không được xem |
@@ -31,6 +31,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 | 426 | `APP_VERSION_UNSUPPORTED` | Ứng dụng tài xế thấp hơn `driver.min_app_version` (header `X-App-Version`). Riêng `events:batch` vẫn xử lý cả lô và trả kèm `results[]`, `serverTime` (Đ-03) |
 | 429 | `RATE_LIMITED` | Đăng nhập sai quá nhiều, gọi quá nhanh |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; chỉ trả `requestId`, không lộ chi tiết |
+| 503 | `SERVICE_UNAVAILABLE` | Cơ sở dữ liệu hoặc kho tệp tạm thời không dùng được; kèm header `Retry-After` (giây), gửi lại nguyên yêu cầu sau đó (Đ-61) |
 
 Ví dụ phản hồi khi gán xe không đủ điều kiện:
 

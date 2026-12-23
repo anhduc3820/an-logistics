@@ -56,6 +56,12 @@ describe('Nhận, từ chối, thay đổi từ điều phối (P09-T05b, DRV-02
     fireEvent.click(await screen.findByRole('button', { name }));
   }
 
+  it('Thanh đồng bộ không báo "đã đồng bộ tất cả" khi còn mục máy chủ không nhận (EP-003-T02)', () => {
+    render(<SyncStatusBar {...sync} isOnline quarantinedCount={2} />);
+    expect(screen.queryByText(vi.home.allSynced)).toBeNull();
+    expect(screen.getByRole('alert').textContent).toContain(vi.home.quarantined(2));
+  });
+
   it('BR29_mở chuyến được giao thì ghi TRIP_SEEN, không xếp trùng khi còn chờ gửi', async () => {
     await receive();
     open();

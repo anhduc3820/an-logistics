@@ -101,5 +101,19 @@ export default defineConfig({
       '/api': { target: 'http://localhost:8080' },
     },
   },
-  test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'] },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test-setup.ts'],
+    coverage: {
+      include: ['src/{sync,db,trips}/**/*.{ts,tsx}'],
+      exclude: ['**/*.test.{ts,tsx}', 'src/trips/fixtures.ts'],
+      reporter: ['text', 'json-summary'],
+      // Mức đo ngày 2026-12-23 (ENG-606): chỉ được tăng
+      thresholds: {
+        'src/sync/**': { lines: 91, branches: 85 },
+        'src/db/**': { lines: 100, branches: 100 },
+        'src/trips/**': { lines: 94, branches: 78 },
+      },
+    },
+  },
 });

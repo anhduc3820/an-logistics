@@ -54,6 +54,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-56 | P26 (2026-12-15): khung triển khai và bảo trì 03:00–06:00 (thay 22:00–05:00), sao lưu full và differential dời 02:00 → 03:30 | 8 | Chốt · đã gộp |
 | Đ-59 | Tham số lọc ở máy chủ cho `/audit-log` (`action`) và `/paperwork` (`orderCode`, `from`, `to`) (2026-12-18) | 4 | Chốt · đã gộp |
 | Đ-60 | Quyết định ngày 2026-12-22 sau đợt rà soát (DEC-01 đến DEC-21), kèm danh sách còn chờ xác nhận và còn mở | 2, 5 | Đã ghi vào tab; chưa hiện thực, một phần tạm quyết |
+| Đ-61 | Lỗi của một sự kiện tài xế không làm hỏng cả lô; `503 SERVICE_UNAVAILABLE` cho lỗi tạm thời (2026-12-22) | 4, 5 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2176,3 +2177,16 @@ Nguồn: chủ dự án trả lời 11 câu hỏi của đợt rà soát ([danh 
 | DEC-21 | Khoá Vietmap và bản đồ nền đã đăng | Chủ dự án | Chưa định | ENG-209 |
 | – | Người giữ từng vai trò; đầu mối và nhóm nghiệm thu | Khách | Chưa định | Tạo tài khoản `prod`, nghiệm thu |
 | – | Zalo Official Account đã xác thực | Khách | Chưa định | Kênh Zalo ZNS (ADR-28) |
+
+## Đ-61. Cô lập lỗi từng sự kiện tài xế (2026-12-22)
+
+**Vênh:** Đ-02 coi `REJECTED` luôn là lỗi của ứng dụng, và một lỗi bất ngờ ở một sự kiện làm cả lô trả `500` dù các sự kiện trước đã lưu. Ứng dụng gửi lại mãi cùng một lô (ENG-010, EP-003-T03).
+
+**Chốt cho `POST /api/v1/driver/events:batch`:**
+
+1. Mỗi sự kiện được đọc, kiểm tra và xử lý riêng. Sự kiện sai định dạng hoặc có trường lạ: `REJECTED` với `reasonCode` `MALFORMED_REQUEST`; thiếu trường bắt buộc: `VALIDATION_FAILED`. Không đọc được `eventId` thì không trả được kết quả cho sự kiện đó, nên cả yêu cầu nhận `400 MALFORMED_REQUEST`.
+2. Lỗi tạm thời dừng lô và trả `503 SERVICE_UNAVAILABLE` kèm `Retry-After`: mất kết nối hoặc hết kết nối cơ sở dữ liệu, chờ khoá quá hạn, deadlock, khoá lạc quan, kho ảnh không dùng được. Sự kiện đã lưu trước đó trả `DUPLICATE` ở lần gửi lại. Lỗi xảy ra trước khi vào xử lý lô (đọc phiên đăng nhập) vẫn là `500`; ứng dụng cũng chờ rồi gửi lại, không mất sự kiện nào.
+3. Lỗi khác: hoàn tác riêng sự kiện đó, trả `REJECTED` với `reasonCode` `INTERNAL_ERROR`, xử lý tiếp các sự kiện sau. Đây là `REJECTED` duy nhất không phải lỗi của ứng dụng.
+4. Mọi `REJECTED` vẫn đếm ở `tms.driver_events.received{result=REJECTED}` (cảnh báo tab 8 không đổi). Lỗi máy chủ đếm thêm ở `tms.driver_events.internal_errors`; log chỉ có mã sự kiện và tên lớp lỗi.
+5. `PhoneLocationsRecorded` mang chính `eventId` của sự kiện `LOCATION_SAMPLES`, nên gửi lại cùng lô không ghi điểm vị trí hai lần.
+6. Kho tệp trả `401`, `403`, `408`, `429`, `5xx` hoặc không trả lời thì coi là tạm thời, ở mọi endpoint. `403` là quyền của máy chủ, không phải lỗi của ảnh.

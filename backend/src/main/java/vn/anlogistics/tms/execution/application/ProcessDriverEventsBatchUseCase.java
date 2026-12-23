@@ -41,13 +41,16 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
  * Use case tiếp nhận lô sự kiện từ ứng dụng tài xế ({@code POST /api/v1/driver/events:batch}): sắp xếp theo
  * {@code deviceTime}, xử lý từng sự kiện trong giao dịch riêng, kiểm BR-15, BR-17, BR-28, đếm số đo
  * {@code tms.driver_events.received} và vẫn xử lý trọn lô khi phiên bản ứng dụng thấp hơn
- * {@code driver.min_app_version} (Đ-02, Đ-03).
+ * {@code driver.min_app_version} (Đ-02, Đ-03). Lỗi tạm thời (cơ sở dữ liệu, kho ảnh) dừng lô và trả 503; mọi lỗi khác
+ * chỉ từ chối đúng sự kiện đó với {@code INTERNAL_ERROR} (Đ-61).
  */
 @Service
 public class ProcessDriverEventsBatchUseCase {
 
     private static final Logger log = LoggerFactory.getLogger(ProcessDriverEventsBatchUseCase.class);
     public static final String METRIC_EVENTS_RECEIVED = "tms.driver_events.received";
+    /** Bộ đếm riêng: nhãn của {@code received} phải giữ nguyên vì cảnh báo ở alarms.tf đọc theo nhãn đó. */
+    public static final String METRIC_INTERNAL_ERRORS = "tms.driver_events.internal_errors";
 
     private final DriverEventStore driverEventStore;
     private final ShiftStore shiftStore;
@@ -89,7 +92,11 @@ public class ProcessDriverEventsBatchUseCase {
         }
     }
 
-    public record BatchCommand(UUID deviceId, List<DriverEventBatchEngine.IncomingEvent> events) {}
+    /** Sự kiện đọc được {@code eventId} nhưng sai định dạng hoặc thiếu trường. */
+    public record InvalidEvent(UUID eventId, ErrorCode code) {}
+
+    public record BatchCommand(
+            UUID deviceId, List<DriverEventBatchEngine.IncomingEvent> events, List<InvalidEvent> invalidEvents) {}
 
     public record EventResultItem(
             UUID eventId,
@@ -110,7 +117,7 @@ public class ProcessDriverEventsBatchUseCase {
 
     @RequiresPermission(Permission.DRIVER_SELF)
     public BatchResult execute(BatchCommand command, @Nullable String appVersionHeader, Actor actor) {
-        if (command.events().size() > DriverEventBatchEngine.MAX_BATCH_SIZE) {
+        if (command.events().size() + command.invalidEvents().size() > DriverEventBatchEngine.MAX_BATCH_SIZE) {
             throw new BusinessRuleViolation(
                     ErrorCode.VALIDATION_FAILED,
                     List.of(new FieldViolation(
@@ -118,7 +125,19 @@ public class ProcessDriverEventsBatchUseCase {
                             "MAX_SIZE",
                             "Tối đa " + DriverEventBatchEngine.MAX_BATCH_SIZE + " sự kiện mỗi lần gửi")));
         }
+        try {
+            return processBatch(command, appVersionHeader, actor);
+        } catch (RuntimeException ex) {
+            // cả lỗi trước sự kiện đầu tiên, ví dụ hết kết nối khi đọc cấu hình
+            if (TemporaryFailure.isTemporary(ex)) {
+                log.warn("driver_events_postponed error={}", ex.getClass().getName());
+                throw new BusinessRuleViolation(ErrorCode.SERVICE_UNAVAILABLE);
+            }
+            throw ex;
+        }
+    }
 
+    private BatchResult processBatch(BatchCommand command, @Nullable String appVersionHeader, Actor actor) {
         UUID companyId = actor.companyId();
         Instant serverTime = Instant.now(clock);
         String minAppVersion = settingsApi.get(companyId, SettingKey.DRIVER_MIN_APP_VERSION);
@@ -126,15 +145,14 @@ public class ProcessDriverEventsBatchUseCase {
         boolean upgradeRequired = !AppVersionComparator.isSupported(appVersionHeader, minAppVersion);
 
         List<DriverEventBatchEngine.IncomingEvent> ordered = DriverEventBatchEngine.sortByDeviceTime(command.events());
-        List<EventResultItem> results = new ArrayList<>(ordered.size());
+        List<EventResultItem> results =
+                new ArrayList<>(ordered.size() + command.invalidEvents().size());
 
         for (DriverEventBatchEngine.IncomingEvent incoming : ordered) {
-            DriverEventBatchEngine.EventOutcome outcome = processInNewTransaction(
+            DriverEventBatchEngine.EventOutcome outcome = processIsolated(
                     companyId, actor.userId(), command.deviceId(), incoming, serverTime, maxSkewMinutes);
 
-            meterRegistry
-                    .counter(METRIC_EVENTS_RECEIVED, "result", outcome.result().name())
-                    .increment();
+            countReceived(outcome.result());
 
             if (outcome.result() == DriverEventBatchResult.REJECTED) {
                 log.warn(
@@ -149,7 +167,61 @@ public class ProcessDriverEventsBatchUseCase {
                     new EventResultItem(outcome.eventId(), outcome.result(), outcome.flags(), outcome.rejectReason()));
         }
 
+        for (InvalidEvent invalid : command.invalidEvents()) {
+            countReceived(DriverEventBatchResult.REJECTED);
+            log.warn(
+                    "driver_event_rejected eventId={} reason={} appVersion={}",
+                    invalid.eventId(),
+                    invalid.code(),
+                    appVersionHeader);
+            results.add(new EventResultItem(
+                    invalid.eventId(),
+                    DriverEventBatchResult.REJECTED,
+                    List.of(),
+                    invalid.code().name()));
+        }
+
         return new BatchResult(results, serverTime, upgradeRequired, minAppVersion);
+    }
+
+    private void countReceived(DriverEventBatchResult result) {
+        meterRegistry.counter(METRIC_EVENTS_RECEIVED, "result", result.name()).increment();
+    }
+
+    /**
+     * Lỗi tạm thời ném ra ngoài: các sự kiện trước đã lưu, lần gửi lại chúng trả {@code DUPLICATE}. Lỗi khác sẽ lặp lại ở
+     * mọi lần gửi, nên chỉ từ chối sự kiện này để không chặn các sự kiện sau.
+     */
+    private DriverEventBatchEngine.EventOutcome processIsolated(
+            UUID companyId,
+            UUID driverUserId,
+            UUID deviceId,
+            DriverEventBatchEngine.IncomingEvent incoming,
+            Instant serverTime,
+            int maxSkewMinutes) {
+        try {
+            return processInNewTransaction(companyId, driverUserId, deviceId, incoming, serverTime, maxSkewMinutes);
+        } catch (RuntimeException ex) {
+            // chỉ ghi tên lớp lỗi: thông điệp có thể chứa dữ liệu của sự kiện
+            if (TemporaryFailure.isTemporary(ex)) {
+                log.warn(
+                        "driver_event_postponed eventId={} error={}",
+                        incoming.eventId(),
+                        ex.getClass().getName());
+                throw ex;
+            }
+            meterRegistry.counter(METRIC_INTERNAL_ERRORS).increment();
+            log.error(
+                    "driver_event_failed eventId={} error={}",
+                    incoming.eventId(),
+                    ex.getClass().getName());
+            return new DriverEventBatchEngine.EventOutcome(
+                    incoming.eventId(),
+                    DriverEventBatchResult.REJECTED,
+                    List.of(),
+                    ErrorCode.INTERNAL_ERROR.name(),
+                    null);
+        }
     }
 
     private DriverEventBatchEngine.EventOutcome processInNewTransaction(
