@@ -1,0 +1,192 @@
+# EP-028 - Performance and maintainability after measurement
+
+## Metadata
+
+- ID: EP-028
+- Status: DRAFT
+- Created: 2026-12-22
+- Updated: 2026-12-22
+- Source: import of docs/improvement-plan (ENG-603, ENG-604, ENG-605, ENG-607)
+- Base commit: b7704bb
+- Verification: NOT_VERIFIED
+- Verified design: -
+- Implementation: NOT_STARTED
+- Review: NOT_REVIEWED
+
+## 1. Objective
+
+Improve speed and structure only where a measurement or a coming change shows the need.
+
+Out of scope: rewriting of modules that work.
+
+## 2. Business Requirements
+
+| ID | Requirement | Source |
+| --- | --- | --- |
+| BRQ1 | Verify photos before opening the transaction | [ENG-603](../../improvement-plan/03-engineering-backlog.md#eng-603--verify-photos-before-opening-the-transaction): IMP-027, AUD-17, TD-08 |
+| BRQ2 | Split the largest backend classes | [ENG-604](../../improvement-plan/03-engineering-backlog.md#eng-604--split-the-largest-backend-classes): IMP-034, AUD-25, TD-01 |
+| BRQ3 | Split the largest admin pages | [ENG-605](../../improvement-plan/03-engineering-backlog.md#eng-605--split-the-largest-admin-pages): IMP-034, AUD-25, TD-02 |
+| BRQ4 | Measure the first load and split routes if needed | [ENG-607](../../improvement-plan/03-engineering-backlog.md#eng-607--measure-the-first-load-and-split-routes-if-needed): IMP-036, AUD-27, TD-17 |
+
+## 3. Existing Implementation
+
+Taken from the source, not checked again during the import.
+
+| Fact | Evidence | Label |
+| --- | --- | --- |
+| `ProofObjectVerifier.verify` calls `headObject` and `getObject` inside the transaction of the event. | ENG-603 | OBSERVED |
+| One class holds trips, stops, tasks, assignments and overlap queries. | ENG-604 | OBSERVED |
+| Table, dialogs and forms are in one file. | ENG-605 | OBSERVED |
+| `frontend/apps/admin/src/router.tsx:1-34` imports every page directly. | ENG-607 | OBSERVED |
+
+## 4. Gap Analysis
+
+| Requirement | Problem today |
+| --- | --- |
+| BRQ1 | Each photo is downloaded from S3 while a database connection is held. |
+| BRQ2 | `TripStore` has over 1,200 lines, which makes reviews slow and errors likely. |
+| BRQ3 | `VehiclesPage.tsx` and `DriversPage.tsx` have over 700 lines each. |
+| BRQ4 | All admin pages are in the first load; the size is not known. |
+
+## 5. Proposed Solution
+
+Decide with the numbers of the load test and of the build. Split large files without changing behaviour.
+
+- **Needs these plans first:** EP-003 (EP-003-T03, EP-003-T05, EP-003-T06); EP-006 (EP-006-T02, EP-006-T03); EP-009 (EP-009-T04)
+- **Why these tasks belong together:** All depend on measured need, and none changes a business rule.
+
+## 6. Technical Design
+
+### Architecture
+
+- **EP-028-T01:** execution
+- **EP-028-T02:** dispatch, order
+- **EP-028-T03:** admin
+- **EP-028-T04:** admin, CI
+
+### Database changes
+
+None.
+
+### API changes
+
+None.
+
+### Compatibility
+
+- **EP-028-T01:** Same reason codes for refused proofs.
+- **EP-028-T03:** Same interface.
+- **EP-028-T04:** Same pages.
+
+### Transactions, concurrency and failure
+
+- **EP-028-T01:** Object deleted between check and commit: the same small window as today. A duplicate event must not download photos again.
+- **EP-028-T02:** Conflicts with open branches: agree on the moment.
+- **EP-028-T03:** State shared between table and dialog.
+- **EP-028-T04:** A page file is missing after a deployment while the tab is open: reload once.
+
+### Security
+
+- **EP-028-T01:** Keys of other companies are refused before any storage call.
+
+## 7. Implementation Tasks
+
+### EP-028-T01 · Verify photos before opening the transaction
+
+- Status: PENDING
+- Source: [ENG-603](../../improvement-plan/03-engineering-backlog.md#eng-603--verify-photos-before-opening-the-transaction) · Execution · size M · gate G4
+- Priority: P2
+- Depends on: EP-003-T03, EP-009-T04, EP-003-T05
+- Files: `backend/src/main/java/vn/anlogistics/tms/execution/application/ProcessDriverEventsBatchUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/execution/application/ProofCollector.java`, `backend/src/main/java/vn/anlogistics/tms/execution/infrastructure/ProofObjectVerifier.java`, `backend/src/main/java/vn/anlogistics/tms/execution/application/DriverEventContext.java`, `backend/src/main/java/vn/anlogistics/tms/execution/application/BackfillEventsUseCase.java`, `backend/src/test/java/vn/anlogistics/tms/execution/TaskCompletedIT.java`
+- Description: Each photo is downloaded from S3 while a database connection is held.
+- Implementation: Before the transaction of an event, verify the keys from its payload and pass the results through `DriverEventContext`. The handler uses the result and calls no storage. Do this only if the report of ENG-601 shows waiting connections; otherwise close it as `NOT_NEEDED`, with the numbers.
+- Tests: TC-603-U1, TC-603-I1 (section 8)
+- Acceptance criteria:
+  - [ ] EP-028-T01-AC1: No storage request happens while a connection is held in the driver event path
+
+### EP-028-T02 · Split the largest backend classes
+
+- Status: PENDING
+- Source: [ENG-604](../../improvement-plan/03-engineering-backlog.md#eng-604--split-the-largest-backend-classes) · Dispatch, order · size M · gate G4
+- Priority: P3
+- Depends on: EP-006-T02, EP-006-T03
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`, `backend/src/main/java/vn/anlogistics/tms/order/infrastructure/OrderStore.java`
+- Description: `TripStore` has over 1,200 lines, which makes reviews slow and errors likely.
+- Implementation: Move code only, one table group per PR: stops and tasks, assignments, then `OrderStore`. Do it just before the next change in the same place, never as a large project.
+- Tests: TC-604-I1 (section 8)
+- Acceptance criteria:
+  - [ ] EP-028-T02-AC1: The diff contains moved code and new constructors only
+  - [ ] EP-028-T02-AC2: Each new class has one stated purpose
+
+### EP-028-T03 · Split the largest admin pages
+
+- Status: PENDING
+- Source: [ENG-605](../../improvement-plan/03-engineering-backlog.md#eng-605--split-the-largest-admin-pages) · Fleet, admin · size M · gate G4
+- Priority: P3
+- Depends on: EP-003-T06
+- Files: `frontend/apps/admin/src/features/fleet/VehiclesPage.tsx`, `frontend/apps/admin/src/features/fleet/DriversPage.tsx`
+- Description: `VehiclesPage.tsx` and `DriversPage.tsx` have over 700 lines each.
+- Implementation: Move dialogs into their own files, one page per PR, just before the next change there.
+- Tests: TC-605-U1 (section 8)
+- Acceptance criteria:
+  - [ ] EP-028-T03-AC1: No page file has more than 400 lines after its PR
+
+### EP-028-T04 · Measure the first load and split routes if needed
+
+- Status: PENDING
+- Source: [ENG-607](../../improvement-plan/03-engineering-backlog.md#eng-607--measure-the-first-load-and-split-routes-if-needed) · Frontend · size S · gate G4
+- Priority: P3
+- Depends on: -
+- Files: `frontend/apps/admin/src/router.tsx`, `frontend/apps/admin/vite.config.ts`, `.github/workflows/pr.yml`
+- Description: All admin pages are in the first load; the size is not known.
+- Implementation: Print the compressed size of the first load for both apps in CI. If the admin app is above the limit chosen by the owner, load map, reports and settlement on demand.
+- Tests: TC-607-U1, TC-607-E1 (section 8)
+- Acceptance criteria:
+  - [ ] EP-028-T04-AC1: The size is printed in every PR that changes the frontend
+
+## 8. Testing Strategy
+
+General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strategy.md). Test IDs come from the source.
+
+| Scenario | Level | Task | Runs |
+| --- | --- | --- | --- |
+| `TC-603-U1` No storage call inside the transaction (test double that checks `TransactionSynchronizationManager`) | unit | EP-028-T01 | here |
+| `TC-603-I1` Existing proof tests stay unchanged | integration | EP-028-T01 | CI |
+| `TC-604-I1` All existing tests stay unchanged and pass | integration | EP-028-T02 | CI |
+| `TC-605-U1` Existing tests unchanged; one component test per moved dialog | unit | EP-028-T03 | here |
+| `TC-607-U1` Loading state and reload on a missing file | unit | EP-028-T04 | here |
+| `TC-607-E1` Existing flows pass unchanged | e2e or manual | EP-028-T04 | CI, staging or device |
+
+## 9. Risks & Assumptions
+
+| Item | Label | Effect if wrong | Answer needed from |
+| --- | --- | --- | --- |
+| The facts in section 3 are still true in the current code | NEEDS_VERIFICATION | The design may not fit | `/verify-plan` |
+| EP-028-T01: Only if the load test shows waiting connections. Otherwise closed as NOT_NEEDED | NEEDS_VERIFICATION | The task may not be needed, or needs a new design | See task |
+| EP-028-T04: The second half depends on a size limit that the owner has not set | NEEDS_VERIFICATION | The task may not be needed, or needs a new design | See task |
+
+## 10. Implementation Progress
+
+- Branch: -
+- Changed files: -
+- Blockers: -
+- Next action: Run `/verify-plan EP-028`
+
+## 11. Test Evidence
+
+| Date | Task | Command | Result | Evidence |
+| --- | --- | --- | --- | --- |
+
+## 12. Review Findings
+
+| ID | Severity | State | Summary |
+| --- | --- | --- | --- |
+
+## 13. Final Acceptance
+
+- [ ] All tasks are ACCEPTED or dropped with agreement
+- [ ] Every acceptance criterion is VERIFIED
+- [ ] CI is green: <link>
+- [ ] No BLOCKER, CRITICAL or MAJOR finding is open
+- [ ] Specification and `api/openapi.yaml` match the code
+- Accepted by: -

@@ -1,0 +1,323 @@
+{
+  "plans": [
+    {
+      "slug": "production-storage-and-integration-settings",
+      "title": "Production storage and explicit integration settings",
+      "tasks": ["ENG-001", "ENG-002", "ENG-003", "ENG-504"],
+      "objective": "Make sure that a server started from the generated settings stores photos in S3 and never falls back silently to local storage or simulated integrations. Today a delivery photo on AWS would be written into the container and lost at the next deployment.",
+      "outOfScope": "the first AWS deployment itself, and time limits for storage calls.",
+      "solution": "Correct the settings of the `aws` profile first, prove them in CI with the real generated environment file, extend the check after deployment, and then require an explicit state for each integration.",
+      "why": "All four change the start-up configuration (`application-aws.yaml`, `render-env.sh`, the start-up guard and the smoke test).",
+      "risks": [{ "item": "The check after deployment (ENG-003) can be shown on a real server only after the first staging deployment", "label": "ASSUMED", "effect": "Its evidence stays open until staging exists", "from": "Project owner (DEC-01)" }]
+    },
+    {
+      "slug": "decisions-and-guidance",
+      "title": "Written decisions and truthful guidance",
+      "tasks": ["ENG-004", "ENG-514"],
+      "objective": "Record the decisions of 2026-12-22 in the specification, get the missing confirmations of the client, and make the guidance for coding agents agree with the code.",
+      "outOfScope": "application code, and the legal review.",
+      "solution": "One new errata entry holds the decisions with their state. `CLAUDE.md` is checked against the code, statement by statement.",
+      "why": "Both change documents only, and every later plan relies on them.",
+      "risks": [{ "item": "The client answers late", "label": "ASSUMED", "effect": "Work continues on decisions that the owner took for now; a different answer means revision of finished work", "from": "Client, accountant, dispatcher" }]
+    },
+    {
+      "slug": "driver-sync-reliability",
+      "title": "Reliable upload queue between phone and server",
+      "tasks": ["ENG-008", "ENG-009", "ENG-010", "ENG-105", "ENG-602", "ENG-606"],
+      "objective": "One refused event, one lost photo or one slow storage call must no longer block or lose the work of a driver.",
+      "outOfScope": "owner of the queue, handing over events to the office, and logout.",
+      "solution": "The app learns to tell errors apart and to isolate one event. Only then does the server answer per event. Photos that cannot be uploaded and slow storage get a defined end. A coverage threshold protects the code afterwards.",
+      "why": "They share the sync engine, the batch endpoint and the meaning of temporary and final errors.",
+      "risks": [{ "item": "The new app is on all phones before the server change of ENG-010 is released", "label": "ASSUMED", "effect": "Old apps would lose events with unknown results. Before the pilot no real phone is in use, so both may go out together", "from": "Project owner" }]
+    },
+    {
+      "slug": "driver-event-handover",
+      "title": "Ownership and handover of undelivered driver events",
+      "tasks": ["ENG-101", "ENG-102", "ENG-103", "ENG-104"],
+      "objective": "Every event on a phone belongs to one driver. An event that cannot be processed reaches the office instead of blocking the phone or disappearing.",
+      "outOfScope": "resolving a conflict in favour of the driver.",
+      "solution": "A new version of the local database stores the owner. The server gets an intake for undeliverable events, the app uses it, and the office sees the result.",
+      "why": "One workflow from the phone to the office screen. The phone part is useless without the intake and the screen.",
+      "risks": [{ "item": "ENG-102 is on the server before ENG-103 is on phones", "label": "ASSUMED", "effect": "The app would call an endpoint that does not exist", "from": "Release order" }]
+    },
+    {
+      "slug": "orders-always-have-a-next-step",
+      "title": "Orders always have a next step after exceptions",
+      "tasks": ["ENG-011", "ENG-012", "ENG-202", "ENG-203", "ENG-204", "ENG-205"],
+      "objective": "After a skipped stop, a failed pickup, a cancelled trip or a late cancellation, every unfinished order is planned again or has an open work item.",
+      "outOfScope": "locks against parallel planning, and the charge for vain journeys (DEC-13).",
+      "solution": "Use the existing release of stop tasks, `ReturnCargo` and work items for each exception. Start with skipped stops, because the later cases use the same mechanism.",
+      "why": "One business rule for all cases, and the same central classes for trips, returned goods and work items.",
+      "risks": [{ "item": "ENG-204 and ENG-205 are due later (gate G3) than the rest (gate G1)", "label": "ASSUMED", "effect": "The review of the plan waits for two small tasks; if the pilot is urgent, move them to an own plan with the consent of the user", "from": "Project owner" }]
+    },
+    {
+      "slug": "planning-integrity",
+      "title": "Planning integrity under parallel work",
+      "tasks": ["ENG-106", "ENG-108", "ENG-109", "ENG-301", "ENG-111"],
+      "objective": "Two dispatchers, or a dispatcher and an order clerk, working at the same moment cannot assign a truck twice or plan a cancelled order. Contradictions that still occur are found the same night.",
+      "outOfScope": "races in settlement (ENG-107) and work items for each contradiction (ENG-112).",
+      "solution": "First tests that show the races, then locks in the order trip, orders by ID, resources by ID. New warnings are asked again at dispatch. A nightly read-only check watches the rules.",
+      "why": "They share assignment and dispatch code and the same test helper. The nightly check proves the same rules on real data.",
+      "risks": [{ "item": "The locks do not slow down normal planning with one dispatcher", "label": "ASSUMED", "effect": "Longer answer times; measured by the load test ENG-601", "from": "Load report" }]
+    },
+    {
+      "slug": "sos-always-available",
+      "title": "SOS is always available to the driver",
+      "tasks": ["ENG-013", "ENG-014"],
+      "objective": "A driver can send an SOS at any time, also outside a shift, and sees honestly whether it has arrived.",
+      "outOfScope": "duty list, hotline and night rehearsal (ENG-015), and duplicate alerts (ENG-114).",
+      "solution": "The server skips the shift check for SOS only. The app shows the button at all times, together with the real state of the message.",
+      "why": "Server and app are two halves of one function.",
+      "risks": []
+    },
+    {
+      "slug": "password-change-and-login",
+      "title": "Forced password change and safe login",
+      "tasks": ["ENG-201", "ENG-501", "ENG-502"],
+      "objective": "A temporary password must be changed before the system can be used, on the phone as well as on the server. The login does not reveal which accounts exist.",
+      "outOfScope": "limits per source and hashed session identifiers.",
+      "solution": "The driver app gets the missing screen first. Then the server enforces the change for every request, except for those that save recorded work and SOS.",
+      "why": "One login workflow. The server rule would lock out drivers without the new screen.",
+      "risks": [{ "item": "ENG-201 is on all phones before ENG-501 is released", "label": "ASSUMED", "effect": "Drivers with a temporary password are locked out. Before the pilot both may go out together", "from": "Release order" }]
+    },
+    {
+      "slug": "first-staging-and-recovery-proof",
+      "title": "First staging environment, recovery and load proof",
+      "tasks": ["ENG-005", "ENG-006", "ENG-007", "ENG-601"],
+      "objective": "The system runs once on real infrastructure. Deployment, rollback, alarms, restore and expected load are proven with dates and numbers.",
+      "outOfScope": "production, and corrections that follow from the measurements.",
+      "solution": "The owner prepares the AWS account and applies the infrastructure according to the runbook. Then come deployment, rehearsals and load test on this environment.",
+      "why": "All need the same environment and are drills with a written result.",
+      "risks": [{ "item": "Only the project owner applies infrastructure and sets secrets", "label": "VERIFIED", "effect": "An agent prepares and checks, but never runs `terraform apply`", "from": "`CLAUDE.md`, `AGENTS.md`" }]
+    },
+    {
+      "slug": "legal-review-and-licence-data",
+      "title": "Legal review and licence data of the company",
+      "tasks": ["ENG-512", "ENG-513"],
+      "objective": "A professional confirms the rules about licences, waybill, retention and hosting. The office can enter the licence data that the waybill needs.",
+      "outOfScope": "moving the 750 kg limit into the rule table (ENG-311).",
+      "solution": "Collect the questions with the present behaviour for the adviser, record the answers in the specification, then build the missing screen.",
+      "why": "The screen depends on the answer about the waybill fields.",
+      "risks": []
+    },
+    {
+      "slug": "initial-data-import",
+      "title": "Import of the initial master data",
+      "tasks": ["ENG-210", "ENG-211"],
+      "objective": "Customers, locations, trucks, drivers and recurring orders of the client are in the system before the pilot.",
+      "outOfScope": "a permanent import function in the user interface.",
+      "solution": "A repeatable command-line import with a dry run, first for customers and locations, then for the data that refers to them.",
+      "why": "The second part uses the tool and the data of the first.",
+      "risks": [{ "item": "Format and quality of the client's files are unknown", "label": "NEEDS_VERIFICATION", "effect": "Mapping and effort can change", "from": "Client (DEC-18)" }]
+    },
+    {
+      "slug": "field-readiness",
+      "title": "Field readiness on real phones",
+      "tasks": ["ENG-206", "ENG-207", "ENG-015"],
+      "objective": "Camera, offline work, messages and the SOS chain are proven on the phones that the drivers really use, also at night.",
+      "outOfScope": "apps in the stores, and new functions.",
+      "solution": "Correct the known camera defect, test every phone model on staging, then enter the duty list and rehearse one SOS at night.",
+      "why": "The proof of all three needs real phones and staging.",
+      "risks": [{ "item": "The cause of the blank camera preview is not proven yet", "label": "NEEDS_VERIFICATION", "effect": "The correction may need another approach", "from": "Test on a real phone" }]
+    },
+    {
+      "slug": "late-changes-after-closing",
+      "title": "Late changes after a closed period",
+      "tasks": ["ENG-107", "ENG-110", "ENG-401", "ENG-402"],
+      "objective": "A change that arrives after closing is recorded, shown to the accountant and resolved. Parallel recalculation gives one correct result.",
+      "outOfScope": "the check before closing, and the supplementary line in the next period.",
+      "solution": "Prove the races around closing, bring the calculation of billable facts into one place under a lock, then store and show discrepancies instead of dropping them.",
+      "why": "Same listeners, same tables and the same tests around closing.",
+      "risks": [{ "item": "ENG-107 may find defects that belong to ENG-401 or ENG-403", "label": "ASSUMED", "effect": "Note them in the plan that holds the task; ENG-403 is in another plan", "from": "Test result" }]
+    },
+    {
+      "slug": "period-closing-readiness",
+      "title": "Readiness check before closing a period",
+      "tasks": ["ENG-403", "ENG-404", "ENG-405", "ENG-406", "ENG-407"],
+      "objective": "The accountant sees everything that is unfinished before closing and confirms it consciously. No gap is closed silently.",
+      "outOfScope": "amounts, and work that is finished after closing.",
+      "solution": "Settlement learns about pending corrections. A readiness report lists blockers and warnings. Closing demands acknowledgement, and the office gets the dialog for it.",
+      "why": "One workflow of the accountant. The server rule and the dialog must be released together.",
+      "risks": [{ "item": "ENG-405 and ENG-406 go out in the same release", "label": "ASSUMED", "effect": "The old screen cannot confirm warnings, so nobody could close a period", "from": "Release order" }]
+    },
+    {
+      "slug": "corrections-and-statement-clarity",
+      "title": "Correction rules and clear statements",
+      "tasks": ["ENG-409", "ENG-410", "ENG-411", "ENG-412", "ENG-116", "ENG-413"],
+      "objective": "Corrections cannot avoid the approval of a second person, every completed trip can be found for correction, and the statement does not suggest something that is not true.",
+      "outOfScope": "charging rules and amounts.",
+      "solution": "Small, separate changes of the correction rule, the search and the columns of the statement.",
+      "why": "All serve the accountant's check before closing and touch the correction rule or the statement lines.",
+      "risks": []
+    },
+    {
+      "slug": "real-gps-provider",
+      "title": "Real GPS provider and proven distance",
+      "tasks": ["ENG-307", "ENG-308", "ENG-309"],
+      "objective": "Positions of all trucks come from the real provider, and the distance in the statement is compared with the odometer.",
+      "outOfScope": "a forecast of arrival times.",
+      "solution": "Choose the interface after a trial and record it in an ADR, build the adapter behind the existing port, then compare for one week.",
+      "why": "Three steps of one integration.",
+      "risks": [{ "item": "Interface, limits and accuracy of the provider are unknown", "label": "NEEDS_VERIFICATION", "effect": "The adapter cannot be designed in detail before the choice", "from": "Client (DEC-14)" }]
+    },
+    {
+      "slug": "pilot",
+      "title": "Pilot beside the present process",
+      "tasks": ["ENG-515"],
+      "objective": "The system proves itself in real operation beside the present process, until the client accepts it.",
+      "outOfScope": "new functions during the pilot.",
+      "solution": "Start with two trucks, then all. Weekly review, stop rules, and comparison of one full period line by line.",
+      "why": "A single long activity that needs the results of most earlier plans.",
+      "risks": [{ "item": "The source lists ENG-405 and ENG-406 as dependencies, but the pilot may start before them; they are needed for its first closing", "label": "VERIFIED", "effect": "The checker shows the pilot as not ready until both are done. An earlier start needs a decision that is written into this plan", "from": "Project owner" }]
+    },
+    {
+      "slug": "dispatcher-alerts",
+      "title": "Early alerts for the dispatcher",
+      "tasks": ["ENG-302", "ENG-303", "ENG-304", "ENG-112"],
+      "objective": "The office learns by itself that a trip is not accepted, not started or late, that a driver is no longer available, or that data contradict each other.",
+      "outOfScope": "forecast of arrival times and automatic new planning.",
+      "solution": "New types of work items with jobs or events that open and close them. The minutes are settings.",
+      "why": "All extend the same list of work items and its screen.",
+      "risks": [{ "item": "The start values 60, 15 and 30 minutes fit the daily work", "label": "ASSUMED", "effect": "Too many or too late alerts; change the setting", "from": "Dispatcher (DEC-10)" }]
+    },
+    {
+      "slug": "conflict-resolution",
+      "title": "Resolve sync conflicts in both directions",
+      "tasks": ["ENG-305", "ENG-306"],
+      "objective": "If phone and office disagree, the dispatcher can accept what the driver really did, not only close the message.",
+      "outOfScope": "automatic resolution.",
+      "solution": "A second outcome that uses the path of later entry with the original time of the device, and a dialog that shows both sides.",
+      "why": "Server rule and dialog of one decision.",
+      "risks": []
+    },
+    {
+      "slug": "supplementary-statement-line",
+      "title": "Supplementary statement line for work after closing",
+      "tasks": ["ENG-408"],
+      "objective": "Work that is finished after closing is billed in the next period, without changing the closed statement and without counting anything twice.",
+      "outOfScope": "amounts.",
+      "solution": "A second kind of statement line, created by the accountant from a discrepancy.",
+      "why": "One large change of the statement table that takes two releases.",
+      "risks": []
+    },
+    {
+      "slug": "map-pin-for-one-off-addresses",
+      "title": "Map pin for one-off addresses",
+      "tasks": ["ENG-208", "ENG-209"],
+      "objective": "An address that is used once gets an exact position, so that navigation and arrival checks work.",
+      "outOfScope": "changes of the address catalogue.",
+      "solution": "Extract the point editor from the large order form without changing its behaviour, then add search and pin.",
+      "why": "The first task only prepares the second.",
+      "risks": []
+    },
+    {
+      "slug": "operations-visibility-and-event-replay",
+      "title": "Visible integrations, event replay and separate migrations",
+      "tasks": ["ENG-505", "ENG-506", "ENG-507"],
+      "objective": "Administrators see which integration really works, failed events can be processed again, and a migration can fail without stopping the running application.",
+      "outOfScope": "backup outside the account.",
+      "solution": "A page with the state of integrations, a controlled replay of exhausted events, and an own step for migrations during deployment.",
+      "why": "Three tools for daily operation that are needed before go-live. They are technically independent.",
+      "risks": []
+    },
+    {
+      "slug": "backup-outside-the-account",
+      "title": "Backup copy outside the account",
+      "tasks": ["ENG-508"],
+      "objective": "The loss of the AWS account does not mean the loss of all backups.",
+      "outOfScope": "changes of the normal backup.",
+      "solution": "Open: a second account, or a locked bucket in the same account. The owner wants to see the cost first.",
+      "why": "Separate, because it waits for a decision and would hold back other finished work.",
+      "risks": []
+    },
+    {
+      "slug": "billable-rules",
+      "title": "Billable rules and quantities",
+      "tasks": ["ENG-414", "ENG-415"],
+      "objective": "The statement shows the raw quantity and the quantity to be billed under the rules of the contract.",
+      "outOfScope": "prices and amounts.",
+      "solution": "Optional rule values on the contract, and a pure calculation that shows both numbers.",
+      "why": "The second task uses the rules of the first.",
+      "risks": []
+    },
+    {
+      "slug": "pricing-and-accounting-export",
+      "title": "Pricing and export to accounting",
+      "tasks": ["ENG-416", "ENG-417", "ENG-418", "ENG-419"],
+      "objective": "Only if the client asks for it: calculate amounts in the system and hand them over to accounting.",
+      "outOfScope": "payment. The system does not move money.",
+      "solution": "Specification and ADR first. Then price lists, calculation at closing, adjustments with approval, and the export file.",
+      "why": "All need closed quantities, and all wait for the client. The export can also be done without prices.",
+      "risks": [{ "item": "Pricing stays outside the first release", "label": "VERIFIED", "effect": "Do not start this plan before the client asks in writing", "from": "Project owner, 2026-12-22 (DEC-12)" }]
+    },
+    {
+      "slug": "small-dispatch-and-execution-rules",
+      "title": "Small corrections of dispatch and execution rules",
+      "tasks": ["ENG-113", "ENG-114", "ENG-115", "ENG-117", "ENG-310", "ENG-311"],
+      "objective": "Remove small deviations between rule, code and display that do little harm today.",
+      "outOfScope": "new functions.",
+      "solution": "Six small and separate changes. Each can be released alone.",
+      "why": "None is worth an own plan. They touch the rules of trips, shifts and alerts and the screens around them.",
+      "risks": []
+    },
+    {
+      "slug": "access-hardening",
+      "title": "Additional protection of access and requests",
+      "tasks": ["ENG-503", "ENG-509", "ENG-510", "ENG-511"],
+      "objective": "Nobody can lock the account of another person on purpose, and sessions, repeated requests and very large requests are handled safely.",
+      "outOfScope": "the forced password change.",
+      "solution": "Four separate changes at login, session storage, the store for repeated requests and the proxy.",
+      "why": "Protection that is useful after go-live, close to the entry point of every request.",
+      "risks": []
+    },
+    {
+      "slug": "performance-and-maintainability",
+      "title": "Performance and maintainability after measurement",
+      "tasks": ["ENG-603", "ENG-604", "ENG-605", "ENG-607"],
+      "objective": "Improve speed and structure only where a measurement or a coming change shows the need.",
+      "outOfScope": "rewriting of modules that work.",
+      "solution": "Decide with the numbers of the load test and of the build. Split large files without changing behaviour.",
+      "why": "All depend on measured need, and none changes a business rule.",
+      "risks": []
+    },
+    {
+      "slug": "branch-scope",
+      "title": "Data scope per branch",
+      "tasks": ["ENG-701", "ENG-702"],
+      "objective": "If a second branch opens, users see only the data of their branch.",
+      "outOfScope": "several companies in one system.",
+      "solution": "Use the existing `AccessScope` in SQL, first for orders and trips, then for all other ways to read the data.",
+      "why": "A filter in only one place would leak data in the other.",
+      "risks": []
+    },
+    {
+      "slug": "options-after-the-pilot",
+      "title": "Options after the pilot",
+      "tasks": ["ENG-703", "ENG-704"],
+      "objective": "Keep two possible extensions on record: suggestions for truck and driver, and a record of damage claims.",
+      "outOfScope": "automatic assignment.",
+      "solution": "None yet. Each needs a real demand and a specification first.",
+      "why": "Both wait for the same decision after the pilot. They are otherwise independent and may be split when one of them is wanted.",
+      "risks": []
+    }
+  ],
+  "ambiguous": {
+    "ENG-416": "Only if pricing is approved. Must be split after the specification exists",
+    "ENG-417": "Only if pricing is approved",
+    "ENG-418": "Only if pricing is approved",
+    "ENG-509": "It is not known whether the stored value can be used to take over a session. If not, the source wants the task closed as NOT_NEEDED",
+    "ENG-603": "Only if the load test shows waiting connections. Otherwise closed as NOT_NEEDED",
+    "ENG-607": "The second half depends on a size limit that the owner has not set",
+    "ENG-703": "Only with about 20 trucks and several months of data",
+    "ENG-704": "Module, states and permission are not specified"
+  },
+  "orderNotes": "**Why this order.** Plans 001 to 008 have no blocked task and can start now; 004 follows 003. Plan 002 runs beside the others. Plans 009 to 012 need outside contributions and complete the preparation of the pilot. Plans 013 to 016 are needed before the first closing. 017 is the pilot. 018 to 024 are needed before go-live, and the rest follows later or on demand. Two tasks are due earlier than their neighbours in the source phases: ENG-504 moved forward beside the storage settings, and ENG-601 beside the staging environment.\n\nThe release orders of the source are kept: ENG-009 before ENG-010, ENG-102 before ENG-103, ENG-201 before ENG-501, ENG-405 together with ENG-406, ENG-106 before the locks.",
+  "overlapNotes": "Two tasks are close to others, but not duplicates: ENG-112 opens work items for what ENG-111 finds, and ENG-408 bills what ENG-401 records. ENG-003, ENG-015 and ENG-505 all extend `infra/bin/smoke.sh`, so do them one after another. One statement needs attention: ENG-515 lists ENG-405 and ENG-406 as dependencies, while its text says that the pilot may start before them.",
+  "assumptions": [
+    "The facts about the code were taken from the source, which was checked at commit `b7704bb`. The import did not read application code.",
+    "Decisions marked \"still to confirm\" are used as they are, until the client answers (ENG-004).",
+    "All undeclared references are met by the order of the plans, except ENG-107, which only names the tasks where a found defect would be corrected (ENG-401, ENG-403). ENG-602 is placed after ENG-010 for this reason, although no dependency is declared.",
+    "The source status `NOT_NEEDED` has no equivalent for a task in the workflow. Use `Dropped` with the reason and the consent of the user.",
+    "Blocked tasks do not stop the verification of a plan, but the plan cannot be finished before the answer exists."
+  ]
+}
