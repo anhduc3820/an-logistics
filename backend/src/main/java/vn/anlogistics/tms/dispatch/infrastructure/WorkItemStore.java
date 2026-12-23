@@ -400,6 +400,17 @@ public class WorkItemStore {
                 points.stream().flatMap(Optional::stream).collect(Collectors.toSet()));
     }
 
+    /** Các đơn trả tạo từ việc cần xử lý của đơn, kể cả việc đã đóng. */
+    public Set<UUID> returnOrderIds(UUID companyId, UUID orderId) {
+        return Set.copyOf(jdbc.sql("""
+                        select distinct return_order_id from dispatch.work_items
+                        where company_id = :companyId and order_id = :orderId and return_order_id is not null""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query(UUID.class)
+                .list());
+    }
+
     public void setReturnOrder(UUID companyId, UUID id, @Nullable UUID returnOrderId, Instant now) {
         jdbc.sql("""
                         update dispatch.work_items

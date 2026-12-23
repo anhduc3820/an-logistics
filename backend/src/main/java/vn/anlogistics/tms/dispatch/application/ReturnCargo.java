@@ -174,7 +174,10 @@ class ReturnCargo {
 
         Map<UUID, BigDecimal> quantities;
         String issueItems = item.issueItems();
-        if (!lateCancel && item.issueType() != null) {
+        if (hasReturnMadeByHand(companyId, orderId, null)) {
+            // đơn trả tạo tay không ghi nó trả phần nào: gắn thêm có thể trả trùng hàng (Đ-63)
+            quantities = Map.of();
+        } else if (!lateCancel && item.issueType() != null) {
             // chỉ số liệu của chính ngoại lệ này: một việc có thể có nhiều ngoại lệ, mỗi cái một đơn trả (Đ-41)
             quantities = issueItems == null ? Map.of() : ReturnCargoPolicy.shortfall(parse(issueItems));
         } else if (partOfTheGoods
@@ -275,6 +278,10 @@ class ReturnCargo {
                 companyId,
                 new OrderApi.OnBoardReturnRequest(
                         cargo.orderId(), cargo.deliveryPointId(), cargo.quantities(), deliveryLocationId, actorId));
+        // đơn gốc giờ đã khoá: đơn trả tạo tay chen vào sau khi cargoOf đọc thì từ chối, giao dịch huỷ hết
+        if (hasReturnMadeByHand(companyId, cargo.orderId(), created.orderId())) {
+            throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
+        }
 
         var pickup = new TripStore.TaskRow(
                 ids.newId(),
@@ -342,6 +349,18 @@ class ReturnCargo {
         events.publishEvent(
                 new AuditRecord(companyId, "TRIP_RETURN_ATTACHED", "Trip", tripId, before, after, null, null));
         return created.orderId();
+    }
+
+    /**
+     * Đơn gốc có đơn trả còn hiệu lực mà không việc cần xử lý nào tạo ra.
+     *
+     * @param justCreated đơn trả vừa tạo trong giao dịch này, chưa ghi vào việc cần xử lý
+     */
+    private boolean hasReturnMadeByHand(UUID companyId, UUID orderId, @Nullable UUID justCreated) {
+        // đọc đơn trả trước: đọc ngược lại thì đơn trả vừa được gắn xong bị nhầm là tạo tay
+        var active = orders.activeReturnOrderIds(companyId, orderId);
+        var fromWorkItems = workItems.returnOrderIds(companyId, orderId);
+        return active.stream().anyMatch(id -> !id.equals(justCreated) && !fromWorkItems.contains(id));
     }
 
     private static boolean isRunning(TripStatus status) {

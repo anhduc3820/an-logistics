@@ -528,6 +528,71 @@ class ReturnCargoTest {
                 .isFalse();
     }
 
+    /** Đ-63 mục 8, TC-204-U7: đơn trả tạo bằng tay không ghi nó trả phần nào, nên không gắn thêm đơn trả. */
+    @Test
+    void BR06_returnOrderMadeByHandMakesTheQuantitiesUnknown() {
+        givenOrder(point);
+        var pickup = on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE);
+        var failed = on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.FAILED);
+        givenTasks(pickup, failed);
+        var shortfall = "[{\"orderItemId\":\"" + item + "\",\"expectedQty\":10,\"actualQty\":7}]";
+        var failedItem = deliveryItem(failed, null, null);
+        var shortItem = deliveryItem(failed, "PARTIAL_REJECT", shortfall);
+
+        UUID fromWorkItem = UUID.randomUUID();
+        when(orders.activeReturnOrderIds(company, order)).thenReturn(List.of(fromWorkItem));
+        when(workItems.returnOrderIds(company, order)).thenReturn(Set.of(fromWorkItem));
+        assertThat(cargo.cargoOf(company, failedItem)).get().matches(ReturnCargo.Cargo::hasQuantities);
+        assertThat(cargo.cargoOf(company, shortItem)).get().matches(ReturnCargo.Cargo::hasQuantities);
+        assertThat(lateCancelCargo(trip)).get().matches(ReturnCargo.Cargo::hasQuantities);
+
+        when(orders.activeReturnOrderIds(company, order)).thenReturn(List.of(fromWorkItem, UUID.randomUUID()));
+        // vẫn còn hàng để điều phối đóng việc bằng MANUAL, chỉ không gắn được vào chuyến
+        assertThat(cargo.cargoOf(company, failedItem)).get().matches(c -> !c.hasQuantities(), "giao thất bại");
+        assertThat(cargo.cargoOf(company, shortItem)).get().matches(c -> !c.hasQuantities(), "phần thiếu đã ghi");
+        assertThat(lateCancelCargo(trip)).get().matches(c -> !c.hasQuantities(), "huỷ muộn");
+    }
+
+    /** EP-005-V40: đọc việc cần xử lý trước thì đơn trả vừa gắn xong bị nhầm là tạo tay. */
+    @Test
+    void BR06_readsReturnOrdersBeforeWorkItems() {
+        givenOrder(point);
+        givenTasks(on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE));
+        when(orders.activeReturnOrderIds(company, order)).thenReturn(List.of(UUID.randomUUID()));
+
+        lateCancelCargo(trip);
+
+        var inOrder = org.mockito.Mockito.inOrder(orders, workItems);
+        inOrder.verify(orders).activeReturnOrderIds(company, order);
+        inOrder.verify(workItems).returnOrderIds(company, order);
+    }
+
+    /** TC-204-U7: đơn trả tạo tay chen vào giữa lúc xem hàng và lúc gắn. */
+    @Test
+    void BR06_attachRefusedWhenAReturnOrderWasMadeByHandMeanwhile() {
+        UUID created = UUID.randomUUID();
+        var row = mock(TripStore.TripRow.class);
+        when(row.status()).thenReturn(TripStatus.IN_PROGRESS);
+        when(trips.findByIdForUpdate(company, trip)).thenReturn(Optional.of(row));
+        when(trips.findById(company, trip)).thenReturn(Optional.of(row));
+        when(ids.newId()).thenAnswer(i -> UUID.randomUUID());
+        when(orders.createOnBoardReturnOrder(eq(company), any()))
+                .thenReturn(new OrderApi.OnBoardReturn(created, UUID.randomUUID(), UUID.randomUUID()));
+        var onBoard = new ReturnCargo.Cargo(order, trip, stop, point, null);
+
+        when(orders.activeReturnOrderIds(company, order)).thenReturn(List.of(created));
+        assertThat(cargo.attach(company, context(null), onBoard, null, null)).isEqualTo(created);
+
+        when(orders.activeReturnOrderIds(company, order)).thenReturn(List.of(created, UUID.randomUUID()));
+        assertThatThrownBy(() -> cargo.attach(company, context(null), onBoard, null, null))
+                .isInstanceOfSatisfying(
+                        BusinessRuleViolation.class,
+                        e -> assertThat(e.code())
+                                .isEqualTo(vn.anlogistics.tms.shared.ErrorCode.INVALID_STATE_TRANSITION));
+        // lần bị từ chối không ghi việc lấy của đơn trả
+        verify(trips, org.mockito.Mockito.times(1)).insertDonePickup(any(), any(), any(), any(), any());
+    }
+
     /** TC-203-U11: giao thất bại ở xe này, điểm lấy hẹn lại đã lên xe kia. */
     @Test
     void BR05_itemOfARearrangedPickupIsOnlyAboutTheGoodsOfThatPickup() {

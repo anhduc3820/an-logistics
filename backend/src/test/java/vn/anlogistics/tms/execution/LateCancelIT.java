@@ -150,6 +150,31 @@ class LateCancelIT extends DriverTripScenario {
         assertThat(returnTasks(orderId)).isEmpty();
     }
 
+    /** Đ-63 mục 8, TC-204-I4: đã tạo đơn trả bằng tay thì việc cần xử lý không gắn thêm đơn trả cho cùng số hàng. */
+    @Test
+    void BR06_returnOrderMadeByHandIsNotAttachedAgain() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        String orderId = order(dispatcher, customer());
+        String tripId = startTrip(dispatcher, driver, orderId);
+        var pickup = stops(driver, tripId).getFirst();
+        send(driver, arrive(tripId, pickup));
+        send(driver, complete(tripId, pickup));
+        awaitOrder(dispatcher, orderId, "IN_TRANSIT");
+        cancel(dispatcher, orderId);
+        String item = onlyCancelItem(orderId, tripId);
+
+        createReturn(dispatcher, orderId);
+
+        resolve(dispatcher, item, "ATTACH_TO_TRIP").statusCode(409).body("code", equalTo("INVALID_STATE_TRANSITION"));
+        resolve(dispatcher, item, "MANUAL").statusCode(200).body("status", equalTo("CLOSED"));
+        assertThat(jdbc.sql("select count(*) from ordering.orders where return_of_order_id = :id")
+                        .param("id", UUID.fromString(orderId))
+                        .query(Integer.class)
+                        .single())
+                .isEqualTo(1);
+    }
+
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     void BR04_cancelOfASkippedOrderLeavesOneItem(boolean plannedAgain) {

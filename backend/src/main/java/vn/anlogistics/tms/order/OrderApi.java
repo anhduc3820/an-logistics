@@ -122,6 +122,9 @@ public interface OrderApi {
      */
     OnBoardReturn createOnBoardReturnOrder(UUID companyId, OnBoardReturnRequest request);
 
+    /** Các đơn trả còn hiệu lực (chưa huỷ) của đơn gốc, tạo từ việc cần xử lý lẫn tạo bằng tay. */
+    List<UUID> activeReturnOrderIds(UUID companyId, UUID originalOrderId);
+
     /**
      * @param deliveryPointId điểm giao xảy ra ngoại lệ; {@code null} khi huỷ muộn (lấy theo nơi đã lấy hàng)
      * @param quantities số lượng theo dòng hàng của đơn gốc; {@code null} thì trả toàn bộ

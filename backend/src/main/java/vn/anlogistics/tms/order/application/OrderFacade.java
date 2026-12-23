@@ -149,6 +149,11 @@ class OrderFacade implements OrderApi {
     }
 
     @Override
+    public List<UUID> activeReturnOrderIds(UUID companyId, UUID originalOrderId) {
+        return store.findActiveReturnOrderIds(companyId, originalOrderId);
+    }
+
+    @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public void cancelReturnOrder(UUID companyId, UUID returnOrderId, UUID actorId) {
         returnService.cancel(companyId, returnOrderId, actorId);

@@ -268,6 +268,17 @@ public class OrderStore {
                 .single();
     }
 
+    /** Như {@link #findReturnOrderIds} nhưng bỏ đơn trả đã huỷ. */
+    public List<UUID> findActiveReturnOrderIds(UUID companyId, UUID orderId) {
+        return jdbc.sql("""
+                        select id from ordering.orders
+                        where company_id = :companyId and return_of_order_id = :orderId and status <> 'CANCELLED'""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query(UUID.class)
+                .list();
+    }
+
     public Optional<OrderRow> findByIdForUpdate(UUID companyId, UUID orderId) {
         return jdbc.sql("select " + ORDER_COLUMNS
                         + " from ordering.orders where company_id = :companyId and id = :id for update")
