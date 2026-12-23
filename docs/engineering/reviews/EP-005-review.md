@@ -329,3 +329,57 @@ Conditions: EP-005-V14 (DEC-07 and DEC-08), the staging tests TC-202-E1 and TC-2
 ### Decision after round 6
 
 **Project owner, 2026-12-24:** EP-005-R17 is corrected, not accepted as a risk. The rule is written in section 6 and in EP-005-T05 (AC5, TC-204-U7, TC-204-I4). Because the design changed, the plan goes to NEEDS_REVISION and T05 back to READY. R17 stays OPEN until the code follows.
+
+## Round 7 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commit 4569e30
+
+Reviewed: EP-005-R17, V40, V41 and the changes since the last round, `git diff bacc96c 4569e30`: `ReturnCargo`, `WorkItemStore`, `OrderApi`, `OrderFacade`, `OrderStore`, `ReturnCargoTest`, `LateCancelIT`, BR-06 in tab 2, the row `resolve-return` in tab 4, Đ-63 items 7 and 8, and one Playwright test. Also read, because the diff relies on it: `OrderReturnService`, `ResolveReturnUseCase`, `StopIssueListener`, `OrderCancelledListener`, `SplitOrderUseCase`, and `tripActions.ts` and `TripActions.tsx` of the driver app. Pull request: https://github.com/anhduc3820/an-logistics/pull/116.
+
+Not part of the review, changes of others in the working tree: the plans EP-002, EP-003, EP-004, `docs/improvement-plan/03-engineering-backlog.md` and `05-acceptance-criteria.md`.
+
+Conditions: EP-005-V14 (DEC-07 and DEC-08) and the staging tests TC-202-E1 and TC-203-E1.
+
+### Findings of earlier rounds
+
+| ID | State | Evidence |
+| --- | --- | --- |
+| EP-005-R17 | CLOSED | `ReturnCargo.java:177` makes the quantities unknown, `:282` asks again under the lock on the original order. TC-204-U7; TC-204-I4 on the real database: `ATTACH_TO_TRIP` 409, `MANUAL` 200, one return order |
+| EP-005-V40 | CLOSED | `ReturnCargo.java:361-362` reads the return orders before the work items; `BR06_readsReturnOrdersBeforeWorkItems` |
+| EP-005-V41 | CLOSED | The new check comes before the branch for a recorded issue (`ReturnCargo.java:177-182`); Đ-63 item 8 says the same; TC-204-U7 |
+| EP-005-R05, R06, R14, V26, V33, V35, V36 | OPEN | Unchanged, INFO |
+| EP-005-V14 | OPEN | DEC-07 and DEC-08 are not confirmed; blocks acceptance of T03 and T04 |
+
+### New findings
+
+**EP-005-R18 · INFO · CLOSED** – A file outside the plan changed.
+- Place: `frontend/e2e/driver-offline-sync.spec.ts:224-227`, commit 4569e30. TC-101-E1 belongs to EP-004.
+- Reason: CI of df37b43 was red, because this test failed in both attempts (https://github.com/anhduc3820/an-logistics/actions/runs/51411877307). Opening a trip already queues `TRIP_SEEN` (`tripActions.ts:25`), so the text about waiting entries could appear before `TRIP_ACCEPTED` was stored, and the test reloaded the page too early.
+- Impact: none on the application. The test now also waits until the button is gone, which happens after the local write (`tripActions.ts:36-38`). No assertion was removed. That this was the cause was read in the code, not reproduced; the test passed at the first try in the next run.
+- Correction: none.
+
+**EP-005-R19 · INFO · OPEN** – No test shows that a cancelled return order made by hand no longer counts (T05).
+- Place: `order/infrastructure/OrderStore.java:272-280`, `status <> 'CANCELLED'`. TC-204-U7 mocks the answer of this query, and TC-204-I4 has no cancelled return order.
+- Scenario: if the condition were lost, an order whose manual return order was cancelled could never get a return order attached again. The dispatcher would have to use `MANUAL`; no goods would be returned twice.
+- Recommended: add a cancelled return order to TC-204-I4 when that test is changed next.
+
+### Checked without a finding
+
+- CI at 4569e30 is green: 1094 unit tests, 150 and 1089 integration tests with 0 failures; `LateCancelIT` 6, `StopIssuesIT` 5, `OrderApiIT` 7, `GoodsNotReadyIT` 2, `TripEditingIT` 12, `DispatchBoardIT` 5, `TripTransferIT` 6. Playwright: 21 passed.
+- Two users at the same moment: `create` and `createOnBoard` both lock the original order. Whichever comes second sees the first one, because the default isolation (read committed) is not changed anywhere. If the attachment comes first, the manual return order has no totals (EP-005-V37).
+- A return order that is cancelled between the two reads can look like one made by hand. The result is a 409 or an item without a return order, which is the safe side.
+- Automatic attachment: a refusal in `attach` rolls back the listener with its entry in `ProcessedEventRegistry`, so the event is sent again.
+- An item that already has its own return order can still be confirmed: `ResolveReturnUseCase` then does not call `attach`.
+- Splitting a return order does not copy the link to the original order (`SplitOrderUseCase`), so its parts are not taken for return orders made by hand.
+- Both new queries filter by company, stay in their own schema and use existing indexes (`ix_orders_return_of`, `ix_work_items_order`). `dispatch` may call `order`.
+- No existing test, migration, API contract, permission or application file of the frontend changed in this round. BR-06, tab 4 and Đ-63 items 7 and 8 match the code.
+
+### Tasks
+
+- T05: ACCEPTED. AC1 to AC5 are confirmed and no `CI_PENDING` row is left.
+- T03 and T04: stay REVIEW_REQUIRED (staging tests, EP-005-V14). T01, T02, T06 and T07 stay ACCEPTED.
+
+### Not reviewed or not proven
+
+- TC-202-E1 and TC-203-E1 (staging, manual) are open.
+- No test runs two real requests at the same moment; the locks were checked by reading, and the second check in `attach` is tested with mocks.
+- That the 3 new unit tests fail without the change was taken from the evidence of batch 10 and not repeated.
+- The parts accepted in earlier rounds were not read again.

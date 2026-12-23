@@ -3,7 +3,7 @@
 ## Metadata
 
 - ID: EP-005
-- Status: IMPLEMENTED
+- Status: REVIEWED
 - Created: 2026-12-22
 - Updated: 2026-12-24
 - Source: import of docs/improvement-plan (ENG-011, ENG-012, ENG-202, ENG-203, ENG-204, ENG-205)
@@ -242,7 +242,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-005-T05 · Late cancellation of a partly delivered order
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-204](../../improvement-plan/03-engineering-backlog.md#eng-204--late-cancellation-of-a-partly-delivered-order) · Dispatch · size S · gate G3
 - Priority: P2
 - Depends on: EP-005-T03
@@ -274,7 +274,7 @@ Tasks that the text mentions without a declared dependency:
   - [x] EP-005-T05-AC2: Each truck that still has goods of the cancelled order has exactly one new work item (added: EP-005-V27)
   - [x] EP-005-T05-AC3: A return order can be attached only if the goods on that truck are known as section 6 says; a failed delivery of an order with a single pickup counts as known (added: EP-005-V27, V29; corrected: EP-005-V31)
   - [x] EP-005-T05-AC4: A return order created by hand shows no totals when the quantities on the truck are unknown, a part was delivered, or the order already has another return order (added: EP-005-V34; corrected: EP-005-V37, V38)
-  - [ ] EP-005-T05-AC5: While the order has a return order made by hand that is not cancelled, no work item can attach another one to a trip, and `MANUAL` still closes the item (added: EP-005-R17)
+  - [x] EP-005-T05-AC5: While the order has a return order made by hand that is not cancelled, no work item can attach another one to a trip, and `MANUAL` still closes the item (added: EP-005-R17)
 
 ### EP-005-T06 · Late cancellation after a trip transfer
 
@@ -382,7 +382,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: feat/ENG-011-orders-next-step
 - Changed files: see `docs/engineering/reports/EP-005-implementation.md`; batches 1 to 5 are committed, pull request https://github.com/anhduc3820/an-logistics/pull/116; batches 6 to 8 are committed as well; batches 9 and 10 are committed
 - Blockers: -
-- Next action: When CI is green (`LateCancelIT`), `/review-plan EP-005` in a new session (round 7: EP-005-R17, V40, V41; compare with bacc96c). Still open for the project owner: EP-005-V14 (DEC-07, DEC-08), TC-202-E1 and TC-203-E1 on staging
+- Next action: Project owner: confirm DEC-07 and DEC-08 (EP-005-V14) and run TC-202-E1 and TC-203-E1 on staging. Then `/review-plan EP-005` accepts EP-005-T03 and EP-005-T04 and asks for the final acceptance. No code is open; the review does not stop the merge of pull request 116
 
 ## 11. Test Evidence
 
@@ -460,6 +460,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-24 | EP-005-T05 | `./mvnw -o test -Dtest='ReturnCargoTest,ResolveReturn*Test,StopIssueListenerTest,TripOrderListenersTest,StrandedOrdersTest,RearrangedPickup*Test,Order*Test,*Arch*,*Modul*,*UseCaseRules*'` | PASS | Tests run: 202, Failures: 0. TC-204-U7. Before the change the 3 new tests fail |
 | 2026-12-24 | EP-005-T05 | `./mvnw -B verify` (`LateCancelIT`) | CI_PENDING | TC-204-I4; both new queries on the real database |
 | 2026-12-24 | all, batch 10 | `./mvnw -o verify -DskipITs` | PASS | Tests run: 1094, Failures: 0, BUILD SUCCESS (with `-DforkCount=3`) |
+| 2026-12-24 | EP-005-T05 | `./mvnw -B verify` (`LateCancelIT`) | PASS | TC-204-I4 and both new queries. Commit 4569e30, 6 tests, Failures: 0; whole run 1094 unit, 150 and 1089 integration tests, 21 Playwright tests passed. https://github.com/anhduc3820/an-logistics/actions/runs/51413682717/job/158864258349 |
 
 ## 12. Review Findings
 
@@ -504,8 +505,8 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-005-V37 | MAJOR | CLOSED | T05: the design let a second manual return order copy the totals of the whole order (EP-005-R15). Condition: TC-204-U5 in EP-005-T05 |
 | EP-005-V38 | MAJOR | CLOSED | T05: after a partial delivery and a failed redelivery the whole order is offered and copied, although a part was delivered. Condition: TC-204-U5 and TC-204-U6 in EP-005-T05 |
 | EP-005-V39 | MINOR | CLOSED | T05: two manual return orders at the same moment would both copy the totals; `create` reads without a lock. Condition: `create` uses `findByIdForUpdate` in EP-005-T05 |
-| EP-005-V40 | MINOR | FIXED | T05: the design did not fix the order of the two reads that find a return order made by hand. Condition: `cargoOf` reads the return orders first in EP-005-T05 |
-| EP-005-V41 | MINOR | FIXED | T05: section 6 said both that a recorded shortfall stays known and that it does not. Condition: TC-204-U7 and Đ-63 item 8 in EP-005-T05 |
+| EP-005-V40 | MINOR | CLOSED | T05: the design did not fix the order of the two reads that find a return order made by hand. Condition: `cargoOf` reads the return orders first in EP-005-T05 |
+| EP-005-V41 | MINOR | CLOSED | T05: section 6 said both that a recorded shortfall stays known and that it does not. Condition: TC-204-U7 and Đ-63 item 8 in EP-005-T05 |
 | EP-005-R01 | MAJOR | CLOSED | T03: goods from an earlier trip are not seen when the new trip also has a pickup of the order; no warning, no item |
 | EP-005-R02 | MAJOR | CLOSED | T05, T03: a return order for one delivery hides the goods of the other deliveries; caused by section 6 |
 | EP-005-R03 | MAJOR | CLOSED | T07: a failed last delivery is reported as delivered, and a redelivery opens a second item |
@@ -522,13 +523,15 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-005-R14 | INFO | OPEN | T05: the trucks are determined before the trips are locked; a pickup recorded in between gets no item; NEEDS_VERIFICATION |
 | EP-005-R15 | MAJOR | CLOSED | T05: a second manual return order copies the totals of the whole order although one delivery already has a return order; caused by the rule in section 6 |
 | EP-005-R16 | INFO | CLOSED | T05: a comment in `LateCancelIT` stands above the wrong method |
-| EP-005-R17 | MINOR | FIXED | T05: `dispatch` does not see a return order made by hand; if the work item stays open, `ATTACH_TO_TRIP` returns the whole order a second time; older than the plan |
+| EP-005-R17 | MINOR | CLOSED | T05: `dispatch` does not see a return order made by hand; if the work item stays open, `ATTACH_TO_TRIP` returns the whole order a second time; older than the plan |
+| EP-005-R18 | INFO | CLOSED | Commit 4569e30 changes `frontend/e2e/driver-offline-sync.spec.ts` (TC-101-E1 of EP-004), which is not in this plan; checked, the test became stricter |
+| EP-005-R19 | INFO | OPEN | T05: no test runs the condition "not cancelled" of `findActiveReturnOrderIds` with a cancelled return order; checked by reading |
 
 ## 13. Final Acceptance
 
 - [ ] All tasks are ACCEPTED or dropped with agreement
-- [ ] Every acceptance criterion is VERIFIED
-- [x] CI is green: https://github.com/anhduc3820/an-logistics/actions/runs/51408154904
+- [x] Every acceptance criterion is VERIFIED
+- [x] CI is green: https://github.com/anhduc3820/an-logistics/actions/runs/51413682717
 - [x] No BLOCKER, CRITICAL or MAJOR finding is open
-- [ ] Specification and `api/openapi.yaml` match the code
+- [x] Specification and `api/openapi.yaml` match the code
 - Accepted by: -
