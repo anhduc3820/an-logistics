@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-004
-- Status: VERIFIED
+- Status: IMPLEMENTED
 - Created: 2026-12-22
 - Updated: 2026-12-23
 - Source: import of docs/improvement-plan (ENG-101, ENG-102, ENG-103, ENG-104)
 - Base commit: b7704bb
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 47ff9320b879
-- Implementation: NOT_STARTED
+- Implementation: DONE
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -120,7 +120,7 @@ A new version of the local database stores the owner. The server gets an intake 
 
 ### EP-004-T01 · Local queue version 2 with an owner per event
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-101](../../improvement-plan/03-engineering-backlog.md#eng-101--local-queue-version-2-with-an-owner-per-event) · Driver, offline sync · size M · gate G1
 - Priority: P1
 - Depends on: EP-003-T02
@@ -139,7 +139,7 @@ A new version of the local database stores the owner. The server gets an intake 
 
 ### EP-004-T02 · Server intake for events that cannot be processed
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-102](../../improvement-plan/03-engineering-backlog.md#eng-102--server-intake-for-events-that-cannot-be-processed) · Driver, event intake · size M · gate G1
 - Priority: P1
 - Depends on: -
@@ -165,7 +165,7 @@ A new version of the local database stores the owner. The server gets an intake 
 
 ### EP-004-T03 · Driver app: hand over failed events and unblock logout
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-103](../../improvement-plan/03-engineering-backlog.md#eng-103--driver-app-hand-over-failed-events-and-unblock-logout) · Driver, offline sync · size S · gate G1
 - Priority: P1
 - Depends on: EP-004-T01, EP-004-T02
@@ -206,7 +206,7 @@ A new version of the local database stores the owner. The server gets an intake 
 
 ### EP-004-T04 · Office screen for undelivered driver events
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-104](../../improvement-plan/03-engineering-backlog.md#eng-104--office-screen-for-undelivered-driver-events) · Dispatch · size M · gate G1
 - Priority: P1
 - Depends on: EP-004-T02, EP-004-T03
@@ -280,15 +280,38 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
+- Branch: `feat/DRV-09-ENG-101-event-handover`, created from the local commits of EP-001 to EP-003 (dc6be67)
+- Changed files, not committed:
+  - T01: `frontend/apps/driver/src` (`db`, `session`, `sync`, `trips`, `screens`, `App.tsx`, `vi.ts`), `frontend/e2e/driver-offline-sync.spec.ts`, `docs/05-ung-dung-tai-xe.md`
+  - T02: `backend/src` (`execution`, `dispatch`, `notification`, `shared/events/execution`, migration `V202612231000`), `api/openapi.yaml`, `schema.d.ts`, tabs 3, 4, 7, Đ-62
+  - T03: `frontend/apps/driver/src` (`sync/handover.ts`, `sync/syncEngine.ts`, `trips/sosNotice.ts`, `db`, `session`, `screens`, `App.tsx`, `vi.ts`, tests), e2e spec, tab 5
+  - T04: `execution/application/{Get,Resolve}UndeliveredEventUseCase.java`, `execution/web/UndeliveredEventController.java`, `UndeliveredEventStore.java`, `BackfillPolicy.java`, `WorkItemViews.java`, `api/openapi.yaml`, `schema.d.ts`, `frontend/apps/admin/src/features/dispatch`, e2e spec, tab 4, Đ-62
 - Blockers: -
-- Next action: Run `/impl-plan EP-004`, starting with EP-004-T01 or EP-004-T02. The driver app of EP-003 is still uncommitted in the working tree, and T01 changes the same files: commit EP-003 first. Conditions of the approval: V28 in EP-004-T03, V30 in EP-004-T01
+- Next action: Run `/review-plan EP-004`. EP-004-V30 stays a condition for the release to phones. Conditions of the approval: V28 in EP-004-T03; V30 stays open for EP-004-T01 until TC-101-E1 was tried on a device
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-23 | EP-004-T01 | `npx vitest run --coverage` in `frontend/apps/driver` | PASS | 187 passed, thresholds met; includes TC-101-U1 to U6 (`db/queueOwner.test.ts`, `App.test.tsx`) |
+| 2026-12-23 | EP-004-T01 | `npx tsc --noEmit -p .` and `npx eslint src` in `frontend/apps/driver` | PASS | No output |
+| 2026-12-23 | EP-004-T01 | Playwright `driver-offline-sync.spec.ts`, TC-101-E1 | CI_PENDING | Test is listed by Playwright, not executed here |
+| 2026-12-23 | EP-004-T02 | `./mvnw test -Dtest='UndeliveredEvent*Test,ReportUndelivered*Test,CloseWorkItemUseCaseTest,TripNotificationListenerTest,ProcessDriverEventsBatchUseCaseTest,DriverEventItemReaderTest,ArchitectureRulesTest,ModularityTests,UseCaseRulesTest'` | PASS | 104 passed; TC-102-U1, U2 |
+| 2026-12-23 | EP-004-T02 | `./mvnw test -Dtest=DriverEventItemReaderTest` | PASS | 14 passed, with the contract test of the new request |
+| 2026-12-23 | EP-004-T02 | All migrations, insert, repeat and close statements in a throwaway `postgis/postgis:18-3.6` | PASS | One row after a repeat, no `DELETE` right for `tms_app` |
+| 2026-12-23 | EP-004-T02 | `UndeliveredEventsIT` (TC-102-I1, I2, I4 to I7), `EndpointPermissionIT` (TC-102-I3), `OpenApiExportIT` | CI_PENDING | `api/openapi.yaml` was written by hand; CI compares it with the export |
+| 2026-12-23 | EP-004-T03 | `npx vitest run src/sync/handover.test.ts` before the change | FAIL | 34 failed, as expected before the code existed |
+| 2026-12-23 | EP-004-T03 | `npx vitest run --coverage` in `frontend/apps/driver` | PASS | 27 files, 231 passed, thresholds met; TC-103-U1 to U14, with TC-103-U13 for EP-004-V28 |
+| 2026-12-23 | EP-004-T03 | `npx tsc --noEmit -p .` and `npx eslint src` in `frontend/apps/driver` | PASS | No findings |
+| 2026-12-23 | EP-004-T03 | Playwright `driver-offline-sync.spec.ts`, TC-103-E1 | CI_PENDING | Extends the test of TC-009-E1 |
+| 2026-12-23 | EP-004-T03 | `npx vitest run src/sync/handover.test.ts` before the change | PASS | Same command after the change: 35 passed |
+| 2026-12-23 | EP-004-T04 | `./mvnw test -Dtest='OfficeUndeliveredEventUseCasesTest,...'` with the architecture rules | PASS | 94 passed; the new class did not compile before the code existed |
+| 2026-12-23 | EP-004-T04 | `npx vitest run --coverage` in `frontend/apps/admin` | PASS | 24 files, 108 passed; TC-104-U1 to U3 in `undelivered.test.tsx` |
+| 2026-12-23 | EP-004-T04 | Read and resolve statements in a throwaway `postgis/postgis:18-3.6` | PASS | Other company, stale version and second resolution change nothing |
+| 2026-12-23 | EP-004-T04 | `./mvnw -B verify -DskipITs` in `backend` | PASS | 1000 tests, 0 failures |
+| 2026-12-23 | EP-004-T04 | `pnpm verify` in `frontend` | PASS | admin 108, driver 231 passed; both apps built |
+| 2026-12-23 | EP-004-T04 | `UndeliveredEventsIT` (TC-104-I1, I2), `EndpointPermissionIT`, `OpenApiExportIT` | CI_PENDING | `api/openapi.yaml` was written by hand |
+| 2026-12-23 | EP-004-T04 | Playwright `driver-offline-sync.spec.ts`, TC-104-E1 | CI_PENDING | Listed by Playwright, not executed here |
 
 ## 12. Review Findings
 

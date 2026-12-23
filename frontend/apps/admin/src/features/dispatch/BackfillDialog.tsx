@@ -10,6 +10,7 @@ import { useReasonOptions } from '../orders/useOrderCatalogs';
 import {
   type BackfillDraft,
   buildEvents,
+  draftFromEvent,
   EMPTY_DRAFT,
   EMPTY_STOP,
   EMPTY_TASK,
@@ -17,13 +18,16 @@ import {
   type StopEntry,
   stopsMissingHandledBy,
   type TaskEntry,
+  type UndeliveredEvent,
 } from './backfillForm';
 import type { TripDetail } from './tripEdit';
+import { photoName, UndeliveredIssue } from './UndeliveredContent';
 import { DISPATCH_VI } from './vi';
 
 const VI = DISPATCH_VI.backfillForm;
 const MAX_BYTES = 2 * 1024 * 1024;
 const MAX_EDGE = 2000;
+const MAX_DOCUMENTS = 10;
 
 async function sha256Hex(file: Blob): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
@@ -111,38 +115,56 @@ function TimeInput({
 export interface BackfillDialogProps {
   readonly trip: TripDetail;
   readonly companyId: string;
+  /** Thao tác của tài xế cần nhập thay: điền sẵn và gửi lại đúng mã gốc (Đ-62). */
+  readonly original?: UndeliveredEvent;
   readonly onClose: () => void;
   readonly onDone: () => void;
 }
 
 /** Nhập bù thay tài xế hoặc cho xe thuê ngoài (DSP-05, DSP-06, BR-18). */
-export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDialogProps) {
+export function BackfillDialog({
+  trip,
+  companyId,
+  original,
+  onClose,
+  onDone,
+}: BackfillDialogProps) {
   const tripId = trip.id ?? '';
   const outsourced = trip.kind === 'OUTSOURCED';
   const backfillReasons = useReasonOptions('BACKFILL');
   const skipReasons = useReasonOptions('SKIP');
   const failedReasons = useReasonOptions('FAILED');
-  const [draft, setDraft] = useState<BackfillDraft>(EMPTY_DRAFT);
+  const [draft, setDraft] = useState<BackfillDraft>(() =>
+    original ? draftFromEvent(original) : EMPTY_DRAFT,
+  );
   const [reasonCode, setReasonCode] = useState<string | undefined>(
     outsourced ? 'OUTSOURCED' : undefined,
   );
   const [note, setNote] = useState('');
   const [files, setFiles] = useState<File[]>([]);
 
-  const [idFor] = useState(stableIds);
-  const events = buildEvents(trip, draft, idFor);
+  const driverPhotos = original?.photos ?? [];
+  const usablePhotos = driverPhotos.filter((p) => p.usableAsDocument).map((p) => p.key ?? '');
+  const missingPhotos = driverPhotos.filter((p) => !p.uploaded).map(photoName);
+  const [driverKeys, setDriverKeys] = useState(() => usablePhotos.slice(0, MAX_DOCUMENTS));
+
+  const [idFor] = useState(() => stableIds(original));
+  const events = buildEvents(trip, draft, idFor, original);
+  const documents = files.length + driverKeys.length;
   const needsNote = backfillReasons.some((r) => r.value === reasonCode && r.requiresNote);
   const missingHandledBy = stopsMissingHandledBy(trip, draft);
   const complete =
     missingHandledBy.size === 0 &&
     Boolean(reasonCode) &&
     (!needsNote || Boolean(note.trim())) &&
-    files.length > 0 &&
-    events.length > 0;
+    documents > 0 &&
+    documents <= MAX_DOCUMENTS &&
+    events.length > 0 &&
+    (!original || events.some((e) => e.eventId === original.id));
 
   const submit = useMutation({
     mutationFn: async () => {
-      const documentPhotoKeys: string[] = [];
+      const documentPhotoKeys: string[] = [...driverKeys];
       for (const file of files) {
         documentPhotoKeys.push(await uploadDocument(tripId, companyId, file));
       }
@@ -222,7 +244,9 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
           />
         ) : null}
 
-        {trip.status === 'DISPATCHED' || trip.status === 'ACCEPTED' ? (
+        {trip.status === 'DISPATCHED' ||
+        trip.status === 'ACCEPTED' ||
+        original?.type === 'TRIP_STARTED' ? (
           <Space wrap>
             <TimeInput
               label={VI.startedAt}
@@ -327,18 +351,22 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
                           setTask(taskId, { at });
                         }}
                       />
-                      <Select
-                        aria-label={VI.result}
-                        style={{ width: 140 }}
-                        value={done.result}
-                        options={[
-                          { value: 'DONE' as const, label: VI.done },
-                          { value: 'FAILED' as const, label: VI.failed },
-                        ]}
-                        onChange={(result) => {
-                          setTask(taskId, { result });
-                        }}
-                      />
+                      {done.result === 'ISSUE' ? (
+                        <UndeliveredIssue payload={original?.payload ?? {}} />
+                      ) : (
+                        <Select
+                          aria-label={VI.result}
+                          style={{ width: 140 }}
+                          value={done.result}
+                          options={[
+                            { value: 'DONE' as const, label: VI.done },
+                            { value: 'FAILED' as const, label: VI.failed },
+                          ]}
+                          onChange={(result) => {
+                            setTask(taskId, { result });
+                          }}
+                        />
+                      )}
                       <Input
                         aria-label={VI.recipientName}
                         placeholder={VI.recipientName}
@@ -397,7 +425,8 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
                             }}
                           />
                         </>
-                      ) : (
+                      ) : null}
+                      {done.result === 'DONE' ? (
                         <Checkbox
                           checked={done.paperworkCollected}
                           onChange={(e) => {
@@ -406,7 +435,7 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
                         >
                           {VI.paperworkCollected}
                         </Checkbox>
-                      )}
+                      ) : null}
                     </Space>
                   );
                 })}
@@ -450,6 +479,28 @@ export function BackfillDialog({ trip, companyId, onClose, onDone }: BackfillDia
             setNote(e.target.value);
           }}
         />
+        {missingPhotos.length > 0 ? (
+          <Alert
+            type="warning"
+            title={DISPATCH_VI.undelivered.photosMissing}
+            description={missingPhotos.join(', ')}
+          />
+        ) : null}
+        {usablePhotos.length > 0 ? (
+          <div>
+            {DISPATCH_VI.undelivered.driverPhotos}
+            <Checkbox.Group
+              value={driverKeys}
+              options={driverPhotos
+                .filter((p) => p.usableAsDocument)
+                .map((p) => ({ value: p.key ?? '', label: photoName(p) }))}
+              onChange={setDriverKeys}
+            />
+          </div>
+        ) : null}
+        {documents > MAX_DOCUMENTS ? (
+          <Alert type="error" title={DISPATCH_VI.undelivered.tooManyPhotos} />
+        ) : null}
         <label>
           {VI.documents}
           <input
