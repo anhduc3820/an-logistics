@@ -389,6 +389,62 @@ class OrderRulesGapTest {
                 .isNull();
     }
 
+    /** Đ-63 mục 8, TC-204-U5: không biết xe chở phần nào của đơn nhiều điểm lấy thì để trống tổng. */
+    @Test
+    void BR06_returnOfUnknownQuantitiesHasNoTotals() {
+        UUID tripA = UUID.randomUUID();
+        UUID tripB = UUID.randomUUID();
+        var id = UUID.randomUUID();
+        var loaded = attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE, tripA);
+        var delivery = attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED, null);
+
+        assertThat(returnWeight(id, loaded, secondPickup(id, OrderPointStatus.DONE, tripB), delivery))
+                .as("hàng ở hai xe")
+                .isNull();
+        for (var status : List.of(OrderPointStatus.FAILED, OrderPointStatus.UNPLANNED, OrderPointStatus.CANCELLED)) {
+            assertThat(returnWeight(id, loaded, secondPickup(id, status, tripA), delivery))
+                    .as("điểm lấy thứ hai " + status)
+                    .isNull();
+        }
+        var redelivery = attempt(id, 3, OrderPointType.DELIVERY, 2, OrderPointStatus.UNPLANNED, null);
+        assertThat(returnWeight(id, loaded, secondPickup(id, OrderPointStatus.DONE, tripA), redelivery))
+                .as("lượt giao lại có thể đã sang chuyến khác")
+                .isNull();
+    }
+
+    @Test
+    void BR06_returnOfAllGoodsOnOneTripCopiesTheTotals() {
+        UUID trip = UUID.randomUUID();
+        var id = UUID.randomUUID();
+        var loaded = attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE, trip);
+        var delivery = attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED, null);
+
+        for (var status : List.of(OrderPointStatus.DONE, OrderPointStatus.DONE_WITH_ISSUES)) {
+            assertThat(returnWeight(id, loaded, secondPickup(id, status, trip), delivery))
+                    .isEqualByComparingTo("500");
+        }
+        // đơn một điểm lấy giữ như cũ, kể cả khi đã hẹn giao lại
+        var redelivery = attempt(id, 3, OrderPointType.DELIVERY, 2, OrderPointStatus.UNPLANNED, null);
+        assertThat(returnWeight(id, loaded, redelivery)).isEqualByComparingTo("500");
+        // giao thất bại mà tài xế chưa bấm hoàn thành lấy hàng (chủ dự án, 2026-12-24)
+        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.FAILED, null, "500", false)));
+        when(store.findPoints(COMPANY, id))
+                .thenReturn(List.of(
+                        attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.IN_PROGRESS, trip),
+                        attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED, trip)));
+        assertThat(createReturn(id).totalWeightKg()).isEqualByComparingTo("500");
+    }
+
+    private BigDecimal returnWeight(UUID id, OrderStore.OrderPointRow... points) {
+        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(points));
+        return createReturn(id).totalWeightKg();
+    }
+
+    private static OrderStore.OrderPointRow secondPickup(UUID id, OrderPointStatus status, UUID tripId) {
+        return attempt(id, 2, OrderPointType.PICKUP, 1, status, tripId);
+    }
+
     @Test
     void replayedStopTaskChangedIsIgnored() {
         var registry = mock(ProcessedEventRegistry.class);

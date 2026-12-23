@@ -3,7 +3,9 @@ package vn.anlogistics.tms.execution;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.nullValue;
 
+import io.restassured.response.ValidatableResponse;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -40,18 +42,7 @@ class LateCancelIT extends DriverTripScenario {
         // không đoán được phần nào còn trên xe nên không gắn thẳng vào chuyến
         resolve(dispatcher, item, "ATTACH_TO_TRIP").statusCode(409).body("code", equalTo("INVALID_STATE_TRANSITION"));
         resolve(dispatcher, item, "MANUAL").statusCode(200).body("status", equalTo("CLOSED"));
-        as(dispatcher)
-                .body(Map.of(
-                        "reasonCode",
-                        "WRONG_ADDRESS",
-                        "reasonNote",
-                        "Khách huỷ phần còn lại",
-                        "photoKeys",
-                        List.of(uploadForOrder(dispatcher, orderId))))
-                .post("/api/v1/orders/" + orderId + "/return")
-                .then()
-                .statusCode(201)
-                .body("order.type", equalTo("RETURN"));
+        createReturn(dispatcher, orderId).body("order.type", equalTo("RETURN"));
     }
 
     @Test
@@ -151,6 +142,10 @@ class LateCancelIT extends DriverTripScenario {
                     .statusCode(409)
                     .body("code", equalTo("INVALID_STATE_TRANSITION"));
             resolve(dispatcher, item, "MANUAL").statusCode(200).body("status", equalTo("CLOSED"));
+            // mỗi xe một đơn trả; không biết xe chở phần nào nên không chép tổng của cả đơn (Đ-63 mục 8)
+            createReturn(dispatcher, orderId)
+                    .body("order.type", equalTo("RETURN"))
+                    .body("order.totalWeightKg", nullValue());
         }
         assertThat(returnTasks(orderId)).isEmpty();
     }
@@ -190,6 +185,20 @@ class LateCancelIT extends DriverTripScenario {
     }
 
     /** Ảnh của văn phòng phải được tải lên cho chính đơn đó. */
+    private ValidatableResponse createReturn(Session dispatcher, String orderId) {
+        return as(dispatcher)
+                .body(Map.of(
+                        "reasonCode",
+                        "WRONG_ADDRESS",
+                        "reasonNote",
+                        "Khách huỷ phần còn lại",
+                        "photoKeys",
+                        List.of(uploadForOrder(dispatcher, orderId))))
+                .post("/api/v1/orders/" + orderId + "/return")
+                .then()
+                .statusCode(201);
+    }
+
     private String uploadForOrder(Session dispatcher, String orderId) {
         String key = as(dispatcher)
                 .body(Map.of("contentType", "image/jpeg", "contentLength", 1000))
@@ -217,7 +226,7 @@ class LateCancelIT extends DriverTripScenario {
                 .body("order.status", equalTo("CANCELLED"));
     }
 
-    private io.restassured.response.ValidatableResponse resolve(Session dispatcher, String itemId, String mode) {
+    private ValidatableResponse resolve(Session dispatcher, String itemId, String mode) {
         return as(dispatcher)
                 .body(Map.of("mode", mode, "version", 0))
                 .post("/api/v1/work-items/" + itemId + "/resolve-return")

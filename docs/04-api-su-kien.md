@@ -103,7 +103,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/orders/{id}/split` | Tách đơn | `order.write` | ORD-02 |
 | POST | `/orders/{id}/cancel` · `/orders/{id}/reschedule` | Huỷ; hẹn lại (tạo lượt lấy hoặc giao mới; điểm đang trong chuyến, hoặc điểm lấy của đơn đã kết thúc mọi việc giao, trả `409 INVALID_STATE_TRANSITION`, Đ-37, Đ-63) | `order.write` | ORD-03 |
 | POST | `/orders/{id}/uploads` | Xin URL ký sẵn để văn phòng tải ảnh (JPEG, PNG, tối đa 10 MB, hết hạn 15 phút) cho đơn trả hàng (Đ-36) | `order.write` | ORD-04 |
-| POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại | `order.write` | ORD-04 |
+| POST | `/orders/{id}/return` | Tạo đơn trả hàng sau giao thất bại hoặc huỷ muộn. Tổng khối lượng, thể tích, số kiện, số pallet chép từ đơn gốc chỉ khi biết chắc; trả một phần, hàng ở nhiều xe hoặc còn điểm chưa lấy được hàng thì để trống cho điều phối nhập (Đ-63) | `order.write` | ORD-04 |
 | GET, POST | `/recurring-orders` | Danh sách (kèm lỗi sinh đơn chưa xử lý, `includeArchived`) và tạo mẫu đơn định kỳ (Đ-49, Đ-53) | đọc: `order.read`; ghi: `order.write` | ORD-06 |
 | GET, PUT | `/recurring-orders/{id}` | Chi tiết (kèm 10 lần chạy gần nhất) và sửa mẫu; sửa không đổi đơn đã sinh | đọc: `order.read`; ghi: `order.write` | ORD-06 |
 | POST | `/recurring-orders/{id}/pause` · `/resume` · `/archive` | Tạm dừng, chạy lại, lưu trữ mẫu; thân `{version}` | `order.write` | ORD-06 |

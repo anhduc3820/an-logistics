@@ -88,12 +88,13 @@ class OrderReturnService {
         }
         var pickups =
                 latest.stream().filter(p -> p.type() == OrderPointType.PICKUP).toList();
-        // Chỉ chép tổng khi trả nguyên đơn; trả một phần thì số lượng chưa biết (điều phối nhập sau)
+        // Chỉ chép tổng khi trả nguyên đơn; trả một phần hoặc không biết xe chở phần nào thì điều phối nhập sau
         boolean wholeOrder = returned.size()
                         == latest.stream()
                                 .filter(p -> p.type() == OrderPointType.DELIVERY)
                                 .count()
-                && returned.stream().noneMatch(p -> p.status() == OrderPointStatus.DONE_WITH_ISSUES);
+                && returned.stream().noneMatch(p -> p.status() == OrderPointStatus.DONE_WITH_ISSUES)
+                && allGoodsTogether(pickups, returned);
         Instant now = Instant.now(clock);
         UUID returnId = ids.newId();
         String code = codeGenerator.next(companyId, CodePrefix.DH);
@@ -344,6 +345,26 @@ class OrderReturnService {
         return goodsOnBoard
                 ? deliveries.filter(p -> p.status() != OrderPointStatus.DONE).toList()
                 : List.of();
+    }
+
+    /**
+     * Đ-63 mục 8: dòng hàng không gắn theo điểm lấy, nên đơn nhiều điểm lấy chỉ biết số lượng khi mọi điểm đã lấy xong
+     * trên cùng một chuyến. Lượt giao lại có thể đã sang chuyến khác nên cũng coi là không biết.
+     */
+    private static boolean allGoodsTogether(
+            List<OrderStore.OrderPointRow> pickups, List<OrderStore.OrderPointRow> deliveries) {
+        if (pickups.size() == 1) {
+            return true;
+        }
+        return pickups.stream()
+                        .allMatch(p ->
+                                p.status() == OrderPointStatus.DONE || p.status() == OrderPointStatus.DONE_WITH_ISSUES)
+                && pickups.stream()
+                                .map(OrderStore.OrderPointRow::tripId)
+                                .distinct()
+                                .count()
+                        == 1
+                && deliveries.stream().allMatch(p -> p.attemptNo() == 1);
     }
 
     /** Đảo chiều: nơi giao còn hàng thành điểm lấy, nơi lấy cũ thành điểm giao; điểm lấy mới đứng trước (BR-02). */
