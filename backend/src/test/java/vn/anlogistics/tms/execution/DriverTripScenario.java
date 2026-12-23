@@ -23,6 +23,8 @@ abstract class DriverTripScenario extends TripScenario {
     private static final byte[] JPEG_BYTES =
             new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0, 1, 2, 3, 4};
 
+    private static final byte[] PNG_BYTES = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4};
+
     @Autowired
     FileStorage storage;
 
@@ -68,9 +70,20 @@ abstract class DriverTripScenario extends TripScenario {
                 event("STOP_WORK_STARTED", tripId, stop, Map.of("handledBy", "WAREHOUSE")));
     }
 
+    /** Đủ bằng chứng khách thử yêu cầu khi giao: hai ảnh, chữ ký và tên người nhận (BR-12). */
     protected List<Map<String, Object>> complete(String tripId, Map<String, Object> stop) {
         return List.of(
-                event("TASK_COMPLETED", tripId, stop, Map.of("photoKeys", List.of(putJpeg()))),
+                event(
+                        "TASK_COMPLETED",
+                        tripId,
+                        stop,
+                        Map.of(
+                                "photoKeys",
+                                List.of(putJpeg(), putJpeg()),
+                                "signatureKey",
+                                putPng(),
+                                "recipientName",
+                                "Người nhận thử")),
                 event("STOP_DEPARTED", tripId, stop, Map.of()));
     }
 
@@ -121,8 +134,16 @@ abstract class DriverTripScenario extends TripScenario {
     }
 
     protected String putJpeg() {
-        String key = "proofs/" + company() + "/2026/12/" + UUID.randomUUID() + ".jpg";
-        storage.putObject(FileStorage.Bucket.PROOFS, key, JPEG_BYTES, "image/jpeg");
+        return put(".jpg", JPEG_BYTES, "image/jpeg");
+    }
+
+    private String putPng() {
+        return put(".png", PNG_BYTES, "image/png");
+    }
+
+    private String put(String extension, byte[] bytes, String contentType) {
+        String key = "proofs/" + company() + "/2026/12/" + UUID.randomUUID() + extension;
+        storage.putObject(FileStorage.Bucket.PROOFS, key, bytes, contentType);
         return key;
     }
 }
