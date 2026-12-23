@@ -175,3 +175,21 @@ Deviations from the plan: the sentence of BR-06 in tab 2 names the partial deliv
 Open issues: the integration tests need CI. No test runs two requests at the same moment. EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual. EP-005-V35, V36 and R14 are INFO and were not changed.
 
 Next task: none, `/review-plan EP-005`
+
+## Batch 10 · 2026-12-24 · T05 (EP-005-R17, V40, V41) · commit "ENG-204 không gắn thêm đơn trả"
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T05 | `ReturnCargo`, `WorkItemStore`, `OrderApi`, `OrderFacade`, `OrderStore`, `ReturnCargoTest`, `LateCancelIT`, Đ-63 items 7 and 8, tab 4 (`resolve-return`), tab 2 (BR-06) | `ReturnCargoTest` and neighbours: 202 run, 0 failures; the 3 new tests fail without the change. `LateCancelIT` CI_PENDING |
+
+- `ReturnCargo.cargoOf` treats the quantities as unknown while the original order has a return order made by hand that is not cancelled, also for a recorded shortfall. It reads the return orders before the work items.
+- `attach` asks again after `createOnBoardReturnOrder`, which holds the lock on the original order.
+- No existing test was changed.
+
+Full suite: `./mvnw -o verify -DskipITs -DforkCount=3`: 1094 run, 0 failures, BUILD SUCCESS. `pnpm verify` was not run: no frontend file and no API contract changed.
+
+Deviations from the plan: none.
+
+Open issues: TC-204-I4 needs CI. The second check in `attach` is tested with mocks only; no test runs two real requests at the same moment. EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual.
+
+Next task: none, `/review-plan EP-005`

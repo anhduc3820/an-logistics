@@ -349,3 +349,43 @@ Checked: the design behind EP-005-R15, section 6, T05 and section 8. No applicat
 
 - No Maven test was run in this round.
 - A real race of two requests is not tested; the lock is checked by reading.
+
+## Round 10 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commit bacc96c
+
+Checked: the design for EP-005-R17 (return orders made by hand) in section 6, T05 and section 8. No application code changed since bacc96c; the rest was not checked again. The verification ran in the session that wrote review round 6 and this design, so it is not independent.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| 1 Requirements | OK, wording corrected (V41) | Đ-63 item 7: with a return order for the whole order, the item of a delivery creates no further one. Item 8 says that a recorded shortfall stays known; T05 changes that sentence for this case |
+| 2 Existing implementation | OK | `return_of_order_id` is set only by `returnRow` (`create`, `createOnBoard`) and kept by `UpdateOrderUseCase:138`. `SplitOrderUseCase` leaves it empty in the children, so splitting a return order does not make a false "by hand" |
+| 3 Reuse | OK | `findReturnOrderIds` also gives cancelled ones and `BillingView.hasReturnOrder` only yes or no; neither can tell the two kinds apart. A new read is needed |
+| 4 Architecture | OK | `dispatch` may call `OrderApi`; the work item query stays in the schema `dispatch` |
+| 5 Database | OK | No migration. `ix_orders_return_of` and `ix_work_items_order` fit the queries |
+| 6 API | OK | Same requests and the same error code; no change of `api/openapi.yaml` |
+| 7 Security | OK | Permissions unchanged; both queries filter by company |
+| 8 Transactions | Corrected (V40) | `create` and `createOnBoard` both lock the original order, so the second check in `attach` sees every return order made before. Lock order stays trips, then order. The attachment and `return_order_id` commit together. `EventRepublisher` repeats a failed listener up to 10 times |
+| 9, 10 Tests, criteria | OK | TC-204-U7 and TC-204-I4 fail with the present code: it offers the whole order. The two existing tests that attach (`StopIssuesIT`, `shortfall-failed-reschedule.spec.ts`) make no return order by hand before |
+| 11 Tasks | OK | Only T05 is open |
+
+### Counterexamples tried
+
+- Two trucks, return order by hand for the first: the item of the second must still close with `MANUAL`. Holds, because the answer is "unknown" and not "nothing left" (TC-204-I2).
+- Two attachments for two issues of one delivery at the same moment: the second waits for the order, then sees the first return order together with its work item. No false refusal.
+- The return order by hand is cancelled: it no longer counts, and attaching works again.
+- The return order by hand is made after an automatic attachment: confirming the item does not call `attach` and still works; the return order by hand has no totals (EP-005-V37).
+
+### Findings
+
+**EP-005-V40 · MINOR · FIXED** – `cargoOf` reads the return orders and the work items without a lock. If it reads the work items first and an attachment commits in between, that return order looks as if it was made by hand, and the dispatcher gets a wrong 409. Corrected: return orders first. Condition: EP-005-T05 reads in this order.
+
+**EP-005-V41 · MINOR · FIXED** – Section 6 kept the sentence that a recorded shortfall stays known, next to the new rule that it does not after a return order by hand. Corrected in section 6 and T05. Condition: TC-204-U7 covers it, and Đ-63 item 8 says it.
+
+**EP-005-R17 · MINOR · OPEN** – Corrected in the design; condition: TC-204-U7 and TC-204-I4 in EP-005-T05.
+
+**EP-005-V14 · MINOR · OPEN**, **EP-005-V26, V33, V35, V36 · INFO · OPEN** – Unchanged.
+
+### Not checked
+
+- No test was run in this round.
+- The project owner was told that a later shortfall of the same order must then be returned by hand, and did not object; there is no answer in words.
+- `REDELIVER` after a return order by hand stays possible, as before this plan.

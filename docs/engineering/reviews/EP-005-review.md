@@ -273,3 +273,59 @@ The plan goes to NEEDS_REVISION: section 6 prescribes the rule that causes EP-00
 - TC-202-E1 and TC-203-E1 (staging, manual) are open.
 - R15 was not run through the API or the statement; the answer of `ReturnCargo` and the way into the statement line were read in the code.
 - Playwright: 20 passed and 1 flaky. `driver-offline-sync.spec.ts:204` (two drivers on one phone) ran into its timeout and passed on the retry. The test belongs to EP-004; whether this branch has an influence was not examined. NEEDS_VERIFICATION
+
+## Round 6 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commit bacc96c
+
+Reviewed: EP-005-R15, R16, V37, V38, V39 and the changes since the last round, `git diff 83ddd52 bacc96c`: `OrderReturnService`, `ReturnCargo`, their tests, BR-06 in tab 2, two rows of tab 4 and Đ-63 item 8. Also read, because the diff relies on it: `WorkItemStore.returnCoverage`, `OrderStore.hasReturnOrder`, `ResolveReturnUseCase`, `CreateReturnOrderUseCase`, `OrderFacade`, and the two places in the admin app that create a return order. Pull request: https://github.com/anhduc3820/an-logistics/pull/116. This session did not write the code.
+
+Not part of the review, changes of others in the working tree: the plans EP-002, EP-003, EP-004, `docs/improvement-plan/03-engineering-backlog.md` and `05-acceptance-criteria.md`.
+
+Conditions: EP-005-V14 (DEC-07 and DEC-08), the staging tests TC-202-E1 and TC-203-E1, and a decision about EP-005-R17.
+
+### Findings of earlier rounds
+
+| ID | State | Evidence |
+| --- | --- | --- |
+| EP-005-R15, V37 | CLOSED | `OrderReturnService.java:95-104`. The case of round 5, run again with the real service and mocked stores: the second return order has no totals. TC-204-U5 also covers a cancelled earlier return order |
+| EP-005-V38 | CLOSED | `OrderReturnService.java:99-102` looks at every attempt; `ReturnCargo.java:180-183` applies both conditions to a failed delivery. TC-204-U5, TC-204-U6 |
+| EP-005-V39 | CLOSED | `OrderReturnService.java:72` reads with the lock, before `hasReturnOrder` is asked |
+| EP-005-R16 | CLOSED | The comment stands above `uploadForOrder` again |
+| EP-005-R05, R06, R14, V26, V33, V35, V36 | OPEN | Unchanged, INFO |
+| EP-005-V14 | OPEN | DEC-07 and DEC-08 are not confirmed; blocks acceptance of T03 and T04 |
+
+### New findings
+
+**EP-005-R17 · MINOR · OPEN** – `dispatch` does not see a return order that was made by hand, so an open work item can return the same goods again (T05).
+- Place: `dispatch/infrastructure/WorkItemStore.java:386`, `returnCoverage` reads only `work_items.return_order_id`, and `POST /orders/{id}/return` never fills it. `OrderReturnService.createOnBoard` (`:117`) does not ask `hasReturnOrder`.
+- Reproduce: order of 10000 kg and 100 packages, one pickup, one delivery, trip still running. The delivery fails and a work item opens. The office creates the return order on the order page (`OrderDetailPage.tsx:95` offers it) and leaves the item open. Somebody then presses "attach to trip" on the item (`WorkItemsPanel.tsx`). With the real `OrderReturnService` and mocked stores both return orders have 10000 kg and 100 packages. In the opposite order the second one has no totals, since this batch. That `cargoOf` lets the item through was read in the code, not run.
+- Business impact: two return orders for the same goods, one of them on the driver's trip, and too much returned weight in the statement.
+- Technical impact: the last sentence of Đ-63 item 7 (a return order for the whole order exists, so the item of a delivery creates no further one) holds only for return orders made from a work item. Section 6 of the plan describes it that way.
+- Severity: MINOR, as EP-005-R09, which had the same effect: it needs two office actions for the same goods, no criterion of the plan is broken, and it is older than the plan (`WorkItemStore.hasReturnOrder` at b43f1f3 read the same column). If the project owner reads Đ-63 item 7 as covering return orders made by hand, it is MAJOR.
+- Correction: in `cargoOf`, treat the quantities as unknown, or the goods as returned, if the order has a return order that is not cancelled and belongs to no work item. `dispatch` may ask `OrderApi` for this. Do not refuse in `createOnBoard`: one delivery can have several issues with one return order each (Đ-41 item 9). This changes section 6, so the plan needs NEEDS_REVISION first; otherwise record it as ACCEPTED_RISK.
+
+### Checked without a finding
+
+- CI at bacc96c is green: 1091 unit tests, 149 and 1089 integration tests with 0 failures; `LateCancelIT` 5, `StopIssuesIT` 5, `OrderApiIT` 7, `GoodsNotReadyIT` 2, `TripEditingIT` 12, `DispatchBoardIT` 5, `TripTransferIT` 6. Playwright: 21 passed, none flaky; the test that was flaky in round 5 passed at the first try.
+- Locks: `create` locks the original order, then takes the number of the new one, in the same order as `createOnBoard`. `dispatch` locks trips before the order; `create` locks no trip, so no cycle was found.
+- A return order that is cancelled at the same moment is not locked. The result is then "no totals", which is the safe side.
+- A recorded shortfall stays known: the branch for an issue comes first in `cargoOf` and did not change.
+- Existing tests: only the stub of the read changed (`findById` to `findByIdForUpdate`); no assertion was removed or weakened.
+- No migration, API contract, permission or frontend file changed. BR-06, tab 4 and Đ-63 item 8 match the changed code.
+
+### Tasks
+
+- T05: ACCEPTED. AC1 to AC4 are confirmed, no `CI_PENDING` row is left, and R17 is MINOR.
+- T03 and T04: stay REVIEW_REQUIRED (staging tests, EP-005-V14). T01, T02, T06 and T07 stay ACCEPTED.
+
+### Not reviewed or not proven
+
+- TC-202-E1 and TC-203-E1 (staging, manual) are open.
+- No test runs two requests for a return order at the same moment; the lock was checked by reading.
+- The integration tests execute `hasReturnOrder`, but none has a result that depends on its answer; the unit test mocks it. The query was checked by reading.
+- That the new unit tests fail without the change was taken from the evidence of batch 9 and not repeated.
+- The parts accepted in earlier rounds were not read again.
+- In section 13 "Specification and `api/openapi.yaml` match the code" stays open because of R17 (Đ-63 item 7).
+
+### Decision after round 6
+
+**Project owner, 2026-12-24:** EP-005-R17 is corrected, not accepted as a risk. The rule is written in section 6 and in EP-005-T05 (AC5, TC-204-U7, TC-204-I4). Because the design changed, the plan goes to NEEDS_REVISION and T05 back to READY. R17 stays OPEN until the code follows.

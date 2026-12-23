@@ -7,11 +7,11 @@
 - Created: 2026-12-22
 - Updated: 2026-12-24
 - Source: import of docs/improvement-plan (ENG-011, ENG-012, ENG-202, ENG-203, ENG-204, ENG-205)
-- Base commit: 83ddd52
+- Base commit: bacc96c
 - Verification: APPROVED_WITH_CONDITIONS
-- Verified design: 782e802b43a4
+- Verified design: d23835294a85
 - Implementation: DONE
-- Review: CHANGES_REQUIRED
+- Review: APPROVED_WITH_CONDITIONS
 
 ## 1. Objective
 
@@ -134,7 +134,14 @@ Tasks that the text mentions without a declared dependency:
   - The goods of a finished pickup went with the delivery if the trip of the pickup has a delivery task of the order that was still there after the loading. Otherwise they stay on the trip that loaded them. A delivery task that was `CANCELLED` before the pickup ended does not count; `TripStore.OrderTask` gets the time of the last change for this (`updated_at` of the task). The time of the cancellation is server time and the end of the pickup is phone time, so the cancellation counts as earlier only if it is also before the server time at which the pickup was recorded (corrected: EP-005-V32).
   - All goods that went with the delivery are one place: the open trip with the active delivery task, or without one the trip of the first such pickup, as before. Every other trip that loaded goods is a place of its own, also when it is finished or cancelled.
   - The states are kept simple on purpose: if the office carried goods from one truck to another by hand, the system may name one place too many, never one too few.
-  - Quantities are known only if there is one place and, for an order with several pickups, the latest attempt of every pickup is done. Items have no link to a pickup point, so everything else would be a guess (Đ-41 items 6 and 13). This holds for a late cancellation and for a failed delivery. They are also unknown as soon as any attempt of a delivery, also an earlier one, is `DONE` or `DONE_WITH_ISSUES`, or another delivery point than the one of the item, also an earlier attempt, has a return order (corrected: EP-005-V38). The shortfall that a driver recorded for an issue stays known. For an order with a single pickup the whole quantity stays known after a failed delivery, even if the pickup was never recorded as done: the truck reached the delivery, so most likely the driver forgot to record it (corrected: EP-005-V31; project owner 2026-12-24).
+  - Quantities are known only if there is one place and, for an order with several pickups, the latest attempt of every pickup is done. Items have no link to a pickup point, so everything else would be a guess (Đ-41 items 6 and 13). This holds for a late cancellation and for a failed delivery. They are also unknown as soon as any attempt of a delivery, also an earlier one, is `DONE` or `DONE_WITH_ISSUES`, or another delivery point than the one of the item, also an earlier attempt, has a return order (corrected: EP-005-V38). The shortfall that a driver recorded for an issue stays known, except when the order has a return order made by hand (corrected: EP-005-V41). For an order with a single pickup the whole quantity stays known after a failed delivery, even if the pickup was never recorded as done: the truck reached the delivery, so most likely the driver forgot to record it (corrected: EP-005-V31; project owner 2026-12-24).
+  - A return order made by hand counts in `dispatch` too (corrected: EP-005-R17). It is a return order of the original order that is not cancelled and that no work item of the order names in `return_order_id`.
+    - If there is one, the quantities are unknown for every work item of the order, also for an issue with a recorded shortfall: a return order by hand has no link to the delivery that it covers. So nothing can be attached, and `dispatch.return_auto_attach` skips the item.
+    - `cargoOf` does not return empty for it. With goods on two trucks the return order of the first truck must not stop `MANUAL` for the second one (TC-204-I2). `REDELIVER` stays possible as today.
+    - Without a lock the order of the two reads matters: first the return orders of the order, then the work items. The other way round, an attachment that commits in between looks like a return order by hand (corrected: EP-005-V40).
+    - The price: after one return order by hand, a later shortfall of the same order is returned by hand as well.
+    - `cargoOf` reads before the original order is locked. So `attach` asks again after `createOnBoardReturnOrder`, which holds that lock, and leaves out the return order that it has just made. If another one was made by hand in between, it answers `INVALID_STATE_TRANSITION` and everything rolls back. An automatic attachment fails the same way; `EventRepublisher` sends the event again, and then the item opens without a return order.
+    - The warning before a trip is cancelled (`StrandedOrders`) does not change: a warning too many is accepted there.
   - A return order created by hand (`POST /orders/{id}/return`) follows the same idea: it copies the totals of the original order only if they are known, otherwise all four totals stay empty and the dispatcher enters them. `order` decides this alone, without a call to `dispatch` (corrected: EP-005-V34):
     - As today, every latest delivery must be returned.
     - No attempt of a delivery, also not an earlier one, is `DONE` or `DONE_WITH_ISSUES`: a part was delivered (corrected: EP-005-V38).
@@ -239,7 +246,7 @@ Tasks that the text mentions without a declared dependency:
 - Source: [ENG-204](../../improvement-plan/03-engineering-backlog.md#eng-204--late-cancellation-of-a-partly-delivered-order) · Dispatch · size S · gate G3
 - Priority: P2
 - Depends on: EP-005-T03
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/ReturnCargo.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `backend/src/test/java/vn/anlogistics/tms/order/application/OrderUseCasesTest.java`, `docs/dinh-chinh-dac-ta.md`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/ReturnCargoTest.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/OrderCancelledListener.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/TripOrderListenersTest.java`, `backend/src/test/java/vn/anlogistics/tms/execution/LateCancelIT.java`, `backend/src/test/java/vn/anlogistics/tms/execution/DriverTripScenario.java`, `docs/02-nghiep-vu.md`, `docs/04-api-su-kien.md`, `backend/src/main/java/vn/anlogistics/tms/order/application/OrderReturnService.java`, `backend/src/test/java/vn/anlogistics/tms/order/application/OrderRulesGapTest.java`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/ReturnCargo.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `backend/src/test/java/vn/anlogistics/tms/order/application/OrderUseCasesTest.java`, `docs/dinh-chinh-dac-ta.md`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/ReturnCargoTest.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/OrderCancelledListener.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/TripOrderListenersTest.java`, `backend/src/test/java/vn/anlogistics/tms/execution/LateCancelIT.java`, `backend/src/test/java/vn/anlogistics/tms/execution/DriverTripScenario.java`, `docs/02-nghiep-vu.md`, `docs/04-api-su-kien.md`, `backend/src/main/java/vn/anlogistics/tms/order/application/OrderReturnService.java`, `backend/src/test/java/vn/anlogistics/tms/order/application/OrderRulesGapTest.java`, `backend/src/main/java/vn/anlogistics/tms/order/OrderApi.java`, `backend/src/main/java/vn/anlogistics/tms/order/application/OrderFacade.java`, `backend/src/main/java/vn/anlogistics/tms/order/infrastructure/OrderStore.java`
 - Description: If one of several deliveries is done, a late cancellation offers no return for the goods still on board.
 - Implementation: Return empty only when all deliveries of the order are done. If some are done, open the work item with unknown quantities, so the dispatcher enters them; do not guess.
   - Corrected: EP-005-V09. Unknown quantities cannot be attached to a trip (Đ-41 items 13 and 16). The item is resolved with `MANUAL`, and the dispatcher creates the return order with `POST /orders/{id}/return`, which already accepts a late-cancelled order with unfinished deliveries.
@@ -253,15 +260,21 @@ Tasks that the text mentions without a declared dependency:
   - Đ-63 items 7 and 8, BR-06 in tab 2 and the row `resolve-return` in tab 4 say "one work item per truck with goods" and when quantities are unknown.
   - Corrected: EP-005-V34 (EP-005-R13). `OrderReturnService.create` copies the totals only under the conditions of section 6. Nothing else in the service changes, `createOnBoard` neither. Đ-63 item 8 and the row `POST /orders/{id}/return` in tab 4 say when the totals stay empty.
   - Corrected: EP-005-V37, V39 (EP-005-R15). `OrderReturnService.create` also asks `OrderStore.hasReturnOrder` and reads the original order with `findByIdForUpdate`. Only the stubs of the unit tests that call `create` change with the lock, no assertion.
-  - Corrected: EP-005-V38. `create` looks at every attempt of the deliveries, not only at the latest. In `ReturnCargo.cargoOf` the conditions "a delivery is done" and "a delivery has a return order" apply to a failed delivery too, not only to a late cancellation; the point of the item itself does not count as returned. The branch for a recorded issue does not change.
+  - Corrected: EP-005-V38. `create` looks at every attempt of the deliveries, not only at the latest. In `ReturnCargo.cargoOf` the conditions "a delivery is done" and "a delivery has a return order" apply to a failed delivery too, not only to a late cancellation; the point of the item itself does not count as returned. The branch for a recorded issue does not change here; EP-005-R17 adds the return order made by hand to it (corrected: EP-005-V41).
   - Đ-63 item 8 names all these cases and the decision about the repeated pickup point; the row `POST /orders/{id}/return` in tab 4 names an earlier return order and a partial delivery.
   - The comment in `LateCancelIT` moves back to `uploadForOrder` (EP-005-R16).
-- Tests: TC-204-U1, TC-204-U2, TC-204-U3, TC-204-U4, TC-204-U5, TC-204-U6, TC-204-I1, TC-204-I2, TC-204-I3 (section 8)
+  - Corrected: EP-005-R17. `ReturnCargo.cargoOf` and `attach` follow the rule for return orders by hand in section 6.
+    - New read method in `OrderApi`: the IDs of the return orders of an order that are not cancelled (`OrderStore`, index `ix_orders_return_of`). `findReturnOrderIds` stays as it is, because the statement also needs the cancelled ones.
+    - New query in `WorkItemStore`: the `return_order_id` values of all work items of the order, open or closed, with the own item. It stays in the schema `dispatch`.
+    - `OrderReturnService` does not change. `createOnBoard` must not refuse, because one delivery can have several issues with one return order each (Đ-41).
+    - Đ-63 items 7 and 8, BR-06 in tab 2 and the row `resolve-return` in tab 4 name the return order made by hand.
+- Tests: TC-204-U1, TC-204-U2, TC-204-U3, TC-204-U4, TC-204-U5, TC-204-U6, TC-204-U7, TC-204-I1, TC-204-I2, TC-204-I3, TC-204-I4 (section 8)
 - Acceptance criteria:
   - [x] EP-005-T05-AC1: Goods on board after a late cancellation always have a work item
   - [x] EP-005-T05-AC2: Each truck that still has goods of the cancelled order has exactly one new work item (added: EP-005-V27)
-  - [ ] EP-005-T05-AC3: A return order can be attached only if the goods on that truck are known as section 6 says; a failed delivery of an order with a single pickup counts as known (added: EP-005-V27, V29; corrected: EP-005-V31)
-  - [ ] EP-005-T05-AC4: A return order created by hand shows no totals when the quantities on the truck are unknown, a part was delivered, or the order already has another return order (added: EP-005-V34; corrected: EP-005-V37, V38)
+  - [x] EP-005-T05-AC3: A return order can be attached only if the goods on that truck are known as section 6 says; a failed delivery of an order with a single pickup counts as known (added: EP-005-V27, V29; corrected: EP-005-V31)
+  - [x] EP-005-T05-AC4: A return order created by hand shows no totals when the quantities on the truck are unknown, a part was delivered, or the order already has another return order (added: EP-005-V34; corrected: EP-005-V37, V38)
+  - [ ] EP-005-T05-AC5: While the order has a return order made by hand that is not cancelled, no work item can attach another one to a trip, and `MANUAL` still closes the item (added: EP-005-R17)
 
 ### EP-005-T06 · Late cancellation after a trip transfer
 
@@ -344,9 +357,11 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | `TC-204-U4` Second pickup `FAILED`, cancelled or still open: unknown quantities for a late cancellation and for a failed delivery. All pickups done in one place: known as before. Recorded shortfall: unchanged (EP-005-V29). Single pickup not done, delivery failed: the whole quantity is known (EP-005-V31) | unit | EP-005-T05 | here |
 | `TC-204-U5` Totals of a manual return order. Empty: two pickups done on two trips; second pickup `FAILED`, `UNPLANNED` or `CANCELLED`; two pickups on one trip but the delivery is a second attempt; one of two deliveries done (as today). Copied: single pickup, late cancellation and failed delivery; two pickups done on one trip with a first delivery attempt (EP-005-V34). Single pickup, two deliveries, an earlier return order for the first one: empty after a late cancellation and after the second one failed too; copied if there is no return order or it was cancelled (EP-005-V37). First attempt `DONE_WITH_ISSUES`, redelivery failed or cancelled late: empty (EP-005-V38) | unit | EP-005-T05 | here |
 | `TC-204-U6` Work item of a failed redelivery, single delivery point: unknown quantities if the earlier attempt was `DONE_WITH_ISSUES` or has a return order; whole quantity if the earlier attempt only failed (EP-005-V38) | unit | EP-005-T05 | here |
+| `TC-204-U7` Return order by hand, single pickup and delivery: unknown quantities for a failed delivery, for a recorded shortfall and for a late cancellation. Known as before if there is none, if it was cancelled, or if every return order belongs to a work item, also to the own one. Made by hand between `cargoOf` and `attach`: `INVALID_STATE_TRANSITION` (EP-005-R17) | unit | EP-005-T05 | here |
 | `TC-204-I1` Cancel an order with one of two deliveries done; the work item can be resolved with a return order (`MANUAL`, then `POST /orders/{id}/return`) | integration | EP-005-T05 | CI |
 | `TC-204-I2` Two pickups on two running trips, then a late cancellation: one open item per trip; `ATTACH_TO_TRIP` answers 409, `MANUAL` closes each. Then one return order per truck by `POST /orders/{id}/return`: 201, no totals (EP-005-V34) | integration | EP-005-T05 | CI |
 | `TC-204-I3` Existing test, stays unchanged: `StopIssuesIT.BR06_attachReturnCreatesDonePickupAtSameStop`, single pickup without a completed event, failed delivery, `ATTACH_TO_TRIP` answers 200 (EP-005-V31) | integration | EP-005-T05 | CI |
+| `TC-204-I4` Late cancellation, single pickup and delivery, trip still running: `POST /orders/{id}/return` first, then `ATTACH_TO_TRIP` answers 409 and `MANUAL` 200; the order has exactly one return order (EP-005-R17) | integration | EP-005-T05 | CI |
 | `TC-205-U1` Chain of length 0, 1 and 2 | unit | EP-005-T06 | here |
 | `TC-205-U2` Old trip `TRANSFERRED` or `COMPLETED`: exactly one work item, on the trip with the active delivery | unit | EP-005-T06 | here |
 | `TC-205-I2` The done pickup of the return order is stored on the loading trip, the delivery on the running trip; loaded km are right | integration | EP-005-T06 | CI |
@@ -365,9 +380,9 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 ## 10. Implementation Progress
 
 - Branch: feat/ENG-011-orders-next-step
-- Changed files: see `docs/engineering/reports/EP-005-implementation.md`; batches 1 to 5 are committed, pull request https://github.com/anhduc3820/an-logistics/pull/116; batches 6 to 8 are committed as well; batch 9 is committed
+- Changed files: see `docs/engineering/reports/EP-005-implementation.md`; batches 1 to 5 are committed, pull request https://github.com/anhduc3820/an-logistics/pull/116; batches 6 to 8 are committed as well; batches 9 and 10 are committed
 - Blockers: -
-- Next action: When CI is green (`LateCancelIT`, `StopIssuesIT`, `OrderApiIT`), `/review-plan EP-005` in a new session (round 6: EP-005-R15, V37, V38, V39; compare with 83ddd52). The pull request must not be merged before
+- Next action: When CI is green (`LateCancelIT`), `/review-plan EP-005` in a new session (round 7: EP-005-R17, V40, V41; compare with bacc96c). Still open for the project owner: EP-005-V14 (DEC-07, DEC-08), TC-202-E1 and TC-203-E1 on staging
 
 ## 11. Test Evidence
 
@@ -440,6 +455,11 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-24 | EP-005-T05 | Review round 5: the real `OrderReturnService.create` with mocked stores, outside the repository | PASS | Same program after the change: the second return order and the one after a partial delivery have no totals |
 | 2026-12-24 | EP-005-T05 | `./mvnw -B verify` (`LateCancelIT`, `StopIssuesIT`, `OrderApiIT`) | CI_PENDING | The locked read and `hasReturnOrder` on the real database |
 | 2026-12-24 | all, batch 9 | `./mvnw -o verify -DskipITs` | PASS | Tests run: 1091, Failures: 0, BUILD SUCCESS |
+| 2026-12-24 | EP-005-T05 | `./mvnw -B verify` (`LateCancelIT`, `StopIssuesIT`, `OrderApiIT`) | PASS | Commit bacc96c, 5, 5 and 7 tests, Failures: 0; whole run 1091 unit, 149 and 1089 integration tests, 21 Playwright tests passed. https://github.com/anhduc3820/an-logistics/actions/runs/51408154904/job/158845057513 |
+| 2026-12-24 | EP-005-T05 | Review round 6: the real `OrderReturnService` with mocked stores, outside the repository | PASS | EP-005-R15 and V38: no totals. Also shows EP-005-R17: manual return order first, then the one of `ATTACH_TO_TRIP`: 10000 kg each |
+| 2026-12-24 | EP-005-T05 | `./mvnw -o test -Dtest='ReturnCargoTest,ResolveReturn*Test,StopIssueListenerTest,TripOrderListenersTest,StrandedOrdersTest,RearrangedPickup*Test,Order*Test,*Arch*,*Modul*,*UseCaseRules*'` | PASS | Tests run: 202, Failures: 0. TC-204-U7. Before the change the 3 new tests fail |
+| 2026-12-24 | EP-005-T05 | `./mvnw -B verify` (`LateCancelIT`) | CI_PENDING | TC-204-I4; both new queries on the real database |
+| 2026-12-24 | all, batch 10 | `./mvnw -o verify -DskipITs` | PASS | Tests run: 1094, Failures: 0, BUILD SUCCESS (with `-DforkCount=3`) |
 
 ## 12. Review Findings
 
@@ -481,9 +501,11 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-005-V34 | MAJOR | CLOSED | T05: section 6 sends the dispatcher to a manual return order but did not say when its totals are known (EP-005-R13). Condition: TC-204-U5 and TC-204-I2 in EP-005-T05 |
 | EP-005-V35 | INFO | OPEN | T05: empty totals count as 0 kg when a trip is planned, and nothing asks the dispatcher to enter them; already so for partial returns |
 | EP-005-V36 | INFO | OPEN | T05: single pickup recorded with a shortfall: the manual return order still copies the whole totals; older than the plan |
-| EP-005-V37 | MAJOR | FIXED | T05: the design let a second manual return order copy the totals of the whole order (EP-005-R15). Condition: TC-204-U5 in EP-005-T05 |
-| EP-005-V38 | MAJOR | FIXED | T05: after a partial delivery and a failed redelivery the whole order is offered and copied, although a part was delivered. Condition: TC-204-U5 and TC-204-U6 in EP-005-T05 |
-| EP-005-V39 | MINOR | FIXED | T05: two manual return orders at the same moment would both copy the totals; `create` reads without a lock. Condition: `create` uses `findByIdForUpdate` in EP-005-T05 |
+| EP-005-V37 | MAJOR | CLOSED | T05: the design let a second manual return order copy the totals of the whole order (EP-005-R15). Condition: TC-204-U5 in EP-005-T05 |
+| EP-005-V38 | MAJOR | CLOSED | T05: after a partial delivery and a failed redelivery the whole order is offered and copied, although a part was delivered. Condition: TC-204-U5 and TC-204-U6 in EP-005-T05 |
+| EP-005-V39 | MINOR | CLOSED | T05: two manual return orders at the same moment would both copy the totals; `create` reads without a lock. Condition: `create` uses `findByIdForUpdate` in EP-005-T05 |
+| EP-005-V40 | MINOR | FIXED | T05: the design did not fix the order of the two reads that find a return order made by hand. Condition: `cargoOf` reads the return orders first in EP-005-T05 |
+| EP-005-V41 | MINOR | FIXED | T05: section 6 said both that a recorded shortfall stays known and that it does not. Condition: TC-204-U7 and Đ-63 item 8 in EP-005-T05 |
 | EP-005-R01 | MAJOR | CLOSED | T03: goods from an earlier trip are not seen when the new trip also has a pickup of the order; no warning, no item |
 | EP-005-R02 | MAJOR | CLOSED | T05, T03: a return order for one delivery hides the goods of the other deliveries; caused by section 6 |
 | EP-005-R03 | MAJOR | CLOSED | T07: a failed last delivery is reported as delivered, and a redelivery opens a second item |
@@ -498,14 +520,15 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-005-R12 | MINOR | CLOSED | T06: `LateCancelIT` does not check the loaded km that TC-205-I2 asks for |
 | EP-005-R13 | MAJOR | CLOSED | T05: a manual return order copies the totals of the whole order although the quantities are unknown; with goods on two trucks both returns carry the full weight |
 | EP-005-R14 | INFO | OPEN | T05: the trucks are determined before the trips are locked; a pickup recorded in between gets no item; NEEDS_VERIFICATION |
-| EP-005-R15 | MAJOR | FIXED | T05: a second manual return order copies the totals of the whole order although one delivery already has a return order; caused by the rule in section 6 |
+| EP-005-R15 | MAJOR | CLOSED | T05: a second manual return order copies the totals of the whole order although one delivery already has a return order; caused by the rule in section 6 |
 | EP-005-R16 | INFO | CLOSED | T05: a comment in `LateCancelIT` stands above the wrong method |
+| EP-005-R17 | MINOR | FIXED | T05: `dispatch` does not see a return order made by hand; if the work item stays open, `ATTACH_TO_TRIP` returns the whole order a second time; older than the plan |
 
 ## 13. Final Acceptance
 
 - [ ] All tasks are ACCEPTED or dropped with agreement
 - [ ] Every acceptance criterion is VERIFIED
-- [ ] CI is green: <link>
-- [ ] No BLOCKER, CRITICAL or MAJOR finding is open
+- [x] CI is green: https://github.com/anhduc3820/an-logistics/actions/runs/51408154904
+- [x] No BLOCKER, CRITICAL or MAJOR finding is open
 - [ ] Specification and `api/openapi.yaml` match the code
 - Accepted by: -
