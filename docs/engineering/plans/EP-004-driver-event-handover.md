@@ -139,7 +139,7 @@ A new version of the local database stores the owner. The server gets an intake 
 
 ### EP-004-T02 · Server intake for events that cannot be processed
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-102](../../improvement-plan/03-engineering-backlog.md#eng-102--server-intake-for-events-that-cannot-be-processed) · Driver, event intake · size M · gate G1
 - Priority: P1
 - Depends on: -
@@ -159,9 +159,9 @@ A new version of the local database stores the owner. The server gets an intake 
   - New entry Đ-62 (or the next free number) in the errata for table, endpoint and events, and for the two decisions of 2026-12-23 (refused SOS, refused location samples).
 - Tests: TC-102-U1, TC-102-U2, TC-102-I1, TC-102-I2, TC-102-I3, TC-102-I4, TC-102-I5, TC-102-I6, TC-102-I7 (section 8)
 - Acceptance criteria:
-  - [ ] EP-004-T02-AC1: Every accepted event is visible as a work item within one minute
+  - [x] EP-004-T02-AC1: Every accepted event is visible as a work item within one minute
     - Exception agreed by the project owner on 2026-12-23 (EP-004-V09): `LOCATION_SAMPLES`
-  - [ ] EP-004-T02-AC2: The endpoint accepts any event the batch endpoint refuses, except invalid JSON
+  - [x] EP-004-T02-AC2: The endpoint accepts any event the batch endpoint refuses, except invalid JSON
 
 ### EP-004-T03 · Driver app: hand over failed events and unblock logout
 
@@ -281,14 +281,14 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 ## 10. Implementation Progress
 
 - Branch: `feat/DRV-09-ENG-101-event-handover`, created from the local commits of EP-001 to EP-003 (dc6be67)
-- Changed files, committed locally in 42b32aa, 722d216 and 2256d35, not pushed:
+- Changed files, committed locally in 42b32aa, 722d216 and 2256d35:
   - T01: `frontend/apps/driver/src` (`db`, `session`, `sync`, `trips`, `screens`, `App.tsx`, `vi.ts`), `frontend/e2e/driver-offline-sync.spec.ts`, `docs/05-ung-dung-tai-xe.md`
   - T02: `backend/src` (`execution`, `dispatch`, `notification`, `shared/events/execution`, migration `V202612231000`), `api/openapi.yaml`, `schema.d.ts`, tabs 3, 4, 7, Đ-62
   - T03: `frontend/apps/driver/src` (`sync/handover.ts`, `sync/syncEngine.ts`, `trips/sosNotice.ts`, `db`, `session`, `screens`, `App.tsx`, `vi.ts`, tests), e2e spec, tab 5
   - T04: `execution/application/{Get,Resolve}UndeliveredEventUseCase.java`, `execution/web/UndeliveredEventController.java`, `UndeliveredEventStore.java`, `BackfillPolicy.java`, `WorkItemViews.java`, `api/openapi.yaml`, `schema.d.ts`, `frontend/apps/admin/src/features/dispatch`, e2e spec, tab 4, Đ-62
 - Blockers: -
-- Correction of EP-004-R01, R02 and R03 (batch 2 of the implementation report) and R08 (batch 3): not committed
-- Next action: Run `/review-plan EP-004` (round 3: only EP-004-R08, `App.handover.test.tsx`). When the user asks for it, commit, push and open the pull request, so that the `CI_PENDING` rows get results. Before acceptance the project owner must confirm the exception to EP-004-T03-AC1 (review round 2). EP-004-V30 stays a condition for the release to phones
+- Correction of EP-004-R01, R02, R03 and R08: commit 3e5e543, pushed. Pull request: https://github.com/anhduc3820/an-logistics/pull/115 (EP-001 to EP-004)
+- Next action: When CI of pull request 115 has results, run `/review-plan EP-004` (round 4: EP-004-R10, R11 and the `CI_PENDING` rows). Before acceptance the project owner must confirm the exception to EP-004-T03-AC1 (review round 2). EP-004-V30 stays a condition for the release to phones
 
 ## 11. Test Evidence
 
@@ -329,6 +329,13 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-23 | EP-004-T03 | `npx vitest run src/App.handover.test.tsx` | PASS | 15 of 15 runs with 5 passed after the correction of EP-004-R08; directly before it 9 of 12 runs failed |
 | 2026-12-23 | EP-004-T03 | `pnpm verify` in `frontend` | PASS | admin 109, driver 238 passed; both apps built; one known lint warning |
 | 2026-12-23 | EP-004-T04 | `./mvnw -B verify -DskipITs` in `backend` | PASS | 1003 tests, 0 failures, BUILD SUCCESS |
+| 2026-12-23 | EP-004-T03 | `npx vitest run src/App.handover.test.tsx` | PASS | 10 of 10 runs in review round 3 |
+| 2026-12-23 | EP-004-T02 | `UndeliveredEventsIT.changedContentReplacesTheOpenRowOnlyForTheSameDriver` | PASS | [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51350553657/job/158644906697) on 3e5e543 |
+| 2026-12-23 | EP-004-T04 | `UndeliveredEventsIT` (TC-104-I1, I2), `EndpointPermissionIT`, `OpenApiExportIT` | FAIL | TC-104-I1 and the permission matrix passed; TC-104-I2 gets 400 (EP-004-R10, [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51350553657/job/158644906697)); order in `api/openapi.yaml` (EP-004-R11, [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51350553657/job/158644906720)); 3e5e543 |
+| 2026-12-23 | EP-004-T02 | `UndeliveredEventsIT` (TC-102-I1, I2, I4 to I7), `EndpointPermissionIT` (TC-102-I3), `OpenApiExportIT` | PASS | All TC-102 tests passed in [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51350553657/job/158644906697) and [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51350553657/job/158644906720) on 3e5e543; both jobs are red only for EP-004-T04 |
+| 2026-12-23 | EP-004-T04 | `./mvnw spotless:check test -Dtest='DriverEventItemReaderTest,OfficeUndeliveredEventUseCasesTest,ArchitectureRulesTest'` | PASS | After the correction of EP-004-R10; `UndeliveredEventsIT` compiles |
+| 2026-12-23 | EP-004-T04 | `pnpm -r typecheck` in `frontend` | PASS | With the regenerated `schema.d.ts` (EP-004-R11) |
+| 2026-12-23 | EP-004-T04 | `UndeliveredEventsIT` (TC-104-I1, I2), `EndpointPermissionIT`, `OpenApiExportIT` | CI_PENDING | After the corrections of EP-004-R10 and R11, pull request 115 |
 
 ## 12. Review Findings
 
@@ -371,8 +378,10 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-004-R05 | INFO | OPEN | "Enter now" is offered for a payload that was too large |
 | EP-004-R06 | INFO | OPEN | The push message of a handed-over SOS has no time of the button press |
 | EP-004-R07 | INFO | OPEN | Helper files outside the file lists; commits too large for one pull request |
-| EP-004-R08 | MINOR | FIXED | The first test TC-103-U13 fails at random when its file runs alone; the app itself is correct |
+| EP-004-R08 | MINOR | CLOSED | The first test TC-103-U13 fails at random when its file runs alone; the app itself is correct |
 | EP-004-R09 | INFO | OPEN | An event without an owner whose photo is refused for good stays on the phone; the office already has it |
+| EP-004-R10 | MINOR | FIXED | TC-104-I2 sends `appVersion` and `tripId` to the later entry and gets 400; a test defect, but the flow is unproven on a real database |
+| EP-004-R11 | MINOR | FIXED | `api/openapi.yaml` was edited by hand: `UndeliveredPhoto` stands in another place than in the generated file; same content |
 
 ## 13. Final Acceptance
 

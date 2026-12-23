@@ -316,7 +316,7 @@ class UndeliveredEventsIT extends TripScenario {
                         "documentPhotoKeys",
                         List.of(photo),
                         "events",
-                        List.of(started, event)))
+                        List.of(laterEntry(started), laterEntry(event))))
                 .post("/api/v1/trips/" + trip + "/backfill-events")
                 .then()
                 .statusCode(200)
@@ -424,6 +424,13 @@ class UndeliveredEventsIT extends TripScenario {
                 .post("/api/v1/driver/events/undeliverable")
                 .then()
                 .statusCode(200);
+    }
+
+    /** Như màn hình văn phòng: nhập bù không nhận {@code appVersion} và {@code tripId} của điện thoại (EP-004-R10). */
+    private static Map<String, Object> laterEntry(Map<String, Object> event) {
+        var entry = new HashMap<>(event);
+        entry.keySet().retainAll(List.of("eventId", "type", "stopId", "deviceTime", "payload"));
+        return entry;
     }
 
     private ValidatableResponse resolve(Session session, Map<String, Object> event, Map<String, Object> body) {

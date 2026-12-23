@@ -71,3 +71,18 @@ Deviations from the plan: none.
 Open issues: all `CI_PENDING` rows, EP-004-V30, and the exception to EP-004-T03-AC1 that the project owner must confirm.
 
 Next task: none. Run `/review-plan EP-004`, round 3.
+
+## Batch 4 · 2026-12-23 · T04, corrections of EP-004-R10 and R11 · pull request 115
+
+| Finding | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-004-R10 | `UndeliveredEventsIT.java` | Compiles; runs only in CI |
+| EP-004-R11 | `api/openapi.yaml`, `schema.d.ts` | `pnpm -r typecheck` passed; the comparison runs only in CI |
+
+What changed: TC-104-I2 sends to the later entry only the fields that the office screen sends. `api/openapi.yaml` is the file that CI generated; only the order of one schema differs. No application code changed.
+
+Deviations from the plan: none.
+
+Open issues: the assertions of TC-104-I2 after the later entry have never run before, so CI can still show a new problem there. Playwright, EP-004-V30 and the exception to EP-004-T03-AC1 stay open.
+
+Next task: none. Run `/review-plan EP-004`, round 4, with the CI results.

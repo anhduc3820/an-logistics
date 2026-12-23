@@ -3584,14 +3584,6 @@ export interface components {
             /** Format: date-time */
             revokedAt?: string;
         };
-        UndeliveredPhoto: {
-            key?: string;
-            /** @enum {string} */
-            kind?: "PHOTO" | "SIGNATURE" | "DOCUMENT_PHOTO" | "ODOMETER_PHOTO";
-            checked?: boolean;
-            uploaded?: boolean;
-            usableAsDocument?: boolean;
-        };
         UndeliveredEventView: {
             /** Format: uuid */
             id?: string;
@@ -3616,6 +3608,14 @@ export interface components {
             resolutionNote?: string;
             /** Format: int64 */
             version?: number;
+        };
+        UndeliveredPhoto: {
+            key?: string;
+            /** @enum {string} */
+            kind?: "PHOTO" | "SIGNATURE" | "DOCUMENT_PHOTO" | "ODOMETER_PHOTO";
+            checked?: boolean;
+            uploaded?: boolean;
+            usableAsDocument?: boolean;
         };
         PageResultTripSummaryView: {
             items?: components["schemas"]["TripSummaryView"][];

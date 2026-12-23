@@ -7824,24 +7824,6 @@ components:
         revokedAt:
           type: string
           format: date-time
-    UndeliveredPhoto:
-      type: object
-      properties:
-        key:
-          type: string
-        kind:
-          type: string
-          enum:
-          - PHOTO
-          - SIGNATURE
-          - DOCUMENT_PHOTO
-          - ODOMETER_PHOTO
-        checked:
-          type: boolean
-        uploaded:
-          type: boolean
-        usableAsDocument:
-          type: boolean
     UndeliveredEventView:
       type: object
       properties:
@@ -7883,6 +7865,24 @@ components:
         version:
           type: integer
           format: int64
+    UndeliveredPhoto:
+      type: object
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+          enum:
+          - PHOTO
+          - SIGNATURE
+          - DOCUMENT_PHOTO
+          - ODOMETER_PHOTO
+        checked:
+          type: boolean
+        uploaded:
+          type: boolean
+        usableAsDocument:
+          type: boolean
     PageResultTripSummaryView:
       type: object
       properties:

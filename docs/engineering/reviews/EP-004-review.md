@@ -128,3 +128,60 @@ Reason for the decision: only MINOR and INFO findings are open, which alone woul
 
 - No CI result: the branch is not pushed and has no pull request. `UndeliveredEventsIT`, `EndpointPermissionIT`, `OpenApiExportIT` and the Playwright tests stay `CI_PENDING`. No task becomes ACCEPTED for this reason. EP-004-T03 goes back to `READY` for EP-004-R08 only; the other tasks stay `REVIEW_REQUIRED`.
 - Upgrade on real phones and with full storage (EP-004-V30).
+
+## Round 3 · 2026-12-23 · CHANGES_REQUIRED · 3e5e543
+
+Reviewed: the change of EP-004-R08 in `App.handover.test.tsx`, the only code change since round 2, and the first CI run of [pull request 115](https://github.com/anhduc3820/an-logistics/pull/115) on commit `3e5e543` ([run](https://github.com/anhduc3820/an-logistics/actions/runs/51350553657)). The review is not independent: same session as the implementation.
+
+Reason for the decision: two CI jobs are red because of EP-004-T04 (EP-004-R10, R11). As in round 2, only MINOR and INFO findings are open, but a task with a failing test is not finished. Only a test and the order inside the contract file must be corrected; no application code.
+
+### Earlier findings
+
+| ID | New state | Checked |
+| --- | --- | --- |
+| EP-004-R08 | CLOSED | The test waits for `sosRetryAt`, the last value that the first attempt stores, and still needs exactly one step of 20 seconds. 10 of 10 runs of the file alone passed in this round, and the job `frontend` is green |
+| EP-004-R05, R06, R07, R09 | OPEN | Unchanged, INFO |
+
+### New findings
+
+**EP-004-R10 · MINOR · OPEN** – TC-104-I2 sends fields that the later-entry endpoint does not accept, so the test fails and the flow stays unproven on a real database.
+- Place: `backend/src/test/java/vn/anlogistics/tms/execution/UndeliveredEventsIT.java:310-322`. The test puts the whole events of the phone into `events`, with `appVersion` and `tripId`. `BackfillEventRequest` (`BackfillController.java:29`) has neither, and `application.yaml:41` refuses unknown fields.
+- Reproduce: CI job [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51350553657/job/158644906697): 138 integration tests, 1 failure, "Expected status code <200> but was <400>" at line 322. The cause was found by reading; the answer body is not in the log.
+- Business impact: none known. The office screen builds only the declared fields (`buildEvents` in `backfillForm.ts`), and the generated client type has no others.
+- Technical impact: `backend (a)` is red. The assertions after line 322 have never run: row `ENTERED`, work item closed, copy of the driver `DUPLICATE` (BR-15).
+- Correction: send only `eventId`, `type`, `stopId`, `deviceTime` and `payload` in the later entry, as the screen does. Do not relax the endpoint. If an assertion after line 322 then fails, treat it as a new finding.
+
+**EP-004-R11 · MINOR · OPEN** – `api/openapi.yaml` differs from the generated file in the order of one schema.
+- Place: `api/openapi.yaml`, `UndeliveredPhoto` (about line 7827). The file was edited by hand; the generator puts this schema after `UndeliveredEventView`. The content is the same.
+- Reproduce: CI job [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51350553657/job/158644906720), step "api/openapi.yaml khớp bản trong repo".
+- Business impact: none. Technical impact: `backend (b)` is red, and the step after it (oasdiff, breaking changes in v1) was skipped.
+- Correction: take the file that this step prints in the log, run `pnpm gen:api`, commit both.
+
+### CI results on 3e5e543
+
+| Job | Result | Meaning for this plan |
+| --- | --- | --- |
+| backend (a) | FAIL | `UndeliveredEventsIT`: 11 of 12 passed, among them all TC-102 tests of that class, TC-104-I1 and the test of EP-004-R02. TC-104-I2 failed |
+| frontend | PASS | Lint, types, unit tests, build |
+| backend (b) | FAIL | All tests passed: 1003 unit, 1089 integration, with `EndpointPermissionIT` (936) and `OpenApiExportIT`. Only the comparison of the contract file failed (EP-004-R11) |
+| security, terraform, postgres-image | PASS | – |
+| containers, e2e | Running at the time of the review | Playwright stays `CI_PENDING` |
+
+### Criteria
+
+| Criterion | Label | Reason |
+| --- | --- | --- |
+| EP-004-T01-AC1, AC2 | VERIFIED | As before |
+| EP-004-T02-AC1 | VERIFIED | TC-102-I1, I5 and I7 passed on the real database: the item is open within 10 seconds. `LOCATION_SAMPLES` is the agreed exception |
+| EP-004-T02-AC2 | VERIFIED | TC-102-U1, U2 and `UndeliveredEventsIT` passed; the generated contract of this endpoint equals the file in the repository |
+
+EP-004-T02 becomes `ACCEPTED`: both criteria are VERIFIED and its CI tests passed. EP-004-T04 goes back to `READY` for R10 and R11.
+
+| Criterion | Label | Reason |
+| --- | --- | --- |
+| EP-004-T03-AC1 | OBSERVED | Needs the confirmation of the project owner, see round 2 |
+| EP-004-T04-AC1 | NEEDS_VERIFICATION | "Dismiss" is proven by TC-104-I1, "enter now" waits for EP-004-R10 |
+
+### Not reviewed
+
+- Results of the jobs that were still running, and the upgrade on real phones (EP-004-V30).
