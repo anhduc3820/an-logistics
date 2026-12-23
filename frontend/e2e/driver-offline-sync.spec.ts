@@ -221,7 +221,10 @@ test.describe('hai tài xế trên một máy', () => {
     await page.goto(DRIVER_URL);
     await signIn(page, driverPhone(9));
     await page.getByRole('button', { name: new RegExp(trip.code as string) }).click();
-    await page.getByRole('button', { name: 'Nhận chuyến' }).click();
+    const accept = page.getByRole('button', { name: 'Nhận chuyến' });
+    await accept.click();
+    // Mở xem chuyến cũng tạo một mục chờ gửi, nên phải đợi nút mất: việc nhận chuyến đã ghi vào máy rồi mới tải lại
+    await expect(accept).toBeHidden();
     await expect(page.getByText(/Còn \d+ mục chờ gửi/)).toBeVisible();
 
     // Hết phiên khi còn việc chờ gửi, đồng nghiệp đăng nhập trên cùng máy
