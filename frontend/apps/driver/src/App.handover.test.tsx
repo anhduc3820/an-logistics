@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vitest';
+import { type DriverMeData } from './api/driverApi.js';
 import { App } from './App.js';
 import { driverDb, recordDriverAction } from './db/driverDb.js';
 import { claimLocalTrips, forgetSession, saveCachedSession } from './session/sessionCache.js';
@@ -69,7 +70,12 @@ describe('Bàn giao và đăng xuất trong ứng dụng (EP-004-T03)', () => {
       const url = input instanceof Request ? input.url : String(input);
       const events = () => (JSON.parse(init?.body as string) as { events: SentEvent[] }).events;
       if (url.endsWith('/api/v1/me')) {
-        const me = { userId: 'driver-1', companyId: 'c', fullName: 'Tài xế Thử', phone: '' };
+        const me = {
+          id: 'driver-1',
+          companyId: 'c',
+          fullName: 'Tài xế Thử',
+          phone: '',
+        } satisfies DriverMeData;
         return Promise.resolve(json(me));
       }
       if (url.includes('/driver/bootstrap')) return Promise.resolve(boot());

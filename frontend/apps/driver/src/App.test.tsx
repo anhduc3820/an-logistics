@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vitest';
+import { type DriverMeData } from './api/driverApi.js';
 import { App } from './App.js';
 import { driverDb, recordDriverAction } from './db/driverDb.js';
 import { claimLocalTrips, loadCachedSession, saveCachedSession } from './session/sessionCache.js';
@@ -63,7 +64,7 @@ describe('Driver PWA shell (P07-T04)', () => {
         typeof input === 'string' ? input : input instanceof Request ? input.url : String(input);
       if (url.includes('/api/v1/me')) {
         return Promise.resolve(
-          jsonResponse({ userId: 'u1', fullName: 'Nguyễn Văn Tài', phone: '+84901000005' }),
+          jsonResponse({ id: 'u1', fullName: 'Nguyễn Văn Tài', phone: '+84901000005' }),
         );
       }
       if (url.includes('/api/v1/driver/bootstrap')) {
@@ -145,7 +146,12 @@ describe('Driver PWA shell (P07-T04)', () => {
       const url = input instanceof Request ? input.url : String(input);
       calls.push(url);
       if (url.endsWith('/api/v1/me')) {
-        const me = { userId: 'driver-b', companyId: 'c', fullName: 'Tài xế B', phone: '' };
+        const me = {
+          id: 'driver-b',
+          companyId: 'c',
+          fullName: 'Tài xế B',
+          phone: '',
+        } satisfies DriverMeData;
         return Promise.resolve(jsonResponse(me));
       }
       return Promise.resolve(

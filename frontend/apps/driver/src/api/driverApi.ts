@@ -70,12 +70,10 @@ export interface DriverBootstrapData {
   vapidPublicKey?: string | null;
 }
 
-export interface DriverMeData {
-  userId: string;
-  companyId: string;
-  fullName: string;
-  phone: string;
-}
+/** Lấy từ hợp đồng, không viết tay: sai tên trường thì máy không biết ai đang đăng nhập và không đồng bộ gì. */
+export type DriverMeData = Filled<
+  Pick<Schema['CurrentUser'], 'id' | 'companyId' | 'fullName' | 'phone'>
+>;
 
 export interface DriverClientLogEntry {
   level: 'INFO' | 'WARN' | 'ERROR';

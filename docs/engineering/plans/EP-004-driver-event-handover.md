@@ -288,7 +288,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
   - T04: `execution/application/{Get,Resolve}UndeliveredEventUseCase.java`, `execution/web/UndeliveredEventController.java`, `UndeliveredEventStore.java`, `BackfillPolicy.java`, `WorkItemViews.java`, `api/openapi.yaml`, `schema.d.ts`, `frontend/apps/admin/src/features/dispatch`, e2e spec, tab 4, Đ-62
 - Blockers: -
 - Correction of EP-004-R01, R02, R03 and R08: commit 3e5e543, pushed. Pull request: https://github.com/anhduc3820/an-logistics/pull/115 (EP-001 to EP-004)
-- Next action: When CI of pull request 115 has results, run `/review-plan EP-004` (round 4: EP-004-R10, R11 and the `CI_PENDING` rows). Before acceptance the project owner must confirm the exception to EP-004-T03-AC1 (review round 2). EP-004-V30 stays a condition for the release to phones
+- Next action: When CI of pull request 115 has results, run `/review-plan EP-004` (round 4: EP-004-R10, R11, R12 and the `CI_PENDING` rows). Before acceptance the project owner must confirm the exception to EP-004-T03-AC1 (review round 2). EP-004-V30 stays a condition for the release to phones
 
 ## 11. Test Evidence
 
@@ -336,6 +336,14 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-23 | EP-004-T04 | `./mvnw spotless:check test -Dtest='DriverEventItemReaderTest,OfficeUndeliveredEventUseCasesTest,ArchitectureRulesTest'` | PASS | After the correction of EP-004-R10; `UndeliveredEventsIT` compiles |
 | 2026-12-23 | EP-004-T04 | `pnpm -r typecheck` in `frontend` | PASS | With the regenerated `schema.d.ts` (EP-004-R11) |
 | 2026-12-23 | EP-004-T04 | `UndeliveredEventsIT` (TC-104-I1, I2), `EndpointPermissionIT`, `OpenApiExportIT` | CI_PENDING | After the corrections of EP-004-R10 and R11, pull request 115 |
+| 2026-12-23 | EP-004-T01 | Playwright `driver-offline-sync.spec.ts`, TC-101-E1 | FAIL | EP-004-R12, [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51352101605/job/158650477812) on 3330144 |
+| 2026-12-23 | EP-004-T01 | Playwright `driver-offline-sync.spec.ts`, TC-101-E1 | CI_PENDING | After the correction of EP-004-R12 |
+| 2026-12-23 | EP-004-T03 | Playwright `driver-offline-sync.spec.ts`, TC-103-E1 | FAIL | EP-004-R12, [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51352101605/job/158650477812) on 3330144 |
+| 2026-12-23 | EP-004-T03 | Playwright `driver-offline-sync.spec.ts`, TC-103-E1 | CI_PENDING | After the correction of EP-004-R12 |
+| 2026-12-23 | EP-004-T04 | Playwright `driver-offline-sync.spec.ts`, TC-104-E1 | FAIL | EP-004-R12, [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51352101605/job/158650477812) on 3330144 |
+| 2026-12-23 | EP-004-T04 | Playwright `driver-offline-sync.spec.ts`, TC-104-E1 | CI_PENDING | After the correction of EP-004-R12 |
+| 2026-12-23 | EP-004-T01 | `npx vitest run` in `apps/driver` | PASS | 27 files, 238 tests; with the field name of the contract in the mock data 6 of them failed before the correction |
+| 2026-12-23 | EP-004-T01 | Built app in Chrome against a mock API with the real answer of `/me` | PASS | Before: no request for trips after login or "Đồng bộ ngay". After: both ask for the trips |
 
 ## 12. Review Findings
 
@@ -382,6 +390,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-004-R09 | INFO | OPEN | An event without an owner whose photo is refused for good stays on the phone; the office already has it |
 | EP-004-R10 | MINOR | FIXED | TC-104-I2 sends `appVersion` and `tripId` to the later entry and gets 400; a test defect, but the flow is unproven on a real database |
 | EP-004-R11 | MINOR | FIXED | `api/openapi.yaml` was edited by hand: `UndeliveredPhoto` stands in another place than in the generated file; same content |
+| EP-004-R12 | CRITICAL | FIXED | The app read `userId` from `/api/v1/me`, the server sends `id`: no owner of the session was known, so the real app never synchronised after login. Unit tests had the same wrong name in their mock data |
 
 ## 13. Final Acceptance
 

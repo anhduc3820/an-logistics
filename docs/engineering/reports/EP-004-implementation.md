@@ -86,3 +86,19 @@ Deviations from the plan: none.
 Open issues: the assertions of TC-104-I2 after the later entry have never run before, so CI can still show a new problem there. Playwright, EP-004-V30 and the exception to EP-004-T03-AC1 stay open.
 
 Next task: none. Run `/review-plan EP-004`, round 4, with the CI results.
+
+## Batch 5 · 2026-12-23 · T01, correction of EP-004-R12 · pull request 115
+
+| Finding | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-004-R12 | `driverApi.ts`, `resolveSession.ts`, `App.test.tsx`, `App.handover.test.tsx` | `npx vitest run`: 238 passed; typecheck, eslint and build passed; built app in Chrome asks for trips after login |
+
+What happened: five Playwright tests with the real driver app failed in CI because no trip appeared. The type of the answer of `/api/v1/me` was written by hand with `userId`, but the contract says `id`. The wrong name is older than this plan. It became fatal with EP-004-T01, which synchronises only for a known owner.
+
+What changed: the type now comes from the OpenAPI contract, and the mock data of the tests is checked against it.
+
+Deviations from the plan: none.
+
+Open issues: the steps of the Playwright tests after the trip list have not run yet, so CI can still show a new problem. Phones that used an earlier build stored no owner; their waiting events go to the office as "owner unknown" after the update, as designed in EP-004-T01.
+
+Next task: none. Run `/review-plan EP-004`, round 4, with the CI results.
