@@ -134,15 +134,22 @@ abstract class DriverTripScenario extends TripScenario {
     }
 
     protected String putJpeg() {
-        return put(".jpg", JPEG_BYTES, "image/jpeg");
+        return putJpeg(proofKey(".jpg"));
+    }
+
+    protected String putJpeg(String key) {
+        return put(key, JPEG_BYTES, "image/jpeg");
     }
 
     private String putPng() {
-        return put(".png", PNG_BYTES, "image/png");
+        return put(proofKey(".png"), PNG_BYTES, "image/png");
     }
 
-    private String put(String extension, byte[] bytes, String contentType) {
-        String key = "proofs/" + company() + "/2026/12/" + UUID.randomUUID() + extension;
+    private String proofKey(String extension) {
+        return "proofs/" + company() + "/2026/12/" + UUID.randomUUID() + extension;
+    }
+
+    private String put(String key, byte[] bytes, String contentType) {
         storage.putObject(FileStorage.Bucket.PROOFS, key, bytes, contentType);
         return key;
     }

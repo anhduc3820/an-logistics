@@ -47,7 +47,7 @@ class LateCancelIT extends DriverTripScenario {
                         "reasonNote",
                         "Khách huỷ phần còn lại",
                         "photoKeys",
-                        List.of(putJpeg())))
+                        List.of(uploadForOrder(dispatcher, orderId))))
                 .post("/api/v1/orders/" + orderId + "/return")
                 .then()
                 .statusCode(201)
@@ -131,6 +131,19 @@ class LateCancelIT extends DriverTripScenario {
         cancel(dispatcher, orderId);
 
         onlyCancelItem(orderId, itemTrip);
+    }
+
+    /** Ảnh của văn phòng phải được tải lên cho chính đơn đó. */
+    private String uploadForOrder(Session dispatcher, String orderId) {
+        String key = as(dispatcher)
+                .body(Map.of("contentType", "image/jpeg", "contentLength", 1000))
+                .post("/api/v1/orders/" + orderId + "/uploads")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("key");
+        // kho thử không nhận PUT từ URL ký sẵn nên ghi tệp trực tiếp như trình duyệt đã tải lên
+        return putJpeg(key);
     }
 
     private void cancel(Session dispatcher, String orderId) {
