@@ -162,13 +162,15 @@ class ReturnCargo {
         boolean severalDeliveries =
                 points.stream().filter(p -> "DELIVERY".equals(p.type())).count() > 1;
 
-        // dòng hàng không gắn theo điểm lấy: hàng ở nhiều xe hoặc còn điểm chưa lấy được thì không biết xe chở phần nào
+        // dòng hàng không gắn theo điểm lấy: hàng ở nhiều xe hoặc còn điểm chưa lấy được thì không biết
+        // xe chở phần nào. Đơn một điểm lấy thì khác: xe đã tới điểm giao, coi như tài xế quên bấm lấy hàng (Đ-63)
+        var pickups = points.stream().filter(p -> "PICKUP".equals(p.type())).toList();
         boolean partOfTheGoods = onePickup
                 || places.size() > 1
-                || points.stream()
-                        .filter(p -> "PICKUP".equals(p.type()))
-                        .anyMatch(p -> orderTasks.stream()
-                                .noneMatch(t -> t.task().orderPointId().equals(p.id()) && isDone(t.task())));
+                || pickups.size() > 1
+                        && pickups.stream()
+                                .anyMatch(p -> orderTasks.stream()
+                                        .noneMatch(t -> t.task().orderPointId().equals(p.id()) && isDone(t.task())));
 
         Map<UUID, BigDecimal> quantities;
         String issueItems = item.issueItems();

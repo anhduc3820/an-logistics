@@ -485,6 +485,18 @@ class ReturnCargoTest {
                 .isNull();
     }
 
+    /** Xe đã tới điểm giao: đơn một điểm lấy thì coi như tài xế quên bấm hoàn thành lấy hàng (Đ-63). */
+    @Test
+    void BR06_failedDeliveryOfASinglePickupOrderReturnsTheWholeOrderWithoutARecordedPickup() {
+        givenOrder(point);
+        var failed = on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.FAILED);
+        givenTasks(on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.PENDING), failed);
+
+        var onBoard = cargo.cargoOf(company, deliveryItem(failed, null, null)).orElseThrow();
+        assertThat(onBoard.tripId()).isEqualTo(trip);
+        assertThat(onBoard.quantities()).isNull();
+    }
+
     /** TC-203-U11: giao thất bại ở xe này, điểm lấy hẹn lại đã lên xe kia. */
     @Test
     void BR05_itemOfARearrangedPickupIsOnlyAboutTheGoodsOfThatPickup() {
