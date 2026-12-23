@@ -32,3 +32,7 @@ No new finding.
 EP-002-T02 becomes `ACCEPTED`. EP-002-T01 stays `REVIEW_REQUIRED`.
 
 The project owner asked for the acceptance of this plan in the chat on 2026-12-23. `check EP-002 --for accept` does not pass, so the plan stays REVIEWED.
+
+### Decision of the project owner after round 1 · 2026-12-23
+
+The owner set 2027-01-15 as deadline for all 12 open items of Đ-60 and for the client page. Both documents carry the date, so EP-002-T01-AC1 is VERIFIED. EP-002-V07 stays OPEN until the owner has sent the page. EP-002-T01 stays `REVIEW_REQUIRED`.

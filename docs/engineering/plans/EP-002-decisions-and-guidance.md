@@ -99,7 +99,7 @@ None.
   - The client page is in Vietnamese, one page, without names: per question the current choice, the effect of each answer, the role that answers, and the wanted date. The agent writes it; the owner sends it (corrected: EP-002-V07).
 - Tests: None; review of the result
 - Acceptance criteria:
-  - [ ] EP-002-T01-AC1: Every decision has an answer with date, or a responsible person with a deadline
+  - [x] EP-002-T01-AC1: Every decision has an answer with date, or a responsible person with a deadline
   - [x] EP-002-T01-AC2: Every answered decision that changes behaviour is merged into its spec tab
 
 ### EP-002-T02 · Bring the guidance in line with the code
@@ -141,8 +141,8 @@ No automated tests: the tasks change documents. The review checks the result, wi
 
 - Branch: `fix/ENG-001-production-storage`, shared with the uncommitted work of EP-001; commit the two plans separately
 - Changed files: `docs/dinh-chinh-dac-ta.md`, `docs/00-tong-quan.md`, `docs/02-nghiep-vu.md`, `docs/05-ung-dung-tai-xe.md`, `docs/runbooks/phat-hanh-app-tai-xe.md`, `CLAUDE.md`, `AGENTS.md`, `.github/pull_request_template.md`, `frontend/e2e/driver-trip-execution.spec.ts` (comment), `docs/engineering/reports/EP-002-client-confirmation.md`. `README.md` needed nothing more
-- Blockers: none for the review. For acceptance: the owner sets the deadlines and sends the client page (V07); the untracked folders are merged with or before the guidance (V06)
-- Next action: The owner names a deadline for each open decision of Đ-60 and sends `reports/EP-002-client-confirmation.md` to the client (EP-002-V07). Then write the dates into Đ-60 and the page, and run `/review-plan EP-002`
+- Blockers: none for the review. For acceptance: the owner sends the client page (V07)
+- Next action: The owner sends `reports/EP-002-client-confirmation.md` to the client and says so (rest of EP-002-V07; the deadline 2027-01-15 is set). Then `/review-plan EP-002`
 
 ## 11. Test Evidence
 

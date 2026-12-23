@@ -2162,22 +2162,22 @@ Nguồn: chủ dự án trả lời 11 câu hỏi của đợt rà soát ([danh 
 | Báo cho khách bằng email và đường dẫn sao chép; Zalo ZNS để sau | Khách | ADR-28, Đ-47 |
 | Quy mô, vai trò, phạm vi xem và các phần còn lại của Đ-46 đến Đ-51 | Khách | Đ-46 đến Đ-51 |
 
-**Còn mở.** Task liên quan giữ `BLOCKED` tới khi có câu trả lời. Hạn trả lời do chủ dự án định, **chưa định** tính tới 2026-12-22.
+**Còn mở.** Task liên quan giữ `BLOCKED` tới khi có câu trả lời. Hạn trả lời chung là **15/01/2027**, chủ dự án định ngày 2026-12-23.
 
 | Mã | Cần gì | Người trả lời | Hạn | Task chờ |
 | --- | --- | --- | --- | --- |
-| DEC-01 | Tài khoản AWS, tên miền, ngân sách, cho phép `apply` | Chủ dự án | Chưa định | ENG-005 |
-| DEC-11 | Người trực SOS, người thay, số đường dây nóng (số điện thoại không ghi vào repo) | Khách | Chưa định | ENG-015 |
-| DEC-13 | Thời gian chờ miễn phí, phí huỷ muộn, phí chuyến đi không, chia km giữa các đơn ghép | Khách | Chưa định | ENG-414, ENG-415 |
-| DEC-14 | Nhà cung cấp GSHT, tài liệu API, tài khoản | Khách | Chưa định | ENG-307, ENG-308 |
-| DEC-15 | Chi phí bản sao lưu ngoài tài khoản AWS | Chủ dự án | Chưa định | ENG-508 |
-| DEC-16 | Bảng hạng GPLX, trường của giấy vận tải, hạn lưu, nơi đặt dữ liệu | Tư vấn pháp lý; riêng nơi đặt dữ liệu cần thêm khách đồng ý bằng văn bản | Chưa định | ENG-512 |
-| DEC-17 | File mẫu nhập liệu Misa AMIS | Khách (kế toán) | Chưa định | ENG-419 |
-| DEC-18 | Danh sách khách hàng, địa điểm, xe, tài xế, tuyến cố định | Khách | Chưa định | ENG-210, ENG-211 |
-| DEC-20 | Chi nhánh thứ hai, hồ sơ khiếu nại, gợi ý gán xe: có cần không, khi nào. Mặc định: chưa cần | Khách | Chưa định | ENG-701 đến ENG-704 |
-| DEC-21 | Khoá Vietmap và bản đồ nền đã đăng | Chủ dự án | Chưa định | ENG-209 |
-| – | Người giữ từng vai trò; đầu mối và nhóm nghiệm thu | Khách | Chưa định | Tạo tài khoản `prod`, nghiệm thu |
-| – | Zalo Official Account đã xác thực | Khách | Chưa định | Kênh Zalo ZNS (ADR-28) |
+| DEC-01 | Tài khoản AWS, tên miền, ngân sách, cho phép `apply` | Chủ dự án | 15/01/2027 | ENG-005 |
+| DEC-11 | Người trực SOS, người thay, số đường dây nóng (số điện thoại không ghi vào repo) | Khách | 15/01/2027 | ENG-015 |
+| DEC-13 | Thời gian chờ miễn phí, phí huỷ muộn, phí chuyến đi không, chia km giữa các đơn ghép | Khách | 15/01/2027 | ENG-414, ENG-415 |
+| DEC-14 | Nhà cung cấp GSHT, tài liệu API, tài khoản | Khách | 15/01/2027 | ENG-307, ENG-308 |
+| DEC-15 | Chi phí bản sao lưu ngoài tài khoản AWS | Chủ dự án | 15/01/2027 | ENG-508 |
+| DEC-16 | Bảng hạng GPLX, trường của giấy vận tải, hạn lưu, nơi đặt dữ liệu | Tư vấn pháp lý; riêng nơi đặt dữ liệu cần thêm khách đồng ý bằng văn bản | 15/01/2027 | ENG-512 |
+| DEC-17 | File mẫu nhập liệu Misa AMIS | Khách (kế toán) | 15/01/2027 | ENG-419 |
+| DEC-18 | Danh sách khách hàng, địa điểm, xe, tài xế, tuyến cố định | Khách | 15/01/2027 | ENG-210, ENG-211 |
+| DEC-20 | Chi nhánh thứ hai, hồ sơ khiếu nại, gợi ý gán xe: có cần không, khi nào. Mặc định: chưa cần | Khách | 15/01/2027 | ENG-701 đến ENG-704 |
+| DEC-21 | Khoá Vietmap và bản đồ nền đã đăng | Chủ dự án | 15/01/2027 | ENG-209 |
+| – | Người giữ từng vai trò; đầu mối và nhóm nghiệm thu | Khách | 15/01/2027 | Tạo tài khoản `prod`, nghiệm thu |
+| – | Zalo Official Account đã xác thực | Khách | 15/01/2027 | Kênh Zalo ZNS (ADR-28) |
 
 ## Đ-61. Cô lập lỗi từng sự kiện tài xế (2026-12-22)
 

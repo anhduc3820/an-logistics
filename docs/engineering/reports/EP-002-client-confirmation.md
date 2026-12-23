@@ -1,6 +1,6 @@
 # An Logistics Vina: các điểm cần xác nhận cho hệ thống điều phối
 
-Ngày soạn: 2026-12-22 · Hạn trả lời: **chưa định, điền trước khi gửi**
+Ngày soạn: 2026-12-22 · Hạn trả lời: **15/01/2027**
 
 Chúng tôi đang làm theo cách ghi ở cột "Đang chọn". Đồng ý thì ghi "Đồng ý"; muốn khác thì ghi cách mong muốn. Người trả lời ghi vai trò và ngày.
 
