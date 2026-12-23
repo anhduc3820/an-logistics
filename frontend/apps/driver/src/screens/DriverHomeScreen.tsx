@@ -7,6 +7,7 @@ import {
 } from '../api/driverApi.js';
 import { driverDb } from '../db/driverDb.js';
 import { type SwUpdateHandle } from '../pwa/registerSw.js';
+import { type LogoutCheck } from '../sync/handover.js';
 import { vi } from '../vi.js';
 import { CONSENT_POLICY_VERSION } from './ConsentScreen.js';
 import { applyTextSize, isLargeText } from '../textSize.js';
@@ -17,7 +18,14 @@ import { SyncStatusBar } from './SyncStatusBar.js';
 import { TripList } from './TripList.js';
 import { Icon } from '../icons.js';
 
-interface DriverHomeScreenProps {
+/** Điều tài xế đã đồng ý trước khi đăng xuất. */
+export interface LogoutConsent {
+  giveUpPhotos: boolean;
+  /** Số việc được phép nằm lại trên máy. */
+  left: number;
+}
+
+export interface DriverHomeScreenProps {
   driverName: string;
   bootstrap: DriverBootstrapData;
   isOnline: boolean;
@@ -26,6 +34,8 @@ interface DriverHomeScreenProps {
   /** Sự kiện máy chủ không xử lý được, giữ lại trên máy. */
   quarantinedCount?: number;
   lostPhotoCount?: number;
+  /** Việc của tài xế khác còn trên máy này. */
+  foreignCount?: number;
   pendingOverdue: boolean;
   isSyncing: boolean;
   swUpdate: SwUpdateHandle | null;
@@ -33,7 +43,10 @@ interface DriverHomeScreenProps {
   /** Trả false khi máy chủ từ chối sự kiện kết ca. */
   onEndShift: () => Promise<boolean>;
   onConsentChanged: (active: boolean) => void;
-  onLogout: () => Promise<void>;
+  /** Gửi nốt rồi đăng xuất nếu được; trả về điều còn cản hoặc cần hỏi. */
+  onLogout: (consent: LogoutConsent) => Promise<LogoutCheck>;
+  handedOverCount?: number;
+  onDismissHandedOver?: () => void;
   onOpenTrip: (tripId: string) => void;
   /** Thông báo mang từ màn hình trước, vd. vừa từ chối chuyến. */
   initialNotice?: string | null;
@@ -54,6 +67,7 @@ export function DriverHomeScreen({
   rejectedCount,
   quarantinedCount = 0,
   lostPhotoCount = 0,
+  foreignCount = 0,
   pendingOverdue,
   isSyncing,
   swUpdate,
@@ -61,6 +75,8 @@ export function DriverHomeScreen({
   onEndShift,
   onConsentChanged,
   onLogout,
+  handedOverCount = 0,
+  onDismissHandedOver,
   onOpenTrip,
   initialNotice = null,
   conflict,
@@ -77,6 +93,9 @@ export function DriverHomeScreen({
   const [notice, setNotice] = useState<string | null>(initialNotice);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [consent, setConsent] = useState<LogoutConsent>({ giveUpPhotos: false, left: 0 });
+  const [question, setQuestion] = useState<LogoutCheck | null>(null);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   // Máy chủ từ chối kết ca khi còn chuyến đang chạy (BR-27), nên chặn ngay trên máy
   const hasRunningTrip =
@@ -109,21 +128,27 @@ export function DriverHomeScreen({
     }
   };
 
-  const handleLogoutClick = async () => {
-    if (pendingCount > 0) {
-      setError(vi.home.logoutBlockedPending);
-      return;
-    }
-    if (rejectedCount + quarantinedCount + lostPhotoCount > 0) {
-      setError(vi.home.logoutBlockedRejected);
-      return;
-    }
+  const handleLogout = async (agreed: LogoutConsent) => {
+    setConsent(agreed);
+    setQuestion(null);
     setBusy(true);
+    setLoggingOut(true);
     setError(null);
     try {
-      await onLogout();
+      const check = await onLogout(agreed);
+      if (check.state === 'WAITING') {
+        setError(vi.home.logoutBlockedPending);
+      } else if (check.state === 'BLOCKED') {
+        setError(vi.home.logoutBlockedRejected);
+      } else if (
+        check.state === 'PHOTOS' ||
+        (check.state === 'READY' && check.left > agreed.left)
+      ) {
+        setQuestion(check);
+      }
     } finally {
       setBusy(false);
+      setLoggingOut(false);
     }
   };
 
@@ -144,6 +169,9 @@ export function DriverHomeScreen({
         pendingOverdue={pendingOverdue}
         quarantinedCount={quarantinedCount}
         lostPhotoCount={lostPhotoCount}
+        foreignCount={foreignCount}
+        handedOverCount={handedOverCount}
+        {...(onDismissHandedOver ? { onDismissHandedOver } : {})}
         warnMinutes={bootstrap.settings.syncPendingWarnMin}
         conflict={conflict}
         onDismissConflict={onDismissConflict}
@@ -249,11 +277,32 @@ export function DriverHomeScreen({
                 type="button"
                 className="btn-secondary"
                 disabled={busy}
-                onClick={() => void handleLogoutClick()}
+                onClick={() => void handleLogout({ giveUpPhotos: false, left: 0 })}
               >
                 <Icon name="logout" />
-                {vi.home.logout}
+                {loggingOut ? vi.home.loggingOut : vi.home.logout}
               </button>
+              {question?.state === 'PHOTOS' && (
+                <LogoutQuestion
+                  text={vi.home.logoutPhotos(question.count)}
+                  confirm={vi.home.logoutDropPhotos}
+                  onConfirm={() => void handleLogout({ ...consent, giveUpPhotos: true })}
+                  onBack={() => {
+                    setQuestion(null);
+                  }}
+                />
+              )}
+              {question?.state === 'READY' && (
+                <LogoutQuestion
+                  text={vi.home.logoutLeft(question.left)}
+                  hotline={question.sos ? hotline : ''}
+                  confirm={vi.home.logoutAnyway}
+                  onConfirm={() => void handleLogout({ ...consent, left: question.left })}
+                  onBack={() => {
+                    setQuestion(null);
+                  }}
+                />
+              )}
             </section>
           </>
         )}
@@ -269,6 +318,38 @@ export function DriverHomeScreen({
         tab={tab}
         onTab={changeTab}
       />
+    </div>
+  );
+}
+
+interface LogoutQuestionProps {
+  text: string;
+  /** Có SOS nằm lại trên máy: nhắc gọi số trực. */
+  hotline?: string;
+  confirm: string;
+  onConfirm: () => void;
+  onBack: () => void;
+}
+
+function LogoutQuestion({ text, hotline, confirm, onConfirm, onBack }: LogoutQuestionProps) {
+  return (
+    <div className="error-box" role="alert">
+      <p>{text}</p>
+      {hotline && (
+        <>
+          <p>{vi.home.logoutLeftSos}</p>
+          <a className="btn-primary" href={`tel:${hotline}`}>
+            <Icon name="phone" />
+            {vi.emergency.call}
+          </a>
+        </>
+      )}
+      <button type="button" className="btn-danger" onClick={onConfirm}>
+        {confirm}
+      </button>
+      <button type="button" className="btn-secondary" onClick={onBack}>
+        {vi.home.logoutBack}
+      </button>
     </div>
   );
 }

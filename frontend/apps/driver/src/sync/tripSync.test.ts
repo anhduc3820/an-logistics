@@ -23,8 +23,9 @@ describe('Đồng bộ chuyến của tài xế (P09-T05a, DRV-02)', () => {
   let eventResult: DriverEventBatchResult;
   let engine: DriverSyncEngine;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new TmsDriverDb(`tms-driver-trips-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
     pages = [];
     sinceSeen = [];
     eventResult = 'APPLIED';

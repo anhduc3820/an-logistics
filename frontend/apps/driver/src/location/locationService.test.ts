@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vitest';
 import { TmsDriverDb } from '../db/driverDb.js';
 import { captureActionLocation, ShiftLocationWatcher } from './locationService.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 function fakePosition(lat: number, lon: number, accuracy = 12): GeolocationPosition {
   return {
@@ -23,8 +24,9 @@ function fakePosition(lat: number, lon: number, accuracy = 12): GeolocationPosit
 describe('LocationService & ShiftLocationWatcher (BR-28, P07-T06)', () => {
   let db: TmsDriverDb;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new TmsDriverDb(`tms-loc-test-${String(Date.now())}-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
   });
 
   afterEach(async () => {

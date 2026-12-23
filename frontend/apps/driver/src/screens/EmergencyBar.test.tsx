@@ -4,12 +4,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { TmsDriverDb } from '../db/driverDb.js';
 import { vi } from '../vi.js';
 import { EmergencyBar, SOS_HOLD_MS } from './EmergencyBar.js';
+import { raiseSos } from '../trips/exceptionActions.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 describe('Nút SOS (DRV-08, Đ-19)', () => {
   let db: TmsDriverDb;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new TmsDriverDb(`tms-sos-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
   });
   afterEach(async () => {
     cleanup();
@@ -55,6 +58,18 @@ describe('Nút SOS (DRV-08, Đ-19)', () => {
       'tel:0900000000',
     );
   }, 10_000);
+
+  it('Đ-19 lời nhắc gọi số trực còn sau khi mở lại ứng dụng và khi đã hết ca, tới khi bấm Đã hiểu', async () => {
+    await raiseSos(db, null);
+    await db.outbox.clear();
+    show(false);
+
+    expect(await screen.findByRole('link', { name: vi.emergency.call })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: vi.actions.dismiss }));
+    await waitFor(() => {
+      expect(screen.queryByRole('link', { name: vi.emergency.call })).toBeNull();
+    });
+  });
 
   it('BR27_ngoaiCa_khongHienNutSos', () => {
     show(false);

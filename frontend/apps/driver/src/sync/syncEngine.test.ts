@@ -8,14 +8,16 @@ import {
   TmsDriverDb,
 } from '../db/driverDb.js';
 import { DriverSyncEngine, type SyncTransport } from './syncEngine.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 describe('DriverSyncEngine & Dexie offline outbox (P07-T05)', () => {
   let dbName: string;
   let db: TmsDriverDb;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     dbName = `tms-driver-test-${String(Date.now())}-${String(Math.random())}`;
     db = new TmsDriverDb(dbName);
+    await claimLocalTrips(db, 'driver-1');
   });
 
   afterEach(async () => {

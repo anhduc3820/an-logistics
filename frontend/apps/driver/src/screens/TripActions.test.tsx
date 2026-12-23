@@ -20,8 +20,9 @@ const reasons = [
 describe('Nhận, từ chối, thay đổi từ điều phối (P09-T05b, DRV-02, BR-29)', () => {
   let db: TmsDriverDb;
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new TmsDriverDb(`tms-driver-actions-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
   });
 
   afterEach(async () => {

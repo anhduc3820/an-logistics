@@ -18,9 +18,10 @@ export async function resolveSession(db: TmsDriverDb): Promise<SessionOutcome> {
   try {
     // Chưa đăng nhập thì dừng ở /me, khỏi gọi thêm bootstrap để nhận 401 nữa
     const me = await fetchMe();
-    const bootstrap = await fetchBootstrap();
+    // Trước bootstrap: bản cũ nhận 426 ở đó, mà SOS vẫn phải gửi được dưới đúng tên (EP-004-V26)
     await claimLocalTrips(db, me.userId);
     await db.meta.put({ key: COMPANY_ID_KEY, value: me.companyId });
+    const bootstrap = await fetchBootstrap();
     return { screen: screenFor(bootstrap), driverName: me.fullName, bootstrap };
   } catch (err) {
     if (err instanceof ApiError && err.status === 426) {

@@ -222,6 +222,24 @@ export async function sendEventsBatch(
   };
 }
 
+export type UndeliverableEventPayload = components['schemas']['UndeliverableEventRequest'] & {
+  reasonCode: string;
+};
+
+/** Bàn giao việc máy chủ không nhận cho văn phòng; trả về những mã đã giữ, chỉ những mã đó được xoá khỏi máy (Đ-62). */
+export async function reportUndeliverable(
+  deviceId: string,
+  events: UndeliverableEventPayload[],
+): Promise<string[]> {
+  const body = await requestJson<components['schemas']['UndeliverableEventsResponse'] | undefined>(
+    '/api/v1/driver/events/undeliverable',
+    'POST',
+    { deviceId, events },
+    SYNC_TIMEOUT_MS,
+  );
+  return body?.accepted ?? [];
+}
+
 export async function sendClientLogs(
   deviceId: string,
   entries: DriverClientLogEntry[],

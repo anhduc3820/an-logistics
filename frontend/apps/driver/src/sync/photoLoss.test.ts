@@ -5,6 +5,7 @@ import { type LocalBlob, recordDriverAction, TmsDriverDb } from '../db/driverDb.
 import { retakePhoto } from '../trips/photoRetake.js';
 import { PhotoLostError, uploadBlobToS3 } from './photoUpload.js';
 import { DriverSyncEngine, type SyncTransport, type SyncTrigger } from './syncEngine.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 const T0 = Date.parse('2026-12-22T01:00:00Z');
 const photo = (eventId: string, key: string): LocalBlob => ({
@@ -57,8 +58,9 @@ describe('Ảnh không bao giờ tải lên được (EP-003-T04)', () => {
       blobs,
     });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new TmsDriverDb(`tms-lost-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
     now = T0;
     lost = new Map();
     uploads = [];

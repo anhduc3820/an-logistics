@@ -1,6 +1,8 @@
 export const vi = {
   appName: 'TMS Tài xế',
   loading: 'Đang tải...',
+  storageError:
+    'Không mở được dữ liệu trên máy. Có thể điện thoại đã hết bộ nhớ: hãy xoá bớt ảnh hoặc ứng dụng khác rồi mở lại. Đừng gỡ ứng dụng này vì các việc chưa gửi còn nằm trong máy.',
   install: {
     title: 'Cài ứng dụng ra Màn hình chính',
     subtitle: 'Cài ứng dụng để nhận thông báo chuyến mới và không bị mất dữ liệu khi mất sóng.',
@@ -61,6 +63,9 @@ export const vi = {
     othersSynced: 'Đã gửi các mục còn lại',
     quarantined: (count: number) =>
       `Có ${String(count)} mục chưa gửi được, vẫn lưu trên máy. Vui lòng báo điều phối.`,
+    handedOver: (count: number) => `Đã chuyển ${String(count)} mục cho văn phòng kiểm tra.`,
+    foreignEvents: (count: number) =>
+      `Máy này còn ${String(count)} mục của tài xế khác. Người đó đăng nhập lại trên máy này thì các mục mới được gửi.`,
     pendingWarning: (minutes: number) =>
       `Có dữ liệu chờ gửi quá ${String(minutes)} phút. Vui lòng kiểm tra kết nối mạng.`,
     syncNow: 'Đồng bộ ngay',
@@ -78,10 +83,19 @@ export const vi = {
     updateAvailable: 'Đã có phiên bản ứng dụng mới.',
     updateNow: 'Cập nhật ngay',
     logout: 'Đăng xuất',
+    loggingOut: 'Đang gửi nốt các mục còn lại...',
     logoutBlockedPending:
-      'Không thể đăng xuất khi còn dữ liệu chưa gửi lên máy chủ. Vui lòng chờ đồng bộ xong.',
+      'Chưa đăng xuất được: còn mục đang chờ mạng. Hãy tới nơi có sóng rồi bấm lại.',
     logoutBlockedRejected:
       'Chưa đăng xuất được vì còn thao tác bị máy chủ từ chối. Vui lòng báo điều phối.',
+    logoutPhotos: (count: number) =>
+      `Có ${String(count)} ảnh không gửi được. Đăng xuất thì ảnh bị bỏ, văn phòng sẽ xử lý việc thiếu ảnh. Hoặc quay lại để chụp lại.`,
+    logoutDropPhotos: 'Bỏ ảnh và đăng xuất',
+    logoutLeft: (count: number) =>
+      `Còn ${String(count)} mục văn phòng chưa nhận được. Các mục này nằm lại trên máy và được chuyển khi bạn đăng nhập lại trên máy này.`,
+    logoutLeftSos: 'Trong đó có SOS: hãy gọi số trực ngay.',
+    logoutAnyway: 'Vẫn đăng xuất',
+    logoutBack: 'Quay lại',
     hotlineLabel: 'Đường dây nóng SOS',
     rejectedCount: (count: number) =>
       `Có ${String(count)} sự kiện bị máy chủ từ chối và đã gửi log kỹ thuật.`,
@@ -171,6 +185,7 @@ export const vi = {
     sent: 'Đã ghi SOS, đang gửi. Hãy gọi số trực.',
     failed: 'Không ghi được SOS – hãy gọi số trực',
     offline: 'Chưa gửi được – hãy gọi số trực',
+    received: 'SOS đã tới văn phòng. Hãy gọi số trực.',
     call: 'Gọi trực ngay',
     report: 'Báo sự cố',
     photo: 'Ảnh sự cố',

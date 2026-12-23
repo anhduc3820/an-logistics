@@ -1,4 +1,10 @@
-import { type LocalBlob, type OutboxEvent, type TmsDriverDb } from '../db/driverDb.js';
+import {
+  blobsOf,
+  type LocalBlob,
+  type OutboxEvent,
+  readOwner,
+  type TmsDriverDb,
+} from '../db/driverDb.js';
 
 export type LostPhotoKind = 'PHOTO' | 'DOCUMENT' | 'SIGNATURE' | 'ODOMETER';
 
@@ -35,7 +41,8 @@ function kindOf(event: OutboxEvent, key: string | null): LostPhotoKind {
  */
 export async function findLostPhotos(db: TmsDriverDb, tripId?: string): Promise<LostPhoto[]> {
   const found: LostPhoto[] = [];
-  for (const blob of await db.blobs.where('status').equals('FAILED').sortBy('createdAt')) {
+  const blobs = await blobsOf(db, await readOwner(db), 'FAILED');
+  for (const blob of blobs.sort((a, b) => a.createdAt - b.createdAt)) {
     const event = await db.outbox.get(blob.eventId);
     if (!event || (tripId && event.tripId !== tripId && event.type !== 'TRIP_STARTED')) {
       continue;

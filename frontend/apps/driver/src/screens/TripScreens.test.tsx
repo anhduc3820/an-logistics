@@ -8,6 +8,7 @@ import { applyTripsPage } from '../trips/tripStore.js';
 import { vi } from '../vi.js';
 import { TripDetailScreen } from './TripDetailScreen.js';
 import { TripList } from './TripList.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 const sync = { isOnline: false, pendingCount: 2, pendingOverdue: false, warnMinutes: 30 };
 const actions = {
@@ -21,6 +22,7 @@ describe('Danh sách và chi tiết chuyến (P09-T05a, DRV-02)', () => {
 
   beforeEach(async () => {
     db = new TmsDriverDb(`tms-driver-screens-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
     const done = tripFixture({
       id: 'trip-2',
       code: 'CH-2612-0002',

@@ -5,24 +5,41 @@ import {
   type DriverEventsBatchOutcome,
   type DriverTripsPage,
   fetchDriverTrips,
+  reportUndeliverable,
   sendClientLogs,
   S3UploadError,
   sendEventsBatch,
+  type UndeliverableEventPayload,
 } from '../api/driverApi.js';
 import {
+  adoptOwnerlessEvents,
+  blobsOf,
+  eventsOf,
   getOrCreateDbDeviceId,
   type LocalBlob,
   type OutboxEvent,
   type PhotoLossReason,
+  readSessionOwner,
   type TmsDriverDb,
 } from '../db/driverDb.js';
-import { releaseWhenPhotosIntact } from '../trips/photoRetake.js';
+import { isPhotoLoss, releaseWhenPhotosIntact } from '../trips/photoRetake.js';
 import { applyTripsPage, TRIPS_CURSOR_KEY } from '../trips/tripStore.js';
+import {
+  dropLocationSamples,
+  LOCATION_SAMPLES,
+  type LogoutCheck,
+  NOT_ACCEPTED,
+  reasonOfError,
+  reasonOfEvent,
+  settleHandedOver,
+  toUndeliverable,
+} from './handover.js';
 import { PhotoLostError, uploadBlobToS3 } from './photoUpload.js';
 import {
   classifySyncError,
   clearRetryState,
   isWaiting,
+  MAX_WAIT_MS,
   nextWaitMs,
   readRetryState,
   readSosRetryAt,
@@ -49,6 +66,11 @@ export interface SyncTransport {
   sendClientLogs: (deviceId: string, entries: DriverClientLogEntry[]) => Promise<void>;
   fetchDriverTrips: (since?: string | null) => Promise<DriverTripsPage | null>;
   uploadBlob?: (blob: LocalBlob) => Promise<string>;
+  /** Trả về những mã văn phòng đã giữ. */
+  reportUndeliverable?: (
+    deviceId: string,
+    events: UndeliverableEventPayload[],
+  ) => Promise<string[]>;
 }
 
 export interface SyncCallbacks {
@@ -56,6 +78,8 @@ export interface SyncCallbacks {
   onConflict?: (eventId: string) => void;
   onUnauthorized?: () => void;
   onSyncStateChange?: (syncing: boolean) => void;
+  /** Văn phòng vừa giữ bấy nhiêu việc máy chủ không nhận. */
+  onHandedOver?: (count: number) => void;
 }
 
 export interface SyncRunSummary {
@@ -67,9 +91,10 @@ export interface SyncRunSummary {
 
 /**
  * Nút "Đồng bộ ngay" và lúc có mạng lại thì gửi luôn; `auto` (hẹn giờ, mở lại trang, thao tác mới, vị trí) phải
- * theo thời gian chờ sau lỗi.
+ * theo thời gian chờ sau lỗi. `logout` làm như `manual`, đợi lượt đang chạy và tách sự kiện hỏng ngay ở lỗi đầu tiên.
  */
 export type SyncTrigger = 'auto' | 'manual' | 'online';
+type RunTrigger = SyncTrigger | 'logout';
 
 export interface SyncClock {
   now: () => number;
@@ -81,6 +106,7 @@ const defaultTransport: SyncTransport = {
   sendClientLogs,
   fetchDriverTrips,
   uploadBlob: uploadBlobToS3,
+  reportUndeliverable,
 };
 
 function toPayload(ev: OutboxEvent): DriverEventItemPayload {
@@ -106,7 +132,7 @@ const FINAL_RESULTS: ReadonlySet<string> = new Set([
   'CONFLICT',
 ]);
 /** Không đổi trạng thái chuyến nên gửi trước được dù hàng chờ đang kẹt ảnh. SOS đi riêng, xem sendSos. */
-const OVERTAKING_TYPE = 'LOCATION_SAMPLES';
+const OVERTAKING_TYPE = LOCATION_SAMPLES;
 
 /**
  * - `DONE`: máy chủ đã nhận.
@@ -114,6 +140,38 @@ const OVERTAKING_TYPE = 'LOCATION_SAMPLES';
  * - `ERROR`: chưa có câu trả lời dùng được; phải gửi lại.
  */
 type SosOutcome = 'DONE' | 'RULE' | 'ERROR';
+
+/** Phiên kết thúc hoặc đổi người giữa lượt: bỏ lượt, không gửi và không ghi gì thêm. */
+class SessionChangedError extends Error {}
+
+/** Một lượt đồng bộ thuộc về đúng một tài xế, từ đầu đến cuối. */
+interface OwnedRun {
+  owner: string;
+  /** Kiểm tra người đăng nhập trước mỗi yêu cầu. */
+  transport: SyncTransport;
+  summary: SyncRunSummary;
+  /** Có việc cần thiết chưa xong vì mạng, máy chủ hoặc kho ảnh lỗi tạm thời. */
+  temporary: boolean;
+  unauthorized: boolean;
+  /** Có yêu cầu nhận 426. */
+  upgrade: boolean;
+  /** Máy chủ cũ, chưa có đường bàn giao. */
+  unsupported: boolean;
+  /** SOS đã thử gửi trong lượt này. */
+  triedSos: Set<string>;
+  /** Ảnh không xin được địa chỉ vì máy chủ lỗi: lúc đăng xuất phải hỏi tài xế có bỏ không. */
+  photoErrors: LocalBlob[];
+  logout: { giveUpPhotos: boolean; check: LogoutCheck } | null;
+}
+
+interface QueueResult {
+  /** Đã đi hết hàng chờ; false khi dừng giữa chừng vì lỗi. */
+  finished: boolean;
+  answered: boolean;
+}
+
+/** Máy chủ trả lời lô mà không có kết quả nào của lô đó. */
+class NoResultError extends Error {}
 
 interface SosRun {
   /** Kết quả lần gửi đầu lượt, theo eventId. */
@@ -134,10 +192,6 @@ const emptySummary = (): SyncRunSummary => ({
 const byDeviceTime = (a: OutboxEvent, b: OutboxEvent) =>
   a.deviceTime.localeCompare(b.deviceTime) || a.eventId.localeCompare(b.eventId);
 
-/** Lý do cách ly: chỉ mã HTTP, không có nội dung sự kiện. */
-const reasonOf = (err: unknown) =>
-  err instanceof ApiError ? `HTTP_${String(err.status)}` : 'SEND_FAILED';
-
 function hasResultFor(batch: OutboxEvent[], outcome: DriverEventsBatchOutcome): boolean {
   const ids = new Set(batch.map((ev) => ev.eventId));
   return outcome.results.some((r) => ids.has(r.eventId));
@@ -151,6 +205,8 @@ function hasResultFor(batch: OutboxEvent[], outcome: DriverEventsBatchOutcome): 
  * - Sau lỗi thì chờ lâu dần (tối đa 5 phút) rồi mới tự gửi lại.
  * - Xoá APPLIED / APPLIED_WITH_FLAGS / DUPLICATE / CONFLICT; giữ REJECTED và gửi client-logs.
  * - Lô bị từ chối thì chia nhỏ tới khi tìm ra sự kiện hỏng và cách ly nó; máy chủ hỏng chung thì không cách ly gì.
+ * - Chỉ gửi việc của người đang đăng nhập; đổi người giữa lượt thì dừng (EP-004).
+ * - Việc bị từ chối hoặc cách ly được bàn giao cho văn phòng; chỉ xoá những mã văn phòng xác nhận (Đ-62).
  * - Khi gặp 426 vẫn dọn hàng chờ theo results[] trước khi báo cần cập nhật (Đ-03).
  */
 export class DriverSyncEngine {
@@ -158,7 +214,11 @@ export class DriverSyncEngine {
   private readonly transport: SyncTransport;
   private readonly callbacks: SyncCallbacks;
   private readonly clock: SyncClock;
-  private readonly heldLocks = new Set<string>();
+  private readonly heldLocks = new Map<string, Promise<unknown>>();
+  /** Việc máy chủ từ chối kể từ khi mở ứng dụng; hàng chờ có thể không còn vì đã bàn giao. */
+  private readonly refusedIds = new Set<string>();
+  /** Bàn giao lỗi thì lượt tự động chờ tới lúc này mới thử lại. */
+  private handoverRetryAt = 0;
   private timerId: ReturnType<typeof setInterval> | null = null;
   private listenersAttached = false;
   /** Tăng mỗi lần stop(): kết quả của lượt đồng bộ cũ không còn được ghi chuyến. */
@@ -177,33 +237,171 @@ export class DriverSyncEngine {
   }
 
   async syncNow(trigger: SyncTrigger = 'auto'): Promise<SyncRunSummary> {
-    const summary = emptySummary();
-    // Khoá riêng: SOS không phải đợi lượt khác đang tải ảnh. Gửi trùng thì máy chủ trả DUPLICATE (BR-15)
-    const sos = await this.withLock(SOS_LOCK_NAME, () => this.sendSosFirst(trigger, summary));
-    if (sos?.stop) {
-      return summary;
+    const owner = await readSessionOwner(this.db);
+    if (owner === null) {
+      return emptySummary();
     }
-    await this.withLock(LOCK_NAME, () => this.runLockedSync(trigger, sos, summary));
-    return summary;
+    const run = this.newRun(owner);
+    await this.execute(run, trigger, false);
+    return run.summary;
   }
 
-  /** Chạy việc nếu khoá đang trống; `null` khi lượt khác đang giữ khoá. */
-  private async withLock<T>(name: string, work: () => Promise<T>): Promise<T | null> {
+  /** Như `syncNow`, nhưng đợi lượt đang chạy xong rồi mới chạy, để biết chắc kết quả của việc vừa ghi. */
+  async syncAndWait(): Promise<void> {
+    const owner = await readSessionOwner(this.db);
+    if (owner !== null) {
+      await this.execute(this.newRun(owner), 'auto', true);
+    }
+  }
+
+  wasRefused(eventId: string): boolean {
+    return this.refusedIds.has(eventId);
+  }
+
+  /** Một lượt gửi trước khi đăng xuất, đi hết hàng chờ và bàn giao phần máy chủ không nhận. */
+  async syncForLogout(giveUpPhotos: boolean): Promise<LogoutCheck> {
+    const owner = await readSessionOwner(this.db);
+    if (owner === null) {
+      this.callbacks.onUnauthorized?.();
+      return { state: 'STOPPED' };
+    }
+    await adoptOwnerlessEvents(this.db);
+    if ((await eventsOf(this.db, owner)).length === 0) {
+      return { state: 'READY', left: 0, sos: false };
+    }
+    const logout: OwnedRun['logout'] = { giveUpPhotos, check: { state: 'STOPPED' } };
+    await this.execute(this.newRun(owner, logout), 'logout', true);
+    return logout.check;
+  }
+
+  /**
+   * Màn hình "cần cập nhật" không dừng SOS (EP-004-V26): gửi SOS còn trên máy tới khi máy chủ nhận hoặc văn phòng xác
+   * nhận. Không gửi gì khác.
+   */
+  async sendWaitingSos(): Promise<void> {
+    const owner = await readSessionOwner(this.db);
+    if (owner === null) {
+      return;
+    }
+    const run = this.newRun(owner);
+    await this.untilSessionChanges(async () => {
+      await this.withLock(SOS_LOCK_NAME, false, async () => {
+        const waiting = (await eventsOf(this.db, owner, ['PENDING', 'REJECTED']))
+          .filter((ev) => ev.type === SOS && ev.reportedAt === undefined)
+          .sort(byDeviceTime);
+        for (const ev of waiting) {
+          if (ev.status === 'PENDING') {
+            await this.sendSos(run, ev);
+          } else {
+            await this.reportSos(run, ev, reasonOfEvent(ev));
+          }
+          if (run.unauthorized) {
+            return;
+          }
+        }
+      });
+    });
+  }
+
+  private newRun(owner: string, logout: OwnedRun['logout'] = null): OwnedRun {
+    const run: OwnedRun = {
+      owner,
+      transport: this.transport,
+      summary: emptySummary(),
+      temporary: false,
+      unauthorized: false,
+      upgrade: false,
+      unsupported: false,
+      triedSos: new Set(),
+      photoErrors: [],
+      logout,
+    };
+    run.transport = this.transportFor(run);
+    return run;
+  }
+
+  /** Đổi người giữa lượt thì bỏ lượt, không coi là lỗi. */
+  private async untilSessionChanges(work: () => Promise<void>): Promise<void> {
+    try {
+      await work();
+    } catch (err) {
+      if (!(err instanceof SessionChangedError)) {
+        throw err;
+      }
+    }
+  }
+
+  private async execute(run: OwnedRun, trigger: RunTrigger, wait: boolean): Promise<void> {
+    await adoptOwnerlessEvents(this.db);
+    await this.untilSessionChanges(async () => {
+      // Khoá riêng: SOS không phải đợi lượt khác đang tải ảnh. Gửi trùng thì máy chủ trả DUPLICATE (BR-15)
+      const sos = await this.withLock(SOS_LOCK_NAME, wait, () => this.sendSosFirst(run, trigger));
+      if (sos?.stop) {
+        return;
+      }
+      await this.withLock(LOCK_NAME, wait, () => this.runLockedSync(run, trigger, sos));
+    });
+  }
+
+  private async assertOwner(owner: string): Promise<void> {
+    if ((await readSessionOwner(this.db)) !== owner) {
+      throw new SessionChangedError();
+    }
+  }
+
+  /** Lỗi của yêu cầu cũ (ví dụ 401) không được tính cho người vừa đăng nhập, nên kiểm cả khi lỗi. */
+  private transportFor(run: OwnedRun): SyncTransport {
+    const { owner } = run;
+    const guard =
+      <A extends unknown[], R>(call: (...args: A) => Promise<R>) =>
+      async (...args: A): Promise<R> => {
+        await this.assertOwner(owner);
+        try {
+          return await call(...args);
+        } catch (err) {
+          await this.assertOwner(owner);
+          if (classifySyncError(err) === 'UPGRADE') {
+            run.upgrade = true;
+          }
+          throw err;
+        }
+      };
+    const { sendEventsBatch: send, sendClientLogs: log, fetchDriverTrips: pull } = this.transport;
+    const { uploadBlob, reportUndeliverable: report } = this.transport;
+    return {
+      sendEventsBatch: guard(send),
+      sendClientLogs: guard(log),
+      fetchDriverTrips: guard(pull),
+      ...(uploadBlob ? { uploadBlob: guard(uploadBlob) } : {}),
+      ...(report ? { reportUndeliverable: guard(report) } : {}),
+    };
+  }
+
+  /** Chạy việc nếu khoá đang trống; `null` khi lượt khác đang giữ khoá và không đợi. */
+  private async withLock<T>(
+    name: string,
+    wait: boolean,
+    work: () => Promise<T>,
+  ): Promise<T | null> {
     if (typeof navigator !== 'undefined' && 'locks' in navigator) {
       const locksApi = navigator.locks;
       if (typeof locksApi.request === 'function') {
-        return locksApi.request(name, { ifAvailable: true }, async (lock) =>
+        return locksApi.request(name, wait ? {} : { ifAvailable: true }, async (lock) =>
           lock ? work() : null,
         );
       }
     }
 
-    if (this.heldLocks.has(name)) {
-      return null;
+    for (let held = this.heldLocks.get(name); held; held = this.heldLocks.get(name)) {
+      if (!wait) {
+        return null;
+      }
+      await held.catch(() => undefined);
     }
-    this.heldLocks.add(name);
+    const running = work();
+    this.heldLocks.set(name, running);
     try {
-      return await work();
+      return await running;
     } finally {
       this.heldLocks.delete(name);
     }
@@ -225,6 +423,7 @@ export class DriverSyncEngine {
 
   stop(): void {
     this.generation += 1;
+    this.handoverRetryAt = 0;
     if (!this.listenersAttached || typeof window === 'undefined') {
       return;
     }
@@ -247,16 +446,16 @@ export class DriverSyncEngine {
     }
   };
 
-  private async pendingEvents(): Promise<OutboxEvent[]> {
-    return (await this.db.outbox.where('status').equals('PENDING').toArray()).sort(byDeviceTime);
+  private async pendingEvents(owner: string): Promise<OutboxEvent[]> {
+    return (await eventsOf(this.db, owner, ['PENDING'])).sort(byDeviceTime);
   }
 
   /** Mỗi SOS một yêu cầu, trước ảnh và mọi sự kiện khác. SOS chưa gửi lần nào thì không phải chờ. */
-  private async sendSosFirst(trigger: SyncTrigger, summary: SyncRunSummary): Promise<SosRun> {
-    const run: SosRun = { outcomes: new Map(), answered: false, stop: false };
-    const pending = (await this.pendingEvents()).filter((ev) => ev.type === SOS);
+  private async sendSosFirst(run: OwnedRun, trigger: RunTrigger): Promise<SosRun> {
+    const sos: SosRun = { outcomes: new Map(), answered: false, stop: false };
+    const pending = (await this.pendingEvents(run.owner)).filter((ev) => ev.type === SOS);
     if (pending.length === 0) {
-      return run;
+      return sos;
     }
     const waiting =
       trigger === 'auto' && isWaiting(await readSosRetryAt(this.db), this.clock.now());
@@ -264,47 +463,86 @@ export class DriverSyncEngine {
       if (waiting && ev.retryCount > 0) {
         continue;
       }
-      const outcome = await this.sendSos(ev, summary);
-      if (outcome === null) {
-        run.stop = true;
-        return run;
+      const outcome = await this.sendSos(run, ev);
+      if (run.unauthorized) {
+        sos.stop = true;
+        return sos;
       }
-      run.outcomes.set(ev.eventId, outcome);
-      run.answered ||= outcome !== 'ERROR';
+      if (outcome !== null) {
+        sos.outcomes.set(ev.eventId, outcome);
+        sos.answered ||= outcome !== 'ERROR';
+      }
     }
-    return run;
+    if (run.upgrade) {
+      await this.finishUpgrade(run);
+      sos.stop = true;
+    }
+    return sos;
   }
 
-  /** Gửi một SOS. `null` khi phiên hết hạn hoặc phải cập nhật ứng dụng. */
-  private async sendSos(ev: OutboxEvent, summary: SyncRunSummary): Promise<SosOutcome | null> {
+  /**
+   * Gửi một SOS. Máy chủ trả lời mà không nhận, vì bất kỳ lý do gì, thì báo văn phòng ngay (EP-004-V22). `null` khi phiên
+   * hết hạn hoặc phải cập nhật ứng dụng.
+   */
+  private async sendSos(run: OwnedRun, ev: OutboxEvent): Promise<SosOutcome | null> {
+    run.triedSos.add(ev.eventId);
     const deviceId = await getOrCreateDbDeviceId(this.db);
     let outcome: DriverEventsBatchOutcome;
     try {
-      outcome = await this.transport.sendEventsBatch(deviceId, [toPayload(ev)]);
+      outcome = await run.transport.sendEventsBatch(deviceId, [toPayload(ev)]);
     } catch (err) {
-      await this.keepSos(ev);
-      if (classifySyncError(err) === 'UNAUTHORIZED') {
-        this.callbacks.onUnauthorized?.();
-        return null;
+      if (err instanceof SessionChangedError) {
+        throw err;
       }
-      return 'ERROR';
+      await this.keepSos(ev);
+      const kind = classifySyncError(err);
+      if (kind === 'TRANSIENT' || kind === 'UNAUTHORIZED') {
+        this.noteFailure(run, err);
+      } else {
+        await this.reportSos(run, ev, reasonOfError(err));
+      }
+      return kind === 'UPGRADE' || run.unauthorized ? null : 'ERROR';
     }
-    summary.sentCount += 1;
+    run.summary.sentCount += 1;
     const item = outcome.results.find((r) => r.eventId === ev.eventId);
     let sos: SosOutcome;
     if (item && FINAL_RESULTS.has(item.result)) {
-      await this.applyResults([ev], outcome, new Set(), summary);
+      await this.applyResults(run, [ev], outcome, new Set());
       sos = 'DONE';
     } else {
       await this.keepSos(ev);
+      await this.reportSos(run, ev, item ? (item.reasonCode ?? item.result) : 'NO_RESULT');
       sos = item?.result === 'REJECTED' && item.reasonCode !== 'INTERNAL_ERROR' ? 'RULE' : 'ERROR';
+      if (sos === 'RULE' && item?.reasonCode) {
+        await this.db.outbox.update(ev.eventId, { reasonCode: item.reasonCode });
+      }
     }
-    if (outcome.upgradeRequired) {
-      summary.upgradeRequired = true;
-      this.callbacks.onUpgradeRequired?.();
-      return null;
+    run.upgrade ||= outcome.upgradeRequired;
+    return outcome.upgradeRequired || run.unauthorized ? null : sos;
+  }
+
+  /** SOS ở lại máy và vẫn được gửi tiếp; đánh dấu để không báo hai lần. */
+  private async reportSos(run: OwnedRun, ev: OutboxEvent, reason: string): Promise<void> {
+    if (ev.reportedAt !== undefined) {
+      return;
     }
-    return sos;
+    if ((await this.report(run, [{ ev, reason }])).size > 0) {
+      await this.db.outbox.update(ev.eventId, { reportedAt: this.clock.now() });
+    }
+  }
+
+  /** Trước khi hiện màn hình "cần cập nhật", mọi SOS còn chờ phải được thử một lần. */
+  private async finishUpgrade(run: OwnedRun): Promise<void> {
+    for (const ev of await this.pendingEvents(run.owner)) {
+      if (ev.type === SOS && !run.triedSos.has(ev.eventId)) {
+        await this.sendSos(run, ev);
+        if (run.unauthorized) {
+          return;
+        }
+      }
+    }
+    run.summary.upgradeRequired = true;
+    this.callbacks.onUpgradeRequired?.();
   }
 
   private async keepSos(ev: OutboxEvent): Promise<void> {
@@ -316,18 +554,18 @@ export class DriverSyncEngine {
    * SOS bị quy tắc từ chối ở đúng chỗ của nó trong hàng chờ là kết quả cuối. Còn sự kiện bắt đầu chuyến trên máy thì
    * chưa: ca mở khi sự kiện đó tới máy chủ.
    */
-  private async settleRefusedSos(ev: OutboxEvent, summary: SyncRunSummary): Promise<void> {
-    if ((await this.db.outbox.filter((e) => e.type === 'TRIP_STARTED').count()) > 0) {
+  private async settleRefusedSos(run: OwnedRun, ev: OutboxEvent): Promise<void> {
+    if ((await eventsOf(this.db, run.owner)).some((e) => e.type === 'TRIP_STARTED')) {
       return;
     }
-    const log = await this.markRejected(ev, summary);
-    await this.sendLogs([log]);
+    const log = await this.markRejected(ev, ev.reasonCode ?? null, run.summary);
+    await this.sendLogs(run, [log]);
   }
 
   private async runLockedSync(
-    trigger: SyncTrigger,
+    run: OwnedRun,
+    trigger: RunTrigger,
     sos: SosRun | null,
-    summary: SyncRunSummary,
   ): Promise<void> {
     const retry = await readRetryState(this.db);
     if (
@@ -341,145 +579,182 @@ export class DriverSyncEngine {
 
     this.callbacks.onSyncStateChange?.(true);
     try {
-      const deviceId = await getOrCreateDbDeviceId(this.db);
-
-      const photoError = await this.uploadPhotos(trigger);
-
-      // Để lượt sau, không gửi lặp ngay trong lượt này
-      const skippedIds = new Set<string>();
-      let answered = false;
-      // Tìm sự kiện hỏng: lô nhỏ dần, sự kiện lỗi khi đi một mình chỉ bị cách ly khi máy chủ có trả lời lô khác
-      let batchSize = SYNC_BATCH_SIZE;
-      // Máy chủ đã trả lời kể từ lần cách ly gần nhất; chưa thì có thể nó vừa hỏng chung, phải thử lại từ đầu
-      let healthy = false;
-      let isolating = false;
-      let probes: { ev: OutboxEvent; err: unknown }[] = [];
-
-      // Gửi từng lô ≤ 50 theo đúng thứ tự deviceTime
-      for (;;) {
-        const pendingBlobs = await this.db.blobs.where('status').equals('PENDING').toArray();
-        const blockedEventIds = new Set(pendingBlobs.map((b) => b.eventId));
-        const pendingAll = (await this.pendingEvents()).filter((ev) => !skippedIds.has(ev.eventId));
-
-        // Giữ đúng thứ tự: dừng ở sự kiện đầu tiên còn chờ ảnh. Vị trí điện thoại được vượt hàng (Đ-41)
-        const firstBlocked = pendingAll.findIndex((ev) => blockedEventIds.has(ev.eventId));
-        const inOrder = firstBlocked < 0 ? pendingAll : pendingAll.slice(0, firstBlocked);
-        const overtaking = pendingAll
-          .slice(inOrder.length)
-          .filter((ev) => ev.type === OVERTAKING_TYPE && !blockedEventIds.has(ev.eventId));
-        const overtakingIds = new Set(overtaking.map((ev) => ev.eventId));
-
-        // SOS không đi chung lô: lô dừng ngay trước nó, rồi gửi lại nó một mình đúng chỗ
-        const sosAt = inOrder.findIndex((ev) => ev.type === SOS);
-        const next = inOrder[0];
-        if (sosAt === 0 && next) {
-          // Chưa gửi gì từ đầu lượt thì kết quả vừa có vẫn đúng, khỏi gửi lại
-          const known = answered ? undefined : sos?.outcomes.get(next.eventId);
-          const outcome = known ?? (await this.sendSos(next, summary));
-          if (outcome === null) {
-            return;
-          }
-          if (outcome === 'RULE') {
-            await this.settleRefusedSos(next, summary);
-          }
-          skippedIds.add(next.eventId);
-          continue;
-        }
-        const candidates = sosAt > 0 ? inOrder.slice(0, sosAt) : [...inOrder, ...overtaking];
-        if (
-          !isolating &&
-          shouldIsolate(await readRetryState(this.db), candidates[0]?.eventId, this.clock.now())
-        ) {
-          isolating = true;
-          batchSize = 1;
-        }
-        const readyBatch = candidates.slice(0, batchSize);
-
-        if (readyBatch.length === 0) {
-          break;
-        }
-
-        let outcome: DriverEventsBatchOutcome;
-        try {
-          outcome = await this.transport.sendEventsBatch(deviceId, readyBatch.map(toPayload));
-        } catch (err) {
-          const kind = classifySyncError(err);
-          const single = readyBatch.length === 1 ? readyBatch[0] : undefined;
-          if (kind !== 'REFUSED' && !(kind === 'SERVER_ERROR' && isolating)) {
-            await this.keepAfterError(err, readyBatch, isolating);
-            return;
-          }
-          isolating = true;
-          if (!single) {
-            batchSize = healthy ? Math.ceil(readyBatch.length / 2) : 1;
-          } else if (healthy) {
-            await this.quarantine(single, reasonOf(err));
-            healthy = false;
-            batchSize = SYNC_BATCH_SIZE;
-          } else {
-            probes.push({ ev: single, err });
-            skippedIds.add(single.eventId);
-            batchSize = 1;
-            if (probes.length === MAX_PROBES) {
-              break;
-            }
-          }
-          continue;
-        }
-
-        if (!outcome.upgradeRequired && !hasResultFor(readyBatch, outcome)) {
-          await this.waitAfter(null);
-          return;
-        }
-        answered = true;
-        healthy = true;
-        for (const probe of probes) {
-          await this.quarantine(probe.ev, reasonOf(probe.err));
-        }
-        if (probes.length > 0) {
-          batchSize = SYNC_BATCH_SIZE;
-          probes = [];
-        }
-        await clearRetryState(this.db);
-        summary.sentCount += readyBatch.length;
-        const deferred = await this.applyResults(readyBatch, outcome, overtakingIds, summary);
-        deferred.forEach((id) => skippedIds.add(id));
-
-        if (outcome.upgradeRequired) {
-          summary.upgradeRequired = true;
-          this.callbacks.onUpgradeRequired?.();
-          return;
-        }
-      }
-
-      const lastProbe = probes.at(-1);
-      if (lastProbe) {
-        // Không lô nào được trả lời: máy chủ hỏng chung, mọi sự kiện vẫn chờ
-        await this.keepAfterError(
-          lastProbe.err,
-          probes.map((p) => p.ev),
-          true,
-        );
+      const photoError = await this.uploadPhotos(run, trigger);
+      const queue = run.unauthorized
+        ? { finished: false, answered: false }
+        : await this.drainQueue(run, sos);
+      if (run.unauthorized) {
         return;
       }
-
+      if (run.upgrade) {
+        await this.finishUpgrade(run);
+        return;
+      }
       // Chỉ có ảnh lỗi và không gửi được gì: cũng phải giãn ra, không tải lại ảnh mỗi 20 giây
-      if (photoError !== null && !answered) {
+      if (photoError !== null && queue.finished && !queue.answered) {
         await this.waitAfter(photoError);
       }
-
-      // Gửi xong mới kéo, để máy chủ là bản đúng (tab 5)
-      try {
-        await this.pullTrips();
-      } catch (err) {
-        this.reportUnauthorized(err);
-        // Kéo chuyến lỗi không ảnh hưởng kết quả đẩy outbox
+      // Trước khi kéo chuyến, để việc vừa bàn giao không hiện lại như chưa làm
+      if (queue.finished || !run.temporary) {
+        await this.handOverFailed(run, trigger);
       }
-
-      await this.db.meta.put({ key: 'lastSyncedAt', value: new Date().toISOString() });
+      if (run.logout) {
+        await this.settleLogout(run, run.logout);
+        return;
+      }
+      await this.finishRun(run, queue.finished);
     } finally {
       this.callbacks.onSyncStateChange?.(false);
     }
+  }
+
+  private async finishRun(run: OwnedRun, finished: boolean): Promise<void> {
+    if (finished && !run.unauthorized && !run.upgrade) {
+      // Gửi xong mới kéo, để máy chủ là bản đúng (tab 5)
+      try {
+        await this.pullTrips(run);
+      } catch (err) {
+        // Kéo chuyến lỗi không ảnh hưởng kết quả đẩy outbox
+        this.noteFailure(run, err);
+      }
+      await this.db.meta.put({ key: 'lastSyncedAt', value: new Date().toISOString() });
+    }
+    if (run.upgrade && !run.unauthorized) {
+      await this.finishUpgrade(run);
+    }
+  }
+
+  /** Gửi hàng chờ theo thứ tự, tách và cách ly sự kiện hỏng. */
+  private async drainQueue(run: OwnedRun, sos: SosRun | null): Promise<QueueResult> {
+    const { summary } = run;
+    const deviceId = await getOrCreateDbDeviceId(this.db);
+    // Để lượt sau, không gửi lặp ngay trong lượt này
+    const skippedIds = new Set<string>();
+    let answered = false;
+    const stopped = () => ({ finished: false, answered });
+    // Tìm sự kiện hỏng: lô nhỏ dần, sự kiện lỗi khi đi một mình chỉ bị cách ly khi máy chủ có trả lời lô khác
+    let batchSize = SYNC_BATCH_SIZE;
+    // Máy chủ đã trả lời kể từ lần cách ly gần nhất; chưa thì có thể nó vừa hỏng chung, phải thử lại từ đầu
+    let healthy = false;
+    let isolating = false;
+    let probes: { ev: OutboxEvent; err: unknown }[] = [];
+
+    // Gửi từng lô ≤ 50 theo đúng thứ tự deviceTime
+    for (;;) {
+      const pendingBlobs = await blobsOf(this.db, run.owner, 'PENDING');
+      const blockedEventIds = new Set(pendingBlobs.map((b) => b.eventId));
+      const pendingAll = (await this.pendingEvents(run.owner)).filter(
+        (ev) => !skippedIds.has(ev.eventId),
+      );
+
+      // Giữ đúng thứ tự: dừng ở sự kiện đầu tiên còn chờ ảnh. Vị trí điện thoại được vượt hàng (Đ-41)
+      const firstBlocked = pendingAll.findIndex((ev) => blockedEventIds.has(ev.eventId));
+      const inOrder = firstBlocked < 0 ? pendingAll : pendingAll.slice(0, firstBlocked);
+      const overtaking = pendingAll
+        .slice(inOrder.length)
+        .filter((ev) => ev.type === OVERTAKING_TYPE && !blockedEventIds.has(ev.eventId));
+      const overtakingIds = new Set(overtaking.map((ev) => ev.eventId));
+
+      // SOS không đi chung lô: lô dừng ngay trước nó, rồi gửi lại nó một mình đúng chỗ
+      const sosAt = inOrder.findIndex((ev) => ev.type === SOS);
+      const next = inOrder[0];
+      if (sosAt === 0 && next) {
+        // Chưa gửi gì từ đầu lượt thì kết quả vừa có vẫn đúng, khỏi gửi lại
+        const known = answered ? undefined : sos?.outcomes.get(next.eventId);
+        const outcome = known ?? (await this.sendSos(run, next));
+        if (outcome === null) {
+          return stopped();
+        }
+        if (outcome === 'RULE') {
+          await this.settleRefusedSos(run, next);
+        }
+        skippedIds.add(next.eventId);
+        continue;
+      }
+      const candidates = sosAt > 0 ? inOrder.slice(0, sosAt) : [...inOrder, ...overtaking];
+      if (
+        !isolating &&
+        shouldIsolate(await readRetryState(this.db), candidates[0]?.eventId, this.clock.now())
+      ) {
+        isolating = true;
+        batchSize = 1;
+      }
+      const readyBatch = candidates.slice(0, batchSize);
+
+      if (readyBatch.length === 0) {
+        break;
+      }
+
+      let outcome: DriverEventsBatchOutcome;
+      try {
+        outcome = await run.transport.sendEventsBatch(deviceId, readyBatch.map(toPayload));
+        if (run.logout && !outcome.upgradeRequired && !hasResultFor(readyBatch, outcome)) {
+          throw new NoResultError();
+        }
+      } catch (err) {
+        if (err instanceof SessionChangedError) {
+          throw err;
+        }
+        const kind = err instanceof NoResultError ? 'SERVER_ERROR' : classifySyncError(err);
+        const single = readyBatch.length === 1 ? readyBatch[0] : undefined;
+        if (kind !== 'REFUSED' && !(kind === 'SERVER_ERROR' && (isolating || run.logout))) {
+          await this.keepAfterError(run, err, readyBatch, isolating);
+          return stopped();
+        }
+        isolating = true;
+        if (!single) {
+          batchSize = healthy ? Math.ceil(readyBatch.length / 2) : 1;
+        } else if (healthy) {
+          await this.quarantine(single, reasonOfError(err));
+          healthy = false;
+          batchSize = SYNC_BATCH_SIZE;
+        } else {
+          probes.push({ ev: single, err });
+          skippedIds.add(single.eventId);
+          batchSize = 1;
+          if (probes.length === MAX_PROBES) {
+            break;
+          }
+        }
+        continue;
+      }
+
+      if (!outcome.upgradeRequired && !hasResultFor(readyBatch, outcome)) {
+        await this.waitAfter(null);
+        return stopped();
+      }
+      answered = true;
+      healthy = true;
+      for (const probe of probes) {
+        await this.quarantine(probe.ev, reasonOfError(probe.err));
+      }
+      if (probes.length > 0) {
+        batchSize = SYNC_BATCH_SIZE;
+        probes = [];
+      }
+      await clearRetryState(this.db);
+      summary.sentCount += readyBatch.length;
+      const deferred = await this.applyResults(run, readyBatch, outcome, overtakingIds);
+      deferred.forEach((id) => skippedIds.add(id));
+
+      if (outcome.upgradeRequired) {
+        run.upgrade = true;
+        return stopped();
+      }
+    }
+
+    const lastProbe = probes.at(-1);
+    if (lastProbe) {
+      // Không lô nào được trả lời: máy chủ hỏng chung, mọi sự kiện vẫn chờ
+      await this.keepAfterError(
+        run,
+        lastProbe.err,
+        probes.map((p) => p.ev),
+        true,
+      );
+      return stopped();
+    }
+    return { finished: true, answered };
   }
 
   private async waitAfter(err: unknown, change: Partial<RetryState> = {}): Promise<void> {
@@ -496,18 +771,19 @@ export class DriverSyncEngine {
 
   /** Giữ nguyên hàng chờ để gửi lại sau thời gian chờ. */
   private async keepAfterError(
+    run: OwnedRun,
     err: unknown,
     batch: OutboxEvent[],
     isolated: boolean,
   ): Promise<void> {
-    this.reportUnauthorized(err);
+    this.noteFailure(run, err);
     await this.db.transaction('rw', this.db.outbox, async () => {
       for (const ev of batch) {
         await this.db.outbox.update(ev.eventId, { retryCount: ev.retryCount + 1 });
       }
     });
     const kind = classifySyncError(err);
-    if (kind === 'UNAUTHORIZED') {
+    if (kind === 'UNAUTHORIZED' || kind === 'UPGRADE') {
       return;
     }
     const state = await readRetryState(this.db);
@@ -548,11 +824,12 @@ export class DriverSyncEngine {
 
   /** Áp kết quả từng sự kiện vào hàng chờ; trả về các sự kiện vượt hàng bị từ chối, giữ để gửi lại. */
   private async applyResults(
+    run: OwnedRun,
     batch: OutboxEvent[],
     outcome: DriverEventsBatchOutcome,
     overtakingIds: ReadonlySet<string>,
-    summary: SyncRunSummary,
   ): Promise<string[]> {
+    const { summary } = run;
     const deferred: string[] = [];
     const rejectedLogs: DriverClientLogEntry[] = [];
     const eventsById = new Map(batch.map((e) => [e.eventId, e]));
@@ -573,7 +850,10 @@ export class DriverSyncEngine {
             deferred.push(item.eventId);
             continue;
           }
-          rejectedLogs.push(await this.markRejected(original, summary));
+          const log = await this.markRejected(original, item.reasonCode ?? null, summary);
+          if (original.type !== LOCATION_SAMPLES) {
+            rejectedLogs.push(log);
+          }
         } else if (!FINAL_RESULTS.has(item.result)) {
           await this.quarantine(original, 'UNKNOWN_RESULT');
         } else {
@@ -587,18 +867,21 @@ export class DriverSyncEngine {
       }
     });
 
-    await this.sendLogs(rejectedLogs);
+    await this.sendLogs(run, rejectedLogs);
     return deferred;
   }
 
   private async markRejected(
     ev: OutboxEvent,
+    reasonCode: string | null,
     summary: SyncRunSummary,
   ): Promise<DriverClientLogEntry> {
     summary.rejectedCount += 1;
+    this.refusedIds.add(ev.eventId);
     await this.db.outbox.update(ev.eventId, {
       status: 'REJECTED',
       lastError: 'REJECTED_BY_SERVER',
+      ...(reasonCode ? { reasonCode } : {}),
     });
     return {
       level: 'ERROR',
@@ -609,30 +892,174 @@ export class DriverSyncEngine {
     };
   }
 
-  private async sendLogs(entries: DriverClientLogEntry[]): Promise<void> {
+  private async sendLogs(run: OwnedRun, entries: DriverClientLogEntry[]): Promise<void> {
     if (entries.length === 0) {
       return;
     }
     try {
-      await this.transport.sendClientLogs(await getOrCreateDbDeviceId(this.db), entries);
+      await run.transport.sendClientLogs(await getOrCreateDbDeviceId(this.db), entries);
     } catch {
       // Không làm hỏng vòng đồng bộ nếu gửi log thất bại
     }
   }
 
-  private reportUnauthorized(err: unknown): void {
-    if (err instanceof ApiError && err.status === 401) {
+  private noteFailure(run: OwnedRun, err: unknown): void {
+    if (err instanceof SessionChangedError || err instanceof NoResultError) {
+      return;
+    }
+    const kind = classifySyncError(err);
+    if (kind === 'TRANSIENT') {
+      run.temporary = true;
+    } else if (kind === 'UNAUTHORIZED' && !run.unauthorized) {
+      run.unauthorized = true;
       this.callbacks.onUnauthorized?.();
     }
   }
 
-  private async pullTrips(): Promise<void> {
+  /** Báo văn phòng, mỗi yêu cầu tối đa 50 việc. Trả về mã đã được xác nhận; lỗi thì thiếu mã, việc ở lại máy. */
+  private async report(
+    run: OwnedRun,
+    items: readonly { ev: OutboxEvent; reason: string }[],
+  ): Promise<Set<string>> {
+    const confirmed = new Set<string>();
+    if (!run.transport.reportUndeliverable) {
+      run.unsupported = true;
+      return confirmed;
+    }
+    const deviceId = await getOrCreateDbDeviceId(this.db);
+    for (let i = 0; i < items.length; i += SYNC_BATCH_SIZE) {
+      const part = items.slice(i, i + SYNC_BATCH_SIZE);
+      try {
+        const accepted = await run.transport.reportUndeliverable(
+          deviceId,
+          part.map(({ ev, reason }) => toUndeliverable(ev, reason)),
+        );
+        const sent = new Set(part.map(({ ev }) => ev.eventId));
+        accepted.filter((id) => sent.has(id)).forEach((id) => confirmed.add(id));
+      } catch (err) {
+        if (err instanceof SessionChangedError) {
+          throw err;
+        }
+        this.noteFailure(run, err);
+        run.unsupported ||= err instanceof ApiError && err.status === 404;
+        if (run.temporary || run.unauthorized || run.upgrade || run.unsupported) {
+          break;
+        }
+      }
+    }
+    if (confirmed.size > 0) {
+      this.callbacks.onHandedOver?.(confirmed.size);
+    }
+    return confirmed;
+  }
+
+  /** Bàn giao các việc: vị trí thì chỉ xoá và đếm; việc khác chỉ rời máy khi văn phòng xác nhận. */
+  private async handOver(
+    run: OwnedRun,
+    items: readonly { ev: OutboxEvent; reason: string }[],
+    giveUpPhotos: boolean,
+  ): Promise<boolean> {
+    const samples = items.filter(({ ev }) => ev.type === LOCATION_SAMPLES);
+    if (samples.length > 0) {
+      await this.sendLogs(run, await dropLocationSamples(this.db, samples));
+    }
+    const events = items.filter(({ ev }) => ev.type !== LOCATION_SAMPLES);
+    // Việc bị từ chối sau khi đã báo thì gửi lại cùng mã: máy chủ không thêm gì, nhưng phải xác nhận mới được xoá
+    const known = events.filter(
+      ({ ev }) => ev.reportedAt !== undefined && ev.status !== 'REJECTED',
+    );
+    const unknown = events.filter((item) => !known.includes(item));
+    const confirmed = unknown.length > 0 ? await this.report(run, unknown) : new Set<string>();
+    const done = [...known, ...unknown.filter(({ ev }) => confirmed.has(ev.eventId))];
+    await settleHandedOver(
+      this.db,
+      done.map(({ ev }) => ev),
+      giveUpPhotos,
+      this.clock.now(),
+    );
+    return confirmed.size === unknown.length;
+  }
+
+  private async handOverFailed(run: OwnedRun, trigger: RunTrigger): Promise<void> {
+    const waiting = trigger === 'auto' && isWaiting(this.handoverRetryAt, this.clock.now());
+    const items = (await eventsOf(this.db, run.owner, ['REJECTED', 'QUARANTINED']))
+      .filter(
+        (ev) => !(ev.status === 'QUARANTINED' && isPhotoLoss(ev) && ev.reportedAt !== undefined),
+      )
+      .filter((ev) => !waiting || ev.type === SOS)
+      .sort(byDeviceTime)
+      .map((ev) => ({ ev, reason: reasonOfEvent(ev) }));
+    if (items.length === 0) {
+      return;
+    }
+    const complete = await this.handOver(run, items, false);
+    if (!waiting) {
+      this.handoverRetryAt = complete ? 0 : this.clock.now() + MAX_WAIT_MS;
+    }
+  }
+
+  /** Lượt gửi đã đi hết những gì gửi được: bàn giao phần còn lại, rồi cho biết đăng xuất được chưa (EP-004-V20). */
+  private async settleLogout(
+    run: OwnedRun,
+    logout: NonNullable<OwnedRun['logout']>,
+  ): Promise<void> {
+    if (!(await this.settled(run, logout))) {
+      const rest = await eventsOf(this.db, run.owner);
+      const lost = await blobsOf(this.db, run.owner, 'FAILED');
+      const photos = lost.length + run.photoErrors.length;
+      if (photos > 0 && !logout.giveUpPhotos) {
+        logout.check = { state: 'PHOTOS', count: photos };
+        return;
+      }
+      // Việc bị từ chối hoặc cách ly đã thử bàn giao ở trên; chỉ còn việc chưa thử và việc mất ảnh đã báo
+      const items = rest
+        .filter((ev) => ev.status === 'PENDING' || isPhotoLoss(ev))
+        .sort(byDeviceTime)
+        .map((ev) => ({ ev, reason: ev.status === 'PENDING' ? NOT_ACCEPTED : reasonOfEvent(ev) }));
+      await this.handOver(run, items, true);
+      if (!(await this.settled(run, logout))) {
+        const kept = await eventsOf(this.db, run.owner);
+        logout.check = {
+          state: 'READY',
+          left: kept.length,
+          sos: kept.some((ev) => ev.type === SOS),
+        };
+      }
+    }
+    if (logout.check.state === 'READY') {
+      // Lần đăng nhập sau phải bàn giao phần còn lại ngay, không theo thời gian chờ của lượt này
+      await clearRetryState(this.db);
+      this.handoverRetryAt = 0;
+    }
+  }
+
+  /** Đã có kết luận chưa, không cần bàn giao thêm. */
+  private async settled(run: OwnedRun, logout: NonNullable<OwnedRun['logout']>): Promise<boolean> {
+    if (run.unauthorized) {
+      logout.check = { state: 'STOPPED' };
+    } else if (run.upgrade) {
+      await this.finishUpgrade(run);
+      logout.check = { state: 'STOPPED' };
+    } else if ((await eventsOf(this.db, run.owner)).length === 0) {
+      logout.check = { state: 'READY', left: 0, sos: false };
+    } else if (run.temporary) {
+      logout.check = { state: 'WAITING' };
+    } else if (run.unsupported) {
+      logout.check = { state: 'BLOCKED' };
+    } else {
+      return false;
+    }
+    return true;
+  }
+
+  private async pullTrips({ owner, transport }: OwnedRun): Promise<void> {
     const generation = this.generation;
-    const isStale = () => generation !== this.generation;
+    const isStale = async () =>
+      generation !== this.generation || (await readSessionOwner(this.db)) !== owner;
     const cursor = (await this.db.meta.get(TRIPS_CURSOR_KEY))?.value ?? null;
-    const page = await this.transport.fetchDriverTrips(cursor);
+    const page = await transport.fetchDriverTrips(cursor);
     if (page && (await applyTripsPage(this.db, page, isStale)) && cursor !== null) {
-      const full = await this.transport.fetchDriverTrips(null);
+      const full = await transport.fetchDriverTrips(null);
       if (full) {
         await applyTripsPage(this.db, full, isStale);
       }
@@ -644,25 +1071,36 @@ export class DriverSyncEngine {
    * Ảnh bị từ chối hoặc hỏng thì cách ly sự kiện của nó để các sự kiện sau vẫn được gửi; lỗi khi thử lại nó cũng không
    * bắt các sự kiện khác phải chờ.
    */
-  private async uploadPhotos(trigger: SyncTrigger): Promise<unknown> {
+  private async uploadPhotos(run: OwnedRun, trigger: RunTrigger): Promise<unknown> {
+    const { owner, transport } = run;
     let lastError: unknown = null;
-    if (!this.transport.uploadBlob) {
+    if (!transport.uploadBlob) {
       return lastError;
     }
-    const pending = await this.db.blobs.where('status').equals('PENDING').toArray();
-    const refused = (await this.db.blobs.where('status').equals('FAILED').toArray()).filter(
+    const pending = await blobsOf(this.db, owner, 'PENDING');
+    const refused = (await blobsOf(this.db, owner, 'FAILED')).filter(
       (blob) =>
         blob.failReason !== 'PHOTO_UNREADABLE' &&
         (trigger === 'manual' ||
+          trigger === 'logout' ||
           Math.abs(this.clock.now() - (blob.failedAt ?? 0)) >= LOST_PHOTO_RETRY_MS),
     );
     for (const blob of [...pending, ...refused]) {
       try {
-        await this.markPhotoUploaded(blob, await this.transport.uploadBlob(blob));
+        await this.markPhotoUploaded(blob, await transport.uploadBlob(blob));
       } catch (err) {
+        if (err instanceof SessionChangedError) {
+          throw err;
+        }
         if (err instanceof PhotoLostError) {
           await this.markPhotoLost(blob, err.reason);
           continue;
+        }
+        const kind = classifySyncError(err);
+        if (kind === 'UNAUTHORIZED' || kind === 'UPGRADE') {
+          // Mọi ảnh khác cũng nhận cùng câu trả lời; sự kiện và ảnh giữ nguyên
+          this.noteFailure(run, err);
+          return err;
         }
         const unreachable = !(err instanceof ApiError || err instanceof S3UploadError);
         if (blob.status === 'FAILED') {
@@ -670,6 +1108,13 @@ export class DriverSyncEngine {
         } else {
           // Giữ nguyên trạng thái để thử lại ở lần đồng bộ sau
           lastError = err;
+          if (kind === 'TRANSIENT') {
+            run.temporary = true;
+          } else if (run.logout?.giveUpPhotos) {
+            await this.markPhotoLost(blob, 'PHOTO_REFUSED');
+          } else {
+            run.photoErrors.push(blob);
+          }
         }
         if (unreachable) {
           // Mất mạng hoặc quá thời hạn: ảnh sau cũng vậy, đừng bắt các sự kiện chờ thêm

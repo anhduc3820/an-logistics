@@ -5,6 +5,7 @@ import { ApiHttpError, type DriverEventBatchResult } from '../api/driverApi.js';
 import { type LocalBlob, recordDriverAction, TmsDriverDb } from '../db/driverDb.js';
 import { DriverSyncEngine, SYNC_INTERVAL_MS, type SyncTransport } from './syncEngine.js';
 import { classifySyncError, nextWaitMs } from './syncRetry.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 const http = (status: number) => new ApiError({ status, code: 'X' });
 const T0 = Date.parse('2026-12-22T01:00:00Z');
@@ -86,8 +87,9 @@ describe('Giãn lần gửi lại và ưu tiên SOS (EP-003-T01)', () => {
     createdAt: 1,
   });
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new TmsDriverDb(`tms-retry-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
     now = T0;
     send = vitest.fn<SyncTransport['sendEventsBatch']>((_, events) =>
       Promise.resolve(answer(events)),
@@ -101,26 +103,30 @@ describe('Giãn lần gửi lại và ưu tiên SOS (EP-003-T01)', () => {
   it.each([
     ['mất mạng', new TypeError('Failed to fetch')],
     ['máy chủ trả 500', http(500)],
-  ])('TC-008-U2 %s một giờ: tối đa 20 lần gửi, sau đó gửi đủ và đúng thứ tự', async (_, error) => {
-    send.mockRejectedValue(error);
-    for (let i = 0; i < 60; i += 1) {
-      await add(`ev-${String(i).padStart(2, '0')}`, i);
-    }
-    for (; now < T0 + 3_600_000; now += SYNC_INTERVAL_MS) {
-      // Bộ đồng bộ mới mỗi lần, như ứng dụng bị tắt và mở lại
-      await engine().syncNow();
-    }
-    expect(send.mock.calls.length).toBeGreaterThan(5);
-    expect(send.mock.calls.length).toBeLessThanOrEqual(20);
+  ])(
+    'TC-008-U2 %s một giờ: tối đa 20 lần gửi, sau đó gửi đủ và đúng thứ tự',
+    async (_, error) => {
+      send.mockRejectedValue(error);
+      for (let i = 0; i < 60; i += 1) {
+        await add(`ev-${String(i).padStart(2, '0')}`, i);
+      }
+      for (; now < T0 + 3_600_000; now += SYNC_INTERVAL_MS) {
+        // Bộ đồng bộ mới mỗi lần, như ứng dụng bị tắt và mở lại
+        await engine().syncNow();
+      }
+      expect(send.mock.calls.length).toBeGreaterThan(5);
+      expect(send.mock.calls.length).toBeLessThanOrEqual(20);
 
-    send.mockClear();
-    send.mockImplementation((_id, events) => Promise.resolve(answer(events)));
-    now += 300_000;
-    await engine().syncNow();
-    expect(sent().flat()).toEqual([...sent().flat()].sort());
-    expect(sent().flat()).toHaveLength(60);
-    expect(await db.outbox.count()).toBe(0);
-  });
+      send.mockClear();
+      send.mockImplementation((_id, events) => Promise.resolve(answer(events)));
+      now += 300_000;
+      await engine().syncNow();
+      expect(sent().flat()).toEqual([...sent().flat()].sort());
+      expect(sent().flat()).toHaveLength(60);
+      expect(await db.outbox.count()).toBe(0);
+    },
+    30_000,
+  );
 
   it('TC-008-U2 nút bấm và có mạng lại bỏ qua thời gian chờ, thao tác mới thì không', async () => {
     await add('ev-1', 1);

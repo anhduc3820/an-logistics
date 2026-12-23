@@ -11,6 +11,7 @@ import { recordDriverAction, TmsDriverDb } from '../db/driverDb.js';
 import { stopFixture, taskFixture, tripFixture } from '../trips/fixtures.js';
 import { markTripSeen } from '../trips/tripActions.js';
 import { DriverSyncEngine, SYNC_INTERVAL_MS, type SyncTransport } from './syncEngine.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 const http = (status: number) => new ApiError({ status, code: 'X' });
 const T0 = Date.parse('2026-12-22T01:00:00Z');
@@ -60,8 +61,9 @@ describe('Cách ly sự kiện bị từ chối (EP-003-T02)', () => {
   const left = async () =>
     (await db.outbox.orderBy('eventId').toArray()).map((e) => `${e.eventId}:${e.status}`);
 
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new TmsDriverDb(`tms-quarantine-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
     now = T0;
     trips = null;
     send = vitest.fn<SyncTransport['sendEventsBatch']>((_, events) =>
@@ -159,7 +161,7 @@ describe('Cách ly sự kiện bị từ chối (EP-003-T02)', () => {
     expect(await db.outbox.count()).toBe(49);
   });
 
-  it('TC-009-U1 vị trí điện thoại vượt hàng bị lỗi 500 cũng được cách ly khi hàng chờ kẹt ảnh', async () => {
+  it('TC-009-U1 vị trí điện thoại vượt hàng bị lỗi 500 được tách ra và xoá khi hàng chờ kẹt ảnh (EP-004-V09)', async () => {
     await recordDriverAction(db, {
       eventId: id(0),
       type: 'TASK_COMPLETED',
@@ -187,7 +189,9 @@ describe('Cách ly sự kiện bị từ chối (EP-003-T02)', () => {
     for (let i = 0; i < 3; i += 1) {
       await engine().syncNow('manual');
     }
-    expect(await left()).toEqual([`${id(0)}:PENDING`, `${id(1)}:QUARANTINED`]);
+    expect(await left()).toEqual([`${id(0)}:PENDING`]);
+    // Vị trí kia vẫn tới máy chủ, đi riêng
+    expect(send.mock.lastCall?.[1].map((e) => e.eventId)).toEqual([id(2)]);
   });
 
   it('TC-009-U4 SOS không bao giờ bị cách ly', async () => {

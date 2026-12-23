@@ -8,6 +8,7 @@ import { applyTripsPage } from '../trips/tripStore.js';
 import { vi } from '../vi.js';
 import { LostPhotos } from './LostPhotos.js';
 import { SyncStatusBar } from './SyncStatusBar.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 vitest.mock('../media/PhotoField.js', () => ({
   PhotoField: ({
@@ -51,6 +52,7 @@ describe('Chụp lại ảnh không gửi được (EP-003-T04)', () => {
 
   beforeEach(async () => {
     db = new TmsDriverDb(`tms-lost-ui-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
     onQueued.mockClear();
     await db.meta.put({ key: COMPANY_ID_KEY, value: 'c-1' });
     await applyTripsPage(db, {
