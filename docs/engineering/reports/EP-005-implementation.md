@@ -141,3 +141,19 @@ Deviations from the plan: none.
 Open issues: `StopIssuesIT` needs CI. EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual.
 
 Next task: none, `/review-plan EP-005`
+
+## Batch 8 · 2026-12-24 · T05 (EP-005-R13, V34) · commit "ENG-204 đơn trả tạo tay để trống tổng"
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T05 | `OrderReturnService`, `OrderRulesGapTest`, `LateCancelIT`, Đ-63 item 8, tab 4 (`POST /orders/{id}/return`) | `OrderRulesGapTest`, `OrderUseCasesTest`: 34 run, 0 failures; the new case fails without the change. `LateCancelIT` CI_PENDING |
+
+`OrderReturnService.create` copies the totals of an order with several pickups only if all of them are done on one trip and every delivery is a first attempt. An order with a single pickup behaves as before.
+
+Full suite: `./mvnw -o verify -DskipITs`: 1088 run, 0 failures, BUILD SUCCESS. `pnpm verify` was not run: no frontend file and no API contract changed.
+
+Deviations from the plan: none.
+
+Open issues: `LateCancelIT` needs CI. EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual. EP-005-V35, V36 and R14 are INFO and were not changed.
+
+Next task: none, `/review-plan EP-005`

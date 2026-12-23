@@ -271,3 +271,40 @@ Checked: EP-005-V31 with the decision of the project owner of 2026-12-24, sectio
 ### Not checked
 
 - No test was run in this round; the results are those of batch 6 and of CI.
+
+## Round 8 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commit 29d595e
+
+Checked: the design behind EP-005-R13, section 6 and T05, and the condition of V31. No application code changed since the reviewed commit; the rest was not checked again. The verification ran in the session that reviewed the code and proposed the rule, so it is not independent.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| 1 Requirements | Corrected (V34) | Đ-63 item 8: unknown quantities mean a manual return order; ENG-204: "so the dispatcher enters them; do not guess". Đ-17 way 3 fills the form from the original order; Đ-63 is newer and limits that to known quantities |
+| 2 Existing implementation | OK | `OrderReturnService.java:92` looks only at deliveries. `order_points.trip_id` is set with the result of a task (`OrderStore.updatePointFromStopTask`) and stays on a finished point |
+| 3 Reuse | OK | `GoodsPlaces` belongs to `dispatch`; `order` may not call it. The rule needs only the points that `create` already reads |
+| 4 Architecture | OK | No new module call, event or use case |
+| 5 Database | OK | No change; the four totals are nullable and already empty for partial returns |
+| 6 API | OK | Same request and status; the totals in the answer were always optional. No change of `api/openapi.yaml` expected |
+| 7 Security | OK | Permission `order.write` unchanged |
+| 8 Transactions | OK | If the result of a pickup has not reached `order` yet, the rule says "unknown", which is safe |
+| 9, 10 Tests, criteria | Corrected (V34) | No test checked the totals. TC-204-U5 and the longer TC-204-I2 fail with the present code; AC4 is new |
+| 11 Tasks | OK | Only T05 is open; its files are not used by another open task |
+
+### Findings
+
+**EP-005-V34 · MAJOR · FIXED** – Section 6 makes the manual return order the only way for unknown quantities, but did not say which totals it gets. Corrected in section 6, T05 (files, AC4, tests) and section 8.
+- The rule proposed in review round 4 (single pickup, or all pickups done on the same trip) was not enough. Counterexample: both pickups are done on trip A, the second one after the delivery had failed there, and the redelivery is planned on trip C. `GoodsPlaces.of` names C and A, so the quantities are unknown, but the proposed rule would copy the totals. Therefore the deliveries must also be first attempts.
+- With several pickups on one trip and only first attempts, a second place would need a delivery that left the trip before the loading while the order stayed on it. `UpdateTripUseCase` removes only whole orders with pending tasks, and a skipped delivery is released only when the trip ends, so no such case was found.
+- Condition: TC-204-U5 and TC-204-I2 in EP-005-T05.
+
+**EP-005-V31 · CLOSED** – Confirmed by TC-204-U4 and TC-204-I3 (review round 4, CI of 29d595e).
+
+**EP-005-V35 · INFO · OPEN** – `TripLoad.orZero` counts empty totals as 0, so BR-07 cannot protect a trip with such a return order until somebody enters the weight. The order can be edited while it is `UNASSIGNED`. Already so for partial returns.
+
+**EP-005-V36 · INFO · OPEN** – Single pickup recorded with a shortfall (`DONE_WITH_ISSUES`): the manual return order copies the whole totals, while attaching to the trip uses the loaded quantities. Older than the plan and not part of EP-005-R13.
+
+**EP-005-V14 · MINOR · OPEN**, **EP-005-V26, V33 · INFO · OPEN** – Unchanged.
+
+### Not checked
+
+- No test was run in this round.
+- That the project owner agrees with empty totals was not said in words; the rule follows from Đ-63 item 8.

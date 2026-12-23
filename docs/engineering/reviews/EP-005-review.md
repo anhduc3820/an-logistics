@@ -168,3 +168,57 @@ The plan goes to NEEDS_REVISION, because the cause is the design: "One work item
 - TC-202-E1 and TC-203-E1 (staging, manual) are open. T03 and T04 stay REVIEW_REQUIRED for that reason and for EP-005-V14.
 - T06 stays REVIEW_REQUIRED, because EP-005-R10 may change its design.
 - The unit suites were not run again here; CI ran them on the reviewed commit.
+
+## Round 4 · 2026-12-24 · CHANGES_REQUIRED · commit 29d595e
+
+Reviewed: EP-005-R10 to R12, V31 and the changes since the last round, `git diff e352b01 29d595e`: `GoodsPlaces`, `ReturnCargo`, `OrderCancelledListener`, `RearrangedPickupListener`, `TripStore`, `WorkItemStore`, their tests, and the documents. Also read: `OrderReturnService`, `StopTaskChangedListener` and `ResolveReturnUseCase`, because the change relies on them. Pull request: https://github.com/anhduc3820/an-logistics/pull/116. The context of this session holds a summary of earlier work on the plan, so the review is not fully independent.
+
+Not part of the review, changes of others in the working tree: the plans EP-002, EP-003, EP-004, `docs/improvement-plan/03-engineering-backlog.md` and `05-acceptance-criteria.md`.
+
+The plan goes to NEEDS_REVISION: section 6 makes the manual return order the only way when quantities are unknown, but says nothing about the quantities that this return order gets.
+
+### Findings of earlier rounds
+
+| ID | State | Evidence |
+| --- | --- | --- |
+| EP-005-R10 | CLOSED | `GoodsPlaces.of` names each truck, `OrderCancelledListener` opens one item per place; TC-204-U3 and TC-204-I2. What happens after `MANUAL` is the new finding R13 |
+| EP-005-R11 | CLOSED | `ReturnCargo.cargoOf` takes the pickup of the point that the item names, always with unknown quantities; TC-203-U11 |
+| EP-005-R12 | CLOSED | `LateCancelIT` checks `loadedAtStart` of the second trip; passes in CI |
+| EP-005-V31 | CLOSED | The condition applies only to several pickups; TC-204-U4, and `StopIssuesIT` (TC-204-I3, unchanged) passes in CI |
+| EP-005-R05, R06, V26, V33 | OPEN | Unchanged, INFO |
+| EP-005-V14 | OPEN | DEC-07 and DEC-08 are not confirmed; blocks acceptance of T03 and T04 |
+
+### New findings
+
+**EP-005-R13 · MAJOR · OPEN** – The manual return order carries the totals of the whole order although the system says that the quantities are unknown (T05).
+- Place: `order/application/OrderReturnService.java:92` (`wholeOrder` looks only at the deliveries) and `:284-287` (copies weight, volume, packages and pallets).
+- Reproduce: order of 10000 kg and 100 packages with two pickups, done on trip A and trip B, one delivery not done, late cancellation. Two items open, both say "tạo đơn trả thủ công". `POST /orders/{id}/return` for each truck: both return orders have 10000 kg and 100 packages. With the second pickup `FAILED` the only return order also has 10000 kg. With one of two deliveries done the totals are empty, as intended. Reproduced with the real service and mocked stores outside the repository.
+- Business impact: Đ-63 item 8 is not met. The return dialog shows no quantity, so the dispatcher does not notice it. The statement line starts from these totals (`StatementLineAssembler.java:139`), so the customer's statement can show the returned goods twice, or goods that were never loaded, unless somebody edits the return order. The case is rare: several pickups and a late cancellation or a failed delivery.
+- Technical impact: `OrderReturnService` is older than the plan and unchanged by it. But since batch 6 these cases can only be resolved by hand, and the title of the item sends the dispatcher there. No test checks the totals of a manual return order.
+- Correction: copy the totals only if the quantities are known, otherwise leave them empty, as for a partial return. `order` can decide this alone: one pickup, or all latest pickups done on the same trip (`order_points.trip_id`). After a transfer with pickups on both trips this gives "unknown" once too often, which is safe. Tests: the cases above, and a single pickup with unchanged totals. Tab 4 (`POST /orders/{id}/return`) and Đ-63 item 8 should say so.
+
+**EP-005-R14 · INFO · OPEN · NEEDS_VERIFICATION** – The trucks with goods are determined before the trips are locked (T05).
+- Place: `dispatch/application/OrderCancelledListener.java:70` reads, `:79` locks.
+- Scenario: a pickup on another trip is recorded between the two lines. Its task is then `DONE`, is not cancelled and gets no item. The gap is very short, and reading before locking is older than this round. Not reproduced.
+- Recommended: determine the places again after the lock.
+
+### Checked without a finding
+
+- CI at 29d595e is green: 1086 unit tests, 149 and 1089 integration tests, 21 Playwright tests, all with 0 failures.
+- `updated_at` is a safe source for the time of a cancellation: every caller of `cancelTask` takes only pending tasks, and `updateProof` touches only pending or new ones, so a cancelled task never changes again.
+- After the late cancellation the delivery task is `CANCELLED`. `cargoOf` still finds the goods for each item, also after a transfer, because it falls back to the first place.
+- All trips are locked in ID order, before anything is changed. The new query stays in the schema `dispatch` and filters by company.
+- Tests: the steps that moved to `DriverTripScenario` are identical; no assertion was removed or weakened.
+- No migration, API contract or frontend file changed in this round. BR-06 in tab 2, tab 4 and Đ-63 items 7 and 8 match the code of `dispatch`.
+
+### Tasks
+
+- T06 and T07: ACCEPTED. All criteria are confirmed and no `CI_PENDING` row is left.
+- T05: back to READY because of R13. Its three criteria are confirmed; the correction needs a further one for the return order.
+- T03 and T04: stay REVIEW_REQUIRED (staging tests, EP-005-V14).
+
+### Not reviewed or not proven
+
+- TC-202-E1 and TC-203-E1 (staging, manual) are open.
+- R13 was not run through the API or the statement; the way into the statement line was read in the code.
+- The parts accepted in earlier rounds were not read again.
