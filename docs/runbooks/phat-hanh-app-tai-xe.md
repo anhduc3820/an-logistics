@@ -1,6 +1,6 @@
 # Phát hành ứng dụng tài xế lên Google Play và App Store
 
-P23-T04, ADR-27. Ứng dụng tài xế là PWA `frontend/apps/driver`; hai kho chỉ nhận một **vỏ** bọc nó (Android: TWA, `mobile/android/`; iOS: Capacitor, `mobile/ios/`). Phát hành bản web (`deploy.md`) cập nhật cả hai vỏ mà không cần nộp lại, trừ khi đổi thành phần native.
+P23-T04, ADR-27. Ứng dụng tài xế là PWA `frontend/apps/driver`; hai kho chỉ nhận một **vỏ** bọc nó (Android: TWA, `mobile/android/`; iOS: Capacitor, `mobile/ios/`, chưa làm). Phát hành bản web (`deploy.md`) cập nhật cả hai vỏ mà không cần nộp lại, trừ khi đổi thành phần native.
 
 > Tài khoản Google Play Console và Apple Developer do **công ty đứng tên** (khảo sát câu 67) và do chủ dự án tạo. Agent không tạo tài khoản, không giữ khoá ký, khoá `.p8` hay mật khẩu. Phí: Google 25 USD một lần, Apple 99 USD mỗi năm; xác nhận lại khi đăng ký vì có thể đổi.
 
@@ -17,7 +17,7 @@ Làm theo `mobile/android/README.md` (bước 1 đến 5): khoá ký, secret và
 
 Play App Signing: nếu bật (mặc định), dấu vân tay để vào `assetlinks.json` là của **khoá ký ứng dụng Play** (Play Console → Tính toàn vẹn của ứng dụng), không phải khoá tải lên. Đặt đúng khoá, nếu không thanh địa chỉ vẫn hiện.
 
-### iOS (khi làm P23-T02; xem `docs/plan/chi-tiet/P23-ung-dung-tai-xe-tren-kho-ung-dung.md`)
+### iOS (khi làm vỏ iOS; xem ADR-27 và Đ-55)
 
 1. Apple Developer: tạo App ID với khả năng **Push Notifications**, và khoá APNs (`.p8`). Ghi Key ID và Team ID.
 2. Đặt SSM `/tms/{env}/push/apns-key-id`, `push/apns-team-id`, `push/apns-topic`, `push/apns-private-key` (SecureString; bỏ dòng `-----BEGIN/END PRIVATE KEY-----` và xuống dòng, để PKCS#8 base64 một dòng) và `config/apns-enabled` = `true`; triển khai lại để sinh `.env`. Thử với `push/apns-base-url` = `https://api.sandbox.push.apple.com` trên bản TestFlight/Debug.

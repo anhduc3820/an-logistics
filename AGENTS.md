@@ -5,12 +5,14 @@
 - docs/01-kien-truc.md: danh sách phân hệ và phân hệ nào được gọi phân hệ nào.
 - docs/03-co-so-du-lieu.md, docs/04-api-su-kien.md trước khi sửa bảng hoặc API.
 - docs/bao-cao-cong-nghe.md: thư viện và kỹ thuật cho từng chức năng.
-- docs/dinh-chinh-dac-ta.md: nhật ký các chỗ đã sửa so với bản gốc (Đ-01…Đ-51); DDL các bảng phụ và dữ liệu khởi tạo nằm ở đây. docs/adr/: mỗi ADR một file (ADR-01…ADR-28), quy trình và mẫu ở docs/adr/README.md; mục lục ở docs/11-adr.md. Đổi quyết định kỹ thuật thì viết ADR mới, không sửa ADR cũ.
+- docs/dinh-chinh-dac-ta.md: nhật ký các chỗ đã sửa so với bản gốc (Đ-01…Đ-61); DDL các bảng phụ và dữ liệu khởi tạo nằm ở đây. docs/adr/: mỗi ADR một file (ADR-01…ADR-28), quy trình và mẫu ở docs/adr/README.md; mục lục ở docs/11-adr.md. Đổi quyết định kỹ thuật thì viết ADR mới, không sửa ADR cũ.
 - Task luôn ghi mã chức năng (vd. DSP-02) và BR liên quan. Không rõ thì hỏi, không tự đoán nghiệp vụ.
 
 ## Làm theo plan
-- docs/plan/README.md: 18 phase P00…P17, bảng trạng thái, điểm chặn. Mỗi phase có mục "Đọc trước", task Pxx-Tyy (một PR), kiểm thử bắt buộc, tiêu chí ra phase.
-- Bắt đầu bằng /tms-phase Pxx. Tra đặc tả bằng skill tms-spec hoặc subagent spec-navigator; trước commit chạy subagent spec-reviewer và skill tms-done-check.
+- Danh sách việc: docs/improvement-plan/03-engineering-backlog.md (ENG-xxx), đã chuyển thành kế hoạch EP-001…EP-030; tra ở docs/engineering/migration/source-mapping.md, thứ tự ở migration-report.md. Việc ghi BLOCKED (DEC-xx) phải chờ quyết định.
+- Quy trình: docs/engineering/README.md, quy tắc ở .claude/rules/engineering-workflow.md. Trong Claude Code, người dùng gõ /import-plan, /init-plan, /verify-plan, /impl-plan, /review-plan, /workflow-status; agent khác làm theo cùng quy tắc và cùng file kế hoạch docs/engineering/plans/EP-NNN-*.md.
+- Không viết mã theo kế hoạch chưa được duyệt. Trước commit, đối chiếu diff với đặc tả và mục "Done means" trong CLAUDE.md.
+- Mã Pxx trong tài liệu cũ thuộc kế hoạch phase đã gỡ ngày 2026-12-22 (còn trong lịch sử git).
 - Plan chỉ sắp thứ tự việc. Plan vênh với docs/ thì docs/ đúng, sửa plan.
 
 ## Lệnh

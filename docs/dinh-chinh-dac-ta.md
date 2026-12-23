@@ -6,7 +6,9 @@ File này ghi các chỗ vênh hoặc còn thiếu trong bộ tài liệu và c�
 
 **Ngày 2026-11-26 đã xuất cả 11 tab ra Markdown (`docs/00-tong-quan.md` … `docs/11-adr.md`) và gộp mọi mục Đ-01…Đ-26 vào đúng tab (Đ-27 trở đi gộp ngay khi viết).** Từ nay các tab Markdown là nguồn chính; bản PDF chỉ còn để tham khảo. File này giữ vai trò nhật ký lý do sửa, và vẫn là nơi duy nhất chứa DDL các bảng phụ (Đ-05, Đ-13, Đ-14, Đ-17, Đ-18, Đ-19) cùng dữ liệu khởi tạo (vai trò, mã lý do, khoá cài đặt); tab 3 trỏ sang đây. Sửa một quyết định thì sửa tab, rồi thêm mục Đ-xx mới vào đây nếu cần ghi lý do.
 
-Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập trình. Có hai việc phải đối chiếu văn bản luật trước khi phát hành: dữ liệu khởi tạo bảng quy tắc hạng GPLX (Đ-14) và danh sách trường bắt buộc của giấy vận tải (Đ-18). Nếu khảo sát cho thấy cần thêm giá trị (loại ngoại lệ, loại giấy tờ, kiểu thùng, loại kỳ), mỗi lần thêm là một migration mới; cấu trúc bảng không đổi.
+Các mục cũ dẫn tới `docs/plan/`, `docs/khao-sat/`, `docs/danh-gia/` và `docs/superpowers/`: các thư mục này đã gỡ ngày 2026-12-22, chỉ còn trong lịch sử git.
+
+Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60, đều ở trạng thái **Chốt**, dùng ngay khi lập trình. Có hai việc phải đối chiếu văn bản luật trước khi phát hành: dữ liệu khởi tạo bảng quy tắc hạng GPLX (Đ-14) và danh sách trường bắt buộc của giấy vận tải (Đ-18). Nếu khảo sát cho thấy cần thêm giá trị (loại ngoại lệ, loại giấy tờ, kiểu thùng, loại kỳ), mỗi lần thêm là một migration mới; cấu trúc bảng không đổi.
 
 | # | Nội dung | Tab bị ảnh hưởng | Trạng thái |
 |---|---|---|---|
@@ -51,6 +53,7 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-39 | P11 (2026-12-09): cột `stops.actual_seq` và lý do `STOPS_REORDERED`; quy tắc tiến mốc sai thứ tự (BR-11); hợp đồng `POST /driver/uploads`; `captureFallbackKeys` và `reasonCode` trong `events:batch`; chuyển `EN_ROUTE` tự động | 2, 3, 4, 5 | Chốt · đã gộp |
 | Đ-56 | P26 (2026-12-15): khung triển khai và bảo trì 03:00–06:00 (thay 22:00–05:00), sao lưu full và differential dời 02:00 → 03:30 | 8 | Chốt · đã gộp |
 | Đ-59 | Tham số lọc ở máy chủ cho `/audit-log` (`action`) và `/paperwork` (`orderCode`, `from`, `to`) (2026-12-18) | 4 | Chốt · đã gộp |
+| Đ-60 | Quyết định ngày 2026-12-22 sau đợt rà soát (DEC-01 đến DEC-21), kèm danh sách còn chờ xác nhận và còn mở | 2, 5 | Đã ghi vào tab; chưa hiện thực, một phần tạm quyết |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2128,3 +2131,48 @@ Bổ sung cho Đ-57, không đổi API, CSDL, quyền hay luật nghiệp vụ. 
 - `GET /paperwork?orderCode=`: khớp một phần mã đơn, không phân biệt hoa thường. `documents` hỏi `OrderApi` danh sách đơn, không JOIN sang `ordering`.
 - `GET /paperwork?from=&to=`: theo `created_at` của bản ghi chứng từ (sinh khi tạo đơn), vì đơn chưa thu chưa có ngày thu hay ngày nhận.
 
+## Đ-60. Các quyết định ngày 2026-12-22 sau đợt rà soát (2026-12-22)
+
+Nguồn: chủ dự án trả lời 11 câu hỏi của đợt rà soát ([danh sách](improvement-plan/00-overview.md#decisions-taken)). Mục này là đặc tả trước mã: ở tab 2 và tab 5, phần mới ghi "Chưa hiện thực (Đ-60, ENG-xxx)" đứng sau luật đang chạy. Task ENG-xxx khi làm xong thì thay câu cũ, bỏ dấu đó và cập nhật bảng dưới; không mở mục Đ mới cho cùng một quyết định. Tên cột, endpoint, loại việc và khoá cài đặt do task đó chốt.
+
+**Đã chốt** nghĩa là chủ dự án quyết xong. **Tạm quyết** nghĩa là làm theo hướng này, nhưng vai trò ghi ở cột bên còn phải xác nhận bằng văn bản; khác đi thì sửa ở mục này và ở tab.
+
+| Mã | Quyết định | Trạng thái | Người xác nhận | Nơi ghi | Task |
+| --- | --- | --- | --- | --- | --- |
+| DEC-02 | Điểm bị bỏ qua khi chuyến kết thúc: về chờ điều phối, kèm việc cần xử lý, không tính là giao thất bại | Đã chốt 2026-12-22 | Chủ dự án | Tab 2 (trạng thái điểm), tab 5 | ENG-011 |
+| DEC-03 | SOS ngoài ca: luôn nhận, đánh dấu ngoài ca, không kèm vị trí | Đã chốt 2026-12-22 | Chủ dự án | Tab 5 | ENG-013 |
+| DEC-04 | Chốt kỳ: chỉ sự kiện chưa xử lý xong mới chặn; loại vướng mắc khác xác nhận riêng, ghi nhật ký | Tạm quyết 2026-12-22 | Kế toán | BR-24 | ENG-403 đến ENG-406 |
+| DEC-05 | Giao lại sau khi kỳ đầu đã chốt: dòng bổ sung ở kỳ kế tiếp | Tạm quyết 2026-12-22 | Kế toán | BR-23 | ENG-407, ENG-408 |
+| DEC-06 | Ngưỡng duyệt cộng dồn từ giá trị gốc hoặc lần duyệt gần nhất; đổi sang ngày nghiệp vụ khác luôn cần duyệt | Tạm quyết 2026-12-22 | Kế toán | BR-22 | ENG-409, ENG-410 |
+| DEC-07 | Huỷ chuyến còn hàng trên xe: được, sau cảnh báo khuyên chuyển chuyến; mỗi đơn đã lên hàng một việc | Tạm quyết 2026-12-22 | Điều phối | BR-06 | ENG-202 |
+| DEC-08 | "Hàng chưa sẵn sàng" là lấy hàng thất bại do khách hàng, hẹn lấy lại được; phí chờ DEC-13 | Tạm quyết 2026-12-22 | Khách | BR-13 | ENG-203 |
+| DEC-09 | Tạm ngưng tài xế có hiệu lực ngay; mỗi chuyến còn mở một việc | Đã chốt 2026-12-22 | Chủ dự án | BR-08 | ENG-304 |
+| DEC-10 | Mức báo ban đầu: chưa nhận 60 phút trước giờ dự kiến; chưa chạy 15 phút sau; còn 30 phút khung giờ mà chưa đến. Là ước lượng, xem lại sau vài tuần chạy thử | Tạm quyết 2026-12-22 | Điều phối | BR-29 | ENG-302, ENG-303 |
+| DEC-12 | Tính cước nằm ngoài bản phát hành đầu; hệ thống chỉ hiện số lượng | Tạm quyết 2026-12-22 | Khách | Đ-46 điểm 2 (không đổi) | ENG-416 đến ENG-418, ENG-515 |
+| DEC-19 | Ca tự đóng kết thúc ở lần hoạt động cuối được ghi nhận; có thể thiếu đoạn chạy về bãi | Đã chốt 2026-12-22 | Chủ dự án | BR-27 | ENG-115 |
+
+**Tạm quyết từ trước, khách cũng chưa xác nhận:**
+
+| Nội dung | Người xác nhận | Nơi ghi |
+| --- | --- | --- |
+| Cắt ngày nghiệp vụ lúc 04:00 | Khách | BR-23, Đ-48 |
+| Phát hành đầu bằng PWA, lên kho ứng dụng sau | Khách | ADR-27 |
+| Báo cho khách bằng email và đường dẫn sao chép; Zalo ZNS để sau | Khách | ADR-28, Đ-47 |
+| Quy mô, vai trò, phạm vi xem và các phần còn lại của Đ-46 đến Đ-51 | Khách | Đ-46 đến Đ-51 |
+
+**Còn mở.** Task liên quan giữ `BLOCKED` tới khi có câu trả lời. Hạn trả lời do chủ dự án định, **chưa định** tính tới 2026-12-22.
+
+| Mã | Cần gì | Người trả lời | Hạn | Task chờ |
+| --- | --- | --- | --- | --- |
+| DEC-01 | Tài khoản AWS, tên miền, ngân sách, cho phép `apply` | Chủ dự án | Chưa định | ENG-005 |
+| DEC-11 | Người trực SOS, người thay, số đường dây nóng (số điện thoại không ghi vào repo) | Khách | Chưa định | ENG-015 |
+| DEC-13 | Thời gian chờ miễn phí, phí huỷ muộn, phí chuyến đi không, chia km giữa các đơn ghép | Khách | Chưa định | ENG-414, ENG-415 |
+| DEC-14 | Nhà cung cấp GSHT, tài liệu API, tài khoản | Khách | Chưa định | ENG-307, ENG-308 |
+| DEC-15 | Chi phí bản sao lưu ngoài tài khoản AWS | Chủ dự án | Chưa định | ENG-508 |
+| DEC-16 | Bảng hạng GPLX, trường của giấy vận tải, hạn lưu, nơi đặt dữ liệu | Tư vấn pháp lý; riêng nơi đặt dữ liệu cần thêm khách đồng ý bằng văn bản | Chưa định | ENG-512 |
+| DEC-17 | File mẫu nhập liệu Misa AMIS | Khách (kế toán) | Chưa định | ENG-419 |
+| DEC-18 | Danh sách khách hàng, địa điểm, xe, tài xế, tuyến cố định | Khách | Chưa định | ENG-210, ENG-211 |
+| DEC-20 | Chi nhánh thứ hai, hồ sơ khiếu nại, gợi ý gán xe: có cần không, khi nào. Mặc định: chưa cần | Khách | Chưa định | ENG-701 đến ENG-704 |
+| DEC-21 | Khoá Vietmap và bản đồ nền đã đăng | Chủ dự án | Chưa định | ENG-209 |
+| – | Người giữ từng vai trò; đầu mối và nhóm nghiệm thu | Khách | Chưa định | Tạo tài khoản `prod`, nghiệm thu |
+| – | Zalo Official Account đã xác thực | Khách | Chưa định | Kênh Zalo ZNS (ADR-28) |
