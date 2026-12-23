@@ -7,7 +7,6 @@ import static org.hamcrest.Matchers.not;
 
 import java.time.Duration;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
@@ -113,53 +112,6 @@ class GoodsNotReadyIT extends DriverTripScenario {
                         .query(Integer.class)
                         .single())
                 .isEqualTo(1);
-    }
-
-    private List<Map<String, Object>> notReady(String tripId, Map<String, Object> stop) {
-        return List.of(
-                event(
-                        "TASK_ISSUE_REPORTED",
-                        tripId,
-                        stop,
-                        Map.of(
-                                "issueType",
-                                "NOT_READY",
-                                "reasonCode",
-                                "OTHER",
-                                "note",
-                                "Kho chưa đóng hàng",
-                                "photoKeys",
-                                List.of(putJpeg()))),
-                event("STOP_DEPARTED", tripId, stop, Map.of()));
-    }
-
-    private void reschedulePickup(Session dispatcher, String orderId) {
-        var detail = as(dispatcher)
-                .get("/api/v1/orders/" + orderId)
-                .then()
-                .statusCode(200)
-                .extract();
-        as(dispatcher)
-                .body(Map.of(
-                        "pointId",
-                        detail.<String>path("points.find { it.type == 'PICKUP' && it.status == 'FAILED' }.id"),
-                        "reasonCode",
-                        "CUSTOMER_REQUESTED",
-                        "version",
-                        detail.<Integer>path("order.version")))
-                .post("/api/v1/orders/" + orderId + "/reschedule")
-                .then()
-                .statusCode(200);
-    }
-
-    private String pointStatus(String orderId, String type, int attempt) {
-        return jdbc.sql("select status from ordering.order_points where order_id = :id and type = :type"
-                        + " and attempt_no = :attempt order by seq limit 1")
-                .param("id", UUID.fromString(orderId))
-                .param("type", type)
-                .param("attempt", attempt)
-                .query(String.class)
-                .single();
     }
 
     private String taskStatus(String tripId, String orderId, String type) {

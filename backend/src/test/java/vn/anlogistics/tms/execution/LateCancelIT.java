@@ -97,6 +97,62 @@ class LateCancelIT extends DriverTripScenario {
                 List.of(event(
                         "TRIP_COMPLETED", second, null, Map.of("odometerKm", 1080, "odometerPhotoKey", putJpeg()))));
         assertThat(returnTasks(orderId)).containsExactlyInAnyOrder("PICKUP DONE " + first, "DELIVERY DONE " + second);
+        assertThat(jdbc.sql(
+                                "select distinct serialized_event::jsonb->>'loadedAtStart' from shared.event_publication"
+                                        + " where event_type like '%.TripCompleted' and serialized_event::jsonb->>'tripId' = :id")
+                        .param("id", second)
+                        .query(String.class)
+                        .list())
+                .containsExactly("true");
+    }
+
+    /** Đ-63: điểm lấy hẹn lại đã lên xe khác, nên đơn huỷ muộn có hàng trên hai xe và mỗi xe có một việc. */
+    @Test
+    void BR06_cancelWithGoodsOnTwoTrucksLeavesOneItemPerTruck() {
+        var dispatcher = login("DISPATCHER");
+        var firstDriver = driver();
+        String orderId = order(
+                dispatcher,
+                customer(),
+                List.of(
+                        point(1, "PICKUP", "Kho Long Hậu"),
+                        point(2, "PICKUP", "Kho Tân Tạo"),
+                        point(3, "DELIVERY", "Đại lý A")));
+        String first = startTrip(dispatcher, firstDriver, orderId);
+        var stops = stops(firstDriver, first);
+        send(firstDriver, arrive(first, stops.get(0)));
+        send(firstDriver, complete(first, stops.get(0)));
+        send(firstDriver, arrive(first, stops.get(1)));
+        send(firstDriver, notReady(first, stops.get(1)));
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(jdbc.sql("select count(*) from ordering.order_points"
+                                        + " where order_id = :id and status = 'FAILED'")
+                                .param("id", UUID.fromString(orderId))
+                                .query(Integer.class)
+                                .single())
+                        .isEqualTo(1));
+        reschedulePickup(dispatcher, orderId);
+        var secondDriver = driver();
+        String second = startTrip(dispatcher, secondDriver, orderId);
+        var again = stops(secondDriver, second).getFirst();
+        send(secondDriver, arrive(second, again));
+        send(secondDriver, complete(second, again));
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(
+                        () -> assertThat(pointStatus(orderId, "PICKUP", 2)).isEqualTo("DONE"));
+
+        cancel(dispatcher, orderId);
+
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(
+                        () -> assertThat(cancelItems(orderId, "trip_id")).containsExactlyInAnyOrder(first, second));
+        for (String item : cancelItems(orderId, "id")) {
+            resolve(dispatcher, item, "ATTACH_TO_TRIP")
+                    .statusCode(409)
+                    .body("code", equalTo("INVALID_STATE_TRANSITION"));
+            resolve(dispatcher, item, "MANUAL").statusCode(200).body("status", equalTo("CLOSED"));
+        }
+        assertThat(returnTasks(orderId)).isEmpty();
     }
 
     @ParameterizedTest

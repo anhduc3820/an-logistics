@@ -43,7 +43,7 @@ public class WorkItemStore {
     /** Chuyến đã gửi mà tài xế chưa mở xem, chưa được báo cho lần gửi này (BR-29). */
     public record UnseenTrip(UUID companyId, UUID tripId, String tripCode, Instant dispatchedAt) {}
 
-    private static final String ORDER_POINT = "OrderPoint";
+    public static final String ORDER_POINT = "OrderPoint";
 
     /** {@code source_ref_type} của việc sinh từ sự kiện điện thoại không gửi được (Đ-62). */
     public static final String UNDELIVERED_EVENT = "UndeliveredEvent";

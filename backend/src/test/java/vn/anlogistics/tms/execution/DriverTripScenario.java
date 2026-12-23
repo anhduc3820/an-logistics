@@ -87,6 +87,53 @@ abstract class DriverTripScenario extends TripScenario {
                 event("STOP_DEPARTED", tripId, stop, Map.of()));
     }
 
+    protected List<Map<String, Object>> notReady(String tripId, Map<String, Object> stop) {
+        return List.of(
+                event(
+                        "TASK_ISSUE_REPORTED",
+                        tripId,
+                        stop,
+                        Map.of(
+                                "issueType",
+                                "NOT_READY",
+                                "reasonCode",
+                                "OTHER",
+                                "note",
+                                "Kho chưa đóng hàng",
+                                "photoKeys",
+                                List.of(putJpeg()))),
+                event("STOP_DEPARTED", tripId, stop, Map.of()));
+    }
+
+    protected void reschedulePickup(Session dispatcher, String orderId) {
+        var detail = as(dispatcher)
+                .get("/api/v1/orders/" + orderId)
+                .then()
+                .statusCode(200)
+                .extract();
+        as(dispatcher)
+                .body(Map.of(
+                        "pointId",
+                        detail.<String>path("points.find { it.type == 'PICKUP' && it.status == 'FAILED' }.id"),
+                        "reasonCode",
+                        "CUSTOMER_REQUESTED",
+                        "version",
+                        detail.<Integer>path("order.version")))
+                .post("/api/v1/orders/" + orderId + "/reschedule")
+                .then()
+                .statusCode(200);
+    }
+
+    protected String pointStatus(String orderId, String type, int attempt) {
+        return jdbc.sql("select status from ordering.order_points where order_id = :id and type = :type"
+                        + " and attempt_no = :attempt order by seq limit 1")
+                .param("id", UUID.fromString(orderId))
+                .param("type", type)
+                .param("attempt", attempt)
+                .query(String.class)
+                .single();
+    }
+
     protected void send(Driver driver, List<Map<String, Object>> events) {
         ValidatableResponse response = as(driver.session())
                 .body(Map.of("deviceId", UUID.randomUUID(), "events", events))

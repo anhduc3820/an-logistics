@@ -71,8 +71,7 @@ class TripOrderListenersTest {
         when(ids.newId()).thenReturn(item);
         UUID loadedTrip = UUID.randomUUID();
         when(trips.openTripsOfOrder(company, order)).thenReturn(List.of(loadedTrip, trip));
-        when(cargo.lateCancel(company, order))
-                .thenReturn(java.util.Optional.of(new ReturnCargo.LateCancel(trip, loadedTrip)));
+        when(cargo.lateCancel(company, order)).thenReturn(List.of(new ReturnCargo.LateCancel(trip, loadedTrip)));
         when(settings.get(company, vn.anlogistics.tms.settings.SettingKey.DISPATCH_RETURN_AUTO_ATTACH))
                 .thenReturn(false);
         var listener = new OrderCancelledListener(
@@ -103,6 +102,56 @@ class TripOrderListenersTest {
             inOrder.verify(trips).findByIdForUpdate(company, id);
         }
         inOrder.verify(changes).apply(eq(company), eq(order), any());
+    }
+
+    /** Hàng của một đơn trên hai xe: mỗi xe một việc, tiêu đề nói rõ chuyến vì danh sách không có cột chuyến. */
+    @Test
+    void BR04_lateCancelWithGoodsOnTwoTrucksOpensOneItemPerTruck() {
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        when(processed.firstTime(any(), any())).thenReturn(true);
+        when(ids.newId()).thenAnswer(i -> UUID.randomUUID());
+        when(trips.openTripsOfOrder(company, order)).thenReturn(List.of(first));
+        when(settings.get(company, vn.anlogistics.tms.settings.SettingKey.DISPATCH_RETURN_AUTO_ATTACH))
+                .thenReturn(false);
+        when(cargo.lateCancel(company, order))
+                .thenReturn(
+                        List.of(new ReturnCargo.LateCancel(first, first), new ReturnCargo.LateCancel(second, second)));
+        for (var trip : java.util.Map.of(first, "CH-1", second, "CH-2").entrySet()) {
+            var row = mock(vn.anlogistics.tms.dispatch.infrastructure.TripStore.TripRow.class);
+            when(row.code()).thenReturn(trip.getValue());
+            when(trips.findByIdForUpdate(company, trip.getKey())).thenReturn(java.util.Optional.of(row));
+        }
+
+        new OrderCancelledListener(
+                        processed,
+                        changes,
+                        trips,
+                        workItems,
+                        cargo,
+                        settings,
+                        ids,
+                        java.time.Clock.systemUTC(),
+                        mock(org.springframework.context.ApplicationEventPublisher.class))
+                .on(new OrderCancelled(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER", true));
+
+        var inOrder = org.mockito.Mockito.inOrder(trips, changes);
+        for (UUID id : java.util.stream.Stream.of(first, second).sorted().toList()) {
+            inOrder.verify(trips).findByIdForUpdate(company, id);
+        }
+        inOrder.verify(changes).apply(eq(company), eq(order), any());
+        for (var trip : java.util.Map.of(first, "CH-1", second, "CH-2").entrySet()) {
+            org.mockito.Mockito.verify(workItems)
+                    .openForOrder(
+                            any(),
+                            eq(company),
+                            eq(trip.getKey()),
+                            eq(order),
+                            org.mockito.ArgumentMatchers.matches(
+                                    "Đơn huỷ khi hàng đã lên xe, cần xử lý.*" + trip.getValue() + ".*thủ công"),
+                            any());
+        }
+        org.mockito.Mockito.verifyNoMoreInteractions(workItems);
     }
 
     @Test

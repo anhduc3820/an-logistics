@@ -831,8 +831,21 @@ public class TripStore {
                 .update();
     }
 
-    /** Một việc của đơn, kèm chuyến chứa nó. */
-    public record OrderTask(UUID tripId, TripStatus tripStatus, TaskRow task) {}
+    /**
+     * Một việc của đơn, kèm chuyến chứa nó.
+     *
+     * @param changedAt lần đổi cuối theo giờ máy chủ: việc đã huỷ thì là lúc bị huỷ hoặc bị bỏ khỏi chuyến
+     */
+    public record OrderTask(
+            UUID tripId,
+            TripStatus tripStatus,
+            TaskRow task,
+            @Nullable Instant changedAt) {
+
+        public OrderTask(UUID tripId, TripStatus tripStatus, TaskRow task) {
+            this(tripId, tripStatus, task, null);
+        }
+    }
 
     /** Mọi việc của một đơn trên mọi chuyến, kể cả chuyến đã kết thúc, theo thứ tự tạo chuyến. */
     public List<OrderTask> findOrderTasks(UUID companyId, UUID orderId) {
@@ -848,10 +861,21 @@ public class TripStore {
                 .query((rs, rowNum) ->
                         Map.entry(rs.getObject("id", UUID.class), TripStatus.valueOf(rs.getString("status"))))
                 .list();
+        var changedAt = new HashMap<UUID, Instant>();
+        jdbc.sql("""
+                        select id, updated_at from dispatch.stop_tasks
+                        where company_id = :companyId and order_id = :orderId""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query((rs, rowNum) -> Map.entry(
+                        rs.getObject("id", UUID.class),
+                        rs.getTimestamp("updated_at").toInstant()))
+                .list()
+                .forEach(e -> changedAt.put(e.getKey(), e.getValue()));
         return trips.stream()
                 .flatMap(trip -> findTasks(companyId, trip.getKey()).stream()
                         .filter(t -> t.orderId().equals(orderId))
-                        .map(t -> new OrderTask(trip.getKey(), trip.getValue(), t)))
+                        .map(t -> new OrderTask(trip.getKey(), trip.getValue(), t, changedAt.get(t.id()))))
                 .toList();
     }
 

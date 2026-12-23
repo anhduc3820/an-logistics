@@ -2,9 +2,11 @@ package vn.anlogistics.tms.dispatch.application;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.Optional;
+import java.util.HashMap;
+import java.util.List;
 import java.util.UUID;
 import java.util.stream.Stream;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
@@ -23,6 +25,7 @@ import vn.anlogistics.tms.shared.security.SystemOnly;
 class OrderCancelledListener {
 
     static final String LISTENER_NAME = "dispatch.order-cancelled";
+    private static final String TITLE = "Đơn huỷ khi hàng đã lên xe, cần xử lý";
 
     private final ProcessedEventRegistry processedEvents;
     private final TripOrderChanges changes;
@@ -64,23 +67,31 @@ class OrderCancelledListener {
         UUID companyId = event.companyId();
         UUID orderId = event.orderId();
         // xác định chuyến còn chở hàng trước khi huỷ các việc còn chờ
-        var onBoard =
-                event.lateCancel() ? cargo.lateCancel(companyId, orderId) : Optional.<ReturnCargo.LateCancel>empty();
+        var places = event.lateCancel() ? cargo.lateCancel(companyId, orderId) : List.<ReturnCargo.LateCancel>of();
+        var codes = new HashMap<UUID, String>();
         // gắn đơn trả sẽ ghi cả hai chuyến: khoá trước mọi chuyến liên quan theo thứ tự mã
-        onBoard.ifPresent(c -> Stream.concat(
-                        trips.openTripsOfOrder(companyId, orderId).stream(), Stream.of(c.tripId(), c.loadedTripId()))
-                .distinct()
-                .sorted()
-                .forEach(id -> trips.findByIdForUpdate(companyId, id)));
+        if (!places.isEmpty()) {
+            Stream.concat(
+                            trips.openTripsOfOrder(companyId, orderId).stream(),
+                            places.stream().flatMap(p -> Stream.of(p.tripId(), p.loadedTripId())))
+                    .distinct()
+                    .sorted()
+                    .forEach(id -> trips.findByIdForUpdate(companyId, id).ifPresent(t -> codes.put(id, t.code())));
+        }
         changes.apply(companyId, orderId, task -> true);
-        onBoard.ifPresent(c -> openReturnWorkItem(companyId, c.tripId(), orderId));
+        places.forEach(p -> openReturnWorkItem(
+                companyId, p.tripId(), orderId, places.size() == 1 ? TITLE : severalTrucks(codes.get(p.tripId()))));
+    }
+
+    /** Danh sách việc không có cột chuyến, nên tiêu đề phải nói rõ phần hàng này ở chuyến nào (Đ-63). */
+    private static String severalTrucks(@Nullable String tripCode) {
+        return TITLE + ": hàng của đơn ở nhiều xe, phần này thuộc chuyến " + tripCode + ", tạo đơn trả thủ công";
     }
 
     /** BR-04, Đ-41: huỷ muộn sau khi đã lấy hàng tạo việc {@code STOP_ISSUE}. */
-    private void openReturnWorkItem(UUID companyId, UUID tripId, UUID orderId) {
+    private void openReturnWorkItem(UUID companyId, UUID tripId, UUID orderId, String title) {
         UUID itemId = ids.newId();
         Instant now = Instant.now(clock);
-        String title = "Đơn huỷ khi hàng đã lên xe, cần xử lý";
         workItems.openForOrder(itemId, companyId, tripId, orderId, title, now);
         events.publishEvent(
                 new AuditRecord(companyId, "WORK_ITEM_OPENED", "WorkItem", itemId, null, title, null, null));

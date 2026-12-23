@@ -80,7 +80,8 @@ class RearrangedPickupListener {
         var tasks = trips.findOrderTasks(companyId, orderId);
         var pickup = waiting.flatMap(w ->
                 tasks.stream().filter(t -> t.task().id().equals(w.task().id())).findFirst());
-        boolean loaded = pickup.map(t -> hasGoods(t.task().status())).orElse(false);
+        boolean loaded =
+                pickup.map(t -> GoodsPlaces.hasGoods(t.task().status())).orElse(false);
         if (loaded && !event.pointCancelled() && travelledWithDelivery(event, pickup.get(), tasks)) {
             return;
         }
@@ -109,7 +110,6 @@ class RearrangedPickupListener {
                 .findFirst();
     }
 
-    /** Chuyến đã lấy hàng còn mang việc giao của đơn sau lúc lấy: hàng đi cùng việc giao đó, kể cả khi chuyển chuyến. */
     private boolean travelledWithDelivery(
             RearrangedPickupStranded event, TripStore.OrderTask pickup, List<TripStore.OrderTask> tasks) {
         var deliveries = orders.dispatchViews(event.companyId(), List.of(event.orderId())).stream()
@@ -117,15 +117,6 @@ class RearrangedPickupListener {
                 .filter(p -> p.type().equals("DELIVERY"))
                 .map(OrderApi.DispatchPoint::id)
                 .collect(Collectors.toSet());
-        Instant loadedAt = pickup.task().completedAt();
-        return tasks.stream()
-                .filter(t -> t.tripId().equals(pickup.tripId())
-                        && deliveries.contains(t.task().orderPointId()))
-                .map(t -> t.task().completedAt())
-                .anyMatch(at -> at == null || loadedAt == null || !at.isBefore(loadedAt));
-    }
-
-    private static boolean hasGoods(StopTaskStatus status) {
-        return status == StopTaskStatus.DONE || status == StopTaskStatus.DONE_WITH_ISSUES;
+        return GoodsPlaces.wentWithDelivery(pickup, tasks, deliveries);
     }
 }

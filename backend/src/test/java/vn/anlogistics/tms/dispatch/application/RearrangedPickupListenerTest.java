@@ -223,6 +223,38 @@ class RearrangedPickupListenerTest {
         verifyNoInteractions(changes, stranded);
     }
 
+    /** Việc giao bị gỡ khỏi chuyến nháp trước khi lấy hàng không chở phần hàng này đi đâu cả (TC-203-U10). */
+    @Test
+    void BR05_aDeliveryRemovedBeforeTheLoadingDoesNotHideTheGoods() {
+        var loadedAt = NOW.minusSeconds(60);
+        given(
+                cancelledTask(pickupTrip, deliveryPoint, loadedAt.minusSeconds(600)),
+                changed(task(pickupTrip, pickupPoint, StopTaskStatus.DONE, loadedAt), loadedAt),
+                task(deliveryTrip, deliveryPoint, StopTaskStatus.DONE, NOW));
+        listener.on(event(false));
+        verify(stranded)
+                .openForPickup(company, pickupTrip, order, pickupPoint, RearrangedPickupListener.MAYBE_LOADED, NOW);
+    }
+
+    @Test
+    void BR05_aDeliveryRemovedAfterTheLoadingTookTheGoodsAlong() {
+        var loadedAt = NOW.minusSeconds(60);
+        given(
+                cancelledTask(pickupTrip, deliveryPoint, loadedAt.plusSeconds(10)),
+                changed(task(pickupTrip, pickupPoint, StopTaskStatus.DONE, loadedAt), loadedAt),
+                task(deliveryTrip, deliveryPoint, StopTaskStatus.DONE, NOW));
+        listener.on(event(false));
+        verify(stranded, never()).openForPickup(any(), any(), any(), any(), any(), any());
+    }
+
+    private TripStore.OrderTask cancelledTask(UUID tripId, UUID pointId, Instant cancelledAt) {
+        return changed(task(tripId, pointId, StopTaskStatus.CANCELLED, null), cancelledAt);
+    }
+
+    private static TripStore.OrderTask changed(TripStore.OrderTask task, Instant changedAt) {
+        return new TripStore.OrderTask(task.tripId(), task.tripStatus(), task.task(), changedAt);
+    }
+
     private void given(TripStore.OrderTask... tasks) {
         when(trips.findOrderTasks(company, order)).thenReturn(List.of(tasks));
     }

@@ -361,13 +361,217 @@ class ReturnCargoTest {
         }
     }
 
+    // ---- hàng của một đơn trên nhiều xe: TC-204-U3, TC-204-U4 ----
+
+    private final UUID secondPickup = UUID.randomUUID();
+    private static final Instant LOADED = Instant.parse("2026-12-10T00:00:00Z");
+
+    @Test
+    void BR06_lateCancelWithGoodsOnTwoTrucksNamesBothWithUnknownQuantities() {
+        givenTwoPickups();
+        for (var other : List.of(TripStatus.IN_PROGRESS, TripStatus.COMPLETED, TripStatus.CANCELLED)) {
+            givenTasks(
+                    on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE),
+                    on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.PENDING),
+                    on(secondTrip, other, secondPickup, StopTaskStatus.DONE));
+
+            assertThat(cargo.lateCancel(company, order))
+                    .containsExactly(
+                            new ReturnCargo.LateCancel(trip, trip), new ReturnCargo.LateCancel(secondTrip, secondTrip));
+            for (UUID id : List.of(trip, secondTrip)) {
+                var onBoard = lateCancelCargo(id).orElseThrow();
+                assertThat(onBoard.tripId()).isEqualTo(id);
+                assertThat(onBoard.hasQuantities()).isFalse();
+            }
+        }
+    }
+
+    @Test
+    void BR26_lateCancelAfterATransferStillSeesTheOtherTruck() {
+        givenTwoPickups();
+        givenTasks(
+                on(trip, TripStatus.TRANSFERRED, pickupPoint, StopTaskStatus.DONE),
+                on(trip, TripStatus.TRANSFERRED, point, StopTaskStatus.TRANSFERRED),
+                on(secondTrip, TripStatus.IN_PROGRESS, secondPickup, StopTaskStatus.DONE),
+                on(thirdTrip, TripStatus.IN_PROGRESS, point, StopTaskStatus.PENDING));
+
+        assertThat(cargo.lateCancel(company, order))
+                .containsExactly(
+                        new ReturnCargo.LateCancel(thirdTrip, trip),
+                        new ReturnCargo.LateCancel(secondTrip, secondTrip));
+    }
+
+    /** Việc giao từng nằm trên chuyến nháp rồi bị gỡ trước khi lấy hàng thì hàng không đi cùng nó. */
+    @Test
+    void BR06_deliveryRemovedBeforeLoadingDoesNotHideTheOtherTruck() {
+        givenTwoPickups();
+        var loading = on(secondTrip, TripStatus.IN_PROGRESS, secondPickup, StopTaskStatus.DONE, LOADED, LOADED);
+        var before =
+                on(secondTrip, TripStatus.IN_PROGRESS, point, StopTaskStatus.CANCELLED, null, LOADED.minusSeconds(60));
+        var first = on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE);
+        var delivery = on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.PENDING);
+
+        givenTasks(first, delivery, before, loading);
+        assertThat(cargo.lateCancel(company, order)).hasSize(2);
+
+        var after = on(secondTrip, TripStatus.COMPLETED, point, StopTaskStatus.CANCELLED, null, LOADED.plusSeconds(60));
+        givenTasks(first, delivery, after, loading);
+        assertThat(cargo.lateCancel(company, order)).containsExactly(new ReturnCargo.LateCancel(trip, trip));
+    }
+
+    /** Bỏ qua điểm giao, chuyến kết thúc rồi xếp chuyến mới; đồng hồ điện thoại chạy nhanh hơn máy chủ. */
+    @Test
+    void BR06_aFastPhoneClockDoesNotSplitTheGoods() {
+        givenOrder(point);
+        givenTasks(
+                on(trip, TripStatus.COMPLETED, pickupPoint, StopTaskStatus.DONE, LOADED.plusSeconds(90), LOADED),
+                on(trip, TripStatus.COMPLETED, point, StopTaskStatus.CANCELLED, null, LOADED.plusSeconds(60)),
+                on(secondTrip, TripStatus.DRAFT, point, StopTaskStatus.PENDING));
+
+        assertThat(cargo.lateCancel(company, order)).containsExactly(new ReturnCargo.LateCancel(secondTrip, trip));
+    }
+
+    @Test
+    void BR06_pickupsOnTheWayOfTheDeliveryAreOnePlace() {
+        givenTwoPickups();
+        givenTasks(
+                on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE),
+                on(trip, TripStatus.IN_PROGRESS, secondPickup, StopTaskStatus.DONE),
+                on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.PENDING));
+        assertThat(cargo.lateCancel(company, order)).containsExactly(new ReturnCargo.LateCancel(trip, trip));
+        assertThat(lateCancelCargo(trip).orElseThrow().quantities()).isNull();
+
+        givenTasks(
+                on(trip, TripStatus.TRANSFERRED, pickupPoint, StopTaskStatus.DONE),
+                on(trip, TripStatus.TRANSFERRED, point, StopTaskStatus.TRANSFERRED),
+                on(secondTrip, TripStatus.IN_PROGRESS, secondPickup, StopTaskStatus.DONE),
+                on(secondTrip, TripStatus.IN_PROGRESS, point, StopTaskStatus.PENDING));
+        assertThat(cargo.lateCancel(company, order)).containsExactly(new ReturnCargo.LateCancel(secondTrip, trip));
+        assertThat(lateCancelCargo(secondTrip).orElseThrow().quantities()).isNull();
+    }
+
+    /** Đ-41 mục 6, 13: dòng hàng không gắn theo điểm lấy, nên thiếu một điểm lấy là không biết số lượng. */
+    @Test
+    void BR06_aPickupThatWasNeverLoadedMakesTheQuantitiesUnknown() {
+        givenTwoPickups();
+        var loaded = on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE);
+        for (var second : List.of(StopTaskStatus.FAILED, StopTaskStatus.CANCELLED, StopTaskStatus.PENDING)) {
+            var notLoaded = on(trip, TripStatus.IN_PROGRESS, secondPickup, second);
+            givenTasks(loaded, notLoaded, on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.PENDING));
+            assertThat(lateCancelCargo(trip).orElseThrow().hasQuantities()).isFalse();
+
+            var failed = on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.FAILED);
+            givenTasks(loaded, notLoaded, failed);
+            assertThat(cargo.cargoOf(company, deliveryItem(failed, null, null))
+                            .orElseThrow()
+                            .hasQuantities())
+                    .isFalse();
+            // phần thiếu tài xế đã ghi thì vẫn biết
+            assertThat(cargo.cargoOf(
+                                    company,
+                                    deliveryItem(
+                                            failed,
+                                            "PARTIAL_REJECT",
+                                            "[{\"orderItemId\":\"" + item + "\",\"expectedQty\":10,\"actualQty\":7}]"))
+                            .orElseThrow()
+                            .quantities())
+                    .containsOnlyKeys(item);
+        }
+        var failed = on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.FAILED);
+        givenTasks(loaded, on(trip, TripStatus.IN_PROGRESS, secondPickup, StopTaskStatus.DONE), failed);
+        assertThat(cargo.cargoOf(company, deliveryItem(failed, null, null))
+                        .orElseThrow()
+                        .quantities())
+                .isNull();
+    }
+
+    /** TC-203-U11: giao thất bại ở xe này, điểm lấy hẹn lại đã lên xe kia. */
+    @Test
+    void BR05_itemOfARearrangedPickupIsOnlyAboutTheGoodsOfThatPickup() {
+        givenTwoPickups();
+        var failed = on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.FAILED);
+        givenTasks(
+                on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE),
+                failed,
+                on(secondTrip, TripStatus.IN_PROGRESS, secondPickup, StopTaskStatus.DONE));
+
+        var pickupItem = cargo.cargoOf(company, pickupPointItem()).orElseThrow();
+        assertThat(pickupItem.tripId()).isEqualTo(secondTrip);
+        assertThat(pickupItem.hasQuantities()).isFalse();
+        assertThat(cargo.cargoOf(company, deliveryItem(failed, null, null))
+                        .orElseThrow()
+                        .hasQuantities())
+                .isFalse();
+    }
+
+    @Test
+    void BR05_itemOfARearrangedPickupNeverOffersTheWholeOrder() {
+        givenTwoPickups();
+        givenTasks(
+                on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE),
+                on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.FAILED),
+                on(trip, TripStatus.IN_PROGRESS, secondPickup, StopTaskStatus.DONE));
+        assertThat(cargo.cargoOf(company, pickupPointItem()).orElseThrow().hasQuantities())
+                .isFalse();
+
+        givenTasks(
+                on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE),
+                on(trip, TripStatus.IN_PROGRESS, point, StopTaskStatus.FAILED),
+                on(secondTrip, TripStatus.IN_PROGRESS, secondPickup, StopTaskStatus.CANCELLED));
+        assertThat(cargo.cargoOf(company, pickupPointItem())).isEmpty();
+    }
+
+    private WorkItemStore.ReturnContext pickupPointItem() {
+        return new WorkItemStore.ReturnContext(
+                UUID.randomUUID(), secondTrip, order, null, null, null, "OrderPoint", secondPickup, null);
+    }
+
+    private WorkItemStore.ReturnContext deliveryItem(
+            TripStore.OrderTask delivery, String issueType, String issueItems) {
+        return new WorkItemStore.ReturnContext(
+                UUID.randomUUID(),
+                delivery.tripId(),
+                order,
+                delivery.task().id(),
+                issueType,
+                issueItems,
+                "DriverEvent",
+                UUID.randomUUID(),
+                null);
+    }
+
+    private void givenTwoPickups() {
+        givenOrder(List.of(pickupPoint, secondPickup), point);
+    }
+
+    private TripStore.OrderTask on(
+            UUID tripId,
+            TripStatus tripStatus,
+            UUID pointId,
+            StopTaskStatus status,
+            Instant completedAt,
+            Instant changedAt) {
+        return new TripStore.OrderTask(
+                tripId,
+                tripStatus,
+                new TripStore.TaskRow(
+                        UUID.randomUUID(), stop, order, pointId, status, completedAt, null, ProofRequirements.NONE),
+                changedAt);
+    }
+
     private Optional<ReturnCargo.Cargo> lateCancelCargo(UUID tripId) {
         return cargo.cargoOf(company, ReturnCargo.lateCancelItem(null, tripId, order));
     }
 
     private void givenOrder(UUID... deliveries) {
+        givenOrder(List.of(pickupPoint), deliveries);
+    }
+
+    private void givenOrder(List<UUID> pickups, UUID... deliveries) {
         var points = new java.util.ArrayList<OrderApi.DispatchPoint>();
-        points.add(dispatchPoint(pickupPoint, 1, "PICKUP"));
+        for (UUID id : pickups) {
+            points.add(dispatchPoint(id, points.size() + 1, "PICKUP"));
+        }
         for (UUID id : deliveries) {
             points.add(dispatchPoint(id, points.size() + 1, "DELIVERY"));
         }

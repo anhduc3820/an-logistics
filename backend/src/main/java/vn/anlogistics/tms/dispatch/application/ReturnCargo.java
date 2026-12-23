@@ -100,21 +100,27 @@ class ReturnCargo {
         if (order.isEmpty()) {
             return Optional.empty();
         }
-        Map<UUID, String> types = new HashMap<>();
-        Stream.concat(order.get().points().stream(), order.get().earlierPoints().stream())
-                .forEach(p -> types.put(p.id(), p.type()));
+        var types = pointTypes(order.get());
         var lines = workItems.issueLinesOfOrder(companyId, orderId);
 
         boolean lateCancel = item.stopTaskId() == null;
-        // huỷ muộn: hàng lên xe ở việc lấy đã xong, có thể ở chuyến trước khi chuyển xe hoặc xếp lại
-        var orderTasks = lateCancel ? trips.findOrderTasks(companyId, orderId) : List.<TripStore.OrderTask>of();
+        // việc của điểm lấy hẹn lại chỉ nói về phần hàng của điểm đó (Đ-63)
+        boolean onePickup = WorkItemStore.ORDER_POINT.equals(item.sourceRefType());
+        var orderTasks = trips.findOrderTasks(companyId, orderId);
+        var places = places(orderTasks, types);
         UUID loadedTripId = tripId;
         TripStore.TaskRow task;
         if (lateCancel) {
-            var pickup = orderTasks.stream()
-                    .filter(t -> isDone(t.task())
-                            && "PICKUP".equals(types.get(t.task().orderPointId())))
-                    .findFirst()
+            // hàng lên xe ở việc lấy đã xong, có thể ở chuyến trước khi chuyển xe hoặc xếp lại
+            var pickup = (onePickup
+                            ? orderTasks.stream()
+                                    .filter(t -> t.task().orderPointId().equals(item.sourceRefId()) && isDone(t.task()))
+                                    .findFirst()
+                            : places.stream()
+                                    .filter(p -> p.tripId().equals(tripId))
+                                    .findFirst()
+                                    .or(() -> places.stream().findFirst())
+                                    .map(GoodsPlaces.Place::pickup))
                     .orElse(null);
             task = pickup == null ? null : pickup.task();
             loadedTripId = pickup == null ? tripId : pickup.tripId();
@@ -156,13 +162,22 @@ class ReturnCargo {
         boolean severalDeliveries =
                 points.stream().filter(p -> "DELIVERY".equals(p.type())).count() > 1;
 
+        // dòng hàng không gắn theo điểm lấy: hàng ở nhiều xe hoặc còn điểm chưa lấy được thì không biết xe chở phần nào
+        boolean partOfTheGoods = onePickup
+                || places.size() > 1
+                || points.stream()
+                        .filter(p -> "PICKUP".equals(p.type()))
+                        .anyMatch(p -> orderTasks.stream()
+                                .noneMatch(t -> t.task().orderPointId().equals(p.id()) && isDone(t.task())));
+
         Map<UUID, BigDecimal> quantities;
         String issueItems = item.issueItems();
         if (!lateCancel && item.issueType() != null) {
             // chỉ số liệu của chính ngoại lệ này: một việc có thể có nhiều ngoại lệ, mỗi cái một đơn trả (Đ-41)
             quantities = issueItems == null ? Map.of() : ReturnCargoPolicy.shortfall(parse(issueItems));
-        } else if (severalDeliveries
-                || !delivered.isEmpty()
+        } else if (partOfTheGoods
+                || severalDeliveries
+                || (lateCancel && !delivered.isEmpty())
                 || (lateCancel && !returned.deliveryPoints().isEmpty())) {
             // hàng không gắn theo điểm giao, hoặc đã giao hay đã trả một phần: không đoán được phần nào còn trên xe
             quantities = Map.of();
@@ -180,34 +195,39 @@ class ReturnCargo {
                 new Cargo(orderId, loadedTripId, task.stopId(), lateCancel ? null : task.orderPointId(), quantities));
     }
 
-    /**
-     * BR-04, BR-06: chuyến mang việc cần xử lý khi đơn bị huỷ muộn. Rỗng khi không còn hàng trên xe.
-     */
-    Optional<LateCancel> lateCancel(UUID companyId, UUID orderId) {
+    /** BR-04, BR-06: mỗi xe còn hàng của đơn huỷ muộn một phần tử (Đ-63). Rỗng khi không còn hàng trên xe nào. */
+    List<LateCancel> lateCancel(UUID companyId, UUID orderId) {
         var tasks = trips.findOrderTasks(companyId, orderId);
-        if (tasks.isEmpty()) {
-            return Optional.empty();
+        // cargoOf tự tìm nơi có hàng, nên chuyến nào của đơn cũng cho biết còn hàng hay không
+        if (tasks.isEmpty()
+                || cargoOf(companyId, lateCancelItem(null, tasks.getFirst().tripId(), orderId))
+                        .isEmpty()) {
+            return List.of();
         }
-        // cargoOf tự tìm chuyến đã lấy hàng, nên chuyến nào của đơn cũng cho cùng kết quả
-        return cargoOf(companyId, lateCancelItem(null, tasks.getFirst().tripId(), orderId))
-                .map(onBoard -> new LateCancel(tripWithDelivery(companyId, orderId, tasks, onBoard), onBoard.tripId()));
+        var types = pointTypes(orders.dispatchViews(companyId, List.of(orderId)).stream()
+                .findFirst()
+                .orElseThrow());
+        return places(tasks, types).stream()
+                .map(p -> new LateCancel(p.tripId(), p.pickup().tripId()))
+                .toList();
     }
 
-    /** Chuyến còn mở mang việc giao chưa làm; không có thì chuyến đã lấy hàng, kể cả khi đã kết thúc. */
-    private UUID tripWithDelivery(UUID companyId, UUID orderId, List<TripStore.OrderTask> tasks, Cargo onBoard) {
-        var deliveries = orders.dispatchViews(companyId, List.of(orderId)).stream()
-                .flatMap(o -> o.points().stream())
-                .filter(p -> "DELIVERY".equals(p.type()))
-                .map(OrderApi.DispatchPoint::id)
+    private static Map<UUID, String> pointTypes(OrderApi.DispatchOrder order) {
+        var types = new HashMap<UUID, String>();
+        Stream.concat(order.points().stream(), order.earlierPoints().stream())
+                .forEach(p -> types.put(p.id(), p.type()));
+        return types;
+    }
+
+    private static List<GoodsPlaces.Place> places(List<TripStore.OrderTask> tasks, Map<UUID, String> types) {
+        return GoodsPlaces.of(tasks, pointsOf(types, "PICKUP"), pointsOf(types, "DELIVERY"));
+    }
+
+    private static Set<UUID> pointsOf(Map<UUID, String> types, String type) {
+        return types.entrySet().stream()
+                .filter(e -> type.equals(e.getValue()))
+                .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
-        return tasks.stream()
-                .filter(t -> t.tripStatus() != TripStatus.COMPLETED
-                        && t.tripStatus() != TripStatus.CANCELLED
-                        && t.task().status() == StopTaskStatus.PENDING
-                        && deliveries.contains(t.task().orderPointId()))
-                .map(TripStore.OrderTask::tripId)
-                .findFirst()
-                .orElse(onBoard.tripId());
     }
 
     /** @param loadedTripId chuyến đã lấy hàng; khác {@code tripId} khi việc giao đã sang chuyến khác */
@@ -326,7 +346,7 @@ class ReturnCargo {
     }
 
     private static boolean isDone(TripStore.TaskRow task) {
-        return task.status() == StopTaskStatus.DONE || task.status() == StopTaskStatus.DONE_WITH_ISSUES;
+        return GoodsPlaces.hasGoods(task.status());
     }
 
     private List<ReturnCargoPolicy.Line> parse(String itemsJson) {
