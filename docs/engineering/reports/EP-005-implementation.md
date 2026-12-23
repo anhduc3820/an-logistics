@@ -1,0 +1,106 @@
+# EP-005 - Implementation
+
+Paths: `dispatch`, `order`, `execution`, `settlement` are below `backend/src/main/java/vn/anlogistics/tms`.
+
+## Batch 1 · 2026-12-23 · T01, T02, T03 · not committed
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T01 | New `StrandedOrders`; `TripCompletion`, `CargoOnBoard`, `WorkItemStore`, `OrderCancelledListener`, `OrderStore.findWaiting`, `OrderApi`; e2e `shortfall-failed-reschedule.spec.ts`; tabs 2, 4, 5 | `TripCompletionTest`, `TripBillableTest`, `CargoOnBoardTest`, `TripOrderListenersTest`: 13 run, 0 failures. ITs and e2e wait for CI |
+| EP-005-T02 | `CompleteTripSheet.tsx`, `StopExecution.tsx`, `vi.ts` (driver) | `StopExecution.test.tsx`: 9 passed |
+| EP-005-T03 | `CancelTripUseCase`, `StrandedOrders`, `TripStore.isTransferTarget`, `TripController`, contract and client types, `statuses.ts`, admin `TripDrawer.tsx`, tabs 2, 4 | 64 run, 0 failures; admin `dispatch.test.tsx`: 14 passed. ITs wait for CI |
+
+Full suites: `./mvnw -o verify -DskipITs`: 1015 run, 0 failures, BUILD SUCCESS. `pnpm verify`: exit 0.
+
+Deviations from the plan:
+
+- T01: TC-011-I1 and I2 are in `StopIssuesIT`, not in `StopMilestonesIT`.
+- T03: an order whose delivery already failed is named in the warning, but gets no second work item, because its stop issue opened one.
+- T03: `ReturnCargo` needed no change.
+
+Open issues: EP-005-V14, see the end.
+
+Next task: EP-005-T04
+
+## Batch 2 · 2026-12-23 · T04, T07 · not committed
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T04 | New `FailedPickupPolicy`; `DriverStopActions`, `TripOrderChanges`, `TripPlanning`, `TripStore`, `StopIssuePolicy`, `StopIssueEventHandler`, `OrderFacade`, `OrderStatusCalculator`, `OrderLifecyclePolicy`, `RescheduleOrderUseCase`, `StatementLineAssembler`; driver `exceptionActions.ts`, `ExceptionSheet.tsx`, `localEffects.ts`; admin `orderForm.ts`, `OrderDetailPage.tsx`, `OrderDialogs.tsx`; tabs 2, 4, 5, new Đ-63 | 188 run, 0 failures; driver `exceptionActions.test.ts`: 9 passed; admin orders: 16 passed. `GoodsNotReadyIT` waits for CI |
+| EP-005-T07 | New `RearrangedPickupPolicy`, event `RearrangedPickupStranded`, `RearrangedPickupListener`; `StopTaskChangedListener`, `OrderStatusCalculator`, `OrderStore.cancelPoint`; tabs 2, 4, Đ-63 | 142 run, 0 failures. `GoodsNotReadyIT` waits for CI |
+
+Deviations from the plan:
+
+- T07: a pickup that still reads `PLANNED` on the trip of the last delivery is not cancelled. That trip is running, so the copy in `order` is late, and the truck may be loaded. It gets the work item.
+- T07: `dispatch` looks at its own tasks before it writes the text of the work item. A task that was finished in the meantime stays and counts as loaded. No item is opened if the loaded goods travelled with a delivery, also after a transfer.
+- T07: `OrderStatusCalculator` counts a failed pickup as an issue when its second attempt was cancelled. Without this the order would read `DONE`. The listener has its own test class instead of `TripOrderListenersTest`, and the IT is in `GoodsNotReadyIT` instead of `OrderApiIT`.
+- T07: TC-203-I2 checks for one statement line. It does not count `OrderCompleted` events directly.
+- T04: `OrderStatusCalculatorPropertyTest` follows the status that the project owner decided (EP-005-V05).
+
+Next task: EP-005-T05
+
+## Batch 3 · 2026-12-23 · T05, T06 · not committed
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T05 | `ReturnCargo`, tab 2, tab 4, Đ-63 | `ReturnCargoTest` and related: 94 run, 0 failures. `LateCancelIT` waits for CI |
+| EP-005-T06 | `ReturnCargo`, `OrderCancelledListener`, tabs 2, 4, Đ-63 | Same run. `LateCancelIT` waits for CI |
+
+Full suites for batches 2 and 3 together: `./mvnw -o verify -DskipITs`: 1061 run, 0 failures, BUILD SUCCESS. `pnpm verify`: exit 0 (admin 111, driver 242).
+
+Deviations from the plan:
+
+- The full suites ran once for batches 2 and 3, not after each.
+- T05: quantities are also unknown when the only current delivery is a second attempt and the first one was partly accepted.
+- T06: the listener locks every trip of the order in ID order before it cancels tasks, because attaching a return order may write to two trips.
+- T06: the ITs are in the new `LateCancelIT`, not in `TripTransferIT`. It shares its driver steps with `GoodsNotReadyIT` through `DriverTripScenario`.
+- T06: TC-205-I2 checks where the tasks are stored. The loaded km follow from that: `TripCompletionTest` covers a trip that has only the delivery and counts as loaded from its start.
+
+Open issues:
+
+- No integration test and no Playwright flow of this plan has run yet. The new ITs only compile here.
+- EP-005-V14: DEC-07 (dispatcher) and DEC-08 (client) are provisional. They must be confirmed before T03 and T04 are accepted.
+- TC-202-E1 and TC-203-E1 are manual checks on staging.
+- T04: the phone knows only its own trip. If another pickup of the order succeeded on an earlier trip, the phone can hide the delivery until the next sync; the server decides.
+- The change is far above 400 changed lines.
+
+Next task: none, `/review-plan EP-005`
+
+## Batch 4 · 2026-12-23 · T03, T05, T07 (corrections of review round 1) · not committed
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T03 (R01, R02) | `StrandedOrders`, `CargoOnBoard.remaining` (now names the open deliveries), `WorkItemStore.returnCoverage`, Đ-63 | `StrandedOrdersTest`, `CargoOnBoardTest` and related: 187 run, 0 failures |
+| EP-005-T05 (R02, V22) | `ReturnCargo`, `WorkItemStore` (`hasReturnOrder` removed, no caller left), Đ-63 | Same run |
+| EP-005-T07 (R03, R04) | `RearrangedPickupStranded` (new field `deliveryFailed`), `StopTaskChangedListener`, `RearrangedPickupListener`, `StrandedOrders.openForPickup`, `WorkItemStore`, `GoodsNotReadyIT`; tabs 2, 4, Đ-63 | Same run. `GoodsNotReadyIT` waits for CI |
+
+Full suite: `./mvnw -o verify -DskipITs`: 1072 run, 0 failures, BUILD SUCCESS. `pnpm verify` was not run again, because no frontend file and no API contract changed in this batch.
+
+Deviations from the plan:
+
+- T03: for the warning of a trip, only the deliveries on that trip are compared with the return orders, not all deliveries of the order. A delivery on another trip says nothing about the goods on this truck.
+- T05: a return order of an earlier delivery attempt also makes the quantities unknown.
+- T07: the item is searched by order and point, so the search stays inside the items of one order.
+
+Open issues:
+
+- As in batch 3: no integration test has run; EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual.
+- A return order that the office cancels by hand still counts as covering its goods, as before this plan. Not changed.
+
+Next task: none, `/review-plan EP-005`
+
+## Batch 5 · 2026-12-23 · T03, T05, T07 (corrections of review round 2) · not committed
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T03 (R07) | `StrandedOrders` (`loadedElsewhere`), `StrandedOrdersTest`, Đ-63 | 105 run, 0 failures |
+| EP-005-T05 (R09) | `ReturnCargo`, `ReturnCargoTest`, Đ-63 | Same run |
+| EP-005-T07 (R08) | `RearrangedPickupListener`, `RearrangedPickupListenerTest` | Same run |
+
+Full suite: `./mvnw -o verify -DskipITs`: 1074 run, 0 failures, BUILD SUCCESS. `pnpm verify` was not run again: no frontend file and no API contract changed.
+
+Deviations from the plan: none. The two tests of EP-005-T03 for "earlier" and "later" trips were rewritten for the new rule, as round 5 of the verification says. While doing this, `DEC07_opensAnItemOnlyForOrdersThatCanBePlannedAgain` was deleted by mistake; the test count showed it, and it was put back unchanged before the final run.
+
+Open issues: as in batch 4. EP-005-V26 (transfer at the same moment) is not reproduced.
+
+Next task: none, `/review-plan EP-005`

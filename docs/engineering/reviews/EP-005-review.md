@@ -1,0 +1,114 @@
+# EP-005 - Review
+
+## Round 1 · 2026-12-23 · CHANGES_REQUIRED · uncommitted changes on b43f1f3
+
+Reviewed: the working tree of `feat/ENG-011-orders-next-step` against b43f1f3, with the new files that the implementation report names. The review ran in the session that wrote the code, so it is not independent. EP-005-R01, R02 and R03 were reproduced with one temporary JUnit test (real `StrandedOrders`, `ReturnCargo`, `RearrangedPickupPolicy` and `RearrangedPickupListener`; mocked stores), which was removed afterwards.
+
+Not part of the review, changes of others: the plans EP-002, EP-003, EP-004, `docs/improvement-plan/03-engineering-backlog.md` and `05-acceptance-criteria.md`.
+
+The plan goes to NEEDS_REVISION and not to IN_PROGRESS, because the cause of EP-005-R02 is a sentence of section 6.
+
+### Findings
+
+**EP-005-R01 · MAJOR · OPEN** – Goods from an earlier trip are not seen when the new trip also has a pickup of the same order (T03).
+- Place: `dispatch/application/StrandedOrders.java`, `onBoard`; the cause is `TripCompletion.preloaded`, which counts an order as loaded from the start only if the trip has no pickup of it.
+- Reproduce: order with two pickups and one delivery. Pickup 1 is done on trip A, then A is transferred. Trip B has pickup 2 and the delivery, both `PENDING`. `onBoard(B)` returns 0 orders, expected 1.
+- Business impact: the dispatcher cancels trip B without the warning `CARGO_ON_BOARD` and gets no work item, although goods lie on a truck. The order itself is on the waiting list again. EP-005-T03-AC1 is not met. The work item for a skipped stop (T01) also says nothing about goods on board in this case.
+- Technical impact: the same rule sets `loadedAtStart`, so the km of such a trip count as empty until pickup 2. That part is older than this plan.
+- Correction: in `onBoard`, treat an order as loaded from the start if one of its pickups is done on another trip (`TripStore.findOrderTasks`) and a delivery is still open. Decide separately whether the km rule follows; it changes billing facts. Tests: the scenario above for a cancelled running trip and for a cancelled transfer draft.
+
+**EP-005-R02 · MAJOR · OPEN** – A return order for one delivery hides the goods of the other deliveries (T05, T03).
+- Place: `dispatch/application/ReturnCargo.java`, `cargoOf` (`hasReturnOrder`), and `StrandedOrders.loadedOrders`. `WorkItemStore.hasReturnOrder` asks only whether any work item of the order has a return order.
+- Reproduce: order with two deliveries. The first is partly rejected and its rest is attached as a return order. The customer then cancels while the second delivery is `PENDING`. `lateCancel` is empty, expected a work item. Cancelling the trip instead gives no warning for this order.
+- Business impact: the goods of the second delivery stay on the truck and nobody is told. EP-005-T05-AC1 ("always") is not met, and Đ-63 item 7 promises the opposite.
+- Technical impact: the code follows section 6 ("Return order already exists: still nothing is offered"). The sentence is right only for a return order of the whole order.
+- Correction: revise section 6 and TC-204-U1. Nothing is offered only if the return order covers the whole order, that is, if it came from an earlier late cancellation. If it belongs to the issue of one delivery, the other unfinished deliveries still give an item, with unknown quantities (`MANUAL`). Use the same rule in `loadedOrders`.
+
+**EP-005-R03 · MAJOR · OPEN** – A failed last delivery counts as "delivered", and a redelivery opens a second work item (T07).
+- Place: `order/domain/RearrangedPickupPolicy.java`, `afterDelivery`; `dispatch/application/RearrangedPickupListener.java`, texts and `on`.
+- Reproduce, two items: the second attempt of pickup 2 is done on trip B; the delivery fails on trip A, is arranged again and succeeds on trip C. The event is published twice with different IDs, and two items open.
+- Reproduce, wrong text: the only delivery fails while the second attempt of pickup 2 is unplanned. The pickup is cancelled, and the item says "Đơn đã giao xong".
+- Business impact: the dispatcher reads that the order is delivered although it failed and usually gets a redelivery. EP-005-T07-AC2 ("exactly one open work item") is not met. All unit tests of the policy use a delivery that is `DONE`.
+- Correction: keep the cancellation, so that a failed order still ends, but use a text that fits a failed delivery, and open no second item while one for the same point is open. Tests: last delivery `FAILED`, with an unplanned retry and with one done on another trip; then a redelivery.
+
+**EP-005-R04 · MINOR · OPEN** – TC-203-I2 does not check that `OrderCompleted` is sent once.
+- Place: `backend/src/test/java/vn/anlogistics/tms/execution/GoodsNotReadyIT.java`. It counts statement lines, and there is one line per order however often the event arrives.
+- Impact: a second `OrderCompleted` would not be noticed. Section 8 asks for this check.
+- Correction: count the changes to a final status, or the events, for this order.
+
+**EP-005-R05 · INFO · OPEN** – After a skipped stop and a later cancellation of the order, two work items are open: the old one still advises to plan the order again. Đ-63 item 7 speaks only of the cancellation. Closing the old item together with the order would help the dispatcher.
+
+**EP-005-R06 · INFO · OPEN** – The change is far above 400 changed lines. Seven tasks in one pull request are hard to review; one pull request per batch is possible only with care, because T04 to T07 touch the same files.
+
+### Checked without a finding
+
+- States and next step: `OrderStatusCalculator` and `findWaiting` agree on orders without goods (`PICKING_UP`, not listed) and loaded orders (listed). A cancelled point counts as finished, also in the admin dialog.
+- Module boundaries: `order` calls nothing in `dispatch`; the event is in `shared.events.order`; new listeners carry `@SystemOnly`.
+- Concurrency: the listener for cancelled orders locks all trips of the order in ID order before it cancels tasks; `attach` does the same for its two trips. Repeated events are filtered. A pickup that is finished while `order` cancels the point stays `DONE`.
+- Statement: a failed pickup sets no first pickup time and is no redelivery. Closed versions are not touched.
+- Customers: a failed pickup sends neither "picked up" nor "delivery failed". The report "first attempt success" looks only at deliveries.
+- API: one optional request field, contract and client types changed together. Permission unchanged. No personal data in new log lines or audit records.
+- Database: no migration; the new subqueries use `ix_order_points_order` and `ix_order_points_previous`.
+- Driver app: the rule for hiding deliveries equals the server rule within one trip. T02 was checked in code and test: names, way back, exactly one event.
+
+### Not reviewed or not proven
+
+- No CI run exists: nothing is committed and there is no pull request. All `CI_PENDING` rows stay open. `GoodsNotReadyIT`, `LateCancelIT` and the new cases in `StopIssuesIT`, `DispatchBoardIT` and `TripEditingIT` have never run.
+- TC-202-E1 and TC-203-E1 (staging) are open.
+- EP-005-V14 (DEC-07, DEC-08) is open. EP-005-V18 stays FIXED until TC-203-I2 has run and EP-005-R03 is corrected.
+- The unit suites were not run again; the evidence is from today and no code changed since.
+
+## Round 2 · 2026-12-23 · CHANGES_REQUIRED · uncommitted changes on b43f1f3
+
+Reviewed: EP-005-R01 to R04, EP-005-V18 to V22 and the changes of batch 4. The rest was not read again. The review ran in the session that wrote the code, so it is not independent. The new findings were reproduced with cases in temporary copies of `StrandedOrdersTest`, `RearrangedPickupListenerTest` and `ReturnCargoTest` (real classes, mocked stores), which were removed afterwards.
+
+The plan goes to NEEDS_REVISION, because EP-005-T03 prescribes the rule that causes EP-005-R07.
+
+### Findings of round 1
+
+| ID | State | Evidence |
+| --- | --- | --- |
+| EP-005-R01 | CLOSED | The reported case is covered by TC-202-U3. A second way to the same result is EP-005-R07 |
+| EP-005-R02 | CLOSED | `returnCoverage` is used by `ReturnCargo.cargoOf` and `StrandedOrders.allReturned`; TC-204-U1, TC-202-U3 |
+| EP-005-R03 | CLOSED | Text and single item per point: TC-203-U9 |
+| EP-005-R04 | FIXED | The check is in `GoodsNotReadyIT`, but it has never run |
+| EP-005-R05, R06 | OPEN | Unchanged, INFO |
+
+### New findings
+
+**EP-005-R07 · MAJOR · OPEN** – Goods from another trip are missed when the present trip was created first (T03).
+- Place: `dispatch/application/StrandedOrders.java:96`, `loadedEarlier`: `takeWhile` reads only trips created before this one. Orders can be added to an existing trip (`UpdateTripUseCase.addOrders`), so creation order is not loading order.
+- Reproduce: draft trip B exists. Trip A is created later, loads pickup 1 and is cancelled. The dispatcher adds the order to B, with pickup 2 and the delivery. B starts and is cancelled before pickup 2. `loadedOrders(B)` is empty, expected one order.
+- Business impact: the same as EP-005-R01: no warning `CARGO_ON_BOARD` and no work item for goods on a truck. EP-005-T03-AC1 is not met.
+- Technical impact: the rule comes from the correction EP-005-V20 in the plan, so the plan has to change.
+- Correction: decide by state, not by creation. A pickup done on another trip counts, unless that trip is still `IN_PROGRESS`, because then the goods are on that truck. In doubt this gives a warning too many, not one too few. Tests: the case above; pickup done on another running trip.
+
+**EP-005-R08 · MAJOR · OPEN** – A waiting pickup is not cancelled, or loaded goods are called "not picked up", when a trip that was created later has an old task of the same point (T07).
+- Place: `dispatch/application/RearrangedPickupListener.java:107`, `active`: it takes the task of the trip created last, also if that task is `CANCELLED`.
+- Reproduce: the second attempt of pickup 2 was planned on trip C and removed again (the task stays as `CANCELLED`). It is then added to draft B, which is older than C. The last delivery ends on trip A.
+  - Task on B `PENDING`: `applyToTrip` is not called. The point is `CANCELLED` in `order`, but the pickup stays on trip B.
+  - Task on B `DONE`: the work item says that the goods are not on the truck.
+- Business impact: a driver goes to a warehouse for goods that have no delivery any more, or the office looks for goods in the wrong place. EP-005-T07-AC1 is not met.
+- Technical impact: present since batch 2; round 1 missed it.
+- Correction: take the one task that is neither `CANCELLED` nor `TRANSFERRED`; `uq_stop_tasks_active` guarantees that there is at most one. Fall back to the last one. Tests: both cases above.
+
+**EP-005-R09 · MINOR · OPEN** – Goods of one order can get two return orders (T05, T07).
+- Place: `dispatch/application/ReturnCargo.java:147`: `returnCoverage` is asked only for items without a stop task. `OrderReturnService.createOnBoard` has no check either.
+- Reproduce: a delivery fails (item 1). The order is then cancelled late, or a rearranged pickup is loaded on another running trip (item 2). The dispatcher attaches a return order for item 2, then for item 1. `cargoOf` still returns the whole cargo for item 1.
+- Business impact: two return orders and two statement lines for the same goods. It needs two decisions by the dispatcher.
+- Technical impact: older than this plan for late cancellation; EP-005-T07 adds a second way.
+- Correction: refuse an item of a delivery if another item has a return order for the whole order. Do not use the coverage of the same delivery: one task may have several issues with one return order each (Đ-41).
+
+### Checked without a finding
+
+- `returnCoverage` and `existsForPoint` read only the schema `dispatch` and filter by company. Their conditions were tried on PostgreSQL 18.
+- The order of the texts and the advice match BR-05 and Đ-63. `deliveryFailed` is read after the point was updated.
+- `hasReturnOrder` has no caller left in `dispatch`; the method of the same name in `order` is another one.
+- No test was removed. The assertion for `CargoOnBoard.remaining` became stricter.
+- The new event field is no compatibility problem: the event was never released.
+
+### Not reviewed or not proven
+
+- No pull request and no CI run exist for the branch (`gh pr list` is empty). All `CI_PENDING` rows stay. The integration tests of this plan have never run.
+- TC-202-E1 and TC-203-E1 (staging) and EP-005-V14 (DEC-07, DEC-08) are open.
+- The full suite was not run again; its result is from today, and no code changed since.
