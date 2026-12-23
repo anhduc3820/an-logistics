@@ -205,3 +205,39 @@ Attempts to break the rule "done on another trip that is not running":
 
 - No application test was run in this round.
 - `ReturnCargo.cargoOf` takes the first finished pickup when goods were loaded on two trips, so the return pickup may name only one of them. Known limit, not changed.
+
+## Round 6 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commit e352b01
+
+Checked: the open findings EP-005-R10 to R12 with the decision of the project owner of 2026-12-24, and the parts of the plan that change with it. The rest was not checked again; no application code changed since e352b01. The verification ran in the session that wrote plan and code, so it is not independent.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| 1 Requirements | Corrected (V27, V29) | Decision "one work item per truck, return order by hand"; Đ-41 items 6 and 13 already forbid guessed quantities. Đ-63 item 7 and BR-06 say "exactly one item" and change in EP-005-T05 |
+| 2 Existing implementation | Corrected (V28) | `RearrangedPickupListener.travelledWithDelivery`; `UpdateTripUseCase.removeOrders` leaves the task as `CANCELLED` without `completed_at` |
+| 3 Reuse | Corrected (V28) | One helper replaces `travelledWithDelivery` and the `findFirst` in `ReturnCargo` |
+| 4 Architecture | OK | All inside `dispatch`; no new event, call or permission |
+| 5 Database | OK | No migration. `updated_at` of the task exists and `cancelTask` sets it |
+| 6 API | OK | No new field. `ATTACH_TO_TRIP` with unknown quantities already answers 409 `INVALID_STATE_TRANSITION` |
+| 7 Security | OK | Unchanged; a trip code is no personal data |
+| 8 Transactions | OK | The listener locks the trips of all items in ID order, as before for two trips. A repeated event is filtered by `ProcessedEventRegistry` |
+| 9, 10 Tests, criteria | Corrected | TC-204-U3, U4, I2 and TC-203-U10, U11 are new; T05-AC2 and AC3 are new; T07-AC2 is open again |
+| 11 Tasks | Corrected | T07 depends on T05, because both change `ReturnCargo` |
+
+### Findings
+
+**EP-005-V27 · MAJOR · FIXED** – EP-005-R10 and R11: `ReturnCargo.cargoOf` takes the first finished pickup and offers the whole order there. Correction: the rule "goods on several trucks" in section 6, used in T05 and T07. A trip counts by the delivery task it had, not by its state or creation. A trip without a delivery of the order exists only if the delivery was on another trip (`TripPlanning.select` takes all open points), so orders with one loading trip behave as before. Condition: TC-204-U3 and TC-204-I2 in T05, TC-203-U11 in T07.
+
+**EP-005-V28 · MAJOR · FIXED** – New, reproduced with a temporary test. Order on draft B; it is taken off (the tasks stay `CANCELLED`) and put on A; the second pickup is not ready, is arranged again, added to B and loaded there; the last delivery ends on A. The old delivery task on B has no `completed_at`, so `travelledWithDelivery` is true and no work item opens. EP-005-T07-AC2 is not met. Without the correction the new rule of V27 would inherit the fault. Condition: TC-203-U10 in T07.
+
+**EP-005-V29 · MAJOR · FIXED** – New, reproduced with a temporary test. Order with two pickups: the first is done, the second `FAILED`. After a late cancellation `quantities` is `null`, that is, the whole order, although part of it was never loaded. The same holds for a failed delivery. The wrong quantity goes into the return order and its statement line. Correction: quantities are known only if every pickup is done in one place. The way for such orders is then `MANUAL`. This goes one step beyond the decision of the project owner, but follows Đ-41 items 6 and 13. Condition: TC-204-U4 in T05.
+
+**EP-005-V30 · MINOR · FIXED** – EP-005-R12. Condition: TC-205-I2 in T06 checks `loadedAtStart`.
+
+**EP-005-V14 · MINOR · OPEN**, **EP-005-V26 · INFO · OPEN** – Unchanged.
+
+### Not checked
+
+- If goods were moved between trucks by hand, for example for a redelivery on a third trip, the item for the first truck may be one too many. Accepted in section 6.
+- If a work item of a rearranged pickup is still open when the order is cancelled late, that truck has two open items; the older one has old advice. The same kind of case as EP-005-R05.
+- `POST /orders/{id}/return` does not stop a second return order by hand for the same order. This is older than the plan.
+- The two temporary tests were removed. No other test was run in this round.

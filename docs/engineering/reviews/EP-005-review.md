@@ -112,3 +112,59 @@ The plan goes to NEEDS_REVISION, because EP-005-T03 prescribes the rule that cau
 - No pull request and no CI run exist for the branch (`gh pr list` is empty). All `CI_PENDING` rows stay. The integration tests of this plan have never run.
 - TC-202-E1 and TC-203-E1 (staging) and EP-005-V14 (DEC-07, DEC-08) are open.
 - The full suite was not run again; its result is from today, and no code changed since.
+
+## Round 3 · 2026-12-24 · CHANGES_REQUIRED · commit e352b01
+
+Reviewed: EP-005-R04, R07 to R09, V18, V23 to V25, the changes of batch 5, the two test commits after it (5797648, e352b01) and the CI results of the pull request https://github.com/anhduc3820/an-logistics/pull/116. The rest was not read again. The review ran in the session that wrote the code, so it is not independent. EP-005-R10 and R11 were reproduced with two cases in a temporary copy of `ReturnCargoTest` (real `ReturnCargo`, mocked stores), which was removed afterwards.
+
+Not part of the review, changes of others: the plans EP-002, EP-003, EP-004, `docs/improvement-plan/03-engineering-backlog.md` and `05-acceptance-criteria.md`.
+
+The plan goes to NEEDS_REVISION, because the cause is the design: "One work item per cancelled order" in EP-005-T06 (V02) and Đ-63 item 7.
+
+### Findings of earlier rounds
+
+| ID | State | Evidence |
+| --- | --- | --- |
+| EP-005-R04 | CLOSED | `GoodsNotReadyIT` counts distinct `OrderCompleted` event IDs; the query ran in CI |
+| EP-005-R07, V23 | CLOSED | `StrandedOrders.loadedElsewhere` decides by trip state; TC-202-U3 has the trip that was created first and the running trip |
+| EP-005-R08, V24 | CLOSED | `RearrangedPickupListener.activeTask`, read again by task ID after the lock; TC-203-U7 |
+| EP-005-R09, V25 | CLOSED | `ReturnCargo.cargoOf` asks `returnCoverage` without the own item; TC-204-U1 |
+| EP-005-V18 | CLOSED | TC-203-U7 and TC-203-I2 pass |
+| EP-005-R05, R06, V26 | OPEN | Unchanged, INFO |
+| EP-005-V14 | OPEN | DEC-07 and DEC-08 are not confirmed; blocks acceptance of T03 and T04 |
+
+### New findings
+
+**EP-005-R10 · MAJOR · OPEN** – A late cancellation sees only one truck when the goods of the order are on two (T05, T06).
+- Place: `dispatch/application/ReturnCargo.java`, `cargoOf` (`findFirst` on the finished pickups) and `lateCancel`; `OrderCancelledListener.on` opens one item.
+- Reproduce: order with two pickups and one delivery. Trip A loads pickup 1, pickup 2 is not ready and is arranged again. Trip B loads the second attempt of pickup 2. The customer cancels while the delivery on A is `PENDING`. Result: one item, on trip A, with `quantities = null`, which means the whole order. Expected: the goods on B are named too, and no known quantity is offered.
+- Business impact: nobody is told about the goods on truck B. If the dispatcher chooses "Trả hàng trên chuyến", the driver of A gets a return for goods that are not on the truck, and the statement line of the return order has the full quantity. EP-005-T05-AC1 is not met. The case is rare: it needs a rearranged pickup and a cancellation before the delivery.
+- Technical impact: verification round 5 named this as a known limit, but only for the place of the return pickup, not for the quantity and the missing item. With `dispatch.return_auto_attach` (default off) the wrong return order is created without a person.
+- Correction: decide the rule first. Proposal: one item per trip that has a finished pickup whose goods are not returned; as soon as goods are on more than one truck, the quantities are unknown, so only `MANUAL` is possible. After a transfer all goods count for the trip that took over. Đ-63 item 7 changes with it. Tests: the case above, with B running and with B completed.
+
+**EP-005-R11 · MAJOR · OPEN** – The work item of a rearranged pickup offers the goods of the other truck (T07).
+- Place: the same `findFirst` in `ReturnCargo.cargoOf`; it does not use the point that the item names (`source_ref_type = 'OrderPoint'`). The admin shows the return buttons for every `STOP_ISSUE` item (`WorkItemsPanel.tsx`).
+- Reproduce: as above, but the delivery on A ends as `FAILED` while pickup 2 is loaded on B. Item 1 belongs to the failed delivery on A, item 2 to the pickup on B. For item 2 `cargoOf` returns trip A and the whole quantity.
+- Business impact: attaching item 2 puts a return of the whole order on trip B, which has only a part. By the rule of EP-005-V25 the real goods on A are then refused as already returned. The text of the item advises a redelivery, but the button is there and is accepted. By reading, `createOnBoard` has no check that would stop it.
+- Technical impact: EP-005-T07 added this kind of item without a rule for `ReturnCargo`.
+- Correction: for an item with an order point, take the pickup of that point, with unknown quantities, or refuse to attach. A return order from it must not count as "whole order" in `returnCoverage`. Tests: the case above, then item 1 can still be attached.
+
+**EP-005-R12 · MINOR · OPEN** – TC-205-I2 asks for the right loaded km, but nothing checks them.
+- Place: `backend/src/test/java/vn/anlogistics/tms/execution/LateCancelIT.java`, `BR26_cancelAfterTransferReturnsTheGoodsOnTheSecondTrip`: it completes the second trip and checks only the tasks.
+- Impact: Đ-63 item 9 (loaded from the start) could break unnoticed; the value goes into billing facts.
+- Correction: check the loaded km, or `loadedAtStart` in `TripCompleted`, of the second trip.
+
+**Decision of the project owner, 2026-12-24 (R10, R11):** each truck that still has goods of the order gets its own work item. While goods are on more than one truck the quantities are unknown: nothing is attached to a trip, the dispatcher creates the return order by hand. The findings stay OPEN until the plan and the code follow.
+
+### Checked without a finding
+
+- CI at e352b01 is green: 1074 unit tests, 148 and 1089 integration tests, 21 Playwright tests. The log shows that each integration test class of this plan ran.
+- The commits after batch 5 change only `DriverTripScenario` and `LateCancelIT`: complete proof (BR-12) and a photo that is uploaded for the order. No assertion was weakened, no application code changed.
+- `loadedElsewhere` can give a warning too many after a completed trip; the plan accepts that.
+- If the active task ends between the first reading and the lock, the listener reads the final state by ID, so text and trip agree.
+
+### Not reviewed or not proven
+
+- TC-202-E1 and TC-203-E1 (staging, manual) are open. T03 and T04 stay REVIEW_REQUIRED for that reason and for EP-005-V14.
+- T06 stays REVIEW_REQUIRED, because EP-005-R10 may change its design.
+- The unit suites were not run again here; CI ran them on the reviewed commit.

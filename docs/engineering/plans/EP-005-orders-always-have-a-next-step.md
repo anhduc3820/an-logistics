@@ -5,11 +5,11 @@
 - ID: EP-005
 - Status: IMPLEMENTED
 - Created: 2026-12-22
-- Updated: 2026-12-23
+- Updated: 2026-12-24
 - Source: import of docs/improvement-plan (ENG-011, ENG-012, ENG-202, ENG-203, ENG-204, ENG-205)
-- Base commit: b43f1f3
+- Base commit: e352b01
 - Verification: APPROVED_WITH_CONDITIONS
-- Verified design: c166d49ae17e
+- Verified design: 0d00e4d4702b
 - Implementation: DONE
 - Review: CHANGES_REQUIRED
 
@@ -130,6 +130,11 @@ Tasks that the text mentions without a declared dependency:
   - Goods are left while some latest delivery is not covered. A return order without a stop task comes from a late cancellation and covers the whole order.
   - The return order of the work item that is being resolved does not count against that item (corrected: EP-005-V22).
   - If another work item has a return order for the whole order, the item of a delivery offers nothing either. The dispatcher closes it with a note (`CloseWorkItemUseCase`). A return order of the same delivery does not block it, because one delivery can have several issues with one return order each (Đ-41) (corrected: EP-005-V25).
+- **EP-005-T05, EP-005-T07, goods on several trucks** (corrected: EP-005-V27, V28, V29; project owner 2026-12-24): one rule, in one package-private helper of `dispatch/application`, used by `ReturnCargo` and `RearrangedPickupListener`.
+  - The goods of a finished pickup went with the delivery if the trip of the pickup has a delivery task of the order that was still there after the loading. Otherwise they stay on the trip that loaded them. A delivery task that was `CANCELLED` before the pickup ended does not count; `TripStore.OrderTask` gets the time of the cancellation for this (`updated_at` of the task).
+  - All goods that went with the delivery are one place: the open trip with the active delivery task, or without one the trip of the first such pickup, as before. Every other trip that loaded goods is a place of its own, also when it is finished or cancelled.
+  - The states are kept simple on purpose: if the office carried goods from one truck to another by hand, the system may name one place too many, never one too few.
+  - Quantities are known only if there is one place and the latest attempt of every pickup of the order is done. Items have no link to a pickup point, so everything else would be a guess (Đ-41 items 6 and 13). This holds for a late cancellation and for a failed delivery. The shortfall that a driver recorded for an issue stays known.
 - **EP-005-T06:** Two transfers in a row; transfer before the pickup. `attach` writes to two trips: lock both in ID order (corrected: EP-005-V02).
 - **EP-005-T07:** The office action and the driver can cross: if the pickup is done before dispatch cancels it, the task stays `DONE`, `order` ignores the late event for a `CANCELLED` point, and the work item says that the goods are loaded. A repeated event has no effect (`ProcessedEventRegistry`). The point is cancelled before the status is calculated, so `OrderCompleted` is sent once, with the right points. A redelivery ends the order a second time and publishes a new event with a new ID, so the registry alone does not prevent a second work item (corrected: EP-005-V21).
 
@@ -142,7 +147,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-005-T01 · Return skipped stops to planning when a trip completes
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-011](../../improvement-plan/03-engineering-backlog.md#eng-011--return-skipped-stops-to-planning-when-a-trip-completes) · Dispatch, order · size M · gate G1
 - Priority: P1
 - Depends on: -
@@ -154,10 +159,10 @@ Tasks that the text mentions without a declared dependency:
   - Corrected: EP-005-V10. The work item names the skip reason and says whether goods are on board. The trip is finished, so nothing can be attached to it: the way forward is a new trip, and then the item is closed with a note. `ReturnCargo` must recognise the item, but `ATTACH_TO_TRIP` and `REDELIVER` keep answering `INVALID_STATE_TRANSITION` (tab 4). To send the goods back, the order is cancelled first; EP-005-T06 covers that case.
 - Tests: TC-011-U1, TC-011-U2, TC-011-I1, TC-011-I2, TC-011-I3, TC-011-E1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-005-T01-AC1: The query "PENDING tasks on COMPLETED trips" returns 0 after every completion test
-  - [ ] EP-005-T01-AC2: The order can be put on a new trip without any manual repair
-  - [ ] EP-005-T01-AC3: The order is on the waiting list of the dispatch board, also when its goods are already loaded (added: EP-005-V04)
-  - [ ] EP-005-T01-AC4: Loaded and empty km of the finished trip are the same as before this change (added: EP-005-V01)
+  - [x] EP-005-T01-AC1: The query "PENDING tasks on COMPLETED trips" returns 0 after every completion test
+  - [x] EP-005-T01-AC2: The order can be put on a new trip without any manual repair
+  - [x] EP-005-T01-AC3: The order is on the waiting list of the dispatch board, also when its goods are already loaded (added: EP-005-V04)
+  - [x] EP-005-T01-AC4: Loaded and empty km of the finished trip are the same as before this change (added: EP-005-V01)
 
 ### EP-005-T02 · Warn the driver before completing with skipped stops
 
@@ -189,7 +194,7 @@ Tasks that the text mentions without a declared dependency:
   - The acknowledgement is part of the `after` value of the `TRIP_CANCELLED` audit record, as `ReturnAudit` does it.
 - Tests: TC-202-U1, TC-202-U2, TC-202-U3, TC-202-I1, TC-202-I2, TC-202-E1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-005-T03-AC1: Every loaded order of a cancelled trip has an open work item or an open trip
+  - [x] EP-005-T03-AC1: Every loaded order of a cancelled trip has an open work item or an open trip
 
 ### EP-005-T04 · Goods not ready counts as a failed pickup
 
@@ -216,7 +221,7 @@ Tasks that the text mentions without a declared dependency:
   - The same PR writes both decisions into tab 2 (order status table, BR-05, BR-13) and a new Đ-xx.
 - Tests: TC-203-U1, TC-203-U2, TC-203-U3, TC-203-U4, TC-203-U5, TC-203-U6, TC-203-I1, TC-203-E1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-005-T04-AC1: An order whose goods were not ready is never shown as being on a truck
+  - [x] EP-005-T04-AC1: An order whose goods were not ready is never shown as being on a truck
 
 ### EP-005-T05 · Late cancellation of a partly delivered order
 
@@ -224,7 +229,7 @@ Tasks that the text mentions without a declared dependency:
 - Source: [ENG-204](../../improvement-plan/03-engineering-backlog.md#eng-204--late-cancellation-of-a-partly-delivered-order) · Dispatch · size S · gate G3
 - Priority: P2
 - Depends on: EP-005-T03
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/ReturnCargo.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `docs/dinh-chinh-dac-ta.md`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/ReturnCargoTest.java`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/ReturnCargo.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `docs/dinh-chinh-dac-ta.md`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/ReturnCargoTest.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/OrderCancelledListener.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/TripOrderListenersTest.java`, `backend/src/test/java/vn/anlogistics/tms/execution/LateCancelIT.java`, `backend/src/test/java/vn/anlogistics/tms/execution/DriverTripScenario.java`, `docs/02-nghiep-vu.md`, `docs/04-api-su-kien.md`
 - Description: If one of several deliveries is done, a late cancellation offers no return for the goods still on board.
 - Implementation: Return empty only when all deliveries of the order are done. If some are done, open the work item with unknown quantities, so the dispatcher enters them; do not guess.
   - Corrected: EP-005-V09. Unknown quantities cannot be attached to a trip (Đ-41 items 13 and 16). The item is resolved with `MANUAL`, and the dispatcher creates the return order with `POST /orders/{id}/return`, which already accepts a late-cancelled order with unfinished deliveries.
@@ -232,9 +237,14 @@ Tasks that the text mentions without a declared dependency:
   - Corrected: EP-005-V19. `cargoOf` uses the rule for return orders in section 6 instead of "any return order of this order". As soon as one delivery is done or covered, the quantities are unknown. Đ-63 item 7 gets the same rule.
   - Corrected: EP-005-V25. For the item of a delivery, `cargoOf` returns empty if `returnCoverage` without this item says that the whole order was returned.
   - Corrected: EP-005-V22. With `dispatch.return_auto_attach` the item of a late cancellation already has its return order when the dispatcher opens it. `cargoOf` must still return the goods, so that the dispatcher can confirm it or change to `MANUAL` (Đ-17).
-- Tests: TC-204-U1, TC-204-U2, TC-204-I1 (section 8)
+  - Corrected: EP-005-V27. A late cancellation opens one work item per place of section 6. `lateCancel` returns a list; `OrderCancelledListener` locks the trips of all entries in ID order before it changes anything, and opens the items in the same transaction. With one place, trip and title stay as today. With several, each title keeps its beginning and adds the trip code and the advice to create the return order by hand, because the list of work items shows no trip.
+  - Corrected: EP-005-V27, V29. `cargoOf` gives unknown quantities as section 6 says, also for the item of a failed delivery. `attach` then refuses, and `dispatch.return_auto_attach` skips the item, as today.
+  - Đ-63 items 7 and 8, BR-06 in tab 2 and the row `resolve-return` in tab 4 say "one work item per truck with goods" and when quantities are unknown.
+- Tests: TC-204-U1, TC-204-U2, TC-204-U3, TC-204-U4, TC-204-I1, TC-204-I2 (section 8)
 - Acceptance criteria:
   - [ ] EP-005-T05-AC1: Goods on board after a late cancellation always have a work item
+  - [ ] EP-005-T05-AC2: Each truck that still has goods of the cancelled order has exactly one new work item (added: EP-005-V27)
+  - [ ] EP-005-T05-AC3: A return order can be attached only if the goods on that truck are known (added: EP-005-V27, V29)
 
 ### EP-005-T06 · Late cancellation after a trip transfer
 
@@ -246,19 +256,20 @@ Tasks that the text mentions without a declared dependency:
 - Description: After a transfer the pickup is recorded on the first trip, so the system does not find the goods on the second one.
 - Implementation: Look for the finished pickup along `transferred_from_trip_id`, with a limit of 10 steps. Attach the return order to the trip that runs now.
   - Corrected: EP-005-V08. Look for the finished pickup among all tasks of the order, not only along the transfer chain. Since EP-005-T01 and EP-005-T03 an order can be planned again on a trip that has no link to the first one. The chain and its limit of 10 steps are then not needed.
-  - Corrected: EP-005-V02. One work item per cancelled order. Its trip is the open trip with the active delivery task; without one, the trip of the pickup, also when that trip is `COMPLETED` or `CANCELLED`.
+  - Corrected: EP-005-V02. One work item per cancelled order. Since EP-005-V27 this holds for goods in one place; EP-005-T05 adds the case of several trucks. Its trip is the open trip with the active delivery task; without one, the trip of the pickup, also when that trip is `COMPLETED` or `CANCELLED`.
   - Corrected: EP-005-V02. `attach` records the done pickup of the return order at the stop and on the trip where the goods were loaded, with that trip in its events. Only the delivery goes to the running trip, which then counts as loaded from its start, as after a transfer.
+  - Corrected: EP-005-V30. The code is written. Open is only the check of the loaded km in `LateCancelIT` (TC-205-I2): `TripCompleted` of the second trip says `loadedAtStart = true`.
 - Tests: TC-205-U1, TC-205-U2, TC-205-I1, TC-205-I2, TC-205-I3 (section 8)
 - Acceptance criteria:
-  - [ ] EP-005-T06-AC1: A late cancellation after a transfer gives the same work item as without one
+  - [x] EP-005-T06-AC1: A late cancellation after a transfer gives the same work item as without one
 
 ### EP-005-T07 · A rearranged pickup ends with the last delivery
 
 - Status: REVIEW_REQUIRED
 - Source: EP-005-V18, decided by the project owner on 2026-12-23; belongs to ENG-203 · Order, dispatch · size S · gate G1
 - Priority: P2
-- Depends on: EP-005-T04
-- Files: `backend/src/main/java/vn/anlogistics/tms/order/application/StopTaskChangedListener.java`, `backend/src/main/java/vn/anlogistics/tms/order/infrastructure/OrderStore.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/order/RearrangedPickupStranded.java` (new), `backend/src/main/java/vn/anlogistics/tms/dispatch/application/RearrangedPickupListener.java` (new), `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/TripOrderListenersTest.java`, `backend/src/test/java/vn/anlogistics/tms/order/OrderApiIT.java`, `docs/02-nghiep-vu.md`, `docs/04-api-su-kien.md`, `docs/dinh-chinh-dac-ta.md`
+- Depends on: EP-005-T04, EP-005-T05
+- Files: `backend/src/main/java/vn/anlogistics/tms/order/application/StopTaskChangedListener.java`, `backend/src/main/java/vn/anlogistics/tms/order/infrastructure/OrderStore.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/order/RearrangedPickupStranded.java` (new), `backend/src/main/java/vn/anlogistics/tms/dispatch/application/RearrangedPickupListener.java` (new), `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/TripOrderListenersTest.java`, `backend/src/test/java/vn/anlogistics/tms/order/OrderApiIT.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/ReturnCargo.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/ReturnCargoTest.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/RearrangedPickupListenerTest.java`, `docs/02-nghiep-vu.md`, `docs/04-api-su-kien.md`, `docs/dinh-chinh-dac-ta.md`
 - Description: One pickup of an order succeeded, another failed and got a new appointment, then the last delivery ends. The goods of the second pickup would have no delivery point, and the order would still read as done.
 - Implementation: In `StopTaskChangedListener`, when a delivery ends and no latest delivery of the order is unfinished, look at each latest pickup with `attempt_no > 1`:
   - `UNPLANNED` or `PLANNED`: cancel the point (`OrderStore.cancelPoint`, which must accept the system without a user) before the status is calculated. The failed first attempt counts again, so the order reads `DONE_WITH_ISSUES`.
@@ -268,10 +279,12 @@ Tasks that the text mentions without a declared dependency:
   - Corrected: EP-005-V21. A delivery that ends as `FAILED` still ends the order, so the pickup is cancelled as before. The event says whether a latest delivery failed, and the work item then does not say "delivered": it names the failed delivery, says whether goods are loaded, and advises a redelivery for the loaded goods and a new order for the rest.
   - Corrected: EP-005-V24. The task of the point is the one that is neither `CANCELLED` nor `TRANSFERRED`; `uq_stop_tasks_active` allows at most one. The listener finds it before it cancels anything and, after the lock, reads the same task again by its ID. The work item belongs to the trip of that task; without an active task it belongs to the trip of the last delivery.
   - Corrected: EP-005-V21. At most one work item per order point, also after a redelivery and also if the first item is closed. The item stores the point as its source (`source_ref_type = 'OrderPoint'`), and the listener looks for it before it opens one. The column has no CHECK, and no reader depends on the value `Order`.
+  - Corrected: EP-005-V28. "Went with the delivery" is the rule of section 6, not any delivery task that the trip ever had. A delivery that was taken off the draft before the loading must not hide the goods.
+  - Corrected: EP-005-V27. For an item with an order point, `ReturnCargo.cargoOf` takes the finished pickup of exactly that point; without one it returns empty. The quantities are always unknown, so nothing can be attached and `MANUAL` closes the item. As before it returns empty when all deliveries are done; the dispatcher then closes the item with a note.
   - The rule goes into tab 2 (BR-05), the event into tab 4, both into the Đ-xx of EP-005-T04.
-- Tests: TC-203-U7, TC-203-U8, TC-203-U9, TC-203-I2 (section 8)
+- Tests: TC-203-U7, TC-203-U8, TC-203-U9, TC-203-U10, TC-203-U11, TC-203-I2 (section 8)
 - Acceptance criteria:
-  - [ ] EP-005-T07-AC1: After the last delivery of an order ended, no pickup of that order is waiting or planned
+  - [x] EP-005-T07-AC1: After the last delivery of an order ended, no pickup of that order is waiting or planned
   - [ ] EP-005-T07-AC2: Goods that were not picked up, or are loaded without a delivery, have exactly one open work item
 
 ## 8. Testing Strategy
@@ -303,12 +316,17 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | `TC-203-U7` Last delivery ends with a rearranged pickup that is unplanned, planned, in progress, done on another trip, done on the same trip; and with another delivery still open. Active task on a trip that is older than one with a cancelled task of the same point: pending gives a cancelled task and an item on that trip, done gives "loaded" (EP-005-V24) | unit | EP-005-T07 | here |
 | `TC-203-U8` The dispatch listener cancels only the task of that point, opens one work item, and does nothing the second time; a task that is already done stays | unit | EP-005-T07 | here |
 | `TC-203-U9` Last delivery `FAILED`, retry unplanned and retry done on another trip: the text names the failed delivery. Then a redelivery ends: no second work item | unit | EP-005-T07 | here |
+| `TC-203-U10` The delivery was taken off the draft before the pickup was loaded on that trip: one item with "loaded". Taken off after the loading, or transferred: no item (EP-005-V28) | unit | EP-005-T07 | here |
+| `TC-203-U11` Failed delivery on trip A, rearranged pickup loaded on trip B: the item of the pickup names trip B and has unknown quantities; the item of the delivery is not blocked by it. Pickup never loaded: nothing to return (EP-005-V27) | unit | EP-005-T07 | here |
 | `TC-203-I2` Two pickups, one not ready and rearranged on a second trip, delivery ends on the first: point and task cancelled, order `DONE_WITH_ISSUES`, one work item, one `OrderCompleted` (distinct event IDs in `shared.event_publication`) | integration | EP-005-T07 | CI |
 | `TC-203-I1` Not ready, reschedule, second trip, delivery; one statement line with the vain journey | integration | EP-005-T04 | CI |
 | `TC-203-E1` The same flow through phone and office | e2e or manual | EP-005-T04 | CI, staging or device |
 | `TC-204-U1` 0, 1 of 2 and 2 of 2 deliveries done; the same with a return order for the first delivery (the second one still gives goods) and with one for the whole order (nothing). Item of a failed delivery: nothing if another item returned the whole order, unchanged if only the same delivery has a return order (EP-005-V25) | unit | EP-005-T05 | here |
 | `TC-204-U2` The return order was attached automatically to the item of the late cancellation: confirming it and changing to `MANUAL` both work | unit | EP-005-T05 | here |
+| `TC-204-U3` Two pickups on two trips, delivery open on the first: two items with trip codes, unknown quantities, nothing attached automatically. The same with the second trip completed and cancelled, and with the first trip transferred. Both pickups on the way of the delivery (one trip, transfer, planned again): one item, as before (EP-005-V27) | unit | EP-005-T05 | here |
+| `TC-204-U4` Second pickup `FAILED`, cancelled or still open: unknown quantities for a late cancellation and for a failed delivery. All pickups done in one place: known as before. Recorded shortfall: unchanged (EP-005-V29) | unit | EP-005-T05 | here |
 | `TC-204-I1` Cancel an order with one of two deliveries done; the work item can be resolved with a return order (`MANUAL`, then `POST /orders/{id}/return`) | integration | EP-005-T05 | CI |
+| `TC-204-I2` Two pickups on two running trips, then a late cancellation: one open item per trip; `ATTACH_TO_TRIP` answers 409, `MANUAL` closes each | integration | EP-005-T05 | CI |
 | `TC-205-U1` Chain of length 0, 1 and 2 | unit | EP-005-T06 | here |
 | `TC-205-U2` Old trip `TRANSFERRED` or `COMPLETED`: exactly one work item, on the trip with the active delivery | unit | EP-005-T06 | here |
 | `TC-205-I2` The done pickup of the return order is stored on the loading trip, the delivery on the running trip; loaded km are right | integration | EP-005-T06 | CI |
@@ -327,9 +345,9 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 ## 10. Implementation Progress
 
 - Branch: feat/ENG-011-orders-next-step
-- Changed files: see `docs/engineering/reports/EP-005-implementation.md`; nothing committed
+- Changed files: see `docs/engineering/reports/EP-005-implementation.md`; batches 1 to 5 are committed, pull request https://github.com/anhduc3820/an-logistics/pull/116; batch 6 is committed as well
 - Blockers: -
-- Next action: Run `/review-plan EP-005` in a new session (round 3: EP-005-R04, R07 to R09, V18, V23 to V26). The CI rows need a pull request
+- Next action: When CI of the pull request is green, run `/review-plan EP-005` in a new session (round 4: EP-005-R10 to R12, V27 to V30). Do not merge the pull request before
 
 ## 11. Test Evidence
 
@@ -367,6 +385,19 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-23 | EP-005-T05 | Same command as the row above | PASS | Tests run: 105, Failures: 0. TC-204-U1. With the old rule 1 test fails |
 | 2026-12-23 | EP-005-T07 | Same command as the row above | PASS | Tests run: 105, Failures: 0. TC-203-U7. With the old rule 1 test fails |
 | 2026-12-23 | all, batch 5 | `./mvnw -o verify -DskipITs` | PASS | Tests run: 1074, Failures: 0, BUILD SUCCESS |
+| 2026-12-24 | EP-005-T01 | `./mvnw -B verify` (`StopIssuesIT`, `DispatchBoardIT`) | PASS | TC-011-I1, I2, I3. Commit e352b01, 5 and 5 tests, Failures: 0. https://github.com/anhduc3820/an-logistics/actions/runs/51392526056/job/158790769159 |
+| 2026-12-24 | EP-005-T01 | Playwright `shortfall-failed-reschedule.spec.ts` | PASS | TC-011-E1. Commit e352b01, 21 passed. https://github.com/anhduc3820/an-logistics/actions/runs/51392526056/job/158790769084 |
+| 2026-12-24 | EP-005-T03 | `./mvnw -B verify` (`TripEditingIT`, `EndpointPermissionIT`) | PASS | TC-202-I1, I2. Commit e352b01, 12 and 936 tests, Failures: 0. https://github.com/anhduc3820/an-logistics/actions/runs/51392526056/job/158790769159 and https://github.com/anhduc3820/an-logistics/actions/runs/51392526056/job/158790769070 |
+| 2026-12-24 | EP-005-T04 | `./mvnw -B verify` (`GoodsNotReadyIT`) | PASS | TC-203-I1. Commit e352b01, 2 tests, Failures: 0. https://github.com/anhduc3820/an-logistics/actions/runs/51392526056/job/158790769159 |
+| 2026-12-24 | EP-005-T07 | `./mvnw -B verify` (`GoodsNotReadyIT`) | PASS | TC-203-I2. Commit e352b01, 2 tests, Failures: 0. https://github.com/anhduc3820/an-logistics/actions/runs/51392526056/job/158790769159 |
+| 2026-12-24 | EP-005-T05 | `./mvnw -B verify` (`LateCancelIT`) | PASS | TC-204-I1. Commit e352b01, 4 tests, Failures: 0. https://github.com/anhduc3820/an-logistics/actions/runs/51392526056/job/158790769159 |
+| 2026-12-24 | EP-005-T06 | `./mvnw -B verify` (`LateCancelIT`) | PASS | TC-205-I1, I3; I2 without the loaded km (EP-005-R12). Commit e352b01, 4 tests, Failures: 0. https://github.com/anhduc3820/an-logistics/actions/runs/51392526056/job/158790769159 |
+| 2026-12-24 | EP-005-T05 | `./mvnw -o test -Dtest='ReturnCargoTest,TripOrderListenersTest,ResolveReturn*Test,StopIssueListenerTest,StrandedOrdersTest,RearrangedPickup*Test,*Arch*,*Modul*,*UseCaseRules*'` | PASS | Tests run: 107, Failures: 0. TC-204-U3, U4. Before the change 5 new tests fail; without the check of the server time 1 test fails |
+| 2026-12-24 | EP-005-T07 | `./mvnw -o test -Dtest='ReturnCargoTest,TripOrderListenersTest,ResolveReturn*Test,StopIssueListenerTest,StrandedOrdersTest,RearrangedPickup*Test,*Arch*,*Modul*,*UseCaseRules*'` | PASS | Tests run: 107, Failures: 0. TC-203-U10, U11. Before the change 2 new tests fail |
+| 2026-12-24 | EP-005-T05 | `./mvnw -B verify` (`LateCancelIT`) | CI_PENDING | TC-204-I2; the shared steps moved to `DriverTripScenario` |
+| 2026-12-24 | EP-005-T06 | `./mvnw -B verify` (`LateCancelIT`) | CI_PENDING | TC-205-I2 with `loadedAtStart` |
+| 2026-12-24 | EP-005-T07 | `./mvnw -B verify` (`GoodsNotReadyIT`) | CI_PENDING | TC-203-I2 again, because the listener changed |
+| 2026-12-24 | all, batch 6 | `./mvnw -o verify -DskipITs` | PASS | Tests run: 1085, Failures: 0, BUILD SUCCESS |
 
 ## 12. Review Findings
 
@@ -389,24 +420,31 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-005-V15 | MAJOR | CLOSED | T04: deliveries were released although another pickup was still open; condition: shown by TC-203-U6 in EP-005-T04 |
 | EP-005-V16 | MINOR | CLOSED | T04: a new pickup was possible after all deliveries were finished |
 | EP-005-V17 | MINOR | CLOSED | T04: `orderForm.ts` was missing in the file list |
-| EP-005-V18 | MAJOR | FIXED | Goods of a second pickup have no delivery point when the deliveries end on the first trip; project owner 2026-12-23: cancel the pickup and open a work item; new task EP-005-T07, condition: shown by TC-203-U7 and TC-203-I2 there |
+| EP-005-V18 | MAJOR | CLOSED | Goods of a second pickup have no delivery point when the deliveries end on the first trip; project owner 2026-12-23: cancel the pickup and open a work item; new task EP-005-T07, condition: shown by TC-203-U7 and TC-203-I2 there |
 | EP-005-V19 | MAJOR | CLOSED | T05, T03: one return order hid the goods of the other deliveries; project owner 2026-12-23: decide per delivery. Condition: TC-202-U3 in EP-005-T03, TC-204-U1 in EP-005-T05 |
 | EP-005-V20 | MAJOR | CLOSED | T03: goods from an earlier trip were not seen beside a pickup on this trip. Condition: TC-202-U3 in EP-005-T03 |
 | EP-005-V21 | MAJOR | CLOSED | T07: a failed last delivery read as delivered, and a redelivery opened a second item. Condition: TC-203-U9 in EP-005-T07 |
 | EP-005-V22 | MINOR | CLOSED | T05: an automatically attached return order blocks its own work item. Condition: TC-204-U2 in EP-005-T05 |
-| EP-005-V23 | MAJOR | FIXED | T03: the correction V20 used the order in which trips were created. Now by state. Condition: TC-202-U3 in EP-005-T03 |
-| EP-005-V24 | MAJOR | FIXED | T07: the design did not say which task of a point counts. Condition: TC-203-U7 in EP-005-T07 |
-| EP-005-V25 | MINOR | FIXED | T05: two work items could return the same goods twice. Condition: TC-204-U1 in EP-005-T05 |
+| EP-005-V23 | MAJOR | CLOSED | T03: the correction V20 used the order in which trips were created. Now by state. Condition: TC-202-U3 in EP-005-T03 |
+| EP-005-V24 | MAJOR | CLOSED | T07: the design did not say which task of a point counts. Condition: TC-203-U7 in EP-005-T07 |
+| EP-005-V25 | MINOR | CLOSED | T05: two work items could return the same goods twice. Condition: TC-204-U1 in EP-005-T05 |
 | EP-005-V26 | INFO | OPEN | T07: a transfer at the same moment can leave the waiting pickup on the new trip; NEEDS_VERIFICATION |
+| EP-005-V27 | MAJOR | FIXED | T05, T07: goods of one order on two trucks had no rule (EP-005-R10, R11); project owner 2026-12-24: one item per truck, quantities unknown. Condition: TC-204-U3 and TC-204-I2 in EP-005-T05, TC-203-U11 in EP-005-T07 |
+| EP-005-V28 | MAJOR | FIXED | T07: a delivery taken off a draft before the loading counts as "went with the goods", so no item opens. Condition: TC-203-U10 in EP-005-T07 |
+| EP-005-V29 | MAJOR | FIXED | T05: the whole quantity is offered although a pickup of the order was never loaded. Condition: TC-204-U4 in EP-005-T05 |
+| EP-005-V30 | MINOR | FIXED | T06: the loaded km of TC-205-I2 were never checked (EP-005-R12). Condition: TC-205-I2 in EP-005-T06 |
 | EP-005-R01 | MAJOR | CLOSED | T03: goods from an earlier trip are not seen when the new trip also has a pickup of the order; no warning, no item |
 | EP-005-R02 | MAJOR | CLOSED | T05, T03: a return order for one delivery hides the goods of the other deliveries; caused by section 6 |
 | EP-005-R03 | MAJOR | CLOSED | T07: a failed last delivery is reported as delivered, and a redelivery opens a second item |
-| EP-005-R04 | MINOR | FIXED | T07: TC-203-I2 does not check that `OrderCompleted` is sent once |
+| EP-005-R04 | MINOR | CLOSED | T07: TC-203-I2 does not check that `OrderCompleted` is sent once |
 | EP-005-R05 | INFO | OPEN | T06: the item of a skipped stop stays open after the order is cancelled |
 | EP-005-R06 | INFO | OPEN | The change is far above 400 lines |
-| EP-005-R07 | MAJOR | FIXED | T03: goods from another trip are missed when the present trip was created first; caused by the rule of V20 |
-| EP-005-R08 | MAJOR | FIXED | T07: an old cancelled task on a trip created later hides the active one; the pickup is not cancelled or the text is wrong |
-| EP-005-R09 | MINOR | FIXED | T05, T07: two work items can give two return orders for the same goods; older than this plan |
+| EP-005-R07 | MAJOR | CLOSED | T03: goods from another trip are missed when the present trip was created first; caused by the rule of V20 |
+| EP-005-R08 | MAJOR | CLOSED | T07: an old cancelled task on a trip created later hides the active one; the pickup is not cancelled or the text is wrong |
+| EP-005-R09 | MINOR | CLOSED | T05, T07: two work items can give two return orders for the same goods; older than this plan |
+| EP-005-R10 | MAJOR | FIXED | T05, T06: goods of one order on two trucks: a late cancellation opens an item for one truck only and offers the whole quantity there |
+| EP-005-R11 | MAJOR | FIXED | T07: the item of a rearranged pickup offers the goods of the other truck; attaching returns the whole order on the wrong trip |
+| EP-005-R12 | MINOR | FIXED | T06: `LateCancelIT` does not check the loaded km that TC-205-I2 asks for |
 
 ## 13. Final Acceptance
 

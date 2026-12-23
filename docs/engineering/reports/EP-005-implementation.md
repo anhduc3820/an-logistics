@@ -104,3 +104,24 @@ Deviations from the plan: none. The two tests of EP-005-T03 for "earlier" and "l
 Open issues: as in batch 4. EP-005-V26 (transfer at the same moment) is not reproduced.
 
 Next task: none, `/review-plan EP-005`
+
+## Batch 6 · 2026-12-24 · T05, T07, T06 (corrections of review round 3) · commit "ENG-204 mỗi xe còn hàng có một việc cần xử lý"
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T05 (R10) | `GoodsPlaces` (new), `ReturnCargo`, `OrderCancelledListener`, `TripStore` (`OrderTask.changedAt`), `ReturnCargoTest`, `TripOrderListenersTest`, `LateCancelIT`, `DriverTripScenario`, Đ-63, tab 2 (BR-06), tab 4 | 107 run, 0 failures; `LateCancelIT` CI_PENDING |
+| EP-005-T07 (R11) | `ReturnCargo`, `RearrangedPickupListener`, `WorkItemStore` (`ORDER_POINT` is public), `ReturnCargoTest`, `RearrangedPickupListenerTest`, `GoodsNotReadyIT` (steps moved to `DriverTripScenario`) | Same run; `GoodsNotReadyIT` CI_PENDING |
+| EP-005-T06 (R12) | `LateCancelIT` | CI_PENDING |
+
+Full suite: `./mvnw -o verify -DskipITs`: 1085 run, 0 failures, BUILD SUCCESS. `pnpm verify` was not run: no frontend file and no API contract changed.
+
+Deviations from the plan:
+
+- T05: the plan compares the time of the cancellation only with the time of the loading. The first is server time, the second is phone time. With a phone that runs a little ahead, a skipped delivery that is planned again would look as if it had been taken off before the loading, and the work item would go to the old trip. So a delivery counts as taken off before the loading only if the server time at which the pickup was recorded says so too. `OrderTask` therefore carries the last change of every task, not only of cancelled ones.
+
+Open issues:
+
+- The new query in `TripStore.findOrderTasks` and the new integration tests have not run yet; they need CI.
+- EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual.
+
+Next task: none, `/review-plan EP-005`
