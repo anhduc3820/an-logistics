@@ -1,7 +1,9 @@
+import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { type DriverEventLocationInput } from '../api/driverApi.js';
 import { type LocalBlob, type TmsDriverDb } from '../db/driverDb.js';
 import { raiseSos, reportIncident } from '../trips/exceptionActions.js';
+import { confirmSos, readSosNotice } from '../trips/sosNotice.js';
 import { useInShift } from '../trips/useInShift.js';
 import { newEventId } from '../trips/stopActions.js';
 import { vi } from '../vi.js';
@@ -43,6 +45,8 @@ export function EmergencyBar({
   onTab,
 }: EmergencyBarProps) {
   const inShift = useInShift(db, hasOpenShift);
+  // SOS đã ghi thì lời nhắc nằm trong máy, còn tới khi tài xế bấm "Đã hiểu" (Đ-19)
+  const unconfirmed = useLiveQuery(() => readSosNotice(db), [db])?.unconfirmed ?? false;
   const [sent, setSent] = useState<'no' | 'queued' | 'failed'>('no');
   const [hint, setHint] = useState(false);
   const [holding, setHolding] = useState(false);
@@ -118,7 +122,7 @@ export function EmergencyBar({
           {vi.emergency.holdHint}
         </p>
       )}
-      {inShift && sent !== 'no' && (
+      {(sent !== 'no' || unconfirmed) && (
         <div className="sos-panel">
           <p role="alert">
             {sent === 'failed'
@@ -138,6 +142,7 @@ export function EmergencyBar({
             className="btn-secondary"
             onClick={() => {
               setSent('no');
+              void confirmSos(db);
             }}
           >
             {vi.actions.dismiss}

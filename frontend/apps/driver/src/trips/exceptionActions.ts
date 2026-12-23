@@ -1,6 +1,7 @@
 import { type DriverEventLocationInput, type DriverTripTask } from '../api/driverApi.js';
-import { type LocalBlob, recordDriverAction, type TmsDriverDb } from '../db/driverDb.js';
+import { type LocalBlob, readOwner, recordDriverAction, type TmsDriverDb } from '../db/driverDb.js';
 import { applyLocalEffect } from './localEffects.js';
+import { SOS_NOTICE_KEY } from './sosNotice.js';
 import { missingProofs, palletPayload } from './stopActions.js';
 
 type Location = DriverEventLocationInput | null;
@@ -246,5 +247,7 @@ export async function reportIncident(
 
 /** Đ-19: máy chủ lấy chuyến từ chuyến đang chạy của tài xế. */
 export async function raiseSos(db: TmsDriverDb, location: Location): Promise<void> {
-  await record(db, { type: 'SOS_RAISED', tripId: null, location, payload: {}, blobs: [] });
+  await recordDriverAction(db, { type: 'SOS_RAISED', location }, async () => {
+    await db.meta.put({ key: SOS_NOTICE_KEY, value: (await readOwner(db)) ?? '' });
+  });
 }

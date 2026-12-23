@@ -84,6 +84,7 @@ Hệ thống xử lý dữ liệu cá nhân của tài xế, nhân viên và ng�
 | Vị trí xe từ thiết bị | Điều phối, đối soát quãng đường | Như trên | 12 tháng |
 | Ảnh giao hàng, chữ ký, tên người nhận | Bằng chứng giao hàng | `trip.read`, `statement.read`; khách của công ty xem ảnh qua đường dẫn `/p/{code}` có hạn | 24 tháng hoặc theo hợp đồng |
 | Toạ độ điện thoại tại từng thao tác (đến, rời điểm, chụp ảnh, ký nhận) | Bằng chứng giao hàng, kiểm vùng địa lý (BR-10) | `trip.read` | 24 tháng, cùng hạn với ảnh (Đ-29). Lưu ở `execution.event_locations`, tách khỏi `driver_events` để xoá được |
+| Nội dung thao tác điện thoại không gửi được (có thể có tên người nhận) | Văn phòng nhập thay hoặc bỏ qua | `trip.backfill` | Như `driver_events`. Không chứa toạ độ; lưu ở `execution.undelivered_events` (Đ-62) |
 | Người liên hệ của khách | Liên lạc khi giao nhận | `masterdata.read`; tài xế trong chuyến | Khi còn quan hệ khách hàng |
 | Nội dung và người nhận thông báo gửi khách (Đ-47) | Báo tình trạng đơn | `order.read` | 12 tháng |
 

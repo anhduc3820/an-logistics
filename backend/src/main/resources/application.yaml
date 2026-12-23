@@ -4,6 +4,12 @@ spring:
   threads:
     virtual:
       enabled: true          # ADR-02
+  datasource:
+    hikari:
+      # PostgreSQL cho 50 kết nối (infra/compose.yaml); còn lại dành cho Flyway, sao lưu và người vận hành
+      maximum-pool-size: 20
+      # hết kết nối thì báo lỗi tạm thời sớm (503, ứng dụng tài xế gửi lại) thay vì chờ 30 giây mặc định
+      connection-timeout: 5000
   jpa:
     open-in-view: false
     hibernate:
@@ -99,6 +105,12 @@ tms:
       bucket-proofs: ${TMS_S3_BUCKET_PROOFS:anl-tms-proofs}
       bucket-documents: ${TMS_S3_BUCKET_DOCUMENTS:anl-tms-documents}
       bucket-exports: ${TMS_S3_BUCKET_EXPORTS:${TMS_S3_BUCKET_PROOFS:anl-tms-proofs}}
+      # S3 chậm không được giữ yêu cầu và kết nối cơ sở dữ liệu quá lâu; hết hạn là lỗi tạm thời (Đ-61)
+      limits:
+        connect-timeout: 2s
+        call-timeout: 10s        # cả lời gọi gồm thử lại: thông tin tệp, xoá, ảnh bằng chứng
+        transfer-timeout: 60s    # đọc, ghi tệp lớn (PDF, Excel)
+        max-attempts: 2
 
 server:
   servlet:

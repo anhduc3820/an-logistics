@@ -1,0 +1,173 @@
+# EP-022 - Visible integrations, event replay and separate migrations
+
+## Metadata
+
+- ID: EP-022
+- Status: DRAFT
+- Created: 2026-12-22
+- Updated: 2026-12-22
+- Source: import of docs/improvement-plan (ENG-505, ENG-506, ENG-507)
+- Base commit: b7704bb
+- Verification: NOT_VERIFIED
+- Verified design: -
+- Implementation: NOT_STARTED
+- Review: NOT_REVIEWED
+
+## 1. Objective
+
+Administrators see which integration really works, failed events can be processed again, and a migration can fail without stopping the running application.
+
+Out of scope: backup outside the account.
+
+## 2. Business Requirements
+
+| ID | Requirement | Source |
+| --- | --- | --- |
+| BRQ1 | Show the state of integrations to administrators | [ENG-505](../../improvement-plan/03-engineering-backlog.md#eng-505--show-the-state-of-integrations-to-administrators): IMP-013, AUD-06 |
+| BRQ2 | Replay events that used up their retries | [ENG-506](../../improvement-plan/03-engineering-backlog.md#eng-506--replay-events-that-used-up-their-retries): IMP-028, AUD-18, GAP-21 |
+| BRQ3 | Run migrations in a separate job | [ENG-507](../../improvement-plan/03-engineering-backlog.md#eng-507--run-migrations-in-a-separate-job): IMP-030, AUD-20, TD-07 |
+
+## 3. Existing Implementation
+
+Taken from the source, not checked again during the import.
+
+| Fact | Evidence | Label |
+| --- | --- | --- |
+| The settings page shows business settings only. | ENG-505 | OBSERVED |
+| `EventRepublisher` counts exhausted events in the metric `tms.events.exhausted`. | ENG-506 | OBSERVED |
+| `application-aws.yaml` gives Flyway the owner account; `render-env.sh:82` writes the password for the app container. | ENG-507 | OBSERVED |
+
+## 4. Gap Analysis
+
+| Requirement | Problem today |
+| --- | --- |
+| BRQ1 | An administrator cannot see that push or email is switched off. |
+| BRQ2 | After ten attempts an event stays failed for ever. Only SQL can help. |
+| BRQ3 | The running app holds the password of the database owner. |
+
+## 5. Proposed Solution
+
+A page with the state of integrations, a controlled replay of exhausted events, and an own step for migrations during deployment.
+
+- **Needs these plans first:** EP-001 (EP-001-T04); EP-009 (EP-009-T02)
+- **Why these tasks belong together:** Three tools for daily operation that are needed before go-live. They are technically independent.
+
+## 6. Technical Design
+
+### Architecture
+
+- **EP-022-T01:** settings or notification (owner of the endpoint), admin
+- **EP-022-T02:** shared or audit (web), admin optional
+- **EP-022-T03:** infrastructure, configuration
+
+### Database changes
+
+- **EP-022-T03:** Same files, different place of execution.
+
+### API changes
+
+- **EP-022-T01:** `GET /api/v1/integrations`, permission `settings.manage`.
+- **EP-022-T02:** `GET /api/v1/system/failed-events` and `POST /api/v1/system/failed-events/{id}/replay`, permission `settings.manage`.
+
+### Compatibility
+
+- **EP-022-T01:** Additive.
+- **EP-022-T02:** Additive.
+- **EP-022-T03:** Local development and CI keep running migrations in the app.
+
+### Transactions, concurrency and failure
+
+- **EP-022-T01:** `settings` may not call other modules: take the state from the configuration (`Environment`) through `shared`.
+- **EP-022-T02:** The event fails again; replayed twice; class of the event no longer exists.
+- **EP-022-T03:** Failed migration: the old version keeps running. `R__` files and repeated start.
+
+### Security
+
+- **EP-022-T01:** No keys, addresses or error texts from providers.
+- **EP-022-T02:** Event content can hold business data: never return it. Replay is audited.
+- **EP-022-T03:** The owner password is in the file of the job only.
+
+## 7. Implementation Tasks
+
+### EP-022-T01 · Show the state of integrations to administrators
+
+- Status: PENDING
+- Source: [ENG-505](../../improvement-plan/03-engineering-backlog.md#eng-505--show-the-state-of-integrations-to-administrators) · Platform · size S · gate G3
+- Priority: P2
+- Depends on: EP-001-T04
+- Files: `backend/src/main/java/vn/anlogistics/tms/settings/application`, `frontend/apps/admin/src/features/platform/SettingsPage.tsx`, `frontend/apps/admin/src/features/platform/vi.ts`, `infra/bin/smoke.sh`, `backend/src/test/java/vn/anlogistics/tms/EndpointPermissionIT.java`
+- Description: An administrator cannot see that push or email is switched off.
+- Implementation: Read endpoint with name, state (`OFF`, `ON`) and time of the last success and last error, taken from existing counters or tables where they exist. Card on the settings page. Print the states in the smoke test.
+- Tests: TC-505-U1, TC-505-I1 (section 8)
+- Acceptance criteria:
+  - [ ] EP-022-T01-AC1: An administrator sees within the application that push is off
+
+### EP-022-T02 · Replay events that used up their retries
+
+- Status: PENDING
+- Source: [ENG-506](../../improvement-plan/03-engineering-backlog.md#eng-506--replay-events-that-used-up-their-retries) · Platform · size M · gate G3
+- Priority: P2
+- Depends on: -
+- Files: `backend/src/main/java/vn/anlogistics/tms/shared/application/EventRepublisher.java`, `backend/src/test/java/vn/anlogistics/tms/shared/EventOutboxIT.java`, `docs/runbooks/deploy.md`, `docs/04-api-su-kien.md`
+- Description: After ten attempts an event stays failed for ever. Only SQL can help.
+- Implementation: List operation: listener, event type, number of attempts, age; without content. Replay operation for one publication ID: puts it back into the retry path and writes an audit entry. Check in the library how a single failed publication is resubmitted (`FailedEventPublications` with a filter by ID).
+- Tests: TC-506-U1, TC-506-I1 (section 8)
+- Acceptance criteria:
+  - [ ] EP-022-T02-AC1: The runbook describes the whole procedure without a database console
+
+### EP-022-T03 · Run migrations in a separate job
+
+- Status: PENDING
+- Source: [ENG-507](../../improvement-plan/03-engineering-backlog.md#eng-507--run-migrations-in-a-separate-job) · Infrastructure · size M · gate G3
+- Priority: P2
+- Depends on: EP-009-T02
+- Files: `infra/compose.yaml`, `infra/bin/deploy.sh`, `infra/bin/render-env.sh`, `backend/src/main/resources/application-aws.yaml`, `infra/tests/deploy.test.sh`, `infra/tests/compose.test.sh`, `docs/runbooks/deploy.md`
+- Description: The running app holds the password of the database owner.
+- Implementation: Service `migrate` in the compose file: same image, own settings file, runs once and ends. `deploy.sh` runs it before the app starts and stops on failure. The app starts with Flyway off and compares the schema version, read-only.
+- Tests: TC-507-I1 (section 8)
+- Acceptance criteria:
+  - [ ] EP-022-T03-AC1: The environment of the app container has no owner password
+
+## 8. Testing Strategy
+
+General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strategy.md). Test IDs come from the source.
+
+| Scenario | Level | Task | Runs |
+| --- | --- | --- | --- |
+| `TC-505-U1` Mapping of configuration to state; no secret in the answer | unit | EP-022-T01 | here |
+| `TC-505-I1` Permission matrix | integration | EP-022-T01 | CI |
+| `TC-506-U1` Filter by ID and attempts | unit | EP-022-T02 | here |
+| `TC-506-I1` Listener fails until the cause is removed, then the replay succeeds; replay twice has one effect; other roles get 403 | integration | EP-022-T02 | CI |
+| `TC-507-I1` Failed migration in the script test; the app refuses to start on a schema that is too old | integration | EP-022-T03 | CI |
+
+## 9. Risks & Assumptions
+
+| Item | Label | Effect if wrong | Answer needed from |
+| --- | --- | --- | --- |
+| The facts in section 3 are still true in the current code | NEEDS_VERIFICATION | The design may not fit | `/verify-plan` |
+
+## 10. Implementation Progress
+
+- Branch: -
+- Changed files: -
+- Blockers: -
+- Next action: Run `/verify-plan EP-022`
+
+## 11. Test Evidence
+
+| Date | Task | Command | Result | Evidence |
+| --- | --- | --- | --- | --- |
+
+## 12. Review Findings
+
+| ID | Severity | State | Summary |
+| --- | --- | --- | --- |
+
+## 13. Final Acceptance
+
+- [ ] All tasks are ACCEPTED or dropped with agreement
+- [ ] Every acceptance criterion is VERIFIED
+- [ ] CI is green: <link>
+- [ ] No BLOCKER, CRITICAL or MAJOR finding is open
+- [ ] Specification and `api/openapi.yaml` match the code
+- Accepted by: -

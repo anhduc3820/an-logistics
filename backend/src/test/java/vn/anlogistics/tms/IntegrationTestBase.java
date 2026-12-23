@@ -51,6 +51,10 @@ public abstract class IntegrationTestBase {
         registry.add("spring.datasource.url", POSTGIS::getJdbcUrl);
         registry.add("spring.datasource.username", () -> "tms_app");
         registry.add("spring.datasource.password", () -> "app");
+        // Mỗi cấu hình kiểm thử giữ một ngữ cảnh riêng; bể 20 kết nối của mỗi ngữ cảnh sẽ vượt giới hạn 100 của
+        // PostgreSQL
+        registry.add("spring.datasource.hikari.maximum-pool-size", () -> 10);
+        registry.add("spring.datasource.hikari.minimum-idle", () -> 1);
         registry.add("spring.flyway.user", () -> "tms_owner");
         registry.add("spring.flyway.password", () -> "owner");
         registry.add("spring.data.redis.host", REDIS::getHost);

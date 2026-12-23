@@ -22,23 +22,8 @@ fails() { ! "$@" >/dev/null 2>&1; }
 line() { grep -qxF -- "$1" "$work/env"; }
 
 secret='p@ss $word #1 100%:x'
-params() { # tên<TAB>giá trị, như --query 'Parameters[].[Name,Value]' --output text
-  printf '/tms/staging/%s\t%s\n' \
-    config/domain staging.tms.example.vn \
-    config/region ap-southeast-1 \
-    config/ecr-registry 123456789012.dkr.ecr.ap-southeast-1.amazonaws.com \
-    config/bucket-proofs ex-staging-proofs \
-    config/bucket-static ex-staging-static \
-    config/bucket-backups ex-staging-backups \
-    config/java-xmx 512m \
-    config/pg-shared-buffers 256MB \
-    config/redis-maxmemory 64mb \
-    config/db-url jdbc:postgresql://db:5432/tms \
-    db/postgres-password super-secret \
-    db/owner-password owner-secret \
-    db/app-password "$secret" \
-    db/readonly-password readonly-secret \
-    redis/password "$secret"
+params() { # tên<TAB>giá trị, như --query 'Parameters[].[Name,Value]' --output text; app-smoke.test.sh dùng chung
+  cat "$tests/fixtures/ssm-params.tsv"
 }
 mkdir -p "$work/bin"
 cat >"$work/bin/aws" <<'EOF'
@@ -75,15 +60,25 @@ printf '/tms/staging/redis/url\trediss://:x@cache.internal:6379\n' >>"$PARAMS"
 check "có redis/url thì dùng" render
 check "REDIS_URL lấy từ tham số" line "REDIS_URL='rediss://:x@cache.internal:6379'"
 
-# tham số tích hợp ngoài là tuỳ chọn (P20): không có thì không có dòng
+# trạng thái của bốn tích hợp phải viết rõ, kể cả "none" (ENG-504); khoá đi kèm thì tuỳ chọn (P20)
+for name in push-sender mail-sender tracking-provider geocoding-provider; do
+  rm -f "$work/env"
+  params | grep -v "config/$name" >"$PARAMS"
+  message=$(render 2>&1) && status=0 || status=$?
+  check "thiếu config/$name thì dừng" test "$status" != 0
+  check "báo đúng tham số config/$name" grep -qF "config/$name" <<<"$message"
+  check "không để lại file dở khi thiếu config/$name" test ! -e "$work/env"
+done
 params >"$PARAMS"
 render >/dev/null 2>&1
-check "chưa cấu hình Web Push thì không có dòng" fails grep -q '^TMS_PUSH_SENDER=' "$work/env"
+check "tắt Web Push được ghi rõ" line "TMS_PUSH_SENDER='none'"
+check "tắt nguồn vị trí được ghi rõ" line "TMS_TRACKING_PROVIDER='none'"
+check "tắt tìm địa chỉ được ghi rõ" line "TMS_GEOCODING_PROVIDER='none'"
 printf '/tms/staging/%s\t%s\n' config/push-sender webpush push/vapid-public-key BKey >>"$PARAMS"
 check "có tham số tuỳ chọn thì chạy" render
 check "TMS_PUSH_SENDER lấy từ tham số" line "TMS_PUSH_SENDER='webpush'"
 check "khoá VAPID công khai lấy từ tham số" line "TMS_VAPID_PUBLIC_KEY='BKey'"
-check "chưa cấu hình email thì không có dòng" fails grep -q '^TMS_MAIL_SENDER=' "$work/env"
+check "tắt email được ghi rõ" line "TMS_MAIL_SENDER='none'"
 printf '/tms/staging/%s\t%s\n' config/mail-sender ses config/mail-from no-reply@example.test >>"$PARAMS"
 check "có tham số email thì chạy" render
 check "TMS_MAIL_SENDER lấy từ tham số" line "TMS_MAIL_SENDER='ses'"

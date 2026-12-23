@@ -166,6 +166,11 @@ jobs:
           INSTANCE: ${{ steps.instance.outputs.id }}
         run: bash infra/ci/ssm-deploy.sh staging "$GITHUB_SHA" "$INSTANCE" "$BUCKET"
       - name: kiểm tra nhanh từ bên ngoài
+        env: # tài khoản kiểm thử; chưa đặt secret thì smoke.sh ghi rõ phần bỏ qua
+          SMOKE_PHONE: ${{ secrets.STAGING_SMOKE_PHONE }}
+          SMOKE_PASSWORD: ${{ secrets.STAGING_SMOKE_PASSWORD }}
+          SMOKE_DRIVER_PHONE: ${{ secrets.STAGING_SMOKE_DRIVER_PHONE }}
+          SMOKE_DRIVER_PASSWORD: ${{ secrets.STAGING_SMOKE_DRIVER_PASSWORD }}
         run: bash infra/bin/smoke.sh "https://$DOMAIN"
       - name: tắt lại máy staging
         if: always() && steps.instance.outputs.started == 'true'

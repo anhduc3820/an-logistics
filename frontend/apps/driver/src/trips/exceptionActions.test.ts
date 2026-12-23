@@ -11,6 +11,7 @@ import {
 } from './exceptionActions.js';
 import { stopFixture, taskFixture, tripFixture } from './fixtures.js';
 import { applyTripsPage } from './tripStore.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 const photo = (id: string): LocalBlob => ({
   blobId: id,
@@ -47,6 +48,7 @@ describe('Ngoại lệ, kết thúc chuyến, sự cố và SOS trên máy (DRV-
 
   beforeEach(async () => {
     db = new TmsDriverDb(`tms-exceptions-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
     const trip = tripFixture({
       status: 'IN_PROGRESS',
       stops: [stopFixture({ status: 'IN_SERVICE', tasks: [task] })],

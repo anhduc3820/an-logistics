@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.execution.web;
 
+import io.swagger.v3.oas.annotations.media.ArraySchema;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -23,9 +24,9 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.anlogistics.tms.execution.application.ProcessDriverEventsBatchUseCase;
+import vn.anlogistics.tms.execution.application.ReportUndeliveredEventsUseCase;
 import vn.anlogistics.tms.execution.domain.DriverEventBatchEngine;
 import vn.anlogistics.tms.execution.domain.DriverEventBatchResult;
-import vn.anlogistics.tms.execution.domain.EventLocation;
 import vn.anlogistics.tms.shared.ActorPrincipal;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.RequestIds;
@@ -37,9 +38,16 @@ import vn.anlogistics.tms.shared.security.UseCaseEndpoint;
 public class DriverEventsController {
 
     private final ProcessDriverEventsBatchUseCase processBatch;
+    private final DriverEventItemReader itemReader;
+    private final ReportUndeliveredEventsUseCase reportUndelivered;
 
-    public DriverEventsController(ProcessDriverEventsBatchUseCase processBatch) {
+    DriverEventsController(
+            ProcessDriverEventsBatchUseCase processBatch,
+            DriverEventItemReader itemReader,
+            ReportUndeliveredEventsUseCase reportUndelivered) {
         this.processBatch = processBatch;
+        this.itemReader = itemReader;
+        this.reportUndelivered = reportUndelivered;
     }
 
     public record DriverEventLocationInput(
@@ -58,11 +66,14 @@ public class DriverEventsController {
             @Nullable String appVersion,
             @Nullable Map<String, Object> payload) {}
 
+    /** Từng phần tử của {@code events} là {@link DriverEventItemRequest}, đọc riêng để một phần tử sai không hỏng cả lô. */
     public record DriverEventsBatchRequest(
             @NotNull UUID deviceId,
 
-            @NotNull @Size(max = DriverEventBatchEngine.MAX_BATCH_SIZE)
-            List<@Valid DriverEventItemRequest> events) {}
+            @NotNull
+            @Size(max = DriverEventBatchEngine.MAX_BATCH_SIZE)
+            @ArraySchema(schema = @Schema(implementation = DriverEventItemRequest.class))
+            List<@Nullable Object> events) {}
 
     public record DriverEventBatchItemResponse(
             UUID eventId,
@@ -71,6 +82,39 @@ public class DriverEventsController {
             @Nullable String reasonCode) {}
 
     public record DriverEventsBatchResponse(List<DriverEventBatchItemResponse> results, Instant serverTime) {}
+
+    /** Chỉ {@code eventId} là bắt buộc; các trường khác sai dạng thì để trống, trường lạ bị bỏ (Đ-62). */
+    public record UndeliverableEventRequest(
+            @NotNull String eventId,
+            @Nullable String type,
+            @Nullable String tripId,
+            @Nullable String stopId,
+            @Nullable String stopTaskId,
+            @Nullable String deviceTime,
+            @Nullable String appVersion,
+            @Nullable String reasonCode,
+            @Nullable Map<String, Object> payload) {}
+
+    /** Từng phần tử của {@code events} là {@link UndeliverableEventRequest}, đọc dễ dãi. */
+    public record UndeliverableEventsRequest(
+            @NotNull UUID deviceId,
+
+            @NotNull
+            @Size(max = DriverEventBatchEngine.MAX_BATCH_SIZE)
+            @ArraySchema(schema = @Schema(implementation = UndeliverableEventRequest.class))
+            List<@Nullable Object> events) {}
+
+    /** @param accepted mã máy chủ đã giữ, đúng như điện thoại gửi; mã vắng mặt thì điện thoại phải giữ sự kiện */
+    public record UndeliverableEventsResponse(List<String> accepted) {}
+
+    /** Bàn giao sự kiện mà {@code events:batch} không xử lý được (Đ-62). Nhận cả ứng dụng cũ, không trả 426. */
+    @PostMapping("/events/undeliverable")
+    @UseCaseEndpoint(ReportUndeliveredEventsUseCase.class)
+    public UndeliverableEventsResponse reportUndeliverable(
+            @Valid @RequestBody UndeliverableEventsRequest request, @AuthenticationPrincipal ActorPrincipal principal) {
+        return new UndeliverableEventsResponse(reportUndelivered.execute(
+                new ReportUndeliveredEventsUseCase.Command(request.deviceId(), request.events()), principal.actor()));
+    }
 
     @PostMapping("/events:batch")
     @UseCaseEndpoint(ProcessDriverEventsBatchUseCase.class)
@@ -86,30 +130,14 @@ public class DriverEventsController {
             @Valid @RequestBody DriverEventsBatchRequest request,
             @RequestHeader(value = "X-App-Version", required = false) @Nullable String appVersion,
             @AuthenticationPrincipal ActorPrincipal principal) {
-        var incoming = request.events().stream()
-                .map(e -> new DriverEventBatchEngine.IncomingEvent(
-                        e.eventId(),
-                        e.type(),
-                        e.tripId(),
-                        e.stopId(),
-                        e.stopTaskId(),
-                        e.deviceTime(),
-                        e.location() != null
-                                ? new EventLocation(
-                                        e.location().lat(),
-                                        e.location().lon(),
-                                        e.location().accuracyM())
-                                : null,
-                        e.appVersion(),
-                        e.payload() != null ? e.payload() : Map.of()))
-                .toList();
+        var items = itemReader.read(request.events());
 
         var batchResult = processBatch.execute(
-                new ProcessDriverEventsBatchUseCase.BatchCommand(request.deviceId(), incoming),
+                new ProcessDriverEventsBatchUseCase.BatchCommand(request.deviceId(), items.valid(), items.invalid()),
                 appVersion,
                 principal.actor());
 
-        var items = batchResult.results().stream()
+        var responses = batchResult.results().stream()
                 .map(r -> new DriverEventBatchItemResponse(r.eventId(), r.result(), r.flags(), r.reasonCode()))
                 .toList();
 
@@ -119,7 +147,7 @@ public class DriverEventsController {
             problem.setTitle(HttpStatus.UPGRADE_REQUIRED.getReasonPhrase());
             problem.setDetail("Phiên bản ứng dụng đã cũ, cần cập nhật tối thiểu " + batchResult.minAppVersion());
             problem.setProperty("code", ErrorCode.APP_VERSION_UNSUPPORTED.name());
-            problem.setProperty("results", items);
+            problem.setProperty("results", responses);
             problem.setProperty("serverTime", batchResult.serverTime());
             String requestId = RequestIds.current();
             if (requestId != null) {
@@ -130,6 +158,6 @@ public class DriverEventsController {
                     .body(problem);
         }
 
-        return ResponseEntity.ok(new DriverEventsBatchResponse(items, batchResult.serverTime()));
+        return ResponseEntity.ok(new DriverEventsBatchResponse(responses, batchResult.serverTime()));
     }
 }

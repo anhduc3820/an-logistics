@@ -44,5 +44,11 @@ module "env" {
   oidc_provider_arn = var.oidc_provider_arn
   alarm_email       = var.alarm_email
 
+  # Tích hợp ngoài: đổi ở đây rồi apply và triển khai lại (docs/runbooks/deploy.md)
+  push_sender        = "none"
+  mail_sender        = "none"
+  tracking_provider  = "none"
+  geocoding_provider = "none"
+
   staging_static_bucket = var.staging_static_bucket
 }

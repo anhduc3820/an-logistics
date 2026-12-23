@@ -69,7 +69,7 @@ Sau `apply`: mở thư "AWS Notification - Subscription Confirmation" và bấm 
 
 ## 4. Mật khẩu trong SSM
 
-Terraform đã đặt các tham số cấu hình `/tms/staging/config/*`. Năm mật khẩu do bạn đặt, nên state không bao giờ chứa chúng. Lệnh dưới sinh ngẫu nhiên và không in ra (`MSYS_NO_PATHCONV=1` để Git Bash không đổi tên tham số thành đường dẫn Windows):
+Terraform đã đặt các tham số cấu hình `/tms/staging/config/*`. Trong đó có trạng thái của bốn tích hợp ngoài, ban đầu đều là `none` (cách bật: `docs/runbooks/deploy.md` § Trạng thái của tích hợp ngoài). Năm mật khẩu do bạn đặt, nên state không bao giờ chứa chúng. Lệnh dưới sinh ngẫu nhiên và không in ra (`MSYS_NO_PATHCONV=1` để Git Bash không đổi tên tham số thành đường dẫn Windows):
 
 ```bash
 for name in db/postgres-password db/owner-password db/app-password db/readonly-password redis/password; do
@@ -112,6 +112,7 @@ nslookup <miền staging>
 | Loại | Tên | Giá trị |
 | --- | --- | --- |
 | Secret | `AWS_STAGING_DEPLOY_ROLE_ARN` | đầu ra `deploy_role_arn` của `envs/staging` |
+| Secret | `STAGING_SMOKE_PHONE`, `STAGING_SMOKE_PASSWORD`, `STAGING_SMOKE_DRIVER_PHONE`, `STAGING_SMOKE_DRIVER_PASSWORD` | hai tài khoản kiểm tra nhanh (`docs/runbooks/deploy.md`); đặt sau lần triển khai đầu, khi đã có tài khoản |
 | Variable | `AWS_REGION` | `ap-southeast-1` |
 | Variable | `AWS_STAGING_STATIC_BUCKET` | đầu ra `buckets.static` của `envs/staging` |
 | Variable | `STAGING_DOMAIN` | miền của `staging` |
@@ -133,7 +134,7 @@ sudo -i
 bash /opt/tms/bin/backup.sh full
 ```
 
-Trước P04, API còn bị chặn nên kiểm nhanh chỉ gồm health; không đăng nhập được là đúng.
+Lần đầu chưa có tài khoản nên kiểm tra nhanh chỉ gồm health và ghi `bỏ qua: …`. Tạo tài khoản, đặt bốn secret `STAGING_SMOKE_…` (bước 6) rồi chạy lại job: nhật ký phải có `ok   tải ảnh lên S3` và `ok   xuất và tải file`.
 
 ## 8. Khôi phục thử
 

@@ -18,5 +18,6 @@
 - [ ] Tab tài liệu đã cập nhật: <!-- tab nào; Đ-xx / ADR nào -->
 - [ ] Ảnh chụp màn hình (nếu đổi giao diện)
 - [ ] Thư viện mới và lý do chọn (nếu có)
-- [ ] Kết quả `spec-reviewer`: <!-- không có vi phạm / đã sửa những gì -->
+- [ ] Đã đối chiếu diff với đặc tả và mục "Done means" trong `CLAUDE.md`: <!-- không vênh / đã sửa những gì -->
+- [ ] `CLAUDE.md` và các tab còn đúng (không còn ghi "chưa hiện thực" cho phần vừa làm)
 - [ ] `cd backend && ./mvnw verify` và `cd frontend && pnpm verify` xanh

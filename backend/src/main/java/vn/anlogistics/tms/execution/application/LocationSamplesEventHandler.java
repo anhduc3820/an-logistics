@@ -13,7 +13,6 @@ import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.execution.domain.DriverEventBatchEngine;
 import vn.anlogistics.tms.execution.domain.EventLocation;
 import vn.anlogistics.tms.execution.infrastructure.ShiftStore;
-import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.events.execution.PhoneLocationsRecorded;
 
 /**
@@ -27,15 +26,12 @@ class LocationSamplesEventHandler implements DriverEventHandler {
 
     private final ApplicationEventPublisher eventPublisher;
     private final ShiftStore shiftStore;
-    private final IdGenerator ids;
     private final DispatchApi dispatch;
 
-    LocationSamplesEventHandler(
-            ApplicationEventPublisher eventPublisher, ShiftStore shiftStore, IdGenerator ids, DispatchApi dispatch) {
+    LocationSamplesEventHandler(ApplicationEventPublisher eventPublisher, ShiftStore shiftStore, DispatchApi dispatch) {
         this.dispatch = dispatch;
         this.eventPublisher = eventPublisher;
         this.shiftStore = shiftStore;
-        this.ids = ids;
     }
 
     @Override
@@ -75,7 +71,8 @@ class LocationSamplesEventHandler implements DriverEventHandler {
             var active = dispatch.activeVehicleOf(ctx.companyId(), ctx.driverUserId());
             eventPublisher.publishEvent(new PhoneLocationsRecorded(
                     PhoneLocationsRecorded.CURRENT_SCHEMA_VERSION,
-                    ids.newId(),
+                    // mã của sự kiện tài xế: gửi lại thì tracking nhận ra và bỏ qua
+                    ctx.event().eventId(),
                     ctx.serverTime(),
                     ctx.companyId(),
                     ctx.driverUserId(),

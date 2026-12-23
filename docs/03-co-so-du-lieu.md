@@ -361,6 +361,7 @@ DDL của các bảng dưới đây nằm trong [file đính chính](dinh-chinh-
 | `fleet` | `vehicles`, `drivers`, `driver_leaves`, `compliance_documents`, `compliance_document_types`, `license_class_rules` | Đ-05, Đ-14 |
 | `dispatch` | `trip_assignments`, `corrections` | Đ-05 |
 | `execution` | `stop_issues`, `stop_issue_items`, `incidents`, `billable_facts`, `shift_trips` | Đ-05 |
+| `execution` | `undelivered_events` (sự kiện điện thoại không gửi được, bàn giao cho văn phòng) | Đ-62 |
 | `tracking` | `device_mappings`, `trip_tracks`, `provider_raw_samples` | Đ-05 |
 | `tracking` | `active_trips` (chuyến đang chạy, dựng từ sự kiện; `stale_notified_at`), `poll_state` (con trỏ nguồn thiết bị) | Đ-42 |
 | `documents` | `paperwork` | Đ-05 |
@@ -379,7 +380,7 @@ Với 30 xe, thiết bị gửi 15 giây một lần và 10 giờ chạy mỗi n
 | `tracking.location_points` | Phân vùng theo tháng, tạo trước 2 tháng | 12 tháng chi tiết (`retention.location_months`) | Trước khi xoá phân vùng: lưu đường đi rút gọn của từng chuyến vào `tracking.trip_tracks` (`ST_Simplify`, sai số khoảng 20 m), rồi `DROP` cả phân vùng qua hàm `SECURITY DEFINER` (Đ-09) |
 | `execution.event_locations` (toạ độ tại thao tác, gồm cả toạ độ của ảnh) | Phân vùng theo tháng, tạo trước 2 tháng | Cùng hạn với ảnh: 24 tháng (`retention.photo_months`, Đ-29) | Xoá phân vùng quá hạn qua hàm `SECURITY DEFINER`; `driver_events` không bị sửa |
 | Ảnh, chữ ký (S3) | Khoá `proofs/{company}/{yyyy}/{mm}/{proof_id}.{jpg\|png}` | 24 tháng (`retention.photo_months`; dài hơn nếu hợp đồng yêu cầu) | Quy tắc vòng đời S3: sang Standard-IA sau 90 ngày; việc nền xoá đối tượng quá hạn theo `stop_tasks.photo_retention_months` hoặc hạn chung (Đ-51) |
-| Đơn, chuyến, bảng kê đã chốt, nhật ký | Bảng thường | Không giới hạn | Không dọn |
+| Đơn, chuyến, bảng kê đã chốt, nhật ký, `execution.undelivered_events` (như `driver_events`, Đ-62) | Bảng thường | Không giới hạn | Không dọn |
 | `shared.event_publication` | Bảng của Modulith | 30 ngày sau khi hoàn tất | Xoá bản ghi đã hoàn tất cũ hơn 30 ngày |
 | `shared.processed_events` | Dấu "đã xử lý" của nơi nhận sự kiện (Đ-31) | 30 ngày, như `event_publication` | Xoá dòng cũ hơn 30 ngày |
 | Phiên đăng nhập | `spring_session` | Theo hạn phiên | Spring Session tự dọn |

@@ -54,6 +54,7 @@ class ProblemDetailsFactoryTest {
         assertThat(ErrorCode.APP_VERSION_UNSUPPORTED.status()).isEqualTo(426);
         assertThat(ErrorCode.RATE_LIMITED.status()).isEqualTo(429);
         assertThat(ErrorCode.INTERNAL_ERROR.status()).isEqualTo(500);
-        assertThat(ErrorCode.values()).hasSize(20);
+        assertThat(ErrorCode.SERVICE_UNAVAILABLE.status()).isEqualTo(503);
+        assertThat(ErrorCode.values()).hasSize(21);
     }
 }

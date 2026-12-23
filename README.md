@@ -162,8 +162,8 @@ CI của pull request (`.github/workflows/pr.yml`) chạy đủ, gồm `*IT` và
 | --- | --- |
 | Đặc tả (nguồn đúng khi viết mã) | [`docs/`](docs/00-tong-quan.md), đính chính ở [`docs/dinh-chinh-dac-ta.md`](docs/dinh-chinh-dac-ta.md) |
 | Quyết định kỹ thuật | [`docs/adr/`](docs/adr/README.md) |
-| Kế hoạch và tiến độ (P00…P26) | [`docs/plan/`](docs/plan/README.md) |
+| Danh sách việc và thứ tự làm (ENG-xxx) | [`docs/improvement-plan/`](docs/improvement-plan/00-overview.md), dựa trên [`docs/project-audit/`](docs/project-audit/00-executive-summary.md) |
+| Quy trình làm một việc, từ kế hoạch tới nghiệm thu | [`docs/engineering/`](docs/engineering/README.md) |
 | Hướng dẫn cho người dùng | [`docs/huong-dan/`](docs/huong-dan/README.md) |
 | Vận hành máy chủ | [`docs/runbooks/`](docs/runbooks/deploy.md) |
-| Kết quả kiểm thử giao diện | [`docs/kiem-thu/`](docs/kiem-thu/2026-12-16-kiem-thu-giao-dien.md) |
 | Quy tắc cho người và AI agent | [`AGENTS.md`](AGENTS.md), [`CLAUDE.md`](CLAUDE.md) |

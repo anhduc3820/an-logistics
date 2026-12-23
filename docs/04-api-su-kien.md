@@ -22,15 +22,16 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 
 | HTTP | `code` | Khi nào |
 | --- | --- | --- |
-| 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu |
+| 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu. Riêng `events:batch`: sự kiện sai chỉ bị từ chối riêng nó; cả yêu cầu bị từ chối khi có sự kiện không đọc được `eventId` (Đ-61) |
 | 401 | `UNAUTHENTICATED`, `SESSION_REVOKED` | Chưa đăng nhập; phiên bị thu hồi (đăng xuất từ xa) |
 | 403 | `FORBIDDEN` | Thiếu quyền; tự duyệt đề nghị của mình (BR-25) hoặc lần sửa của mình (BR-22, Đ-15) |
 | 404 | `NOT_FOUND` | Không tồn tại hoặc không được xem |
 | 409 | `VERSION_CONFLICT`, `INVALID_STATE_TRANSITION`, `DUPLICATE`, `WARNINGS_NOT_ACKNOWLEDGED` | Sửa đồng thời; chuyển trạng thái sai; trùng mã; gán có cảnh báo BR-09 chưa xác nhận, kèm `warnings[]` (Đ-27) |
 | 422 | `VALIDATION_FAILED`, `VEHICLE_NOT_ELIGIBLE`, `DRIVER_NOT_ELIGIBLE`, `PROOF_REQUIRED`, `PERIOD_CLOSED`, `SPLIT_EXCEEDS_PARENT`, `REASON_REQUIRED`, `LAST_USER_MANAGER` | Vi phạm quy tắc nghiệp vụ (tab 2); lý do cụ thể nằm trong `errors[]`. Khi đổi quyền hoặc gán vai trò: `UNKNOWN_PERMISSION`, `UNKNOWN_ROLE` trong `errors[]`; chặn gỡ quyền `user.manage` hoặc khoá quản trị viên cuối cùng: `LAST_USER_MANAGER` (Đ-34); tra cứu nhật ký: `INVALID_RANGE`, `OUT_OF_RANGE` (Đ-32) |
-| 426 | `APP_VERSION_UNSUPPORTED` | Ứng dụng tài xế thấp hơn `driver.min_app_version` (header `X-App-Version`). Riêng `events:batch` vẫn xử lý cả lô và trả kèm `results[]`, `serverTime` (Đ-03) |
+| 426 | `APP_VERSION_UNSUPPORTED` | Ứng dụng tài xế thấp hơn `driver.min_app_version` (header `X-App-Version`). Riêng `events:batch` vẫn xử lý cả lô và trả kèm `results[]`, `serverTime` (Đ-03); `/driver/events/undeliverable` không bao giờ trả `426` (Đ-62) |
 | 429 | `RATE_LIMITED` | Đăng nhập sai quá nhiều, gọi quá nhanh |
 | 500 | `INTERNAL_ERROR` | Lỗi không lường trước; chỉ trả `requestId`, không lộ chi tiết |
+| 503 | `SERVICE_UNAVAILABLE` | Cơ sở dữ liệu hoặc kho tệp tạm thời không dùng được; kèm header `Retry-After` (giây), gửi lại nguyên yêu cầu sau đó (Đ-61) |
 
 Ví dụ phản hồi khi gán xe không đủ điều kiện:
 
@@ -123,8 +124,10 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET | `/corrections?status=` | Danh sách lần sửa, lọc theo trạng thái (Đ-43) | `edit.approve` | BR-22 |
 | POST | `/corrections/{id}/approve` · `/reject` | Kế toán xác nhận lần sửa vượt ngưỡng | `edit.approve` | BR-22 |
 | GET | `/dispatch-board?date=` | Dữ liệu màn hình điều phối trong ngày: đơn chờ, chuyến, lịch xe | `trip.read` | DSP-03 |
-| GET, POST | `/work-items`, `/work-items/{id}/assign` · `/close` | Việc cần xử lý. `assign {version}` (chỉ tự nhận việc), `close {version, resolutionNote}` (Đ-38) | đọc: `trip.read`; xử lý: `workitem.handle` | DSP-03 |
+| GET, POST | `/work-items`, `/work-items/{id}/assign` · `/close` | Việc cần xử lý. `assign {version}` (chỉ tự nhận việc), `close {version, resolutionNote}` (Đ-38). `sourceRefType`, `sourceRefId` cho biết việc sinh từ đâu; việc có `sourceRefType = UndeliveredEvent` không đóng ở đây mà qua `/undelivered-events` (Đ-62) | đọc: `trip.read`; xử lý: `workitem.handle` | DSP-03 |
 | POST | `/work-items/{id}/resolve-return` | Xử lý hàng còn trên xe: `{mode, version, deliveryLocationId?}`, `mode = ATTACH_TO_TRIP \| REDELIVER \| MANUAL` (Đ-17, Đ-41); đóng việc cần xử lý. `INVALID_STATE_TRANSITION` khi không còn hàng trên xe hoặc chuyến không còn chạy | `workitem.handle` | ORD-04 |
+| GET | `/undelivered-events/{id}` | Nội dung một thao tác điện thoại không gửi được: loại, giờ bấm, chuyến, điểm, lý do, `payload`, ảnh (`photos[{key, kind, checked, uploaded, usableAsDocument}]`; `checked = false` khi kho ảnh đang lỗi), `canEnter`. Không có toạ độ. Của công ty khác: `404` (Đ-62) | `trip.backfill` | DRV-09 |
+| POST | `/undelivered-events/{id}/resolve` | `{resolution, note?, version}`, trả `204`. `DISMISSED` bắt buộc ghi chú; `ENTERED` chỉ nhận khi `driver_events` đã có đúng mã này. Đã xử lý rồi: `INVALID_STATE_TRANSITION`. Nhập bù bằng mã gốc qua `backfill-events` thì tự thành `ENTERED` (Đ-62) | `trip.backfill` | DRV-09 |
 | GET | `/exports/{id}` | Trạng thái việc xuất file; khi xong trả URL ký sẵn (Đ-26) | `@AuthenticatedOnly`; use case kiểm người gọi là người tạo việc hoặc có quyền xuất tương ứng, sai thì 404 (Đ-29) | ORD-05, RPT-01, RPT-03 |
 
 ### Theo dõi, chứng từ, đối soát, báo cáo
@@ -158,6 +161,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET | `/driver/trips?since={cursor}` | Chuyến được giao và thay đổi kể từ lần đồng bộ trước (kèm điểm dừng, việc, hàng, yêu cầu bằng chứng, người liên hệ, trường giấy vận tải), `visibleTripIds` và `nextCursor` (Đ-37) | DRV-02 |
 | GET | `/driver/trips/{id}` | Một chuyến; không được xem thì 404 (BR-19, Đ-37) | DRV-02 |
 | POST | `/driver/events:batch` | Gửi tối đa 50 sự kiện; trả kết quả từng sự kiện (tab 5, kèm `reasonCode` khi `REJECTED`, Đ-39). Kiểu kết quả trong OpenAPI là `DriverEventBatchResult` (5 giá trị), khác `DriverEventStoredResult` (3 giá trị lưu trong DB) (Đ-02) | DRV-01–DRV-09 |
+| POST | `/driver/events/undeliverable` | Bàn giao cho văn phòng tối đa 50 sự kiện mà `events:batch` không xử lý được. Thân `{deviceId, events}`; mỗi sự kiện chỉ bắt buộc `eventId`, thêm `reasonCode`, giá trị sai thì để trống, trường lạ và toạ độ bị bỏ. Trả `200 {accepted}`: những mã đã nhận, đúng như đã gửi; gửi lại không sinh thêm gì, nội dung khác thì thay nội dung của dòng còn mở. ≤ 10 lần/phút/thiết bị (Đ-62) | DRV-09 |
 | POST | `/driver/client-logs` | Nhận log từ ứng dụng (≤ 50 dòng/lần, ≤ 10 lần/phút/thiết bị); chỉ ghi ra log, không lưu DB (Đ-10) | DRV-09 |
 | POST | `/driver/uploads` | Xin URL ký sẵn để tải ảnh/chữ ký lên S3 (`{key, contentType, contentLength, sha256}`, ≤ 2 MB, hết hạn 15 phút, Đ-39) | DRV-05, DRV-07 |
 | GET, POST | `/driver/consents` | Đọc trạng thái và đồng ý hoặc rút đồng ý xử lý vị trí | PLT-06 |
@@ -196,6 +200,8 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `IncidentReported`, `SosRaised` | execution | Sự cố, SOS | dispatch (tạo việc cần xử lý; SOS mức `CRITICAL`), notification (đẩy tới người có `workitem.handle` và danh sách trực, Đ-19) |
 | `SosEscalated` | dispatch | SOS chưa có người nhận sau `sos.escalate_after_min` phút (Đ-19, Đ-24) | notification (đẩy thêm cho người có `sos.escalation`) |
 | `SyncConflictDetected`, `DataAnomalyDetected` | execution | BR-16, BR-17, BR-14 | dispatch (tạo việc cần xử lý) |
+| `UndeliveredEventReceived` | execution | Điện thoại bàn giao một sự kiện không gửi được; mang loại, giờ bấm, chuyến (chỉ khi thuộc công ty), không mang nội dung (Đ-62) | dispatch (tạo việc `DATA_ANOMALY`; `SOS_RAISED` thì `SOS` mức `CRITICAL`), notification (chỉ `SOS_RAISED`: báo như `SosRaised`) |
+| `UndeliveredEventResolved` | execution | Sự kiện đã bàn giao được xử lý xong: đã vào `driver_events` hoặc bị bỏ qua; có thể tới trước `UndeliveredEventReceived` (Đ-62) | dispatch (đóng việc cần xử lý) |
 | `CorrectionRequested` | dispatch | Sửa số liệu vượt ngưỡng | notification (báo Kế toán) |
 | `CorrectionApplied` | dispatch | Lần sửa có hiệu lực (ngay, hoặc sau khi Kế toán duyệt) (Đ-08) | execution (tính lại dữ kiện), settlement (gắn cờ `edited`), reporting |
 | `BillableFactsRecorded` | execution | Tính xong hoặc tính lại dữ kiện của một chuyến; mang toàn bộ dữ kiện và `revision` (Đ-08) | settlement (cập nhật dòng bảng kê; bỏ qua bản có `revision` cũ hơn) |

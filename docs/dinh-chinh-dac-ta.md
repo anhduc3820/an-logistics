@@ -6,7 +6,9 @@ File này ghi các chỗ vênh hoặc còn thiếu trong bộ tài liệu và c�
 
 **Ngày 2026-11-26 đã xuất cả 11 tab ra Markdown (`docs/00-tong-quan.md` … `docs/11-adr.md`) và gộp mọi mục Đ-01…Đ-26 vào đúng tab (Đ-27 trở đi gộp ngay khi viết).** Từ nay các tab Markdown là nguồn chính; bản PDF chỉ còn để tham khảo. File này giữ vai trò nhật ký lý do sửa, và vẫn là nơi duy nhất chứa DDL các bảng phụ (Đ-05, Đ-13, Đ-14, Đ-17, Đ-18, Đ-19) cùng dữ liệu khởi tạo (vai trò, mã lý do, khoá cài đặt); tab 3 trỏ sang đây. Sửa một quyết định thì sửa tab, rồi thêm mục Đ-xx mới vào đây nếu cần ghi lý do.
 
-Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập trình. Có hai việc phải đối chiếu văn bản luật trước khi phát hành: dữ liệu khởi tạo bảng quy tắc hạng GPLX (Đ-14) và danh sách trường bắt buộc của giấy vận tải (Đ-18). Nếu khảo sát cho thấy cần thêm giá trị (loại ngoại lệ, loại giấy tờ, kiểu thùng, loại kỳ), mỗi lần thêm là một migration mới; cấu trúc bảng không đổi.
+Các mục cũ dẫn tới `docs/plan/`, `docs/khao-sat/`, `docs/danh-gia/` và `docs/superpowers/`: các thư mục này đã gỡ ngày 2026-12-22, chỉ còn trong lịch sử git.
+
+Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60, đều ở trạng thái **Chốt**, dùng ngay khi lập trình. Có hai việc phải đối chiếu văn bản luật trước khi phát hành: dữ liệu khởi tạo bảng quy tắc hạng GPLX (Đ-14) và danh sách trường bắt buộc của giấy vận tải (Đ-18). Nếu khảo sát cho thấy cần thêm giá trị (loại ngoại lệ, loại giấy tờ, kiểu thùng, loại kỳ), mỗi lần thêm là một migration mới; cấu trúc bảng không đổi.
 
 | # | Nội dung | Tab bị ảnh hưởng | Trạng thái |
 |---|---|---|---|
@@ -51,6 +53,9 @@ Tất cả các mục đều ở trạng thái **Chốt**, dùng ngay khi lập 
 | Đ-39 | P11 (2026-12-09): cột `stops.actual_seq` và lý do `STOPS_REORDERED`; quy tắc tiến mốc sai thứ tự (BR-11); hợp đồng `POST /driver/uploads`; `captureFallbackKeys` và `reasonCode` trong `events:batch`; chuyển `EN_ROUTE` tự động | 2, 3, 4, 5 | Chốt · đã gộp |
 | Đ-56 | P26 (2026-12-15): khung triển khai và bảo trì 03:00–06:00 (thay 22:00–05:00), sao lưu full và differential dời 02:00 → 03:30 | 8 | Chốt · đã gộp |
 | Đ-59 | Tham số lọc ở máy chủ cho `/audit-log` (`action`) và `/paperwork` (`orderCode`, `from`, `to`) (2026-12-18) | 4 | Chốt · đã gộp |
+| Đ-60 | Quyết định ngày 2026-12-22 sau đợt rà soát (DEC-01 đến DEC-21), kèm danh sách còn chờ xác nhận và còn mở | 2, 5 | Đã ghi vào tab; chưa hiện thực, một phần tạm quyết |
+| Đ-61 | Lỗi của một sự kiện tài xế không làm hỏng cả lô; `503 SERVICE_UNAVAILABLE` cho lỗi tạm thời (2026-12-22) | 4, 5 | Chốt · đã gộp |
+| Đ-62 | Bàn giao sự kiện tài xế không gửi được cho văn phòng: bảng, endpoint, hai sự kiện; SOS bị từ chối; mẫu vị trí bị từ chối (2026-12-23) | 3, 4, 7 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2128,3 +2133,119 @@ Bổ sung cho Đ-57, không đổi API, CSDL, quyền hay luật nghiệp vụ. 
 - `GET /paperwork?orderCode=`: khớp một phần mã đơn, không phân biệt hoa thường. `documents` hỏi `OrderApi` danh sách đơn, không JOIN sang `ordering`.
 - `GET /paperwork?from=&to=`: theo `created_at` của bản ghi chứng từ (sinh khi tạo đơn), vì đơn chưa thu chưa có ngày thu hay ngày nhận.
 
+## Đ-60. Các quyết định ngày 2026-12-22 sau đợt rà soát (2026-12-22)
+
+Nguồn: chủ dự án trả lời 11 câu hỏi của đợt rà soát ([danh sách](improvement-plan/00-overview.md#decisions-taken)). Mục này là đặc tả trước mã: ở tab 2 và tab 5, phần mới ghi "Chưa hiện thực (Đ-60, ENG-xxx)" đứng sau luật đang chạy. Task ENG-xxx khi làm xong thì thay câu cũ, bỏ dấu đó và cập nhật bảng dưới; không mở mục Đ mới cho cùng một quyết định. Tên cột, endpoint, loại việc và khoá cài đặt do task đó chốt.
+
+**Đã chốt** nghĩa là chủ dự án quyết xong. **Tạm quyết** nghĩa là làm theo hướng này, nhưng vai trò ghi ở cột bên còn phải xác nhận bằng văn bản; khác đi thì sửa ở mục này và ở tab.
+
+| Mã | Quyết định | Trạng thái | Người xác nhận | Nơi ghi | Task |
+| --- | --- | --- | --- | --- | --- |
+| DEC-02 | Điểm bị bỏ qua khi chuyến kết thúc: về chờ điều phối, kèm việc cần xử lý, không tính là giao thất bại | Đã chốt 2026-12-22 | Chủ dự án | Tab 2 (trạng thái điểm), tab 5 | ENG-011 |
+| DEC-03 | SOS ngoài ca: luôn nhận, đánh dấu ngoài ca, không kèm vị trí | Đã chốt 2026-12-22 | Chủ dự án | Tab 5 | ENG-013 |
+| DEC-04 | Chốt kỳ: chỉ sự kiện chưa xử lý xong mới chặn; loại vướng mắc khác xác nhận riêng, ghi nhật ký | Tạm quyết 2026-12-22 | Kế toán | BR-24 | ENG-403 đến ENG-406 |
+| DEC-05 | Giao lại sau khi kỳ đầu đã chốt: dòng bổ sung ở kỳ kế tiếp | Tạm quyết 2026-12-22 | Kế toán | BR-23 | ENG-407, ENG-408 |
+| DEC-06 | Ngưỡng duyệt cộng dồn từ giá trị gốc hoặc lần duyệt gần nhất; đổi sang ngày nghiệp vụ khác luôn cần duyệt | Tạm quyết 2026-12-22 | Kế toán | BR-22 | ENG-409, ENG-410 |
+| DEC-07 | Huỷ chuyến còn hàng trên xe: được, sau cảnh báo khuyên chuyển chuyến; mỗi đơn đã lên hàng một việc | Tạm quyết 2026-12-22 | Điều phối | BR-06 | ENG-202 |
+| DEC-08 | "Hàng chưa sẵn sàng" là lấy hàng thất bại do khách hàng, hẹn lấy lại được; phí chờ DEC-13 | Tạm quyết 2026-12-22 | Khách | BR-13 | ENG-203 |
+| DEC-09 | Tạm ngưng tài xế có hiệu lực ngay; mỗi chuyến còn mở một việc | Đã chốt 2026-12-22 | Chủ dự án | BR-08 | ENG-304 |
+| DEC-10 | Mức báo ban đầu: chưa nhận 60 phút trước giờ dự kiến; chưa chạy 15 phút sau; còn 30 phút khung giờ mà chưa đến. Là ước lượng, xem lại sau vài tuần chạy thử | Tạm quyết 2026-12-22 | Điều phối | BR-29 | ENG-302, ENG-303 |
+| DEC-12 | Tính cước nằm ngoài bản phát hành đầu; hệ thống chỉ hiện số lượng | Tạm quyết 2026-12-22 | Khách | Đ-46 điểm 2 (không đổi) | ENG-416 đến ENG-418, ENG-515 |
+| DEC-19 | Ca tự đóng kết thúc ở lần hoạt động cuối được ghi nhận; có thể thiếu đoạn chạy về bãi | Đã chốt 2026-12-22 | Chủ dự án | BR-27 | ENG-115 |
+
+**Tạm quyết từ trước, khách cũng chưa xác nhận:**
+
+| Nội dung | Người xác nhận | Nơi ghi |
+| --- | --- | --- |
+| Cắt ngày nghiệp vụ lúc 04:00 | Khách | BR-23, Đ-48 |
+| Phát hành đầu bằng PWA, lên kho ứng dụng sau | Khách | ADR-27 |
+| Báo cho khách bằng email và đường dẫn sao chép; Zalo ZNS để sau | Khách | ADR-28, Đ-47 |
+| Quy mô, vai trò, phạm vi xem và các phần còn lại của Đ-46 đến Đ-51 | Khách | Đ-46 đến Đ-51 |
+
+**Còn mở.** Task liên quan giữ `BLOCKED` tới khi có câu trả lời. Hạn trả lời chung là **15/01/2027**, chủ dự án định ngày 2026-12-23.
+
+| Mã | Cần gì | Người trả lời | Hạn | Task chờ |
+| --- | --- | --- | --- | --- |
+| DEC-01 | Tài khoản AWS, tên miền, ngân sách, cho phép `apply` | Chủ dự án | 15/01/2027 | ENG-005 |
+| DEC-11 | Người trực SOS, người thay, số đường dây nóng (số điện thoại không ghi vào repo) | Khách | 15/01/2027 | ENG-015 |
+| DEC-13 | Thời gian chờ miễn phí, phí huỷ muộn, phí chuyến đi không, chia km giữa các đơn ghép | Khách | 15/01/2027 | ENG-414, ENG-415 |
+| DEC-14 | Nhà cung cấp GSHT, tài liệu API, tài khoản | Khách | 15/01/2027 | ENG-307, ENG-308 |
+| DEC-15 | Chi phí bản sao lưu ngoài tài khoản AWS | Chủ dự án | 15/01/2027 | ENG-508 |
+| DEC-16 | Bảng hạng GPLX, trường của giấy vận tải, hạn lưu, nơi đặt dữ liệu | Tư vấn pháp lý; riêng nơi đặt dữ liệu cần thêm khách đồng ý bằng văn bản | 15/01/2027 | ENG-512 |
+| DEC-17 | File mẫu nhập liệu Misa AMIS | Khách (kế toán) | 15/01/2027 | ENG-419 |
+| DEC-18 | Danh sách khách hàng, địa điểm, xe, tài xế, tuyến cố định | Khách | 15/01/2027 | ENG-210, ENG-211 |
+| DEC-20 | Chi nhánh thứ hai, hồ sơ khiếu nại, gợi ý gán xe: có cần không, khi nào. Mặc định: chưa cần | Khách | 15/01/2027 | ENG-701 đến ENG-704 |
+| DEC-21 | Khoá Vietmap và bản đồ nền đã đăng | Chủ dự án | 15/01/2027 | ENG-209 |
+| – | Người giữ từng vai trò; đầu mối và nhóm nghiệm thu | Khách | 15/01/2027 | Tạo tài khoản `prod`, nghiệm thu |
+| – | Zalo Official Account đã xác thực | Khách | 15/01/2027 | Kênh Zalo ZNS (ADR-28) |
+
+## Đ-61. Cô lập lỗi từng sự kiện tài xế (2026-12-22)
+
+**Vênh:** Đ-02 coi `REJECTED` luôn là lỗi của ứng dụng, và một lỗi bất ngờ ở một sự kiện làm cả lô trả `500` dù các sự kiện trước đã lưu. Ứng dụng gửi lại mãi cùng một lô (ENG-010, EP-003-T03).
+
+**Chốt cho `POST /api/v1/driver/events:batch`:**
+
+1. Mỗi sự kiện được đọc, kiểm tra và xử lý riêng. Sự kiện sai định dạng hoặc có trường lạ: `REJECTED` với `reasonCode` `MALFORMED_REQUEST`; thiếu trường bắt buộc: `VALIDATION_FAILED`. Không đọc được `eventId` thì không trả được kết quả cho sự kiện đó, nên cả yêu cầu nhận `400 MALFORMED_REQUEST`.
+2. Lỗi tạm thời dừng lô và trả `503 SERVICE_UNAVAILABLE` kèm `Retry-After`: mất kết nối hoặc hết kết nối cơ sở dữ liệu, chờ khoá quá hạn, deadlock, khoá lạc quan, kho ảnh không dùng được. Sự kiện đã lưu trước đó trả `DUPLICATE` ở lần gửi lại. Lỗi xảy ra trước khi vào xử lý lô (đọc phiên đăng nhập) vẫn là `500`; ứng dụng cũng chờ rồi gửi lại, không mất sự kiện nào.
+3. Lỗi khác: hoàn tác riêng sự kiện đó, trả `REJECTED` với `reasonCode` `INTERNAL_ERROR`, xử lý tiếp các sự kiện sau. Đây là `REJECTED` duy nhất không phải lỗi của ứng dụng.
+4. Mọi `REJECTED` vẫn đếm ở `tms.driver_events.received{result=REJECTED}` (cảnh báo tab 8 không đổi). Lỗi máy chủ đếm thêm ở `tms.driver_events.internal_errors`; log chỉ có mã sự kiện và tên lớp lỗi.
+5. `PhoneLocationsRecorded` mang chính `eventId` của sự kiện `LOCATION_SAMPLES`, nên gửi lại cùng lô không ghi điểm vị trí hai lần.
+6. Kho tệp trả `401`, `403`, `408`, `429`, `5xx` hoặc không trả lời thì coi là tạm thời, ở mọi endpoint. `403` là quyền của máy chủ, không phải lỗi của ảnh.
+
+## Đ-62. Bàn giao sự kiện tài xế không gửi được (2026-12-23)
+
+**Vênh:** sự kiện bị `REJECTED` hoặc bị cách ly chỉ nằm trên điện thoại. Văn phòng không biết, và một sự kiện như vậy chặn đăng xuất mãi (ENG-102, EP-004-T02).
+
+**Chốt cho `POST /api/v1/driver/events/undeliverable`** (quyền `driver.self`):
+
+1. Thân `{deviceId, events[≤ 50]}`; mỗi sự kiện có các trường như của `events:batch` cộng `reasonCode` (vì sao không xử lý được). Chỉ `eventId` là bắt buộc. Giá trị không đọc được thì để trống, loại lạ giữ dạng chữ, trường lạ bị bỏ. Mã không phải UUID được đổi thành một UUID ổn định theo công ty và chuỗi đó.
+2. Trả `200 {accepted}`: những mã máy chủ đã giữ, đúng như điện thoại gửi. Điện thoại chỉ được xoá những mã này. Gửi lại, hoặc sự kiện đã có trong `driver_events`: vẫn xác nhận, không sinh thêm gì, nên không cần `Idempotency-Key`. Gửi lại với `payload` khác (tài xế vừa chụp lại ảnh): nếu dòng còn `OPEN` và do chính người đó báo thì thay `payload`, `reason_code`, `app_version` và tăng `version`, không mở việc thứ hai (EP-004-R02). Lỗi tạm thời: `503`. Lỗi khác của một sự kiện: chỉ thiếu mã đó.
+3. Đây là ngoại lệ thứ hai của Đ-03: không trả `426`, vì sự kiện của ứng dụng cũ cũng phải tới được văn phòng.
+4. Không lưu toạ độ, có đồng ý hay không (BR-28): `location` và mọi khoá toạ độ trong `payload` bị bỏ. `payload` quá 64 KB được thay bằng `{"payloadTooLarge": true}`. Ký tự U+0000 bị bỏ.
+5. Giới hạn 10 lần/phút/thiết bị như `client-logs`, bộ đếm riêng. Số đo `tms.driver_events.undelivered{reason}`, tối đa 60 mã lý do khác nhau mỗi máy chủ, sau đó gộp vào `OTHER`. Log không có nội dung sự kiện.
+6. `reported_by` là người đang đăng nhập; `driver_user_id` là chính người đó, để trống với lý do `OWNER_UNKNOWN`.
+
+**Việc cần xử lý:** `UndeliveredEventReceived` tạo một việc `DATA_ANOMALY` có `source_ref_type = 'UndeliveredEvent'`, `source_ref_id` là mã sự kiện. `POST /work-items/{id}/close` trả `INVALID_STATE_TRANSITION` với việc này; nó chỉ đóng theo `UndeliveredEventResolved`. Nếu sau đó `events:batch` hoặc nhập bù ghi được chính sự kiện đó, cùng giao dịch chuyển dòng sang `ENTERED` và phát `UndeliveredEventResolved`.
+
+**Màn hình văn phòng** (quyền `trip.backfill`): `GET /undelivered-events/{id}` và `POST /undelivered-events/{id}/resolve`.
+
+- "Nhập bù" chỉ có với các loại sự kiện của nhập bù (BR-18), chuyến có thật và điểm, việc còn trong chuyến. Cách này gửi lại đúng mã sự kiện của điện thoại, nên bản trên máy tài xế gửi sau sẽ là `DUPLICATE` (BR-15). Giờ bấm giữ nguyên tới giây nếu người nhập không sửa.
+- Mọi trường hợp khác chỉ có "Bỏ qua" kèm ghi chú bắt buộc.
+- Ảnh của tài xế đã lên kho ảnh dùng được làm ảnh chứng từ (JPEG, không dùng chữ ký). Ảnh chưa lên thì màn hình nêu tên. Kho ảnh đang lỗi thì ảnh mang `checked = false`; vẫn xem, nhập bù và bỏ qua được (EP-004-R03).
+
+**Chủ dự án chốt ngày 2026-12-23:**
+
+- `SOS_RAISED` bị từ chối mà được bàn giao vẫn là việc `SOS` mức `CRITICAL`, báo cùng những người như SOS thường (Đ-19) và leo thang như thường, kể cả khi đã bấm từ nhiều giờ trước. Tiêu đề ghi giờ bấm.
+- `LOCATION_SAMPLES` bị từ chối: máy chủ xác nhận và đếm, không lưu, không báo ai.
+- Văn phòng đã bỏ qua một sự kiện mà điện thoại báo lại với nội dung mới (tài xế chụp lại ảnh rồi vẫn bị từ chối): máy chủ xác nhận, không đổi dòng và không mở lại việc. Chấp nhận rủi ro này vì hiếm gặp (EP-004-R04).
+
+```sql
+create table execution.undelivered_events (
+  id uuid primary key,
+  company_id uuid not null,
+  created_at timestamptz not null default now(),
+  created_by uuid,
+  updated_at timestamptz not null default now(),
+  updated_by uuid,
+  version bigint not null default 0,
+  driver_user_id uuid,
+  reported_by uuid not null,
+  device_id uuid not null,
+  type text,
+  trip_id uuid,
+  stop_id uuid,
+  stop_task_id uuid,
+  payload jsonb not null default '{}',
+  device_time timestamptz,
+  app_version text,
+  reason_code text not null,
+  received_at timestamptz not null,
+  resolution text not null default 'OPEN' check (resolution in ('OPEN', 'ENTERED', 'DISMISSED')),
+  resolved_by uuid,
+  resolved_at timestamptz,
+  resolution_note text
+);
+
+create index ix_undelivered_events_resolution
+  on execution.undelivered_events (company_id, resolution, received_at);
+```

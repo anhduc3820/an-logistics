@@ -24,7 +24,8 @@ public enum ErrorCode {
     LAST_USER_MANAGER(422),
     APP_VERSION_UNSUPPORTED(426),
     RATE_LIMITED(429),
-    INTERNAL_ERROR(500);
+    INTERNAL_ERROR(500),
+    SERVICE_UNAVAILABLE(503);
 
     private static final String TYPE_BASE = "https://tms.anlogistics.vn/errors/";
 

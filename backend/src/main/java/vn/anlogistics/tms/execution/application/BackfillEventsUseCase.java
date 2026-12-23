@@ -55,6 +55,7 @@ public class BackfillEventsUseCase {
     private final SettingsApi settings;
     private final DriverEventStore store;
     private final ProofCollector proofs;
+    private final UndeliveredEventResolver undeliveredEvents;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
@@ -67,6 +68,7 @@ public class BackfillEventsUseCase {
             SettingsApi settings,
             DriverEventStore store,
             ProofCollector proofs,
+            UndeliveredEventResolver undeliveredEvents,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events,
@@ -77,6 +79,7 @@ public class BackfillEventsUseCase {
         this.settings = settings;
         this.store = store;
         this.proofs = proofs;
+        this.undeliveredEvents = undeliveredEvents;
         this.ids = ids;
         this.clock = clock;
         this.events = events;
@@ -204,14 +207,20 @@ public class BackfillEventsUseCase {
             List<ProofObjectVerifier.VerifiedProofObject> documents,
             DriverEventBatchEngine.IncomingEvent incoming,
             Instant serverTime) {
-        var outcome = perEventTx.execute(status -> DriverEventBatchEngine.processSingle(
-                incoming,
-                serverTime,
-                ClockSkewPolicy.NO_CHECK,
-                false,
-                false,
-                storePort(companyId, actorId, crew, serverTime),
-                (event, location) -> handle(companyId, actorId, crew, documents, event, serverTime)));
+        var outcome = perEventTx.execute(status -> {
+            var evaluated = DriverEventBatchEngine.processSingle(
+                    incoming,
+                    serverTime,
+                    ClockSkewPolicy.NO_CHECK,
+                    false,
+                    false,
+                    storePort(companyId, actorId, crew, serverTime),
+                    (event, location) -> handle(companyId, actorId, crew, documents, event, serverTime));
+            if (evaluated.result() != DriverEventBatchResult.REJECTED) {
+                undeliveredEvents.enteredByOffice(companyId, incoming.eventId(), actorId, serverTime);
+            }
+            return evaluated;
+        });
         if (outcome == null) {
             throw new IllegalStateException("Transaction returned null outcome for event " + incoming.eventId());
         }

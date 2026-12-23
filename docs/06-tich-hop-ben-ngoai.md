@@ -72,7 +72,7 @@ public interface GeocodingProvider {
 ## Thông báo ra ngoài (ADR-28, Đ-47, Đ-54; email đã có mã ở P22, Zalo ZNS chưa)
 
 - `OutboundMessageSender` có bản giả lập. `SesEmailSender` (Amazon SES, mẫu Thymeleaf tiếng Việt, tên miền có DKIM/SPF/DMARC); `ZaloZnsSender` chỉ bật khi khách có Official Account và mẫu tin đã duyệt. WeChat không tích hợp: giao diện có nút sao chép đường dẫn theo dõi.
-- Cấu hình: `tms.mail.sender` = `none` (mặc định) / `memory` (kiểm thử, chạy cục bộ; prod không được dùng) / `ses`; `tms.mail.from` là địa chỉ gửi (thuộc tên miền của môi trường); biến môi trường `TMS_MAIL_SENDER`, `TMS_MAIL_FROM` lấy từ tham số SSM `config/mail-sender`, `config/mail-from`. Thông tin đăng nhập AWS lấy từ vai trò của máy.
+- Cấu hình: `tms.mail.sender` = `none` (mặc định) / `memory` (kiểm thử, chạy cục bộ; prod không được dùng) / `ses`; `tms.mail.from` là địa chỉ gửi (thuộc tên miền của môi trường); biến môi trường `TMS_MAIL_SENDER`, `TMS_MAIL_FROM` lấy từ tham số SSM `config/mail-sender` (do Terraform đặt), `config/mail-from`. Thông tin đăng nhập AWS lấy từ vai trò của máy.
 - Gửi bất đồng bộ từ listener, idempotent theo `(event_id, recipient, channel)`; thư bị trả về do SES chặn, ứng dụng chưa ghi nhận.
 - Không log địa chỉ email, số điện thoại ở dạng đầy đủ.
 

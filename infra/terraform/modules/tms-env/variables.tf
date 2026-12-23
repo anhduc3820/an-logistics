@@ -87,3 +87,45 @@ variable "alarm_email" {
   description = "Email người vận hành nhận cảnh báo"
   type        = string
 }
+
+# Trạng thái của tích hợp ngoài (ENG-504): không có mặc định, mỗi môi trường phải viết rõ. Khoá bí mật đi kèm đặt bằng
+# tay trong SSM (docs/runbooks/deploy.md). Cùng tập giá trị với FakeAdapterGuard của ứng dụng.
+variable "push_sender" {
+  description = "Thông báo đẩy"
+  type        = string
+
+  validation {
+    condition     = contains(var.env == "prod" ? ["none", "webpush"] : ["none", "webpush", "memory"], var.push_sender)
+    error_message = "push_sender phải là none, webpush; memory chỉ dùng ở staging"
+  }
+}
+
+variable "mail_sender" {
+  description = "Email cho khách hàng (ADR-28)"
+  type        = string
+
+  validation {
+    condition     = contains(var.env == "prod" ? ["none", "ses"] : ["none", "ses", "memory"], var.mail_sender)
+    error_message = "mail_sender phải là none, ses; memory chỉ dùng ở staging"
+  }
+}
+
+variable "tracking_provider" {
+  description = "Nguồn vị trí thiết bị; nhà cung cấp thật chờ ADR-08"
+  type        = string
+
+  validation {
+    condition     = contains(var.env == "prod" ? ["none"] : ["none", "simulated"], var.tracking_provider)
+    error_message = "tracking_provider phải là none; simulated chỉ dùng ở staging"
+  }
+}
+
+variable "geocoding_provider" {
+  description = "Tìm địa chỉ (ADR-15)"
+  type        = string
+
+  validation {
+    condition     = contains(var.env == "prod" ? ["none", "vietmap"] : ["none", "vietmap", "fake"], var.geocoding_provider)
+    error_message = "geocoding_provider phải là none, vietmap; fake chỉ dùng ở staging"
+  }
+}

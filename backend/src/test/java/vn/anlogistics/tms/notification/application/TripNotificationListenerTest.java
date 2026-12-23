@@ -15,6 +15,7 @@ import vn.anlogistics.tms.shared.ProcessedEventRegistry;
 import vn.anlogistics.tms.shared.events.dispatch.TripCancelled;
 import vn.anlogistics.tms.shared.events.dispatch.TripDispatched;
 import vn.anlogistics.tms.shared.events.dispatch.TripRejected;
+import vn.anlogistics.tms.shared.events.execution.UndeliveredEventReceived;
 import vn.anlogistics.tms.shared.security.Permission;
 
 class TripNotificationListenerTest {
@@ -59,6 +60,46 @@ class TripNotificationListenerTest {
                 UUID.randomUUID(), Instant.EPOCH, company, driver, trip, UUID.randomUUID(), UUID.randomUUID()));
 
         verifyNoInteractions(notifier);
+    }
+
+    @Test
+    void SOS_handedOverSosNotifiesTheSamePeople() {
+        UUID handler = UUID.randomUUID();
+        UUID onCall = UUID.randomUUID();
+        UUID undelivered = UUID.randomUUID();
+        when(processed.firstTime(any(), any())).thenReturn(true);
+        when(identity.userIdsWithPermission(company, Permission.WORKITEM_HANDLE))
+                .thenReturn(List.of(handler));
+        when(settings.get(company, vn.anlogistics.tms.settings.SettingKey.SOS_ONCALL_USER_IDS))
+                .thenReturn(List.of(onCall.toString()));
+
+        listener.on(handedOver("SOS_RAISED", undelivered));
+
+        for (UUID user : List.of(handler, onCall)) {
+            verify(notifier)
+                    .notify(new Notifier.Message(
+                            company,
+                            user,
+                            "SOS",
+                            Notifier.Priority.CRITICAL,
+                            "Tài xế bấm SOS",
+                            "UndeliveredEvent",
+                            undelivered));
+        }
+    }
+
+    @Test
+    void otherHandedOverEventsPushNobody() {
+        when(processed.firstTime(any(), any())).thenReturn(true);
+
+        listener.on(handedOver("STOP_ARRIVED", UUID.randomUUID()));
+
+        verifyNoInteractions(notifier);
+    }
+
+    private UndeliveredEventReceived handedOver(String type, UUID undelivered) {
+        return new UndeliveredEventReceived(
+                UUID.randomUUID(), Instant.EPOCH, company, undelivered, driver, null, type, null);
     }
 
     @Test

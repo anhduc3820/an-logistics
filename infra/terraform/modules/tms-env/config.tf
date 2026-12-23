@@ -11,6 +11,12 @@ locals {
     java-xmx          = var.java_xmx
     pg-shared-buffers = var.pg_shared_buffers
     redis-maxmemory   = var.redis_maxmemory
+
+    # trạng thái của tích hợp ngoài, luôn viết rõ (ENG-504)
+    push-sender        = var.push_sender
+    mail-sender        = var.mail_sender
+    tracking-provider  = var.tracking_provider
+    geocoding-provider = var.geocoding_provider
   }
 }
 

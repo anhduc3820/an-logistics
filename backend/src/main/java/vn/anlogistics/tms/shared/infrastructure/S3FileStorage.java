@@ -5,7 +5,10 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
+import software.amazon.awssdk.core.exception.SdkException;
+import software.amazon.awssdk.core.exception.SdkServiceException;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.ChecksumMode;
@@ -19,6 +22,7 @@ import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 import vn.anlogistics.tms.shared.FileStorage;
+import vn.anlogistics.tms.shared.StorageUnavailableException;
 
 /** Lưu tệp trên Amazon S3 (hoặc S3-compatible endpoint như RustFS) với mã hoá SSE-S3 AES256 (ADR-11, tab 7, Đ-30). */
 final class S3FileStorage implements FileStorage {
@@ -96,25 +100,29 @@ final class S3FileStorage implements FileStorage {
     public void putObject(Bucket bucket, String key, byte[] content, String contentType) {
         var builder =
                 PutObjectRequest.builder().bucket(bucketName(bucket)).key(key).contentType(contentType);
+        builder.overrideConfiguration(override -> override.apiCallTimeout(contentTimeout(bucket)));
         if (useServerSideEncryption) {
             builder.serverSideEncryption(ServerSideEncryption.AES256);
         }
-        s3.putObject(builder.build(), RequestBody.fromBytes(content));
+        call(() -> s3.putObject(builder.build(), RequestBody.fromBytes(content)));
     }
 
     @Override
     public byte[] getObject(Bucket bucket, String key) {
-        var request =
-                GetObjectRequest.builder().bucket(bucketName(bucket)).key(key).build();
-        return s3.getObjectAsBytes(request).asByteArray();
+        var request = GetObjectRequest.builder()
+                .bucket(bucketName(bucket))
+                .key(key)
+                .overrideConfiguration(override -> override.apiCallTimeout(contentTimeout(bucket)))
+                .build();
+        return call(() -> s3.getObjectAsBytes(request).asByteArray());
     }
 
     @Override
     public void deleteObject(Bucket bucket, String key) {
-        s3.deleteObject(DeleteObjectRequest.builder()
+        call(() -> s3.deleteObject(DeleteObjectRequest.builder()
                 .bucket(bucketName(bucket))
                 .key(key)
-                .build());
+                .build()));
     }
 
     @Override
@@ -125,16 +133,42 @@ final class S3FileStorage implements FileStorage {
     @Override
     public Optional<ObjectMetadata> headObject(Bucket bucket, String key) {
         try {
-            var response = s3.headObject(HeadObjectRequest.builder()
+            var response = call(() -> s3.headObject(HeadObjectRequest.builder()
                     .bucket(bucketName(bucket))
                     .key(key)
                     .checksumMode(ChecksumMode.ENABLED)
-                    .build());
+                    .build()));
             long length = response.contentLength() != null ? response.contentLength() : 0L;
             return Optional.of(new ObjectMetadata(length, response.contentType(), response.checksumSHA256()));
         } catch (NoSuchKeyException ex) {
             return Optional.empty();
         }
+    }
+
+    /** Lỗi mà gửi lại sau có thể hết thì đổi thành {@link StorageUnavailableException}; lỗi khác giữ nguyên. */
+    private static <T> T call(Supplier<T> request) {
+        try {
+            return request.get();
+        } catch (SdkServiceException ex) {
+            if (isUnavailable(ex.statusCode())) {
+                throw new StorageUnavailableException(ex);
+            }
+            throw ex;
+        } catch (SdkException ex) {
+            // không có phản hồi: mất kết nối, quá thời hạn
+            throw new StorageUnavailableException(ex);
+        }
+    }
+
+    /** 401 và 403 là quyền của máy chủ, không phải lỗi của ảnh: từ chối sự kiện sẽ làm mất việc của tài xế. */
+    private static boolean isUnavailable(int status) {
+        return status >= 500 || status == 401 || status == 403 || status == 408 || status == 429;
+    }
+
+    /** Ảnh bằng chứng tối đa 2 MB và được đọc trong giao dịch của sự kiện tài xế, nên theo thời hạn ngắn. */
+    private Duration contentTimeout(Bucket bucket) {
+        var limits = config.limits();
+        return bucket == Bucket.PROOFS ? limits.callTimeout() : limits.transferTimeout();
     }
 
     private String bucketName(Bucket bucket) {

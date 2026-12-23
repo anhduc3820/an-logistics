@@ -7,7 +7,7 @@
 | Thành phần | Công nghệ | Vai trò |
 | --- | --- | --- |
 | Vỏ ứng dụng | React 19 + Vite 8, `vite-plugin-pwa` (Workbox, chiến lược `injectManifest`), đường dẫn gốc `/driver/`; build thành file tĩnh, Caddy phục vụ | File giao diện được lưu sẵn (precache) nên mở được khi không có mạng |
-| Dữ liệu trên máy | IndexedDB qua Dexie; giao diện đọc bằng `useLiveQuery` | Bảng `trips`, `stops`, `tasks`, `outbox` (sự kiện chờ gửi), `blobs` (ảnh chờ tải), `meta` (cursor đồng bộ, tham số, số gọi trực SOS) |
+| Dữ liệu trên máy | IndexedDB qua Dexie; giao diện đọc bằng `useLiveQuery` | Bảng `trips`, `stops`, `tasks`, `outbox` (sự kiện chờ gửi), `blobs` (ảnh chờ tải), `handedOver` (việc đã bàn giao cho văn phòng), `meta` (người đang có chuyến trên máy, cursor đồng bộ, tham số, số gọi trực SOS) |
 | Bộ đồng bộ | Mã TypeScript chạy trong trang, không dựa vào Background Sync | Gửi ảnh, gửi sự kiện, kéo thay đổi; chạy khi có mạng và ứng dụng đang mở |
 | Service Worker | Workbox | Precache giao diện, nhận thông báo đẩy, mở đúng chuyến khi bấm thông báo. Không lưu phản hồi API vào cache |
 | Camera, chữ ký | `getUserMedia` + canvas; `signature_pad` | Chụp trực tiếp, nén, in giờ và toạ độ lên ảnh |
@@ -40,12 +40,28 @@ sequenceDiagram
 ```
 
 1. Khi tài xế bấm, ứng dụng tạo sự kiện có `eventId` (UUIDv7), `deviceTime` và vị trí; lưu vào `outbox` cùng giao dịch IndexedDB với việc cập nhật bản sao trạng thái trên máy, rồi hiện kết quả ngay.
-2. Bộ đồng bộ chạy ngay sau thao tác, khi trang hiện lại (`visibilitychange`), khi có mạng (`online`), và mỗi 20 giây nếu còn việc chờ. Chỉ một vòng đồng bộ chạy tại một thời điểm (khoá bằng Web Locks API).
-3. Ảnh được tải trước: xin URL ký sẵn, `PUT` thẳng lên S3 kèm checksum SHA-256, đánh dấu đã tải. Sự kiện chỉ được gửi khi mọi ảnh nó tham chiếu đã lên S3.
-4. Sự kiện gửi theo lô tối đa 50, đúng thứ tự `deviceTime`. Sự kiện còn chờ ảnh thì mọi sự kiện sau nó cũng chờ. Riêng `SOS_RAISED` và `LOCATION_SAMPLES` được gửi vượt hàng; nếu bị từ chối khi đang vượt hàng thì ứng dụng giữ lại để gửi tiếp (Đ-41). Máy chủ xử lý từng sự kiện trong giao dịch riêng và trả kết quả cho từng cái; sự kiện đã nhận (kể cả trùng) bị xoá khỏi `outbox`.
+2. Bộ đồng bộ chạy ngay sau thao tác, khi trang hiện lại (`visibilitychange`), khi có mạng (`online`), và mỗi 20 giây nếu còn việc chờ. Chỉ một vòng đồng bộ chạy tại một thời điểm (khoá bằng Web Locks API). Sau lỗi mạng hoặc lỗi máy chủ, ứng dụng chờ 20, 40, 80, 160 rồi 300 giây (lệch ngẫu nhiên tối đa 10 %, theo `Retry-After` nếu có, không quá 300 giây) trước khi tự gửi lại; thời gian chờ lưu trên máy nên tắt mở ứng dụng không làm mất. Chỉ nút "Đồng bộ ngay", lúc có mạng lại và SOS bỏ qua thời gian chờ. Mỗi yêu cầu có thời hạn (sự kiện và chuyến 30 giây, ảnh 120 giây); quá hạn tính như lỗi mạng.
+3. Ảnh được tải trước: xin URL ký sẵn, `PUT` thẳng lên S3 kèm checksum SHA-256, đánh dấu đã tải. Sự kiện chỉ được gửi khi mọi ảnh nó tham chiếu đã lên S3. Lỗi mạng, `5xx` và địa chỉ hết hạn là tạm thời, thử lại mãi. Lỗi mạng hoặc quá thời hạn dừng việc tải ảnh của lượt đó, để các sự kiện không phải chờ thêm. Ảnh thành `FAILED` khi dữ liệu trên máy không đọc được hoặc khác mã SHA-256 lúc chụp, khi yêu cầu xin địa chỉ bị từ chối (`400`, `413`, `422`), hoặc khi S3 trả `403` ở hai địa chỉ mới liên tiếp: sự kiện của nó bị cách ly như ở bước 4 và các sự kiện sau vẫn được gửi.
+4. Sự kiện gửi theo lô tối đa 50, đúng thứ tự `deviceTime`. Sự kiện còn chờ ảnh thì mọi sự kiện sau nó cũng chờ. Riêng `LOCATION_SAMPLES` được gửi vượt hàng; nếu bị từ chối khi đang vượt hàng thì ứng dụng giữ lại để gửi tiếp (Đ-41). `SOS_RAISED` đi trước tất cả, một mình trong yêu cầu (xem mục SOS). Máy chủ xử lý từng sự kiện trong giao dịch riêng và trả kết quả cho từng cái; sự kiện đã nhận (kể cả trùng) bị xoá khỏi `outbox`.
+   - Khi máy chủ từ chối cả yêu cầu (`400`, `413`, `422`), hoặc trả `500` ba lần liền cho cùng một sự kiện đầu lô, ứng dụng gửi từng sự kiện rồi chia đôi lô để tìm sự kiện hỏng. Sự kiện đó thành `QUARANTINED`: nằm lại trên máy, không tự gửi nữa, không chặn sự kiện sau, việc tài xế đã làm vẫn hiện trên máy. Chỉ cách ly khi máy chủ có nhận sự kiện khác trong cùng lượt; nếu mọi thứ đều lỗi thì là máy chủ hỏng và ứng dụng chờ như bước 2.
+   - Kết quả ứng dụng không biết thì sự kiện cũng bị cách ly; thiếu kết quả thì sự kiện vẫn chờ. Không sự kiện nào bị xoá khi chưa có kết quả cuối.
 5. Sau khi gửi, ứng dụng kéo thay đổi bằng `GET /driver/trips?since=` và ghi đè bản sao trên máy bằng trạng thái từ máy chủ. Thay đổi từ điều phối (thêm điểm, đổi thứ tự, huỷ, gắn đơn trả hàng vào chuyến theo Đ-17) hiện thành thông báo và tài xế phải bấm "Đã xem".
-6. Màn hình luôn hiện số thao tác chờ gửi. Còn việc chờ quá [sync.pending_warn_min = 30] phút thì nhắc tài xế mở ứng dụng ở nơi có sóng. Đăng xuất bị chặn khi còn việc chờ.
-7. Chuyến và người liên hệ trên máy bị xoá khi đăng xuất, khi hết hoặc bị thu hồi phiên (`401`), và khi người khác đăng nhập trên cùng máy; hàng chờ gửi giữ nguyên. Mở lại ứng dụng lúc mất sóng thì dùng phiên lưu lần gần nhất để xem chuyến (Đ-37).
+6. Màn hình luôn hiện số thao tác chờ gửi. Còn việc chờ quá [sync.pending_warn_min = 30] phút thì nhắc tài xế mở ứng dụng ở nơi có sóng. Khi còn việc bị cách ly trên máy, thanh đồng bộ báo số mục và không hiện "Đã đồng bộ tất cả". Đăng xuất: xem bước 10.
+7. Chuyến và người liên hệ trên máy bị xoá khi đăng xuất, khi hết hoặc bị thu hồi phiên (`401`), và khi người khác đăng nhập trên cùng máy; hàng chờ gửi giữ nguyên, xem bước 8. Mở lại ứng dụng lúc mất sóng thì dùng phiên lưu lần gần nhất để xem chuyến (Đ-37).
+8. Mỗi sự kiện mang mã người bấm (`ownerUserId`), lấy từ người đang có chuyến trên máy trong cùng giao dịch ghi; không biết là ai thì không ghi. Bộ đồng bộ chỉ gửi việc, SOS và ảnh của người đang đăng nhập. Người đăng nhập được kiểm lại trước mỗi yêu cầu; hết phiên hoặc đổi người giữa lượt thì lượt dừng. Từ lúc hết phiên tới lúc máy chủ cho biết ai vừa đăng nhập, không tab nào gửi gì. Việc của người khác nằm lại trên máy tới khi chính người đó đăng nhập lại, không tính vào số chờ gửi và không chặn đăng xuất; thanh đồng bộ chỉ báo số lượng, không nêu tên.
+   - Máy nâng cấp từ bản cũ: sự kiện đang chờ được gán cho người đang có chuyến trên máy; không rõ là ai thì bị cách ly với lý do `OWNER_UNKNOWN`, không bao giờ đi theo `events:batch` mà được bàn giao cho văn phòng (bước 9).
+   - Không mở hoặc không nâng cấp được dữ liệu trên máy (thường do hết bộ nhớ) thì ứng dụng báo rõ; dữ liệu cũ còn nguyên và lần mở sau thử lại.
+9. **Bàn giao cho văn phòng (Đ-62).** Sau mỗi lượt gửi, việc `REJECTED` và `QUARANTINED` của người đang đăng nhập được gửi tới `POST /driver/events/undeliverable`, kèm lý do máy chủ đã trả. Ứng dụng chỉ xoá khỏi máy (cùng ảnh) những mã được xác nhận, rồi báo "Đã chuyển n mục cho văn phòng kiểm tra". Văn phòng chưa nhận được thì lượt tự động thử lại sau 5 phút.
+   - Việc bị cách ly đã bàn giao để lại một dòng trong `handedOver`, để việc tài xế đã làm không hiện lại như chưa làm. Dòng này mất cùng chuyến, khi đăng xuất và khi người khác đăng nhập; hết phiên (`401`) thì còn.
+   - Việc thiếu ảnh được báo một lần nhưng ở lại máy, vì tài xế còn chụp lại được. Chụp lại xong mà máy chủ vẫn không nhận thì báo lại với ảnh mới; máy chỉ xoá khi văn phòng đã giữ đúng nội dung mới.
+   - Việc `OWNER_UNKNOWN` được báo ở lượt gửi của người đang đăng nhập, không kèm tên tài xế, rồi ảnh của nó được tải lên. Máy chỉ xoá khi văn phòng đã xác nhận và mọi ảnh đã lên kho hoặc không còn đọc được; chưa xong thì thử lại sau 5 phút. Lượt gửi lúc đăng xuất bỏ qua các việc này, nên chúng không chặn đăng xuất.
+   - `LOCATION_SAMPLES` bị từ chối không bàn giao: ứng dụng xoá và chỉ gửi số lượng cùng lý do vào `client-logs`, không có toạ độ.
+   - Máy chủ cũ trả `404` thì việc nằm lại trên máy và chặn đăng xuất như trước.
+10. **Đăng xuất** chạy một lượt gửi không theo thời gian chờ, đợi lượt đang chạy nếu có, và tách sự kiện hỏng ngay ở lỗi `500` đầu tiên. Sau lượt đó, việc máy chủ đã trả lời mà không nhận, cùng phần còn lại của hàng chờ, được bàn giao với lý do `NOT_ACCEPTED`.
+    - Lỗi tạm thời (mất mạng, `408`, `429`, `502`–`504`, kho ảnh lỗi): chưa đăng xuất được, màn hình nói đang chờ mạng.
+    - Có ảnh không gửi được: ứng dụng hỏi trước khi bỏ ảnh.
+    - Văn phòng trả lỗi khác hoặc xác nhận thiếu: vẫn đăng xuất được. Ứng dụng báo còn bao nhiêu mục nằm lại trên máy, có SOS thì hiện số trực. Các mục đó giữ nguyên tên tài xế và được bàn giao ở lần người đó đăng nhập sau.
+11. **Phải cập nhật ứng dụng (`426`, Đ-03).** Yêu cầu nào trong lượt nhận `426` cũng tính là phải cập nhật: không hỏi bỏ ảnh, không bàn giao gì ngoài SOS. Ngoại lệ của Đ-03 là `events:batch` (vẫn xử lý) và `events/undeliverable` (luôn trả `200`, Đ-62).
 
 Mọi yêu cầu gửi header `X-App-Version` (Đ-03). Yêu cầu bằng chứng của từng việc (số ảnh, chữ ký, ảnh biên bản, tên người nhận, thu chứng từ) đi kèm việc trong `/driver/trips`: đây là bản `dispatch` chép từ khách lúc gửi chuyến, nên ứng dụng và máy chủ luôn kiểm cùng một quy tắc (Đ-24).
 
@@ -68,9 +84,9 @@ Mọi sự kiện có các trường chung `eventId`, `type`, `tripId`, `stopId?
 | `STOP_SKIPPED` | `reasonCode`, `note?` | Điểm chưa xong | Điểm `SKIPPED` |
 | `STOPS_REORDERED` | `stopIds[]`, `reasonCode`, `note?` (Đ-39) | Chuyến `IN_PROGRESS` | Ghi thứ tự thực tế `actual_seq` (thứ tự kế hoạch `seq` giữ nguyên) |
 | `STOP_DEPARTED` | – | Điểm đã kết thúc | Ghi `departed_at` |
-| `TRIP_COMPLETED` | `odometerKm`, `odometerPhotoKey`, `odometerBroken` | Chuyến `IN_PROGRESS` hoặc `TRANSFERRED`; mọi điểm đã kết thúc (điểm `TRANSFERRED` tính là đã kết thúc, Đ-04) | Chuyến `COMPLETED`; phát `TripCompleted` |
+| `TRIP_COMPLETED` | `odometerKm`, `odometerPhotoKey`, `odometerBroken` | Chuyến `IN_PROGRESS` hoặc `TRANSFERRED`; mọi điểm đã kết thúc (điểm `TRANSFERRED` tính là đã kết thúc, Đ-04) | Chuyến `COMPLETED`; phát `TripCompleted`. **Chưa hiện thực (Đ-60, ENG-011):** việc của điểm `SKIPPED` về chờ điều phối (tab 2) |
 | `INCIDENT_REPORTED` | `incidentType`, `note`, `photoKeys[]` | Đang trong ca | Incident + việc cần xử lý |
-| `SOS_RAISED` | `note?` | Đang trong ca | Việc cần xử lý mức `CRITICAL`, đẩy ngay tới mọi người có quyền `workitem.handle` và danh sách trực; leo thang nếu chưa ai nhận (Đ-19) |
+| `SOS_RAISED` | `note?` | Đang trong ca | Việc cần xử lý mức `CRITICAL`, đẩy ngay tới mọi người có quyền `workitem.handle` và danh sách trực; leo thang nếu chưa ai nhận (Đ-19). **Chưa hiện thực (Đ-60, ENG-013):** ngoài ca cũng nhận, đánh dấu là ngoài ca và không kèm vị trí; `INCIDENT_REPORTED` vẫn cần đang trong ca |
 | `SHIFT_ENDED` | – | Không còn chuyến `IN_PROGRESS` | Đóng ca, ngừng nhận vị trí điện thoại |
 | `LOCATION_SAMPLES` | `points[{t, lat, lon, accuracyM}]` | Đang trong ca, có đồng ý (BR-28) | `execution` chuyển tiếp qua sự kiện `PhoneLocationsRecorded`; `tracking` ghi vào `location_points` nguồn `PHONE` nếu còn đồng ý (Đ-24); không lưu trong `driver_events` |
 
@@ -114,9 +130,11 @@ POST /api/v1/driver/events:batch
 | `APPLIED_WITH_FLAGS` | Đã ghi, kèm cờ (`geofence_mismatch`, `clock_skew`, `out_of_order`) | Xoá khỏi hàng chờ |
 | `DUPLICATE` | `eventId` đã nhận trước đó | Xoá khỏi hàng chờ |
 | `CONFLICT` | Đã ghi nhưng xung đột với thay đổi của điều phối; việc cần xử lý đã được tạo (BR-16) | Xoá khỏi hàng chờ, hiện thông báo "Điều phối sẽ kiểm tra" |
-| `REJECTED` | Không hợp lệ vì lỗi của ứng dụng (thiếu trường, ảnh chưa có trên S3). **Không lưu** vào `driver_events`, nên gửi lại cùng `eventId` sau khi sửa vẫn được xử lý (Đ-02) | Giữ lại, đánh dấu lỗi, gửi log qua `POST /driver/client-logs` (Đ-10); không tự xoá để không mất dữ liệu |
+| `REJECTED` | Không hợp lệ vì lỗi của ứng dụng (thiếu trường, ảnh chưa có trên S3), hoặc máy chủ gặp lỗi không lường trước với riêng sự kiện này (`reasonCode` là `INTERNAL_ERROR`, Đ-61). **Không lưu** vào `driver_events`, nên gửi lại cùng `eventId` sau khi sửa vẫn được xử lý (Đ-02) | Giữ lại, đánh dấu lỗi, gửi log qua `POST /driver/client-logs` (Đ-10); không tự xoá để không mất dữ liệu |
 
 Sự kiện tới muộn của người đang hoặc từng được giao chuyến mà tiền điều kiện không còn đúng (thu hồi, đổi tài xế, huỷ) là `CONFLICT`, không phải `REJECTED`; `REJECTED` chỉ khi chuyến không tồn tại, người gửi chưa từng được giao, hoặc thiếu trường (Đ-37).
+
+Lỗi của một sự kiện không làm hỏng cả lô: các sự kiện khác vẫn được xử lý. Chỉ lỗi tạm thời (cơ sở dữ liệu, khoá, kho ảnh) mới dừng lô với `503 SERVICE_UNAVAILABLE`; ứng dụng gửi lại nguyên lô sau, sự kiện đã lưu trả `DUPLICATE` (Đ-61).
 
 Chỉ `APPLIED`, `APPLIED_WITH_FLAGS`, `CONFLICT` được lưu trong `driver_events`; `DUPLICATE` và `REJECTED` chỉ có trong phản hồi (Đ-02).
 
@@ -131,6 +149,10 @@ Máy chủ không bao giờ từ chối một sự kiện hợp lệ chỉ vì t
 5. Nếu trình duyệt không cho dùng camera, dùng dự phòng `<input type="file" accept="image/*" capture="environment">` và gắn cờ `capture_fallback` trên Proof (cột đã có trong DDL, Đ-03).
 
 Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt, cùng luồng tải như ảnh.
+
+Ảnh bị máy chủ hoặc S3 từ chối mà dữ liệu còn nguyên thì được gửi lại chính ảnh cũ: ngay khi tài xế bấm "Đồng bộ ngay", tự động tối đa mỗi giờ một lần, vì có thể lỗi nằm ở máy chủ. Lần gửi lại gặp bất kỳ lỗi nào cũng tính là một lần thử và không bắt các sự kiện khác phải chờ. Gửi được thì sự kiện trở lại hàng chờ. Chỉ ảnh hỏng dữ liệu là bắt buộc chụp lại.
+
+Ảnh `FAILED` được nêu tên điểm hoặc chuyến ở trang chủ và trong chuyến, kèm nút chụp lại (chữ ký thì ký lại). Ảnh bắt đầu chuyến hiện ở mọi chuyến, vì thiếu `TRIP_STARTED` thì máy chủ chưa mở ca, không nhận SOS và vị trí. Ảnh mới thay ảnh cũ trong đúng sự kiện đó, sự kiện chờ gửi lại khi không còn ảnh nào hỏng. `deviceTime` của sự kiện giữ nguyên, nên Proof ghi giờ của thao tác gốc; giờ in trên ảnh là giờ chụp lại thật. Văn phòng được báo việc đang thiếu ảnh ngay (Đ-62).
 
 ## Vị trí điện thoại
 
@@ -157,10 +179,13 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 - Nút SOS cố định ở thanh dưới (cạnh mục `Chuyến` và `Ca của tôi`), giữ 2 giây để gửi; chạm ngắn chỉ hiện nhắc "Giữ 2 giây". SOS không mở trang riêng, chỉ hiện khi đang trong ca (Đ-57).
 - Số `sos.hotline` tải về qua `/driver/bootstrap` và lưu trong `meta`. Gửi SOS xong, ứng dụng luôn hiện nút lớn "Gọi trực ngay" (`tel:`) cho tới khi tài xế bấm "Đã hiểu"; số trực vẫn gọi được ở mục `Ca của tôi` (Đ-57).
 - Nếu mất sóng lúc bấm SOS: sự kiện vẫn vào hàng chờ, màn hình báo "Chưa gửi được – hãy gọi số trực" và hiện nút gọi ngay, không chờ đồng bộ.
+- SOS được gửi đầu tiên và một mình, trước ảnh và các sự kiện khác. Lỗi mạng, lỗi máy chủ hay `INTERNAL_ERROR` không đưa SOS ra khỏi hàng chờ; ứng dụng thử lại sau mỗi 20 giây và không bao giờ cách ly SOS. Nếu máy chủ từ chối theo quy tắc (ví dụ ca chưa mở vì `TRIP_STARTED` còn trên máy), SOS được gửi lại một mình ở đúng chỗ của nó trong hàng chờ; chỉ lời từ chối ở đó, khi không còn `TRIP_STARTED` trên máy, mới là kết quả cuối (`REJECTED`).
+- Mỗi khi máy chủ trả lời mà không nhận SOS, vì bất kỳ lý do gì, ứng dụng báo văn phòng ngay qua `events/undeliverable`, trước ảnh và mọi sự kiện khác. SOS được đánh dấu đã báo, ở lại máy và vẫn được gửi tiếp. Văn phòng có thể nhận hai báo động cho một SOS; điều đó chấp nhận được, thiếu báo động thì không (Đ-62).
+- Màn hình "Cần cập nhật ứng dụng" không dừng SOS: ứng dụng vẫn gửi SOS của người đang đăng nhập mỗi 20 giây tới khi máy chủ nhận hoặc văn phòng xác nhận, và hiện số trực khi còn SOS trên máy hoặc tài xế chưa bấm "Đã hiểu". Việc chưa bấm "Đã hiểu" và số trực nằm riêng trong `meta`, không mất khi hết phiên.
 
 ## Cài đặt, lưu trữ và cập nhật
 
-Bản phát hành đầu cài từ trình duyệt như dưới đây; đóng gói lên Google Play và App Store làm ở đợt sau với cùng mã nguồn (ADR-27, P23): Android là Trusted Web Activity (`mobile/android/`, Caddy phục vụ `/.well-known/assetlinks.json`, thông báo vẫn Web Push), iOS là vỏ Capacitor (camera native chỉ chụp trực tiếp như DRV-05, thông báo APNs, Đ-55). Mã ứng dụng nhận biết môi trường qua `platform/detectPlatform` (`web`, `android-twa`, `ios-native`); cách phát hành ở `docs/runbooks/phat-hanh-app-tai-xe.md`. Ở điểm giao của khách bật thu hồi vỏ pallet, ứng dụng bắt buộc nhập số pallet giao và số vỏ thu về (BR-33, chưa hiện thực); `TASK_COMPLETED` và `TASK_ISSUE_REPORTED` mang thêm `palletsDelivered`, `palletsReturned`.
+Bản phát hành đầu cài từ trình duyệt như dưới đây; đóng gói lên Google Play và App Store làm ở đợt sau với cùng mã nguồn (ADR-27, P23): Android là Trusted Web Activity (`mobile/android/`, Caddy phục vụ `/.well-known/assetlinks.json`, thông báo vẫn Web Push), iOS là vỏ Capacitor (camera native chỉ chụp trực tiếp như DRV-05, thông báo APNs, Đ-55). Mã ứng dụng nhận biết môi trường qua `platform/detectPlatform` (`web`, `android-twa`, `ios-native`); cách phát hành ở `docs/runbooks/phat-hanh-app-tai-xe.md`. Ở điểm giao của khách bật thu hồi vỏ pallet, ứng dụng bắt buộc nhập số pallet giao và số vỏ thu về (BR-33); `TASK_COMPLETED` và `TASK_ISSUE_REPORTED` mang thêm `palletsDelivered`, `palletsReturned`.
 
 - `manifest.webmanifest`: tên "An Logistics – Tài xế", `display: standalone`, `orientation: portrait`, `start_url: /driver/`, biểu tượng 192/512 px và maskable.
 - Lần đầu mở: màn hình hướng dẫn thêm vào màn hình chính, có hình minh hoạ cho Android và iPhone. Trên iPhone bắt buộc cài vào màn hình chính mới cho đăng nhập, vì ứng dụng cài vào màn hình chính không bị Safari xoá dữ liệu sau 7 ngày không dùng và mới nhận được thông báo đẩy.

@@ -18,7 +18,7 @@ Hai môi trường trên AWS dùng chung một tài khoản AWS đứng tên kh�
 | --- | --- |
 | Mạng | VPC riêng, một subnet public; Security Group chỉ mở 80 và 443. Không mở cổng 22: vào máy bằng SSM Session Manager |
 | EC2 | Amazon Linux 2023 ARM64, IMDSv2 bắt buộc, EBS gp3 60 GB mã hoá, Elastic IP. IAM role chỉ được: đọc tham số `/tms/prod/*`, đọc/ghi đúng 3 bucket, đẩy log và số đo CloudWatch, kéo ảnh từ ECR |
-| S3 `…-proofs` | Riêng tư, bật versioning, mã hoá SSE-S3, chặn truy cập công khai. Vòng đời: sang Standard-IA sau 90 ngày, xoá phiên bản cũ sau 30 ngày. CORS cho `PUT`, `GET` từ tên miền hệ thống (Đ-33). Tiền tố `exports/` chứa file xuất: xoá sau 7 ngày, phiên bản cũ sau 1 ngày (Đ-35) |
+| S3 `…-proofs` | Riêng tư, bật versioning, mã hoá SSE-S3, chặn truy cập công khai. Vòng đời: sang Standard-IA sau 90 ngày, xoá phiên bản cũ sau 30 ngày. CORS cho `PUT`, `GET` từ tên miền hệ thống (Đ-33). Tiền tố `exports/` chứa file xuất: xoá sau 7 ngày, phiên bản cũ sau 1 ngày (Đ-35). Profile `aws` luôn lưu tệp ở đây (`tms.storage.mode: s3`); `prod` với chế độ khác, hoặc thiếu tên bucket, thì ứng dụng không khởi động |
 | S3 `…-static` | File bản đồ PMTiles, font, kiểu bản đồ. Chỉ tiền tố `basemap/` đọc công khai; CORS cho tên miền hệ thống. Gói phát hành nằm ở `releases/`, riêng tư, máy chủ chỉ đọc (Đ-33) |
 | S3 `…-backups` | Kho pgBackRest, versioning, mã hoá; người dùng IAM thường không có quyền xoá (chính sách bucket `Deny`), phiên bản cũ giữ 30 ngày (Đ-33) |
 | ECR | Hai repository: `tms-app` (tag là mã commit, giữ 20 ảnh gần nhất) và `tms-postgres` (PostGIS + pgBackRest, tag `18-3.6-<mã băm infra/postgres>`, giữ 10 ảnh); tag không ghi đè, dùng chung cho hai môi trường (Đ-33) |
@@ -87,6 +87,16 @@ tms.example.vn {
 
 Tên miền thật chốt ở M1. Web điều phối và ứng dụng tài xế là SPA React build thành file tĩnh (Vite, không render phía máy chủ, Đ-21), được chép vào `/opt/tms/web` mỗi lần triển khai; file `index.html` và `sw.js` đặt `Cache-Control: no-cache`, các file có mã băm trong tên đặt cache 1 năm.
 
+**Thời hạn và số kết nối (ENG-602, `application.yaml`):** một dịch vụ chậm không được giữ hết kết nối cơ sở dữ liệu. Hết hạn khi đang xử lý lô sự kiện tài xế là lỗi tạm thời: ứng dụng nhận `503` và gửi lại sau (Đ-61).
+
+| Tài nguyên | Giới hạn |
+| --- | --- |
+| Mở kết nối tới S3 | 2 giây |
+| Hỏi thông tin tệp, xoá, đọc và ghi ảnh bằng chứng (tối đa 2 MB) | 10 giây cho cả lời gọi, gồm thử lại |
+| Đọc và ghi tệp xuất, giấy tờ | 60 giây cho cả lời gọi, gồm thử lại |
+| Số lần gọi S3 | 2 |
+| Bể kết nối PostgreSQL của ứng dụng | 20 trên 50 (`max_connections`); chờ kết nối tối đa 5 giây |
+
 ## Quy trình CI/CD
 
 GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong GitHub). Nhánh `master` (Đ-30) luôn triển khai được; mọi thay đổi đi qua pull request.
@@ -103,7 +113,7 @@ GitHub Actions, xác thực với AWS bằng OIDC (không lưu khoá AWS trong G
 
 1. `./mvnw -B -DskipTests package` tạo JAR, rồi build ảnh Docker ARM64 (`docker buildx`, base `amazoncorretto:25-al2023-headless`) chép JAR vào ảnh, gắn tag là mã commit, Trivy quét ảnh, đẩy lên ECR. Build hai ứng dụng giao diện thành gói file tĩnh.
 2. Đóng gói phát hành (file tĩnh, `compose.yaml`, `Caddyfile`, script) lên `s3://<bucket static>/releases/<mã commit>/`, rồi triển khai `staging` qua SSM Run Command: `deploy.sh` tải gói, sinh `.env` từ SSM, `docker compose pull && docker compose up -d`, kiểm đường sao lưu, đổi file tĩnh. Flyway chạy khi ứng dụng khởi động. Máy `staging` đang tắt thì workflow bật rồi tắt lại (Đ-33).
-3. Kiểm tra nhanh sau triển khai: `/actuator/health`, đăng nhập bằng tài khoản kiểm thử, mở màn hình điều phối, gửi một sự kiện tài xế giả; cảnh báo nếu tham số `sos.hotline` còn trống (Đ-19). Trước P04 chỉ kiểm `/actuator/health` (Đ-33).
+3. Kiểm tra nhanh sau triển khai: `/actuator/health`, đăng nhập bằng tài khoản kiểm thử, mở màn hình điều phối, gửi một sự kiện tài xế giả, tải một ảnh thử lên S3 bằng địa chỉ ký sẵn, xuất và tải một file Excel không có đơn nào; cảnh báo nếu tham số `sos.hotline` còn trống (Đ-19). Trước P04 chỉ kiểm `/actuator/health` (Đ-33).
 
 **Triển khai chính thức:**
 

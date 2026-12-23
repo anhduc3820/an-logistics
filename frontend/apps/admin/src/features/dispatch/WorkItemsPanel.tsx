@@ -7,6 +7,7 @@ import { Button, Card, Input, Modal, Popconfirm, Space, Table, Tag } from 'antd'
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useMe } from '../auth/useMe';
+import { UndeliveredEventDialog } from './UndeliveredEventDialog';
 import { DISPATCH_VI } from './vi';
 import { formatWorkItemTitle } from './workItemText';
 import { PageTitle } from '../../lib/PageTitle';
@@ -15,11 +16,14 @@ type WorkItem = components['schemas']['WorkItemView'];
 
 const RETURN_MODES = ['ATTACH_TO_TRIP', 'REDELIVER', 'MANUAL'] as const;
 type ReturnMode = (typeof RETURN_MODES)[number];
+/** Việc này chỉ đóng khi thao tác của tài xế được nhập bù hoặc bỏ qua (Đ-62). */
+const UNDELIVERED = 'UndeliveredEvent';
 
 export function WorkItemsPanel() {
   const me = useMe().data;
   const [closing, setClosing] = useState<WorkItem>();
   const [note, setNote] = useState('');
+  const [undeliveredId, setUndeliveredId] = useState<string>();
   const query = useQuery({
     queryKey: ['work-items'],
     queryFn: async () =>
@@ -142,20 +146,41 @@ export function WorkItemsPanel() {
                         button
                       );
                     })}
-                  <Button
-                    size="small"
-                    onClick={() => {
-                      setClosing(row);
-                    }}
-                  >
-                    {DISPATCH_VI.closeItem}
-                  </Button>
+                  {row.sourceRefType === UNDELIVERED ? (
+                    <Can permission="trip.backfill">
+                      <Button
+                        size="small"
+                        onClick={() => {
+                          setUndeliveredId(row.sourceRefId);
+                        }}
+                      >
+                        {DISPATCH_VI.undelivered.open}
+                      </Button>
+                    </Can>
+                  ) : (
+                    <Button
+                      size="small"
+                      onClick={() => {
+                        setClosing(row);
+                      }}
+                    >
+                      {DISPATCH_VI.closeItem}
+                    </Button>
+                  )}
                 </Space>
               </Can>
             ),
           },
         ]}
       />
+      {undeliveredId ? (
+        <UndeliveredEventDialog
+          eventId={undeliveredId}
+          onClose={() => {
+            setUndeliveredId(undefined);
+          }}
+        />
+      ) : null}
       <Modal
         open={Boolean(closing)}
         title={DISPATCH_VI.closeItem}

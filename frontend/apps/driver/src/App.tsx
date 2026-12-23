@@ -2,10 +2,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { deletePushSubscription, type DriverBootstrapData, logoutDriver } from './api/driverApi.js';
 import {
+  blobsOf,
+  countForeignEvents,
   driverDb,
+  eventsOf,
   getOrCreateDbDeviceId,
-  hasPendingOutbox,
   isPendingOverdue,
+  type OutboxStatus,
+  readOwner,
   recordDriverAction,
 } from './db/driverDb.js';
 import { captureActionLocation, ShiftLocationWatcher } from './location/locationService.js';
@@ -14,19 +18,30 @@ import { tripIdFromUrl } from './pwa/pushMessage.js';
 import { registerDriverServiceWorker, type SwUpdateHandle } from './pwa/registerSw.js';
 import { ConsentScreen } from './screens/ConsentScreen.js';
 import { LOCAL_SHIFT_KEY } from './trips/localEffects.js';
+import { isPhotoLoss } from './trips/photoRetake.js';
 import { useInShift } from './trips/useInShift.js';
 import { type DriverTab } from './screens/EmergencyBar.js';
-import { DriverHomeScreen } from './screens/DriverHomeScreen.js';
+import { DriverHomeScreen, type LogoutConsent } from './screens/DriverHomeScreen.js';
 import { DriverLoginScreen } from './screens/DriverLoginScreen.js';
 import { InstallGuideScreen } from './screens/InstallGuideScreen.js';
 import { TripDetailScreen } from './screens/TripDetailScreen.js';
 import { UpdateRequiredScreen } from './screens/UpdateRequiredScreen.js';
 import { type SessionOutcome, resolveSession } from './session/resolveSession.js';
-import { forgetSession, saveCachedSession } from './session/sessionCache.js';
-import { DriverSyncEngine } from './sync/syncEngine.js';
+import { endSession, forgetSession, saveCachedSession } from './session/sessionCache.js';
+import { type LogoutCheck } from './sync/handover.js';
+import { DriverSyncEngine, SYNC_INTERVAL_MS } from './sync/syncEngine.js';
 import { vi } from './vi.js';
 
-type ScreenState = 'loading' | 'install-guide' | 'login' | 'consent' | 'home' | 'upgrade-required';
+type ScreenState =
+  'loading' | 'install-guide' | 'login' | 'consent' | 'home' | 'upgrade-required' | 'storage-error';
+
+/** Việc của người đang dùng máy; việc của người khác đếm riêng. */
+const ownEvents = async (status: OutboxStatus) =>
+  eventsOf(driverDb, await readOwner(driverDb), [status]);
+
+/** IndexedDB không mở hoặc không nâng cấp được (thường do máy hết bộ nhớ): báo rõ, dữ liệu cũ vẫn còn. */
+const openSession = (): Promise<SessionOutcome | { screen: 'storage-error' }> =>
+  resolveSession(driverDb).catch(() => ({ screen: 'storage-error' as const }));
 
 export function App() {
   const iosBlocked = isIosStandaloneBlocked();
@@ -47,11 +62,21 @@ export function App() {
   const [tab, setTab] = useState<DriverTab>('trips');
   const [homeNotice, setHomeNotice] = useState<string | null>(null);
   const [hasConflict, setHasConflict] = useState(false);
+  const [handedOverCount, setHandedOverCount] = useState(0);
 
-  const pendingCount =
-    useLiveQuery(() => driverDb.outbox.where('status').equals('PENDING').count(), []) ?? 0;
-  const rejectedCount =
-    useLiveQuery(() => driverDb.outbox.where('status').equals('REJECTED').count(), []) ?? 0;
+  const pendingCount = useLiveQuery(async () => (await ownEvents('PENDING')).length, []) ?? 0;
+  const rejectedCount = useLiveQuery(async () => (await ownEvents('REJECTED')).length, []) ?? 0;
+  const quarantinedCount =
+    useLiveQuery(
+      async () => (await ownEvents('QUARANTINED')).filter((e) => !isPhotoLoss(e)).length,
+      [],
+    ) ?? 0;
+  const lostPhotoCount =
+    useLiveQuery(
+      async () => (await blobsOf(driverDb, await readOwner(driverDb), 'FAILED')).length,
+      [],
+    ) ?? 0;
+  const foreignCount = useLiveQuery(() => countForeignEvents(driverDb), []) ?? 0;
   const warnMinutes = bootstrap?.settings.syncPendingWarnMin ?? 30;
   const pendingOverdue =
     useLiveQuery(() => isPendingOverdue(driverDb, warnMinutes), [warnMinutes]) ?? false;
@@ -69,12 +94,16 @@ export function App() {
           setOpenTripId(null);
           setHomeNotice(null);
           setHasConflict(false);
+          setHandedOverCount(0);
           setBootstrap(null);
           setScreen('login');
           void forgetSession(driverDb);
         },
         onSyncStateChange: (syncing) => {
           setIsSyncing(syncing);
+        },
+        onHandedOver: (count) => {
+          setHandedOverCount((prev) => prev + count);
         },
       }),
     [],
@@ -93,7 +122,7 @@ export function App() {
     [syncEngine],
   );
 
-  const showSession = useCallback((outcome: SessionOutcome) => {
+  const showSession = useCallback((outcome: SessionOutcome | { screen: 'storage-error' }) => {
     if ('bootstrap' in outcome) {
       setDriverName(outcome.driverName);
       setBootstrap(outcome.bootstrap);
@@ -146,13 +175,30 @@ export function App() {
     };
   }, [screen, syncEngine]);
 
+  // Bản quá cũ vẫn phải gửi được SOS (EP-004-V26)
+  useEffect(() => {
+    if (screen !== 'upgrade-required') {
+      return;
+    }
+    const send = () => {
+      if (navigator.onLine) {
+        void syncEngine.sendWaitingSos();
+      }
+    };
+    send();
+    const timer = setInterval(send, SYNC_INTERVAL_MS);
+    return () => {
+      clearInterval(timer);
+    };
+  }, [screen, syncEngine]);
+
   useEffect(() => {
     if (iosBlocked) {
       return;
     }
     const state = { cancelled: false };
     void (async () => {
-      const outcome = await resolveSession(driverDb);
+      const outcome = await openSession();
       if (!state.cancelled) {
         showSession(outcome);
       }
@@ -187,9 +233,10 @@ export function App() {
     const openShift = bootstrap?.openShift ?? null;
     setBootstrap((prev) => (prev ? { ...prev, openShift: null } : prev));
     if (navigator.onLine) {
-      await syncEngine.syncNow();
+      await syncEngine.syncAndWait();
     }
-    const rejected = (await driverDb.outbox.get(event.eventId))?.status === 'REJECTED';
+    // Sự kiện bị từ chối có thể đã rời máy vì vừa bàn giao cho văn phòng
+    const rejected = syncEngine.wasRefused(event.eventId);
     if (rejected) {
       setBootstrap((prev) => (prev ? { ...prev, openShift } : prev));
     }
@@ -230,6 +277,13 @@ export function App() {
     pendingCount,
     pendingOverdue,
     warnMinutes,
+    quarantinedCount,
+    lostPhotoCount,
+    foreignCount,
+    handedOverCount,
+    onDismissHandedOver: () => {
+      setHandedOverCount(0);
+    },
     conflict: hasConflict,
     onDismissConflict: () => {
       setHasConflict(false);
@@ -237,12 +291,16 @@ export function App() {
   };
 
   const handleSyncNow = () => {
-    void syncEngine.syncNow();
+    void syncEngine.syncNow('manual');
   };
 
-  const handleLogout = async () => {
-    if (await hasPendingOutbox(driverDb)) {
-      return;
+  const handleLogout = async (consent: LogoutConsent): Promise<LogoutCheck> => {
+    // Lỗi ngoài dự kiến (thường là bộ nhớ máy): giữ mọi thứ và chờ
+    const check = await syncEngine
+      .syncForLogout(consent.giveUpPhotos)
+      .catch((): LogoutCheck => ({ state: 'WAITING' }));
+    if (check.state !== 'READY' || check.left > consent.left) {
+      return check;
     }
     syncEngine.stop();
     try {
@@ -250,14 +308,16 @@ export function App() {
       await deletePushSubscription(await getOrCreateDbDeviceId(driverDb)).catch(() => undefined);
       await logoutDriver();
     } finally {
-      await forgetSession(driverDb);
+      await endSession(driverDb);
       setOpenTripId(null);
       setHomeNotice(null);
       setHasConflict(false);
+      setHandedOverCount(0);
       setBootstrap(null);
       setDriverName('');
       setScreen('login');
     }
+    return check;
   };
 
   if (screen === 'install-guide') {
@@ -272,13 +332,13 @@ export function App() {
   }
 
   if (screen === 'upgrade-required') {
-    return <UpdateRequiredScreen />;
+    return <UpdateRequiredScreen db={driverDb} />;
   }
 
   if (screen === 'login') {
     return (
       <DriverLoginScreen
-        onSuccess={() => void resolveSession(driverDb).then(showSession)}
+        onSuccess={() => void openSession().then(showSession)}
         onShowInstallGuide={() => {
           setScreen('install-guide');
         }}
@@ -349,6 +409,11 @@ export function App() {
         isOnline={isOnline}
         pendingCount={pendingCount}
         rejectedCount={rejectedCount}
+        quarantinedCount={quarantinedCount}
+        lostPhotoCount={lostPhotoCount}
+        foreignCount={foreignCount}
+        handedOverCount={handedOverCount}
+        onDismissHandedOver={syncStatus.onDismissHandedOver}
         pendingOverdue={pendingOverdue}
         isSyncing={isSyncing}
         swUpdate={swUpdate}
@@ -377,7 +442,13 @@ export function App() {
         <h1>{vi.appName}</h1>
       </header>
       <main className="driver-main">
-        <p>{vi.loading}</p>
+        {screen === 'storage-error' ? (
+          <div className="error-box" role="alert">
+            {vi.storageError}
+          </div>
+        ) : (
+          <p>{vi.loading}</p>
+        )}
       </main>
     </div>
   );

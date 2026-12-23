@@ -24,6 +24,8 @@ public final class WorkItemViews {
             Instant openedAt,
             @Nullable Instant closedAt,
             @Nullable String resolutionNote,
+            @Nullable String sourceRefType,
+            @Nullable UUID sourceRefId,
             long version) {}
 
     private WorkItemViews() {}
@@ -42,6 +44,8 @@ public final class WorkItemViews {
                 row.openedAt(),
                 row.closedAt(),
                 row.resolutionNote(),
+                row.sourceRefType(),
+                row.sourceRefId(),
                 row.version());
     }
 

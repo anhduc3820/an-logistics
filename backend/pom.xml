@@ -166,6 +166,11 @@
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
         </dependency>
+        <!-- HTTP client mặc định của S3; khai báo để đặt thời hạn kết nối (ENG-602), phiên bản theo BOM awssdk -->
+        <dependency>
+            <groupId>software.amazon.awssdk</groupId>
+            <artifactId>apache5-client</artifactId>
+        </dependency>
         <!-- Gửi email cho khách hàng qua Amazon SES (ADR-28, PLT-07); cùng nhóm phiên bản awssdk với S3 và CloudWatch -->
         <dependency>
             <groupId>software.amazon.awssdk</groupId>

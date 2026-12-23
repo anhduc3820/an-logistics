@@ -87,6 +87,11 @@ jobs:
             --query 'Reservations[].Instances[].InstanceId' --output text)
           bash infra/ci/ssm-deploy.sh prod "$SHA" "$instance" "$PROD_BUCKET"
       - name: kiểm tra nhanh từ bên ngoài
+        env: # tài khoản kiểm thử; chưa đặt secret thì smoke.sh ghi rõ phần bỏ qua
+          SMOKE_PHONE: ${{ secrets.PROD_SMOKE_PHONE }}
+          SMOKE_PASSWORD: ${{ secrets.PROD_SMOKE_PASSWORD }}
+          SMOKE_DRIVER_PHONE: ${{ secrets.PROD_SMOKE_DRIVER_PHONE }}
+          SMOKE_DRIVER_PASSWORD: ${{ secrets.PROD_SMOKE_DRIVER_PASSWORD }}
         run: bash infra/bin/smoke.sh "https://$DOMAIN"
       - name: cách quay lại
         if: failure()

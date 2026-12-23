@@ -147,6 +147,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "POST /api/v1/driver/events:batch",
                     "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"events\":[]}"),
             Map.entry(
+                    "POST /api/v1/driver/events/undeliverable",
+                    "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"events\":[]}"),
+            Map.entry(
                     "POST /api/v1/driver/client-logs",
                     "{\"deviceId\":\"0193a6d1-7c2e-7b10-9f3e-2b8c1d4e5f60\",\"entries\":[{\"level\":\"WARN\",\"code\":\"STORAGE_PERSIST_DENIED\",\"message\":\"Trình duyệt từ chối lưu bền\"}]}"),
             // P08: order
@@ -198,6 +201,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
             Map.entry(
                     "POST /api/v1/trips/{id}/transfer",
                     "{\"reasonCode\":\"BREAKDOWN\",\"reasonNote\":\"Hỏng\",\"version\":0}"),
+            Map.entry(
+                    "POST /api/v1/undelivered-events/{id}/resolve",
+                    "{\"resolution\":\"DISMISSED\",\"note\":\"x\",\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/assign", "{\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/close", "{\"resolutionNote\":\"x\",\"version\":0}"),
             Map.entry("POST /api/v1/work-items/{id}/resolve-return", "{\"mode\":\"MANUAL\",\"version\":0}"),

@@ -22,7 +22,7 @@ Bộ tài liệu này, cùng [file đính chính](dinh-chinh-dac-ta.md), là că
 | [10. Kế hoạch đợt & truy vết](10-ke-hoach-dot.md) | Nội dung 8 đợt, ánh xạ chức năng – phân hệ – API – kiểm thử | Lập kế hoạch đợt, nghiệm thu |
 | [11. Nhật ký quyết định (ADR)](11-adr.md) | Các quyết định kiến trúc, lý do và phương án đã loại | Trước khi đổi một quyết định |
 
-Tài liệu đi kèm: [báo cáo công nghệ](bao-cao-cong-nghe.md) (công nghệ cho từng chức năng), [đính chính đặc tả](dinh-chinh-dac-ta.md) (nhật ký các chỗ đã sửa), [`adr/`](adr/) (mỗi ADR một file, ADR-01…ADR-26; mục lục ở [tab 11](11-adr.md)), [kế hoạch triển khai mã](plan/README.md) (18 phase cho AI agent, chỉ sắp thứ tự việc; vênh với các tab thì các tab đúng).
+Tài liệu đi kèm: [báo cáo công nghệ](bao-cao-cong-nghe.md) (công nghệ cho từng chức năng), [đính chính đặc tả](dinh-chinh-dac-ta.md) (nhật ký các chỗ đã sửa), [`adr/`](adr/) (mỗi ADR một file, ADR-01…ADR-28; mục lục ở [tab 11](11-adr.md)), [kế hoạch cải tiến](improvement-plan/00-overview.md) và [quy trình làm việc](engineering/README.md) (chỉ sắp thứ tự việc; vênh với các tab thì các tab đúng). Mã Pxx trong các tab thuộc kế hoạch phase cũ, đã gỡ ngày 2026-12-22, còn trong lịch sử git.
 
 ### Quy ước chung
 
@@ -36,7 +36,7 @@ Tài liệu đi kèm: [báo cáo công nghệ](bao-cao-cong-nghe.md) (công ngh�
 
 Giai đoạn 1 xây 40 chức năng cho 5 vai trò (Quản trị, Điều phối, Kế toán – Đối soát, Ban giám đốc, Tài xế), gồm 4 thành phần: web điều phối, ứng dụng web cho tài xế (PWA), máy chủ API, kết nối thiết bị giám sát hành trình. Mô hình dữ liệu làm đầy đủ từ đầu; giao diện chỉ làm phần đang cần.
 
-**Kéo lên từ giai đoạn 2 sau khảo sát (Đ-46):** đơn định kỳ ORD-06 (P21, đã có mã, Đ-53; chưa chạy trên `staging`); đường dẫn theo dõi cho khách TRK-04 và thông báo email cho khách PLT-07 (P22, đã có mã, Đ-54; chưa chạy trên `staging`, Zalo ZNS chờ Zalo OA); chưa hiện thực: phần thu hồi vỏ pallet của MDM-09 (P25). Ứng dụng tài xế lên kho ứng dụng sau bản phát hành đầu (ADR-27, P23).
+**Kéo lên từ giai đoạn 2 sau khảo sát (Đ-46):** đơn định kỳ ORD-06 (P21, đã có mã, Đ-53; chưa chạy trên `staging`); đường dẫn theo dõi cho khách TRK-04 và thông báo email cho khách PLT-07 (P22, đã có mã, Đ-54; chưa chạy trên `staging`, Zalo ZNS chờ Zalo OA); phần thu hồi vỏ pallet của MDM-09 (P25, đã có mã, Đ-50; chưa chạy trên `staging`). Ứng dụng tài xế lên kho ứng dụng sau bản phát hành đầu (ADR-27, P23).
 
 **Không làm ở giai đoạn 1** (nhưng dữ liệu và cấu trúc phải sẵn sàng): các chức năng còn lại của giai đoạn 2, 8 chức năng giai đoạn 3; tính cước, phụ phí, chi phí chuyến, lương chuyến; hoá đơn điện tử, kết nối kế toán, thu hộ (COD); ứng dụng Android/iOS ở bản phát hành đầu; gửi SMS, WeChat (email theo ADR-28; Zalo ZNS chỉ khi khách có Official Account).
 

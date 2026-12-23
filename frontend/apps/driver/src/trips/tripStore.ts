@@ -1,5 +1,5 @@
 import { type DriverTrip, type DriverTripsPage } from '../api/driverApi.js';
-import { type TmsDriverDb } from '../db/driverDb.js';
+import { localEffectEvents, readOwner, type TmsDriverDb } from '../db/driverDb.js';
 import { replayPendingEffects } from './localEffects.js';
 
 export const TRIPS_CURSOR_KEY = 'tripsCursor';
@@ -35,7 +35,7 @@ async function putTrip(db: TmsDriverDb, trip: DriverTrip, nowIso: string): Promi
   await saveAckedVersion(db, trip.id, acked);
   // Thao tác còn trong hàng chờ chưa tới máy chủ: giữ kết quả của nó trên máy
   const pending = new Set(
-    (await db.outbox.where('status').equals('PENDING').toArray())
+    (await localEffectEvents(db, await readOwner(db)))
       .filter((event) => event.tripId === trip.id)
       .map((event) => event.type),
   );
@@ -78,36 +78,42 @@ async function putTrip(db: TmsDriverDb, trip: DriverTrip, nowIso: string): Promi
 export async function applyTripsPage(
   db: TmsDriverDb,
   page: DriverTripsPage,
-  isStale: () => boolean = () => false,
+  isStale: () => boolean | Promise<boolean> = () => false,
 ): Promise<boolean> {
-  return db.transaction('rw', [db.trips, db.stops, db.tasks, db.meta, db.outbox], async () => {
-    // Kiểm trong giao dịch: trang về sau khi đã đăng xuất thì không được ghi lại (BR-19)
-    if (isStale()) {
-      return false;
-    }
-    const nowIso = new Date().toISOString();
-    for (const trip of page.trips) {
-      await putTrip(db, trip, nowIso);
-    }
+  return db.transaction(
+    'rw',
+    [db.trips, db.stops, db.tasks, db.meta, db.outbox, db.handedOver],
+    async () => {
+      // Kiểm trong giao dịch: trang về sau khi đã đăng xuất hoặc đổi người thì không được ghi lại (BR-19)
+      if (await isStale()) {
+        return false;
+      }
+      const nowIso = new Date().toISOString();
+      for (const trip of page.trips) {
+        await putTrip(db, trip, nowIso);
+      }
 
-    const visible = new Set(page.visibleTripIds);
-    const localIds = (await db.trips.toCollection().primaryKeys()).map(String);
-    for (const id of localIds.filter((id) => !visible.has(id))) {
-      await db.trips.delete(id);
-      await removeTripRows(db, id);
-      await db.meta.delete(`${ACKED_PREFIX}${id}`);
-    }
+      const visible = new Set(page.visibleTripIds);
+      const localIds = (await db.trips.toCollection().primaryKeys()).map(String);
+      for (const id of localIds.filter((id) => !visible.has(id))) {
+        await db.trips.delete(id);
+        await removeTripRows(db, id);
+        await db.meta.delete(`${ACKED_PREFIX}${id}`);
+      }
 
-    const local = new Set(localIds);
-    page.trips.forEach((trip) => local.add(trip.id));
-    const missing = page.visibleTripIds.some((id) => !local.has(id));
-    if (missing) {
-      await db.meta.delete(TRIPS_CURSOR_KEY);
-    } else {
-      await db.meta.put({ key: TRIPS_CURSOR_KEY, value: page.nextCursor });
-    }
-    return missing;
-  });
+      await db.handedOver.filter((ev) => ev.tripId !== null && !visible.has(ev.tripId)).delete();
+
+      const local = new Set(localIds);
+      page.trips.forEach((trip) => local.add(trip.id));
+      const missing = page.visibleTripIds.some((id) => !local.has(id));
+      if (missing) {
+        await db.meta.delete(TRIPS_CURSOR_KEY);
+      } else {
+        await db.meta.put({ key: TRIPS_CURSOR_KEY, value: page.nextCursor });
+      }
+      return missing;
+    },
+  );
 }
 
 /** Đăng xuất: không để chuyến và người liên hệ nằm lại trên máy. */

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vites
 import { type DriverEventsBatchOutcome } from '../api/driverApi.js';
 import { type LocalBlob, recordDriverAction, TmsDriverDb } from '../db/driverDb.js';
 import { DriverSyncEngine, type SyncTransport } from './syncEngine.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 function blob(eventId: string, key: string): LocalBlob {
   return {
@@ -19,8 +20,9 @@ function blob(eventId: string, key: string): LocalBlob {
 
 describe('Ảnh lên S3 trước, sự kiện gửi sau (tab 5 § đồng bộ, DRV-05)', () => {
   let db: TmsDriverDb;
-  beforeEach(() => {
+  beforeEach(async () => {
     db = new TmsDriverDb(`tms-blob-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
   });
   afterEach(async () => {
     await db.delete();
@@ -146,7 +148,7 @@ describe('Ảnh lên S3 trước, sự kiện gửi sau (tab 5 § đồng bộ, 
     await engine.syncNow();
     expect((await db.outbox.get('ev-sos'))?.status).toBe('PENDING');
 
-    await engine.syncNow();
+    await engine.syncNow('manual');
     expect(await db.outbox.count()).toBe(0);
   });
 

@@ -76,6 +76,7 @@ printf '/tms/staging/%s\t%s\n' \
   config/bucket-proofs ex-staging-proofs config/bucket-static ex-staging-static \
   config/bucket-backups ex-staging-backups config/java-xmx 512m config/pg-shared-buffers 256MB \
   config/redis-maxmemory 64mb config/db-url jdbc:postgresql://db:5432/tms \
+  config/push-sender none config/mail-sender none config/tracking-provider none config/geocoding-provider none \
   db/postgres-password a db/owner-password b db/app-password c db/readonly-password d redis/password e >"$PARAMS"
 
 # --- gói phát hành giả

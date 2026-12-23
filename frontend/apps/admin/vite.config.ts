@@ -13,5 +13,28 @@ export default defineConfig({
       '^/[pt]/': { target: 'http://localhost:8080' },
     },
   },
-  test: { environment: 'jsdom', setupFiles: ['./src/test-setup.ts'], testTimeout: 15_000 },
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test-setup.ts'],
+    testTimeout: 15_000,
+    coverage: {
+      // Các trang dùng `useForm` và lược đồ của chúng (ENG-606); thêm trang có biểu mẫu thì thêm vào đây
+      include: [
+        'src/features/auth/{ChangePasswordPage,LoginPage}.tsx',
+        'src/features/fleet/{DriversPage,VehiclesPage}.tsx',
+        'src/features/masterdata/{CarriersPage,ContractsPage,CustomersPage,LocationsPage,VehicleTypesPage}.tsx',
+        'src/features/orders/{OrderFormPage.tsx,orderForm.ts}',
+        'src/features/platform/{ReasonCodesPage,UsersPage}.tsx',
+        'src/features/recurring-orders/{RecurringOrderFormPage.tsx,recurringForm.ts}',
+      ],
+      reporter: ['text', 'json-summary'],
+      // Mức đo ngày 2026-12-23 (ENG-606): chỉ được tăng
+      thresholds: {
+        lines: 14,
+        branches: 17,
+        'src/features/orders/orderForm.ts': { lines: 84, branches: 70 },
+        'src/features/recurring-orders/recurringForm.ts': { lines: 95, branches: 78 },
+      },
+    },
+  },
 });

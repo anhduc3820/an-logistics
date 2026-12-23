@@ -1,4 +1,18 @@
+import { randomUUID } from 'node:crypto';
 import { expect, type Page, test } from '@playwright/test';
+import {
+  ADMIN_PHONE,
+  DISPATCHER_PHONE,
+  dispatchedTrip,
+  driverPhone,
+  evt,
+  get,
+  login,
+  sendEvents,
+  stopEvents,
+  type TripView,
+  uploadPhoto,
+} from './support/api';
 
 /**
  * Luồng 3 đến hết các điểm (tab 9; P11-T05, DRV-03/04/05): nhận chuyến, mở giấy vận tải khi máy bay, bắt đầu
@@ -17,7 +31,7 @@ test.use({
 
 /**
  * Khung camera đôi khi trống, nghi do PhotoField gán `srcObject` trong requestAnimationFrame trước khi thẻ video được
- * vẽ (chưa kiểm chứng; ghi chú lỗi ở docs/plan/README.md). Đóng rồi mở lại camera như tài xế sẽ làm; bỏ vòng này khi đã sửa.
+ * vẽ (chưa kiểm chứng; sửa ở ENG-206, EP-012-T01). Đóng rồi mở lại camera như tài xế sẽ làm; bỏ vòng này khi đã sửa.
  */
 async function openCameraWithPicture(page: Page, label: RegExp): Promise<void> {
   const video = page.locator('video.camera-preview');
@@ -137,4 +151,82 @@ test('bắt đầu chuyến rồi làm hết các điểm với đủ bằng ch�
     await expect(big(name)).toBeHidden();
   }
   await expect(page.getByText('Đã đồng bộ tất cả')).toBeVisible({ timeout: 30_000 });
+});
+
+/** TC-105-E1 (EP-003-T04): S3 từ chối hẳn một ảnh; điểm sau vẫn tới văn phòng, chụp lại thì việc cũ được gửi. */
+test.describe('một ảnh không tải lên được', () => {
+  // Service worker nhận yêu cầu trước thì page.route không thấy
+  test.use({ serviceWorkers: 'block' });
+
+  test('điểm sau vẫn được ghi nhận và chụp lại được ảnh', async ({ page }) => {
+    const [admin, dispatcher, driver] = await Promise.all([
+      login(ADMIN_PHONE),
+      login(DISPATCHER_PHONE),
+      login(driverPhone(8), 'DRIVER_PWA'),
+    ]);
+    const { tripId } = await dispatchedTrip(dispatcher, admin, '51C-900.24', driverPhone(8), {
+      pickupMinPhotos: 1,
+    });
+    const view = await get<TripView>(driver, `/api/v1/driver/trips/${tripId}`);
+    const t0 = Date.now() - 120_000;
+    const at = (s: number) => new Date(t0 + s * 1000);
+    const setup = [
+      evt('TRIP_ACCEPTED', tripId, at(0)),
+      evt('TRIP_STARTED', tripId, at(5), {
+        odometerKm: 1000,
+        odometerPhotoKey: await uploadPhoto(driver),
+      }),
+      ...stopEvents(tripId, view.stops[0], at(10)).slice(0, 2),
+    ];
+    const results = await sendEvents(driver, setup, randomUUID());
+    expect(results.every((r) => r.startsWith('APPLIED'))).toBe(true);
+
+    // S3 thật trả 403 kèm header CORS; thiếu header thì trình duyệt coi là lỗi mạng
+    const photoUpload = /\/proofs\/.*[?&]X-Amz-/;
+    await page.route(photoUpload, async (route) => {
+      if (route.request().method() === 'PUT') {
+        await route.fulfill({ status: 403, headers: { 'access-control-allow-origin': '*' } });
+      } else {
+        await route.continue();
+      }
+    });
+
+    await page.goto(DRIVER_URL);
+    await page.getByPlaceholder('0901234567 hoặc +84901234567').fill(driverPhone(8));
+    await page
+      .getByPlaceholder('Nhập mật khẩu')
+      .fill(process.env['E2E_PASSWORD'] ?? 'AnLog!2026#Demo');
+    await page.getByRole('button', { name: 'Đăng nhập' }).click();
+    const code = (await get(dispatcher, `/api/v1/trips/${tripId}`)).code as string;
+    const decline = page.getByRole('button', { name: 'Không chia sẻ vị trí, tiếp tục' });
+    const trip = page.getByRole('button', { name: new RegExp(code) });
+    await expect(decline.or(trip)).toBeVisible();
+    if (await decline.isVisible()) {
+      await decline.click();
+    }
+    await trip.click();
+
+    await page.getByRole('button', { name: 'Hoàn thành việc', exact: true }).click();
+    await fulfilProofs(page);
+    await page.getByRole('button', { name: 'Rời điểm', exact: true }).click();
+    await page.getByRole('button', { name: 'Đã tới điểm', exact: true }).click();
+
+    const lost = page.getByRole('alert', { name: 'Ảnh không gửi được, hãy chụp lại' });
+    await expect(lost).toBeVisible({ timeout: 30_000 });
+    await expect
+      .poll(
+        async () =>
+          (await get(dispatcher, `/api/v1/trips/${tripId}`)).stops.map(
+            (s: { status: string }) => s.status,
+          ),
+        { timeout: 60_000 },
+      )
+      .toContain('ARRIVED');
+
+    await page.unroute(photoUpload);
+    await openCameraWithPicture(page, /^Chụp ảnh: 1\. /);
+    await page.getByRole('button', { name: 'Chụp', exact: true }).click();
+    await expect(lost).toBeHidden();
+    await expect(page.getByText('Đã đồng bộ tất cả')).toBeVisible({ timeout: 30_000 });
+  });
 });

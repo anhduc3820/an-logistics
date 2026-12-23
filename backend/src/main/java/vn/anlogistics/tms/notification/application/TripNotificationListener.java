@@ -20,6 +20,7 @@ import vn.anlogistics.tms.shared.events.dispatch.TripRejected;
 import vn.anlogistics.tms.shared.events.execution.IncidentReported;
 import vn.anlogistics.tms.shared.events.execution.SosRaised;
 import vn.anlogistics.tms.shared.events.execution.StopIssueReported;
+import vn.anlogistics.tms.shared.events.execution.UndeliveredEventReceived;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.SystemOnly;
 
@@ -151,6 +152,25 @@ class TripNotificationListener {
                     event.tripId(),
                     "Incident",
                     event.incidentId()));
+        }
+    }
+
+    /** Đ-62: SOS bị từ chối và được bàn giao vẫn báo như SOS thường; loại khác chỉ có việc cần xử lý. */
+    @SystemOnly
+    @ApplicationModuleListener
+    void on(UndeliveredEventReceived event) {
+        if (!"SOS_RAISED".equals(event.type()) || !processedEvents.firstTime(LISTENER_NAME, event.eventId())) {
+            return;
+        }
+        for (UUID userId : sosRecipients(event.companyId())) {
+            notifier.notify(aboutIncident(
+                    event.companyId(),
+                    userId,
+                    "SOS",
+                    "Tài xế bấm SOS",
+                    event.tripId(),
+                    "UndeliveredEvent",
+                    event.undeliveredEventId()));
         }
     }
 

@@ -26,8 +26,9 @@ tms:
       namespace: TMS/App
       region: ${S3_REGION}
   storage:
+    mode: s3
     s3:
       region: ${S3_REGION}
       path-style-access: false
       bucket-proofs: ${S3_BUCKET_PROOFS}
-      bucket-static: ${S3_BUCKET_STATIC}
+      bucket-exports: ${S3_BUCKET_PROOFS}   # tệp xuất nằm chung bucket ảnh (Đ-35)

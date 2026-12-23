@@ -7,6 +7,7 @@ import { stopFixture, taskFixture, tripFixture } from '../trips/fixtures.js';
 import { applyTripsPage } from '../trips/tripStore.js';
 import { vi } from '../vi.js';
 import { TripDetailScreen } from './TripDetailScreen.js';
+import { claimLocalTrips } from '../session/sessionCache.js';
 
 // Camera và ô ký không chạy trong jsdom: thay bằng nút giả trả về một ảnh/chữ ký.
 vitest.mock('../media/PhotoField.js', () => ({
@@ -53,6 +54,7 @@ describe('Màn hình tại điểm (P11-T05, DRV-03/04/05; BR-10…BR-14)', () =
 
   beforeEach(async () => {
     db = new TmsDriverDb(`tms-stops-${String(Math.random())}`);
+    await claimLocalTrips(db, 'driver-1');
     await db.meta.put({ key: 'companyId', value: COMPANY });
   });
   afterEach(async () => {

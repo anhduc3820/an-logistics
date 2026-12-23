@@ -63,7 +63,10 @@ export async function post(
 }
 
 /** Khách không đòi bằng chứng, để luồng không phải chụp ảnh hay ký (bằng chứng đã có luồng 3). */
-export async function createCustomer(admin: Session): Promise<string> {
+export async function createCustomer(
+  admin: Session,
+  proofs: { pickupMinPhotos?: number } = {},
+): Promise<string> {
   const code = `E2E-${randomUUID().slice(0, 8)}`;
   const res = await post(
     admin,
@@ -75,6 +78,7 @@ export async function createCustomer(admin: Session): Promise<string> {
       deliveryMinPhotos: 0,
       signatureRequired: false,
       recipientNameRequired: false,
+      ...proofs,
     },
     201,
   );
@@ -240,8 +244,9 @@ export async function dispatchedTrip(
   admin: Session,
   plate: string,
   phone: string,
+  proofs: { pickupMinPhotos?: number } = {},
 ): Promise<{ tripId: string; orderId: string }> {
-  const orderId = await createOrder(dispatcher, await createCustomer(admin));
+  const orderId = await createOrder(dispatcher, await createCustomer(admin, proofs));
   const tripId = await createTrip(dispatcher, orderId);
   const { vehicleId, driverId } = await pickVehicleAndDriver(dispatcher, plate, phone);
   await assign(dispatcher, tripId, vehicleId, driverId);
