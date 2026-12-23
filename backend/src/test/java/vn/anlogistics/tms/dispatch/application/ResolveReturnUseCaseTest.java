@@ -72,12 +72,29 @@ class ResolveReturnUseCaseTest {
         UUID returnOrder = UUID.randomUUID();
         var item = givenItem(returnOrder);
         when(cargo.cargoOf(company, item))
-                .thenReturn(Optional.of(new ReturnCargo.Cargo(order, UUID.randomUUID(), point, null)));
+                .thenReturn(
+                        Optional.of(new ReturnCargo.Cargo(order, UUID.randomUUID(), UUID.randomUUID(), point, null)));
 
         useCase.handle(new ResolveReturnUseCase.Command(workItem, ResolveReturnUseCase.Mode.REDELIVER, null, 1L));
 
         verify(orders).cancelReturnOrder(company, returnOrder, user);
         verify(orders).redeliver(company, order, point, user);
+    }
+
+    @Test
+    void BR06_autoAttachedReturnCanBeConfirmedOrMadeManual() {
+        UUID returnOrder = UUID.randomUUID();
+        var item = givenItem(returnOrder);
+        when(cargo.cargoOf(company, item))
+                .thenReturn(
+                        Optional.of(new ReturnCargo.Cargo(order, UUID.randomUUID(), UUID.randomUUID(), null, null)));
+
+        useCase.handle(new ResolveReturnUseCase.Command(workItem, ResolveReturnUseCase.Mode.ATTACH_TO_TRIP, null, 1L));
+        verify(cargo, never()).attach(any(), any(), any(), any(), any());
+        verify(orders, never()).cancelReturnOrder(any(), any(), any());
+
+        useCase.handle(new ResolveReturnUseCase.Command(workItem, ResolveReturnUseCase.Mode.MANUAL, null, 1L));
+        verify(orders).cancelReturnOrder(company, returnOrder, user);
     }
 
     @Test

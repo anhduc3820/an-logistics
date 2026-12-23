@@ -164,6 +164,10 @@ public abstract class TripScenario extends IntegrationTestBase {
 
     /** Đơn một điểm lấy, một điểm giao, địa chỉ nhập tay có người liên hệ. */
     protected String order(Session dispatcher, UUID customerId) {
+        return order(dispatcher, customerId, orderPoints());
+    }
+
+    protected String order(Session dispatcher, UUID customerId, List<Map<String, Object>> points) {
         return as(dispatcher)
                 .body(Map.of(
                         "type",
@@ -177,7 +181,7 @@ public abstract class TripScenario extends IntegrationTestBase {
                         "totalWeightKg",
                         1000,
                         "points",
-                        orderPoints()))
+                        points))
                 .post("/api/v1/orders")
                 .then()
                 .statusCode(201)
@@ -190,7 +194,7 @@ public abstract class TripScenario extends IntegrationTestBase {
         return List.of(point(1, "PICKUP", "Kho Long Hậu"), point(2, "DELIVERY", "Đại lý A"));
     }
 
-    private static Map<String, Object> point(int seq, String type, String address) {
+    protected static Map<String, Object> point(int seq, String type, String address) {
         return Map.of(
                 "seq",
                 seq,

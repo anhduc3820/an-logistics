@@ -127,6 +127,7 @@ export const ASSIGNMENT_REASON = {
   MAX_CUSTOMERS_PER_TRIP: 'Số khách trên chuyến vượt mức cho phép',
   OVER_PALLET_CAPACITY: 'Vượt sức chứa pallet',
   DRIVER_ON_LEAVE: 'Tài xế đang nghỉ',
+  CARGO_ON_BOARD: 'Còn hàng trên xe',
 } as const satisfies Record<string, string>;
 
 export function assignmentReasonLabel(code: string): string {

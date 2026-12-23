@@ -192,6 +192,7 @@ export function StopExecution({
         <CompleteTripSheet
           db={db}
           trip={trip}
+          skipped={open.filter((s) => s.status === 'SKIPPED')}
           captureLocation={captureLocation}
           onQueued={onQueued}
           onClose={close}

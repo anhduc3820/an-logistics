@@ -26,7 +26,7 @@ import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
 /**
- * ORD-03: hẹn lại điểm giao ({@code POST /orders/{id}/reschedule}). BR-05: tạo {@code OrderPoint} mới
+ * ORD-03: hẹn lại điểm giao, hoặc điểm lấy đã thất bại (Đ-63) ({@code POST /orders/{id}/reschedule}). BR-05: tạo {@code OrderPoint} mới
  * {@code attempt_no + 1}, điểm cũ {@code FAILED} với {@code failure_party = CUSTOMER}.
  */
 @Component
@@ -97,9 +97,11 @@ public class RescheduleOrderUseCase {
                 .mapToInt(OrderStore.OrderPointRow::attemptNo)
                 .max()
                 .orElse(old.attemptNo());
-        boolean reschedulable = old.type() == OrderPointType.DELIVERY
-                && old.attemptNo() == latestAttempt
-                && OrderLifecyclePolicy.canReschedulePoint(old.status());
+        boolean deliveryOpen = OrderSupport.latestAttempts(points).stream()
+                .anyMatch(
+                        p -> p.type() == OrderPointType.DELIVERY && !p.status().isFinished());
+        boolean reschedulable = old.attemptNo() == latestAttempt
+                && OrderLifecyclePolicy.canReschedulePoint(old.type(), old.status(), deliveryOpen);
         if (!reschedulable) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }

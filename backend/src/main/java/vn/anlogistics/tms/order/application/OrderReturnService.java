@@ -68,8 +68,9 @@ class OrderReturnService {
             @Nullable String reasonCode,
             @Nullable String reasonNote,
             @Nullable List<String> photoKeys) {
-        var original =
-                store.findById(companyId, originalId).orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        // khoá đơn gốc: hai đơn trả tạo cùng lúc phải thấy nhau khi xét chép tổng
+        var original = store.findByIdForUpdate(companyId, originalId)
+                .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
         if (store.isPeriodLocked(companyId, originalId)) {
             throw new BusinessRuleViolation(ErrorCode.PERIOD_CLOSED);
         }
@@ -81,19 +82,26 @@ class OrderReturnService {
                     List.of(new FieldViolation("photoKeys", "REQUIRED", "Đơn trả hàng bắt buộc có ít nhất một ảnh")));
         }
 
-        var latest = OrderSupport.latestAttempts(store.findPoints(companyId, originalId));
+        var points = store.findPoints(companyId, originalId);
+        var latest = OrderSupport.latestAttempts(points);
         var returned = returnableDeliveries(original, latest);
         if (returned.isEmpty()) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
         var pickups =
                 latest.stream().filter(p -> p.type() == OrderPointType.PICKUP).toList();
-        // Chỉ chép tổng khi trả nguyên đơn; trả một phần thì số lượng chưa biết (điều phối nhập sau)
+        // Chỉ chép tổng khi trả nguyên đơn; đã giao hay đã trả một phần (kể cả ở lượt giao trước), hoặc không biết
+        // xe chở phần nào, thì điều phối nhập sau (Đ-63)
         boolean wholeOrder = returned.size()
                         == latest.stream()
                                 .filter(p -> p.type() == OrderPointType.DELIVERY)
                                 .count()
-                && returned.stream().noneMatch(p -> p.status() == OrderPointStatus.DONE_WITH_ISSUES);
+                && points.stream()
+                        .noneMatch(p -> p.type() == OrderPointType.DELIVERY
+                                && (p.status() == OrderPointStatus.DONE
+                                        || p.status() == OrderPointStatus.DONE_WITH_ISSUES))
+                && !store.hasReturnOrder(companyId, originalId)
+                && allGoodsTogether(pickups, returned);
         Instant now = Instant.now(clock);
         UUID returnId = ids.newId();
         String code = codeGenerator.next(companyId, CodePrefix.DH);
@@ -344,6 +352,26 @@ class OrderReturnService {
         return goodsOnBoard
                 ? deliveries.filter(p -> p.status() != OrderPointStatus.DONE).toList()
                 : List.of();
+    }
+
+    /**
+     * Đ-63 mục 8: dòng hàng không gắn theo điểm lấy, nên đơn nhiều điểm lấy chỉ biết số lượng khi mọi điểm đã lấy xong
+     * trên cùng một chuyến. Lượt giao lại có thể đã sang chuyến khác nên cũng coi là không biết.
+     */
+    private static boolean allGoodsTogether(
+            List<OrderStore.OrderPointRow> pickups, List<OrderStore.OrderPointRow> deliveries) {
+        if (pickups.size() == 1) {
+            return true;
+        }
+        return pickups.stream()
+                        .allMatch(p ->
+                                p.status() == OrderPointStatus.DONE || p.status() == OrderPointStatus.DONE_WITH_ISSUES)
+                && pickups.stream()
+                                .map(OrderStore.OrderPointRow::tripId)
+                                .distinct()
+                                .count()
+                        == 1
+                && deliveries.stream().allMatch(p -> p.attemptNo() == 1);
     }
 
     /** Đảo chiều: nơi giao còn hàng thành điểm lấy, nơi lấy cũ thành điểm giao; điểm lấy mới đứng trước (BR-02). */

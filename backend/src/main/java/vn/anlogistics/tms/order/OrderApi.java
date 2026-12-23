@@ -88,7 +88,8 @@ public interface OrderApi {
     boolean isOrderAssignable(UUID companyId, UUID orderId);
 
     /**
-     * Đơn đang chờ điều phối ({@code UNASSIGNED}, {@code RESCHEDULED}, trừ đơn cha đã tách), cũ trước.
+     * Đơn đang chờ điều phối ({@code UNASSIGNED}, {@code RESCHEDULED}, hoặc đã chạy dở mà còn điểm chưa thuộc chuyến;
+     * trừ đơn cha đã tách), cũ trước.
      * {@code pickup*} là điểm lấy đầu tiên, {@code delivery*} là điểm giao cuối cùng.
      */
     List<WaitingOrder> waitingOrders(UUID companyId, int limit);
@@ -120,6 +121,9 @@ public interface OrderApi {
      * nơi hàng đang ở, điểm giao là nơi lấy của đơn gốc. Chạy trong giao dịch của người gọi.
      */
     OnBoardReturn createOnBoardReturnOrder(UUID companyId, OnBoardReturnRequest request);
+
+    /** Các đơn trả còn hiệu lực (chưa huỷ) của đơn gốc, tạo từ việc cần xử lý lẫn tạo bằng tay. */
+    List<UUID> activeReturnOrderIds(UUID companyId, UUID originalOrderId);
 
     /**
      * @param deliveryPointId điểm giao xảy ra ngoại lệ; {@code null} khi huỷ muộn (lấy theo nơi đã lấy hàng)

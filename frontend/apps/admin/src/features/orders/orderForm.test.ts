@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  reschedulableDeliveries,
+  reschedulablePoints,
   copyFormValues,
   emptyPoint,
   orderFormDefaults,
@@ -77,7 +77,7 @@ describe('reschedulable deliveries (BR-05)', () => {
       type: 'DELIVERY' as const,
     });
 
-    const result = reschedulableDeliveries([
+    const result = reschedulablePoints([
       point(1, 'UNPLANNED'),
       point(2, 'PLANNED'),
       point(3, 'IN_PROGRESS'),
@@ -85,6 +85,25 @@ describe('reschedulable deliveries (BR-05)', () => {
     ]);
 
     expect(result.map((p) => p.seq)).toEqual([1, 4]);
+  });
+
+  it('DEC08_offersAFailedPickupOnlyWhileADeliveryIsOpen', () => {
+    const pickup = (status: 'UNPLANNED' | 'FAILED') => ({
+      seq: 1,
+      status,
+      type: 'PICKUP' as const,
+    });
+    const delivery = (status: 'UNPLANNED' | 'PLANNED' | 'DONE') => ({
+      seq: 2,
+      status,
+      type: 'DELIVERY' as const,
+    });
+    const seqs = (points: Parameters<typeof reschedulablePoints>[0]) =>
+      reschedulablePoints(points).map((p) => p.seq);
+
+    expect(seqs([pickup('FAILED'), delivery('PLANNED')])).toEqual([1]);
+    expect(seqs([pickup('FAILED'), delivery('DONE')])).toEqual([]);
+    expect(seqs([pickup('UNPLANNED'), delivery('UNPLANNED')])).toEqual([2]);
   });
 });
 

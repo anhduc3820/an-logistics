@@ -21,6 +21,8 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
@@ -340,7 +342,8 @@ class OrderRulesGapTest {
     @Test
     void BR06_allowsReturnAfterLateCancelWithGoodsPickedUp() {
         UUID id = UUID.randomUUID();
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
         when(store.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, OrderPointStatus.DONE),
@@ -355,7 +358,8 @@ class OrderRulesGapTest {
     @Test
     void BR06_rejectsReturnWhenNothingFailed() {
         UUID id = UUID.randomUUID();
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, null, false)));
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, null, false)));
         when(store.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, OrderPointStatus.UNPLANNED),
@@ -367,7 +371,7 @@ class OrderRulesGapTest {
     @Test
     void BR06_returnsOnlyTheFailedDelivery() {
         UUID id = UUID.randomUUID();
-        when(store.findById(COMPANY, id))
+        when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.DONE_WITH_ISSUES, null, "900", false)));
         when(store.findPoints(COMPANY, id))
                 .thenReturn(List.of(
@@ -387,10 +391,114 @@ class OrderRulesGapTest {
                 .isNull();
     }
 
+    /** Đ-63 mục 8, TC-204-U5: phần hàng đã có đơn trả riêng thì đơn trả sau không chép tổng của cả đơn. */
+    @Test
+    void BR06_secondReturnOrderHasNoTotals() {
+        var id = UUID.randomUUID();
+        UUID trip = UUID.randomUUID();
+        var pickup = attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE, trip);
+        var failed = attempt(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED, trip);
+        var open = attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED, null);
+        var failedToo = attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED, trip);
+
+        // chưa có đơn trả nào, hoặc đơn trả trước đã huỷ
+        when(store.hasReturnOrder(COMPANY, id)).thenReturn(false);
+        assertThat(returnWeight(id, pickup, failed, open)).isEqualByComparingTo("500");
+        assertThat(failedReturnWeight(id, pickup, failed, failedToo)).isEqualByComparingTo("500");
+
+        when(store.hasReturnOrder(COMPANY, id)).thenReturn(true);
+        assertThat(returnWeight(id, pickup, failed, open)).as("huỷ muộn").isNull();
+        assertThat(failedReturnWeight(id, pickup, failed, failedToo))
+                .as("điểm giao sau cũng thất bại")
+                .isNull();
+    }
+
+    /** Đ-63 mục 8, TC-204-U5: lượt giao trước đã giao một phần thì không biết còn bao nhiêu. */
+    @Test
+    void BR06_returnAfterAPartialDeliveryHasNoTotals() {
+        var id = UUID.randomUUID();
+        UUID trip = UUID.randomUUID();
+        var pickup = attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE, trip);
+        var partly = attempt(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.DONE_WITH_ISSUES, trip);
+
+        assertThat(failedReturnWeight(
+                        id, pickup, partly, attempt(id, 2, OrderPointType.DELIVERY, 2, OrderPointStatus.FAILED, trip)))
+                .isNull();
+        assertThat(returnWeight(
+                        id,
+                        pickup,
+                        partly,
+                        attempt(id, 2, OrderPointType.DELIVERY, 2, OrderPointStatus.UNPLANNED, null)))
+                .isNull();
+    }
+
+    /** Đ-63 mục 8, TC-204-U5: không biết xe chở phần nào của đơn nhiều điểm lấy thì để trống tổng. */
+    @Test
+    void BR06_returnOfUnknownQuantitiesHasNoTotals() {
+        UUID tripA = UUID.randomUUID();
+        UUID tripB = UUID.randomUUID();
+        var id = UUID.randomUUID();
+        var loaded = attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE, tripA);
+        var delivery = attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED, null);
+
+        assertThat(returnWeight(id, loaded, secondPickup(id, OrderPointStatus.DONE, tripB), delivery))
+                .as("hàng ở hai xe")
+                .isNull();
+        for (var status : List.of(OrderPointStatus.FAILED, OrderPointStatus.UNPLANNED, OrderPointStatus.CANCELLED)) {
+            assertThat(returnWeight(id, loaded, secondPickup(id, status, tripA), delivery))
+                    .as("điểm lấy thứ hai " + status)
+                    .isNull();
+        }
+        var redelivery = attempt(id, 3, OrderPointType.DELIVERY, 2, OrderPointStatus.UNPLANNED, null);
+        assertThat(returnWeight(id, loaded, secondPickup(id, OrderPointStatus.DONE, tripA), redelivery))
+                .as("lượt giao lại có thể đã sang chuyến khác")
+                .isNull();
+    }
+
+    @Test
+    void BR06_returnOfAllGoodsOnOneTripCopiesTheTotals() {
+        UUID trip = UUID.randomUUID();
+        var id = UUID.randomUUID();
+        var loaded = attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE, trip);
+        var delivery = attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED, null);
+
+        for (var status : List.of(OrderPointStatus.DONE, OrderPointStatus.DONE_WITH_ISSUES)) {
+            assertThat(returnWeight(id, loaded, secondPickup(id, status, trip), delivery))
+                    .isEqualByComparingTo("500");
+        }
+        // đơn một điểm lấy giữ như cũ, kể cả khi đã hẹn giao lại
+        var redelivery = attempt(id, 3, OrderPointType.DELIVERY, 2, OrderPointStatus.UNPLANNED, null);
+        assertThat(returnWeight(id, loaded, redelivery)).isEqualByComparingTo("500");
+        // giao thất bại mà tài xế chưa bấm hoàn thành lấy hàng (chủ dự án, 2026-12-24)
+        assertThat(failedReturnWeight(
+                        id,
+                        attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.IN_PROGRESS, trip),
+                        attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED, trip)))
+                .isEqualByComparingTo("500");
+    }
+
+    private BigDecimal failedReturnWeight(UUID id, OrderStore.OrderPointRow... points) {
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.FAILED, null, "500", false)));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(points));
+        return createReturn(id).totalWeightKg();
+    }
+
+    private BigDecimal returnWeight(UUID id, OrderStore.OrderPointRow... points) {
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(points));
+        return createReturn(id).totalWeightKg();
+    }
+
+    private static OrderStore.OrderPointRow secondPickup(UUID id, OrderPointStatus status, UUID tripId) {
+        return attempt(id, 2, OrderPointType.PICKUP, 1, status, tripId);
+    }
+
     @Test
     void replayedStopTaskChangedIsIgnored() {
         var registry = mock(ProcessedEventRegistry.class);
-        var listener = new StopTaskChangedListener(registry, store, recalculator, clock);
+        var listener = new StopTaskChangedListener(registry, store, recalculator, clock, ids, events);
         var event = new StopTaskChanged(
                 UUID.randomUUID(),
                 NOW,
@@ -413,7 +521,7 @@ class OrderRulesGapTest {
     @Test
     void stopTaskChangedPassesItsOccurredAtSoOlderEventsCanBeSkipped() {
         var registry = mock(ProcessedEventRegistry.class);
-        var listener = new StopTaskChangedListener(registry, store, recalculator, clock);
+        var listener = new StopTaskChangedListener(registry, store, recalculator, clock, ids, events);
         UUID orderId = UUID.randomUUID();
         UUID pointId = UUID.randomUUID();
         UUID tripId = UUID.randomUUID();
@@ -438,5 +546,74 @@ class OrderRulesGapTest {
 
         verify(store)
                 .updatePointFromStopTask(COMPANY, pointId, OrderPointStatus.PLANNED, tripId, null, occurredAt, NOW);
+    }
+
+    /** BR-05, Đ-63: huỷ điểm lấy hẹn lại trước khi tính trạng thái, rồi báo cho dispatch. */
+    @ParameterizedTest
+    @EnumSource(names = {"DONE", "FAILED"})
+    void BR05_lastDeliveryGivesUpTheRearrangedPickupBeforeRecalculating(OrderPointStatus ended) {
+        var registry = mock(ProcessedEventRegistry.class);
+        var spied = mock(OrderStatusRecalculator.class);
+        var listener = new StopTaskChangedListener(registry, store, spied, clock, ids, events);
+        UUID orderId = UUID.randomUUID();
+        UUID tripId = UUID.randomUUID();
+        var delivery = attempt(orderId, 2, OrderPointType.DELIVERY, 1, ended, tripId);
+        var retry = attempt(orderId, 1, OrderPointType.PICKUP, 2, OrderPointStatus.UNPLANNED, null);
+        when(registry.firstTime(any(), any())).thenReturn(true);
+        when(store.findByIdForUpdate(COMPANY, orderId))
+                .thenReturn(Optional.of(order(orderId, OrderStatus.IN_TRANSIT, null, "1000.00", false)));
+        when(store.findPoints(COMPANY, orderId))
+                .thenReturn(List.of(
+                        attempt(orderId, 1, OrderPointType.PICKUP, 1, OrderPointStatus.FAILED, tripId),
+                        retry,
+                        delivery));
+
+        listener.on(new StopTaskChanged(
+                UUID.randomUUID(),
+                NOW,
+                COMPANY,
+                orderId,
+                delivery.id(),
+                UUID.randomUUID(),
+                tripId,
+                ended.name(),
+                "IN_PROGRESS",
+                null));
+
+        var order = org.mockito.Mockito.inOrder(store, spied);
+        order.verify(store).cancelPoint(COMPANY, retry.id(), NOW, null);
+        order.verify(spied).recalculate(COMPANY, orderId);
+        var published = ArgumentCaptor.forClass(Object.class);
+        verify(events).publishEvent(published.capture());
+        assertThat(published.getValue())
+                .isInstanceOfSatisfying(vn.anlogistics.tms.shared.events.order.RearrangedPickupStranded.class, e -> {
+                    assertThat(e.orderPointId()).isEqualTo(retry.id());
+                    assertThat(e.tripId()).isEqualTo(tripId);
+                    assertThat(e.pointCancelled()).isTrue();
+                    assertThat(e.deliveryFailed()).isEqualTo(ended == OrderPointStatus.FAILED);
+                });
+    }
+
+    private static OrderStore.OrderPointRow attempt(
+            UUID orderId, int seq, OrderPointType type, int attemptNo, OrderPointStatus status, UUID tripId) {
+        return new OrderStore.OrderPointRow(
+                UUID.randomUUID(),
+                orderId,
+                (short) seq,
+                type,
+                (short) attemptNo,
+                null,
+                null,
+                null,
+                "Kho A",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                status,
+                tripId,
+                null);
     }
 }

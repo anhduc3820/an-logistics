@@ -117,6 +117,94 @@ describe('Ngoại lệ, kết thúc chuyến, sự cố và SOS trên máy (DRV-
     expect((await db.stops.get('stop-1'))?.status).toBe('FAILED');
   });
 
+  /** Hai đơn: đơn 1 có điểm lấy và giao riêng; điểm giao chung còn chứa việc giao của đơn 2. */
+  const givenPickups = async (...pickupIds: string[]) => {
+    const trip = tripFixture({
+      status: 'IN_PROGRESS',
+      stops: [
+        ...pickupIds.map((id, i) =>
+          stopFixture({
+            id: `stop-${id}`,
+            seq: i + 1,
+            status: 'IN_SERVICE',
+            tasks: [taskFixture({ id, orderId: 'order-1', type: 'PICKUP', status: 'PENDING' })],
+          }),
+        ),
+        stopFixture({
+          id: 'stop-own',
+          seq: 8,
+          status: 'PENDING',
+          tasks: [
+            taskFixture({ id: 'own', orderId: 'order-1', type: 'DELIVERY', status: 'PENDING' }),
+          ],
+        }),
+        stopFixture({
+          id: 'stop-shared',
+          seq: 9,
+          status: 'PENDING',
+          tasks: [
+            taskFixture({
+              id: 'shared-1',
+              orderId: 'order-1',
+              type: 'DELIVERY',
+              status: 'PENDING',
+            }),
+            taskFixture({
+              id: 'shared-2',
+              orderId: 'order-2',
+              type: 'DELIVERY',
+              status: 'PENDING',
+            }),
+          ],
+        }),
+      ],
+    });
+    await applyTripsPage(db, { trips: [trip], visibleTripIds: [trip.id], nextCursor: 'c2' });
+  };
+  const notReady = async (id: string) => {
+    const pickup = taskFixture({
+      id,
+      orderId: 'order-1',
+      type: 'PICKUP',
+      status: 'PENDING',
+      requiredPhotos: 1,
+      signatureRequired: true,
+      documentPhotoRequired: true,
+      recipientNameRequired: true,
+    });
+    await reportTaskIssue(
+      db,
+      { tripId: 'trip-1', stopId: `stop-${id}`, task: pickup },
+      { ...issue, eventId: `ev-${id}`, issueType: 'NOT_READY', items: [], photos: [photo(id)] },
+      null,
+    );
+  };
+  const taskStatus = async (id: string) => (await db.tasks.get(id))?.status;
+
+  it('DEC08_hangChuaSanSang_layThatBai_anViecGiaoCuaDungDonDo_khongDoiChuKy', async () => {
+    await givenPickups('p1');
+
+    await notReady('p1');
+
+    expect(await taskStatus('p1')).toBe('FAILED');
+    expect((await db.stops.get('stop-p1'))?.status).toBe('FAILED');
+    expect(await taskStatus('own')).toBe('CANCELLED');
+    expect((await db.stops.get('stop-own'))?.status).toBe('CANCELLED');
+    expect(await taskStatus('shared-1')).toBe('CANCELLED');
+    expect(await taskStatus('shared-2')).toBe('PENDING');
+    expect((await db.stops.get('stop-shared'))?.status).toBe('PENDING');
+  });
+
+  it('DEC08_conDiemLayKhac_giuViecGiao_choDenKhiDiemLayCuoiCungThatBai', async () => {
+    await givenPickups('p1', 'p2');
+
+    await notReady('p1');
+    expect(await taskStatus('own')).toBe('PENDING');
+
+    await notReady('p2');
+    expect(await taskStatus('own')).toBe('CANCELLED');
+  });
+
   it('BR14_ketThucChuyen_canKmVaAnh_hoacBaoDongHoHong', async () => {
     await expect(
       completeTrip(db, 'trip-1', { eventId: 'ev-1', odometerKm: 100, photo: null }, null),

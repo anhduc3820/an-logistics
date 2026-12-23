@@ -522,7 +522,7 @@ function TripReasonDialog({ mode, tripId, version, onClose, onDone }: TripReason
   const [note, setNote] = useState('');
   const needsNote = choices.some((c) => c.value === reasonCode && c.requiresNote);
   const cancel = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (acknowledgedWarnings: string[]) => {
       const body = {
         reasonCode: reasonCode ?? '',
         ...(note.trim() ? { reasonNote: note.trim() } : {}),
@@ -532,25 +532,48 @@ function TripReasonDialog({ mode, tripId, version, onClose, onDone }: TripReason
       if (mode === 'transfer') {
         return unwrapResponse(await api.POST('/api/v1/trips/{id}/transfer', { params, body }));
       }
-      return unwrapResponse(await api.POST('/api/v1/trips/{id}/cancel', { params, body }));
+      return unwrapResponse(
+        await api.POST('/api/v1/trips/{id}/cancel', {
+          params,
+          body: { ...body, acknowledgedWarnings },
+        }),
+      );
     },
     onSuccess: onDone,
   });
+  const problem = cancel.error instanceof ApiError ? cancel.error.problem : null;
+  // Đ-60 (DEC-07): còn hàng trên xe thì khuyên chuyển chuyến; vẫn huỷ phải xác nhận
+  const warnings = problem?.code === 'WARNINGS_NOT_ACKNOWLEDGED' ? (problem.warnings ?? []) : [];
 
   return (
     <Modal
       open
       title={mode === 'cancel' ? DISPATCH_VI.cancelTrip : DISPATCH_VI.transferTrip}
-      okText={DISPATCH_VI.confirm}
+      okText={warnings.length > 0 ? DISPATCH_VI.cancelWithCargo : DISPATCH_VI.confirm}
       cancelText={DISPATCH_VI.close}
       confirmLoading={cancel.isPending}
       okButtonProps={{ disabled: !reasonCode || (needsNote && !note.trim()) }}
       onOk={() => {
-        cancel.mutate();
+        cancel.mutate([...new Set(warnings.map((w) => w.code))]);
       }}
       onCancel={onClose}
     >
-      <FieldErrorsAlert problem={cancel.error instanceof ApiError ? cancel.error.problem : null} />
+      {warnings.length > 0 ? (
+        <Alert
+          type="warning"
+          showIcon
+          title={DISPATCH_VI.cargoOnBoard}
+          description={
+            <ul>
+              {warnings.map((w) => (
+                <li key={w.message}>{w.message}</li>
+              ))}
+            </ul>
+          }
+        />
+      ) : (
+        <FieldErrorsAlert problem={problem} />
+      )}
       <Space orientation="vertical" style={{ width: '100%' }}>
         <Select
           aria-label={DISPATCH_VI.reason}

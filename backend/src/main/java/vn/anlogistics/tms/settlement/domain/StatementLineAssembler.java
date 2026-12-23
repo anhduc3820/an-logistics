@@ -261,7 +261,9 @@ public final class StatementLineAssembler {
                     ? st.departedAt()
                     : (stopId != null ? tripStopDeparted.get(stopId) : null);
 
-            if (completedAt != null) {
+            // lấy hàng thất bại chưa phải là đã lấy hàng (Đ-63)
+            boolean failedPickup = "PICKUP".equals(pt.type()) && "FAILED".equals(pt.result());
+            if (completedAt != null && !failedPickup) {
                 if ("PICKUP".equals(pt.type())) {
                     if (firstPickupDoneAt == null || completedAt.isBefore(firstPickupDoneAt)) {
                         firstPickupDoneAt = completedAt;

@@ -262,6 +262,50 @@ class OrderUseCasesTest {
         verify(store, never()).markPointFailed(any(), any(), eq(FailureParty.COMPANY), any(), any());
     }
 
+    /** Đ-63 (DEC-08): điểm lấy thất bại được hẹn lại khi còn việc giao chưa kết thúc. */
+    @Test
+    void DEC08_failedPickupGetsANewAttemptAndKeepsItsFailureParty() {
+        UUID id = UUID.randomUUID();
+        var pickup = point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.FAILED);
+        givenReschedulable(id, pickup, point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED));
+
+        rescheduleUseCase()
+                .handle(new RescheduleOrderUseCase.Command(id, pickup.id(), null, null, "CUSTOMER_REQUEST", null, 3L));
+
+        var next = ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
+        verify(store).insertPoint(eq(COMPANY), next.capture(), eq(NOW), eq(USER));
+        assertThat(next.getValue().type()).isEqualTo(OrderPointType.PICKUP);
+        assertThat(next.getValue().attemptNo()).isEqualTo((short) 2);
+        verify(store, never()).markPointFailed(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void DEC08_pickupIsNotRescheduledUnlessItFailedAndADeliveryIsOpen() {
+        UUID id = UUID.randomUUID();
+        var failed = point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.FAILED);
+        givenReschedulable(id, failed, point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.DONE));
+        assertRescheduleRefused(id, failed.id());
+
+        var unplanned = point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.UNPLANNED);
+        givenReschedulable(id, unplanned, point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED));
+        assertRescheduleRefused(id, unplanned.id());
+    }
+
+    private void givenReschedulable(UUID id, OrderStore.OrderPointRow... points) {
+        when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.PICKING_UP, null)));
+        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null)));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(points));
+    }
+
+    private void assertRescheduleRefused(UUID id, UUID pointId) {
+        assertThatThrownBy(() -> rescheduleUseCase()
+                        .handle(new RescheduleOrderUseCase.Command(
+                                id, pointId, null, null, "CUSTOMER_REQUEST", null, 3L)))
+                .isInstanceOfSatisfying(
+                        BusinessRuleViolation.class,
+                        e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_STATE_TRANSITION));
+    }
+
     @Test
     void BR05_rescheduleRequiresRescheduleGroupReason() {
         UUID id = UUID.randomUUID();
@@ -283,7 +327,7 @@ class OrderUseCasesTest {
     @Test
     void BR06_returnRequiresReasonAndPhoto() {
         UUID id = UUID.randomUUID();
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.FAILED, null)));
+        when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.FAILED, null)));
 
         assertThatThrownBy(() -> returnService().create(COMPANY, USER, id, null, null, List.of("k1")))
                 .isInstanceOfSatisfying(
@@ -301,7 +345,7 @@ class OrderUseCasesTest {
     void BR06_returnLinksOriginalOrder() {
         UUID id = UUID.randomUUID();
         var original = order(id, OrderStatus.FAILED, null);
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(original));
+        when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(original));
         when(store.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE),

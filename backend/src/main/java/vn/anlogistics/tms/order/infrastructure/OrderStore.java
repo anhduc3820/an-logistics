@@ -268,6 +268,17 @@ public class OrderStore {
                 .single();
     }
 
+    /** Như {@link #findReturnOrderIds} nhưng bỏ đơn trả đã huỷ. */
+    public List<UUID> findActiveReturnOrderIds(UUID companyId, UUID orderId) {
+        return jdbc.sql("""
+                        select id from ordering.orders
+                        where company_id = :companyId and return_of_order_id = :orderId and status <> 'CANCELLED'""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query(UUID.class)
+                .list();
+    }
+
     public Optional<OrderRow> findByIdForUpdate(UUID companyId, UUID orderId) {
         return jdbc.sql("select " + ORDER_COLUMNS
                         + " from ordering.orders where company_id = :companyId and id = :id for update")
@@ -342,7 +353,10 @@ public class OrderStore {
                 .list();
     }
 
-    /** Đơn chờ điều phối, kèm địa chỉ điểm lấy đầu và điểm giao cuối (lượt mới nhất). */
+    /**
+     * Đơn chờ điều phối, kèm địa chỉ điểm lấy đầu và điểm giao cuối; điểm đang chờ xếp được ưu tiên hiện. Gồm cả đơn đã
+     * chạy dở mà còn điểm chưa thuộc chuyến (Đ-60), trừ khi mới lấy hàng thất bại và chưa hẹn lại.
+     */
     public List<WaitingRow> findWaiting(UUID companyId, int limit) {
         return jdbc.sql("""
                         select o.id, o.code, o.status, o.customer_id, o.cargo_description, o.total_weight_kg,
@@ -353,12 +367,25 @@ public class OrderStore {
                         left join lateral (
                             select address_text, location_id from ordering.order_points
                             where order_id = o.id and type = 'PICKUP' and status <> 'CANCELLED'
-                            order by seq, attempt_no desc limit 1) p on true
+                            order by status = 'UNPLANNED' desc, seq, attempt_no desc limit 1) p on true
                         left join lateral (
                             select address_text, location_id from ordering.order_points
                             where order_id = o.id and type = 'DELIVERY' and status <> 'CANCELLED'
-                            order by seq desc, attempt_no desc limit 1) d on true
-                        where o.company_id = :companyId and o.status in ('UNASSIGNED','RESCHEDULED')
+                            order by status = 'UNPLANNED' desc, seq desc, attempt_no desc limit 1) d on true
+                        where o.company_id = :companyId
+                          and (o.status in ('UNASSIGNED','RESCHEDULED')
+                               or (o.status in ('PICKING_UP','IN_TRANSIT','PARTIALLY_DONE')
+                                   and exists (select 1 from ordering.order_points w
+                                               where w.order_id = o.id and w.status = 'UNPLANNED')
+                                   and (exists (select 1 from ordering.order_points g
+                                                where g.order_id = o.id and g.type = 'PICKUP'
+                                                  and g.status in ('DONE','DONE_WITH_ISSUES'))
+                                        or not exists (select 1 from ordering.order_points f
+                                                       where f.order_id = o.id and f.type = 'PICKUP'
+                                                         and f.status = 'FAILED'
+                                                         and not exists (select 1 from ordering.order_points n
+                                                                         where n.previous_point_id = f.id
+                                                                           and n.status <> 'CANCELLED')))))
                           and not exists (select 1 from ordering.orders c where c.parent_order_id = o.id)
                         order by o.created_at, o.id
                         limit :limit""")
@@ -487,7 +514,8 @@ public class OrderStore {
                 .update();
     }
 
-    public void cancelPoint(UUID companyId, UUID pointId, Instant now, UUID actorId) {
+    /** @param actorId {@code null} khi hệ thống huỷ */
+    public void cancelPoint(UUID companyId, UUID pointId, Instant now, @Nullable UUID actorId) {
         jdbc.sql("""
                         update ordering.order_points
                         set status = 'CANCELLED', trip_id = null, updated_at = :now, updated_by = :actorId,

@@ -80,7 +80,8 @@ class StopIssueListenerTest {
         UUID returnOrder = UUID.randomUUID();
         var item = new WorkItemStore.ReturnContext(
                 itemId, event.tripId(), event.orderId(), event.stopTaskId(), "SHORT", null, "DriverEvent", null, null);
-        var onBoard = new ReturnCargo.Cargo(event.orderId(), UUID.randomUUID(), UUID.randomUUID(), null);
+        var onBoard =
+                new ReturnCargo.Cargo(event.orderId(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), null);
         when(processed.firstTime(any(), any())).thenReturn(true);
         when(ids.newId()).thenReturn(itemId);
         when(store.findReturnContext(event.companyId(), itemId)).thenReturn(java.util.Optional.of(item));

@@ -2,8 +2,10 @@ package vn.anlogistics.tms.dispatch.application;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
@@ -23,6 +25,7 @@ import vn.anlogistics.tms.shared.security.SystemOnly;
 class OrderCancelledListener {
 
     static final String LISTENER_NAME = "dispatch.order-cancelled";
+    private static final String TITLE = "Đơn huỷ khi hàng đã lên xe, cần xử lý";
 
     private final ProcessedEventRegistry processedEvents;
     private final TripOrderChanges changes;
@@ -61,40 +64,43 @@ class OrderCancelledListener {
         if (!processedEvents.firstTime(LISTENER_NAME, event.eventId())) {
             return;
         }
+        UUID companyId = event.companyId();
+        UUID orderId = event.orderId();
         // xác định chuyến còn chở hàng trước khi huỷ các việc còn chờ
-        List<UUID> loaded = event.lateCancel() ? tripsHoldingCargo(event.companyId(), event.orderId()) : List.of();
-        changes.apply(event.companyId(), event.orderId(), task -> true);
-        for (UUID tripId : loaded) {
-            openReturnWorkItem(event.companyId(), tripId, event.orderId());
+        var places = event.lateCancel() ? cargo.lateCancel(companyId, orderId) : List.<ReturnCargo.LateCancel>of();
+        var codes = new HashMap<UUID, String>();
+        // gắn đơn trả sẽ ghi cả hai chuyến: khoá trước mọi chuyến liên quan theo thứ tự mã
+        if (!places.isEmpty()) {
+            Stream.concat(
+                            trips.openTripsOfOrder(companyId, orderId).stream(),
+                            places.stream().flatMap(p -> Stream.of(p.tripId(), p.loadedTripId())))
+                    .distinct()
+                    .sorted()
+                    .forEach(id -> trips.findByIdForUpdate(companyId, id).ifPresent(t -> codes.put(id, t.code())));
         }
+        changes.apply(companyId, orderId, task -> true);
+        places.forEach(p -> openReturnWorkItem(
+                companyId, p.tripId(), orderId, places.size() == 1 ? TITLE : severalTrucks(codes.get(p.tripId()))));
     }
 
-    private List<UUID> tripsHoldingCargo(UUID companyId, UUID orderId) {
-        return trips.openTripsOfOrder(companyId, orderId).stream()
-                .filter(tripId ->
-                        cargo.cargoOf(companyId, context(null, tripId, orderId)).isPresent())
-                .toList();
+    /** Danh sách việc không có cột chuyến, nên tiêu đề phải nói rõ phần hàng này ở chuyến nào (Đ-63). */
+    private static String severalTrucks(@Nullable String tripCode) {
+        return TITLE + ": hàng của đơn ở nhiều xe, phần này thuộc chuyến " + tripCode + ", tạo đơn trả thủ công";
     }
 
     /** BR-04, Đ-41: huỷ muộn sau khi đã lấy hàng tạo việc {@code STOP_ISSUE}. */
-    private void openReturnWorkItem(UUID companyId, UUID tripId, UUID orderId) {
+    private void openReturnWorkItem(UUID companyId, UUID tripId, UUID orderId, String title) {
         UUID itemId = ids.newId();
         Instant now = Instant.now(clock);
-        String title = "Đơn huỷ khi hàng đã lên xe, cần xử lý";
-        workItems.openLateCancel(itemId, companyId, tripId, orderId, title, now);
+        workItems.openForOrder(itemId, companyId, tripId, orderId, title, now);
         events.publishEvent(
                 new AuditRecord(companyId, "WORK_ITEM_OPENED", "WorkItem", itemId, null, title, null, null));
         if (settings.get(companyId, SettingKey.DISPATCH_RETURN_AUTO_ATTACH) && cargo.canAttach(companyId, tripId)) {
-            var item = context(itemId, tripId, orderId);
+            var item = ReturnCargo.lateCancelItem(itemId, tripId, orderId);
             cargo.cargoOf(companyId, item)
                     .filter(ReturnCargo.Cargo::hasQuantities)
                     .ifPresent(onBoard -> workItems.setReturnOrder(
                             companyId, itemId, cargo.attach(companyId, item, onBoard, null, null), now));
         }
-    }
-
-    private static WorkItemStore.ReturnContext context(@Nullable UUID itemId, UUID tripId, UUID orderId) {
-        return new WorkItemStore.ReturnContext(
-                itemId == null ? orderId : itemId, tripId, orderId, null, null, null, "Order", orderId, null);
     }
 }

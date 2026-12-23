@@ -38,39 +38,44 @@ class TripOrderChanges {
     void apply(UUID companyId, UUID orderId, Predicate<TripStore.TaskRow> cancel) {
         Instant now = Instant.now(clock);
         for (UUID tripId : store.openTripsOfOrder(companyId, orderId)) {
-            var trip = store.findByIdForUpdate(companyId, tripId).orElseThrow();
-            var before = TripViews.detail(store, trip);
-            var cancelled = store.findTasks(companyId, tripId).stream()
-                    .filter(t -> t.orderId().equals(orderId))
-                    .filter(t -> t.status() == StopTaskStatus.PENDING)
-                    .filter(cancel)
-                    .toList();
-            for (var task : cancelled) {
-                store.cancelTask(companyId, task.id(), now);
-                events.publishEvent(new StopTaskChanged(
-                        ids.newId(),
-                        now,
-                        companyId,
-                        orderId,
-                        task.orderPointId(),
-                        task.id(),
-                        tripId,
-                        StopTaskStatus.CANCELLED.name(),
-                        trip.status().name(),
-                        null));
-            }
-            recomputeStops(companyId, tripId, cancelled, now);
-            store.touch(companyId, tripId, now);
-            UUID driverUserId = trip.driverUserId();
-            if (trip.status().isWithDriver() && driverUserId != null) {
-                events.publishEvent(new TripChanged(ids.newId(), now, companyId, tripId, trip.code(), driverUserId));
-            }
-            if (!cancelled.isEmpty()) {
-                var after = TripViews.detail(
-                        store, store.findById(companyId, tripId).orElseThrow());
-                events.publishEvent(
-                        new AuditRecord(companyId, "TRIP_TASK_CANCELLED", "Trip", tripId, before, after, null, null));
-            }
+            applyToTrip(companyId, tripId, orderId, cancel, now);
+        }
+    }
+
+    /** Như {@link #apply} nhưng chỉ trên một chuyến. */
+    void applyToTrip(UUID companyId, UUID tripId, UUID orderId, Predicate<TripStore.TaskRow> cancel, Instant now) {
+        var trip = store.findByIdForUpdate(companyId, tripId).orElseThrow();
+        var before = TripViews.detail(store, trip);
+        var cancelled = store.findTasks(companyId, tripId).stream()
+                .filter(t -> t.orderId().equals(orderId))
+                .filter(t -> t.status() == StopTaskStatus.PENDING)
+                .filter(cancel)
+                .toList();
+        for (var task : cancelled) {
+            store.cancelTask(companyId, task.id(), now);
+            events.publishEvent(new StopTaskChanged(
+                    ids.newId(),
+                    now,
+                    companyId,
+                    orderId,
+                    task.orderPointId(),
+                    task.id(),
+                    tripId,
+                    StopTaskStatus.CANCELLED.name(),
+                    trip.status().name(),
+                    null));
+        }
+        recomputeStops(companyId, tripId, cancelled, now);
+        store.touch(companyId, tripId, now);
+        UUID driverUserId = trip.driverUserId();
+        if (trip.status().isWithDriver() && driverUserId != null) {
+            events.publishEvent(new TripChanged(ids.newId(), now, companyId, tripId, trip.code(), driverUserId));
+        }
+        if (!cancelled.isEmpty()) {
+            var after =
+                    TripViews.detail(store, store.findById(companyId, tripId).orElseThrow());
+            events.publishEvent(
+                    new AuditRecord(companyId, "TRIP_TASK_CANCELLED", "Trip", tripId, before, after, null, null));
         }
     }
 

@@ -3,6 +3,7 @@ package vn.anlogistics.tms.dispatch.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -60,6 +61,44 @@ class DispatchBoardIT extends TripScenario {
                 .body("trips.find { it.id == '" + trip + "' }.stopCount", equalTo(2))
                 .body("waitingOrders.id", hasItem(waiting))
                 .body("waitingOrders.find { it.id == '" + waiting + "' }.pickupAddress", equalTo("Kho Long Hậu"));
+    }
+
+    /** Đ-60: đơn đã lên hàng mà điểm giao chưa thuộc chuyến nào vẫn phải nằm trong danh sách chờ. */
+    @Test
+    void waitingListShowsLoadedOrdersWithAnUnplannedPoint() {
+        var dispatcher = login("DISPATCHER");
+        String loaded = order(dispatcher, customer());
+        String onTheRoad = order(dispatcher, customer());
+        String finished = order(dispatcher, customer());
+        String notReady = order(dispatcher, customer());
+        state(loaded, "IN_TRANSIT", "DONE", "UNPLANNED");
+        state(onTheRoad, "IN_TRANSIT", "DONE", "IN_PROGRESS");
+        state(finished, "DONE", "DONE", "DONE");
+        state(notReady, "PICKING_UP", "FAILED", "UNPLANNED");
+
+        as(dispatcher)
+                .get("/api/v1/dispatch-board")
+                .then()
+                .statusCode(200)
+                .body("waitingOrders.id", hasItem(loaded))
+                .body("waitingOrders.find { it.id == '" + loaded + "' }.deliveryAddress", equalTo("Đại lý A"))
+                .body("waitingOrders.id", not(hasItem(onTheRoad)))
+                .body("waitingOrders.id", not(hasItem(finished)))
+                .body("waitingOrders.id", not(hasItem(notReady)));
+    }
+
+    private void state(String orderId, String order, String pickup, String delivery) {
+        UUID id = UUID.fromString(orderId);
+        jdbc.sql("update ordering.orders set status = :status where id = :id")
+                .param("status", order)
+                .param("id", id)
+                .update();
+        jdbc.sql("update ordering.order_points set status = case type when 'PICKUP' then :pickup else :delivery end"
+                        + " where order_id = :id")
+                .param("pickup", pickup)
+                .param("delivery", delivery)
+                .param("id", id)
+                .update();
     }
 
     @Test

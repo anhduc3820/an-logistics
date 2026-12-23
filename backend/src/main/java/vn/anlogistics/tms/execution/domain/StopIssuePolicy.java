@@ -31,6 +31,11 @@ public final class StopIssuePolicy {
         };
     }
 
+    /** Đ-63 (DEC-08): hàng chưa sẵn sàng nghĩa là không có gì lên xe, nên việc lấy là thất bại. */
+    public static boolean isFailedPickup(String issueType) {
+        return issueType.equals("NOT_READY");
+    }
+
     public static boolean isKnownIssueType(String issueType) {
         return PICKUP_TYPES.contains(issueType) || DELIVERY_TYPES.contains(issueType);
     }

@@ -26,6 +26,7 @@ class TripBillableTest {
             mock(DriverStopActions.class),
             orders,
             mock(FleetApi.class),
+            mock(StrandedOrders.class),
             mock(IdGenerator.class),
             Clock.systemUTC(),
             mock(ApplicationEventPublisher.class));

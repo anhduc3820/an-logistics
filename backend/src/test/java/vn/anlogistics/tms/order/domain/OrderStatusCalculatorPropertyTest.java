@@ -33,6 +33,20 @@ class OrderStatusCalculatorPropertyTest {
                         }))));
     }
 
+    /** Đ-63: chưa điểm lấy nào có hàng, có điểm lấy thất bại, còn việc giao chưa kết thúc. */
+    private static boolean nothingLoaded(List<OrderPointSnapshot> live) {
+        var pickups = live.stream()
+                .filter(p -> p.type() == OrderPointType.PICKUP)
+                .map(OrderPointSnapshot::status)
+                .collect(Collectors.toSet());
+        return pickups.contains(OrderPointStatus.FAILED)
+                && !pickups.contains(OrderPointStatus.DONE)
+                && !pickups.contains(OrderPointStatus.DONE_WITH_ISSUES)
+                && live.stream()
+                        .anyMatch(p -> p.type() == OrderPointType.DELIVERY
+                                && !p.status().isFinished());
+    }
+
     /** Cài đặt độc lập, đọc thẳng từ bảng tab 2. */
     private static OrderStatus expected(List<OrderPointSnapshot> all) {
         var live = all.stream()
@@ -53,7 +67,7 @@ class OrderStatusCalculatorPropertyTest {
                 live.stream().filter(p -> p.type() == OrderPointType.PICKUP).toList();
         var dels =
                 live.stream().filter(p -> p.type() == OrderPointType.DELIVERY).toList();
-        if (pickups.stream().anyMatch(p -> !p.status().isFinished())) {
+        if (nothingLoaded(live) || pickups.stream().anyMatch(p -> !p.status().isFinished())) {
             return OrderStatus.PICKING_UP;
         }
         if (dels.stream().anyMatch(p -> !p.status().isFinished())) {
@@ -88,7 +102,9 @@ class OrderStatusCalculatorPropertyTest {
         var last = points.getLast();
         retried.add(new OrderPointSnapshot(last.seq(), OrderPointType.DELIVERY, 2, OrderPointStatus.UNPLANNED, null));
 
-        assertThat(OrderStatusCalculator.compute(false, retried)).isEqualTo(OrderStatus.RESCHEDULED);
+        var live = OrderStatusCalculator.effectivePoints(retried);
+        assertThat(OrderStatusCalculator.compute(false, retried))
+                .isEqualTo(nothingLoaded(live) ? OrderStatus.PICKING_UP : OrderStatus.RESCHEDULED);
     }
 
     @Property(tries = 500)
