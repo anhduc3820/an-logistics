@@ -184,7 +184,6 @@ class LateCancelIT extends DriverTripScenario {
         onlyCancelItem(orderId, itemTrip);
     }
 
-    /** Ảnh của văn phòng phải được tải lên cho chính đơn đó. */
     private ValidatableResponse createReturn(Session dispatcher, String orderId) {
         return as(dispatcher)
                 .body(Map.of(
@@ -199,6 +198,7 @@ class LateCancelIT extends DriverTripScenario {
                 .statusCode(201);
     }
 
+    /** Ảnh của văn phòng phải được tải lên cho chính đơn đó. */
     private String uploadForOrder(Session dispatcher, String orderId) {
         String key = as(dispatcher)
                 .body(Map.of("contentType", "image/jpeg", "contentLength", 1000))

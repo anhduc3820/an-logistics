@@ -327,7 +327,7 @@ class OrderUseCasesTest {
     @Test
     void BR06_returnRequiresReasonAndPhoto() {
         UUID id = UUID.randomUUID();
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.FAILED, null)));
+        when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.FAILED, null)));
 
         assertThatThrownBy(() -> returnService().create(COMPANY, USER, id, null, null, List.of("k1")))
                 .isInstanceOfSatisfying(
@@ -345,7 +345,7 @@ class OrderUseCasesTest {
     void BR06_returnLinksOriginalOrder() {
         UUID id = UUID.randomUUID();
         var original = order(id, OrderStatus.FAILED, null);
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(original));
+        when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(original));
         when(store.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE),

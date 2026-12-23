@@ -179,9 +179,10 @@ class ReturnCargo {
             quantities = issueItems == null ? Map.of() : ReturnCargoPolicy.shortfall(parse(issueItems));
         } else if (partOfTheGoods
                 || severalDeliveries
-                || (lateCancel && !delivered.isEmpty())
-                || (lateCancel && !returned.deliveryPoints().isEmpty())) {
-            // hàng không gắn theo điểm giao, hoặc đã giao hay đã trả một phần: không đoán được phần nào còn trên xe
+                || !delivered.isEmpty()
+                || returned.deliveryPoints().stream().anyMatch(p -> lateCancel || !p.equals(pointId))) {
+            // hàng không gắn theo điểm giao, hoặc đã giao hay đã trả một phần, kể cả ở lượt giao trước: không đoán được
+            // phần nào còn trên xe
             quantities = Map.of();
         } else {
             var pickupLines = lines.stream()

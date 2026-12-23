@@ -68,8 +68,9 @@ class OrderReturnService {
             @Nullable String reasonCode,
             @Nullable String reasonNote,
             @Nullable List<String> photoKeys) {
-        var original =
-                store.findById(companyId, originalId).orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
+        // khoá đơn gốc: hai đơn trả tạo cùng lúc phải thấy nhau khi xét chép tổng
+        var original = store.findByIdForUpdate(companyId, originalId)
+                .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
         if (store.isPeriodLocked(companyId, originalId)) {
             throw new BusinessRuleViolation(ErrorCode.PERIOD_CLOSED);
         }
@@ -81,19 +82,25 @@ class OrderReturnService {
                     List.of(new FieldViolation("photoKeys", "REQUIRED", "Đơn trả hàng bắt buộc có ít nhất một ảnh")));
         }
 
-        var latest = OrderSupport.latestAttempts(store.findPoints(companyId, originalId));
+        var points = store.findPoints(companyId, originalId);
+        var latest = OrderSupport.latestAttempts(points);
         var returned = returnableDeliveries(original, latest);
         if (returned.isEmpty()) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
         var pickups =
                 latest.stream().filter(p -> p.type() == OrderPointType.PICKUP).toList();
-        // Chỉ chép tổng khi trả nguyên đơn; trả một phần hoặc không biết xe chở phần nào thì điều phối nhập sau
+        // Chỉ chép tổng khi trả nguyên đơn; đã giao hay đã trả một phần (kể cả ở lượt giao trước), hoặc không biết
+        // xe chở phần nào, thì điều phối nhập sau (Đ-63)
         boolean wholeOrder = returned.size()
                         == latest.stream()
                                 .filter(p -> p.type() == OrderPointType.DELIVERY)
                                 .count()
-                && returned.stream().noneMatch(p -> p.status() == OrderPointStatus.DONE_WITH_ISSUES)
+                && points.stream()
+                        .noneMatch(p -> p.type() == OrderPointType.DELIVERY
+                                && (p.status() == OrderPointStatus.DONE
+                                        || p.status() == OrderPointStatus.DONE_WITH_ISSUES))
+                && !store.hasReturnOrder(companyId, originalId)
                 && allGoodsTogether(pickups, returned);
         Instant now = Instant.now(clock);
         UUID returnId = ids.newId();

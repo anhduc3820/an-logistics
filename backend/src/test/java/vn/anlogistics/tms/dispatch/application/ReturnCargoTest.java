@@ -61,6 +61,7 @@ class ReturnCargoTest {
     private final UUID task = UUID.randomUUID();
     private final UUID point = UUID.randomUUID();
     private final UUID item = UUID.randomUUID();
+    private final UUID earlierAttempt = UUID.randomUUID();
 
     private WorkItemStore.ReturnContext context(String issueType) {
         return context(issueType, null);
@@ -497,6 +498,36 @@ class ReturnCargoTest {
         assertThat(onBoard.quantities()).isNull();
     }
 
+    /** Đ-63 mục 8, TC-204-U6: giao lại thất bại sau khi lượt trước đã giao hoặc đã trả một phần. */
+    @Test
+    void BR06_failedRedeliveryAfterAPartialOneHasUnknownQuantities() {
+        givenOrder(List.of(pickupPoint), List.of(earlierAttempt), point);
+        var pickup = on(trip, TripStatus.IN_PROGRESS, pickupPoint, StopTaskStatus.DONE);
+        var failed = on(secondTrip, TripStatus.IN_PROGRESS, point, StopTaskStatus.FAILED);
+
+        givenTasks(pickup, on(trip, TripStatus.IN_PROGRESS, earlierAttempt, StopTaskStatus.FAILED), failed);
+        assertThat(cargo.cargoOf(company, deliveryItem(failed, null, null))
+                        .orElseThrow()
+                        .quantities())
+                .as("lượt trước không giao được gì")
+                .isNull();
+
+        returned(new WorkItemStore.ReturnCoverage(false, Set.of(earlierAttempt)));
+        assertThat(cargo.cargoOf(company, deliveryItem(failed, null, null))
+                        .orElseThrow()
+                        .hasQuantities())
+                .as("lượt trước đã có đơn trả")
+                .isFalse();
+
+        returned(WorkItemStore.ReturnCoverage.NONE);
+        givenTasks(pickup, on(trip, TripStatus.IN_PROGRESS, earlierAttempt, StopTaskStatus.DONE_WITH_ISSUES), failed);
+        assertThat(cargo.cargoOf(company, deliveryItem(failed, null, null))
+                        .orElseThrow()
+                        .hasQuantities())
+                .as("lượt trước đã giao một phần")
+                .isFalse();
+    }
+
     /** TC-203-U11: giao thất bại ở xe này, điểm lấy hẹn lại đã lên xe kia. */
     @Test
     void BR05_itemOfARearrangedPickupIsOnlyAboutTheGoodsOfThatPickup() {
@@ -580,6 +611,10 @@ class ReturnCargoTest {
     }
 
     private void givenOrder(List<UUID> pickups, UUID... deliveries) {
+        givenOrder(pickups, List.of(), deliveries);
+    }
+
+    private void givenOrder(List<UUID> pickups, List<UUID> earlierDeliveries, UUID... deliveries) {
         var points = new java.util.ArrayList<OrderApi.DispatchPoint>();
         for (UUID id : pickups) {
             points.add(dispatchPoint(id, points.size() + 1, "PICKUP"));
@@ -601,7 +636,9 @@ class ReturnCargoTest {
                         null,
                         null,
                         points,
-                        List.of(),
+                        earlierDeliveries.stream()
+                                .map(id -> dispatchPoint(id, 2, "DELIVERY"))
+                                .toList(),
                         List.of())));
     }
 

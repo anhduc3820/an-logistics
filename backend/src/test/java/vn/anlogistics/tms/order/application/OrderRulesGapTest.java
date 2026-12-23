@@ -342,7 +342,8 @@ class OrderRulesGapTest {
     @Test
     void BR06_allowsReturnAfterLateCancelWithGoodsPickedUp() {
         UUID id = UUID.randomUUID();
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
         when(store.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, OrderPointStatus.DONE),
@@ -357,7 +358,8 @@ class OrderRulesGapTest {
     @Test
     void BR06_rejectsReturnWhenNothingFailed() {
         UUID id = UUID.randomUUID();
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, null, false)));
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, null, false)));
         when(store.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, OrderPointStatus.UNPLANNED),
@@ -369,7 +371,7 @@ class OrderRulesGapTest {
     @Test
     void BR06_returnsOnlyTheFailedDelivery() {
         UUID id = UUID.randomUUID();
-        when(store.findById(COMPANY, id))
+        when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.DONE_WITH_ISSUES, null, "900", false)));
         when(store.findPoints(COMPANY, id))
                 .thenReturn(List.of(
@@ -386,6 +388,47 @@ class OrderRulesGapTest {
                 .containsExactly("Địa chỉ 3", "Địa chỉ 1");
         assertThat(row.totalWeightKg())
                 .as("chỉ trả một phần nên không chép tổng")
+                .isNull();
+    }
+
+    /** Đ-63 mục 8, TC-204-U5: phần hàng đã có đơn trả riêng thì đơn trả sau không chép tổng của cả đơn. */
+    @Test
+    void BR06_secondReturnOrderHasNoTotals() {
+        var id = UUID.randomUUID();
+        UUID trip = UUID.randomUUID();
+        var pickup = attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE, trip);
+        var failed = attempt(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED, trip);
+        var open = attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED, null);
+        var failedToo = attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED, trip);
+
+        // chưa có đơn trả nào, hoặc đơn trả trước đã huỷ
+        when(store.hasReturnOrder(COMPANY, id)).thenReturn(false);
+        assertThat(returnWeight(id, pickup, failed, open)).isEqualByComparingTo("500");
+        assertThat(failedReturnWeight(id, pickup, failed, failedToo)).isEqualByComparingTo("500");
+
+        when(store.hasReturnOrder(COMPANY, id)).thenReturn(true);
+        assertThat(returnWeight(id, pickup, failed, open)).as("huỷ muộn").isNull();
+        assertThat(failedReturnWeight(id, pickup, failed, failedToo))
+                .as("điểm giao sau cũng thất bại")
+                .isNull();
+    }
+
+    /** Đ-63 mục 8, TC-204-U5: lượt giao trước đã giao một phần thì không biết còn bao nhiêu. */
+    @Test
+    void BR06_returnAfterAPartialDeliveryHasNoTotals() {
+        var id = UUID.randomUUID();
+        UUID trip = UUID.randomUUID();
+        var pickup = attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE, trip);
+        var partly = attempt(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.DONE_WITH_ISSUES, trip);
+
+        assertThat(failedReturnWeight(
+                        id, pickup, partly, attempt(id, 2, OrderPointType.DELIVERY, 2, OrderPointStatus.FAILED, trip)))
+                .isNull();
+        assertThat(returnWeight(
+                        id,
+                        pickup,
+                        partly,
+                        attempt(id, 2, OrderPointType.DELIVERY, 2, OrderPointStatus.UNPLANNED, null)))
                 .isNull();
     }
 
@@ -427,16 +470,23 @@ class OrderRulesGapTest {
         var redelivery = attempt(id, 3, OrderPointType.DELIVERY, 2, OrderPointStatus.UNPLANNED, null);
         assertThat(returnWeight(id, loaded, redelivery)).isEqualByComparingTo("500");
         // giao thất bại mà tài xế chưa bấm hoàn thành lấy hàng (chủ dự án, 2026-12-24)
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.FAILED, null, "500", false)));
-        when(store.findPoints(COMPANY, id))
-                .thenReturn(List.of(
+        assertThat(failedReturnWeight(
+                        id,
                         attempt(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.IN_PROGRESS, trip),
-                        attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED, trip)));
-        assertThat(createReturn(id).totalWeightKg()).isEqualByComparingTo("500");
+                        attempt(id, 3, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED, trip)))
+                .isEqualByComparingTo("500");
+    }
+
+    private BigDecimal failedReturnWeight(UUID id, OrderStore.OrderPointRow... points) {
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.FAILED, null, "500", false)));
+        when(store.findPoints(COMPANY, id)).thenReturn(List.of(points));
+        return createReturn(id).totalWeightKg();
     }
 
     private BigDecimal returnWeight(UUID id, OrderStore.OrderPointRow... points) {
-        when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
+        when(store.findByIdForUpdate(COMPANY, id))
+                .thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
         when(store.findPoints(COMPANY, id)).thenReturn(List.of(points));
         return createReturn(id).totalWeightKg();
     }
