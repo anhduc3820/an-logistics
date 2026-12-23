@@ -44,3 +44,7 @@ The project owner asked for the acceptance of this plan in the chat on 2026-12-2
 ### Not reviewed
 
 - Behaviour on AWS: bucket policy, role of the machine, real secrets.
+
+### Decision of the project owner after round 1 · 2026-12-23
+
+Everything that needs AWS is handled later. The plan stays REVIEWED; EP-001-T03 and EP-001-V04 stay open.

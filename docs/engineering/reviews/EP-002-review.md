@@ -36,3 +36,7 @@ The project owner asked for the acceptance of this plan in the chat on 2026-12-2
 ### Decision of the project owner after round 1 · 2026-12-23
 
 The owner set 2027-01-15 as deadline for all 12 open items of Đ-60 and for the client page. Both documents carry the date, so EP-002-T01-AC1 is VERIFIED. EP-002-V07 stays OPEN until the owner has sent the page. EP-002-T01 stays `REVIEW_REQUIRED`.
+
+### Final acceptance · 2026-12-23
+
+The project owner accepted EP-002 in the chat, after being told that the only open point is sending the client page. EP-002-V07 is therefore `ACCEPTED_RISK`: the deadline is set, but nothing shows that the page was sent. Risk: the client may answer after 2027-01-15, and the provisional decisions of Đ-60 stay unconfirmed until then. Both criteria of EP-002-T01 are VERIFIED, so the task becomes `ACCEPTED`. `check EP-002 --for accept` is OK.

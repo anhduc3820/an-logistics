@@ -3,7 +3,7 @@
 ## Metadata
 
 - ID: EP-002
-- Status: REVIEWED
+- Status: ACCEPTED
 - Created: 2026-12-22
 - Updated: 2026-12-23
 - Source: import of docs/improvement-plan (ENG-004, ENG-514)
@@ -87,7 +87,7 @@ None.
 
 ### EP-002-T01 · Collect the written client and owner decisions
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-004](../../improvement-plan/03-engineering-backlog.md#eng-004--collect-the-written-client-and-owner-decisions) · Business · size S · gate G1
 - Priority: P1
 - Depends on: -
@@ -141,8 +141,8 @@ No automated tests: the tasks change documents. The review checks the result, wi
 
 - Branch: `fix/ENG-001-production-storage`, shared with the uncommitted work of EP-001; commit the two plans separately
 - Changed files: `docs/dinh-chinh-dac-ta.md`, `docs/00-tong-quan.md`, `docs/02-nghiep-vu.md`, `docs/05-ung-dung-tai-xe.md`, `docs/runbooks/phat-hanh-app-tai-xe.md`, `CLAUDE.md`, `AGENTS.md`, `.github/pull_request_template.md`, `frontend/e2e/driver-trip-execution.spec.ts` (comment), `docs/engineering/reports/EP-002-client-confirmation.md`. `README.md` needed nothing more
-- Blockers: none for the review. For acceptance: the owner sends the client page (V07)
-- Next action: The owner sends `reports/EP-002-client-confirmation.md` to the client and says so (rest of EP-002-V07; the deadline 2027-01-15 is set). Then `/review-plan EP-002`
+- Blockers: -
+- Next action: None in this plan. The owner still sends `reports/EP-002-client-confirmation.md` to the client; answers are due on 2027-01-15 and go into Đ-60 and the tabs. After the merge of pull request 115 set ENG-514 to `DONE`; ENG-004 after the page is sent
 
 ## 11. Test Evidence
 
@@ -168,15 +168,15 @@ No automated tests: the tasks change documents. The review checks the result, wi
 | EP-002-V04 | MAJOR | CLOSED | Two spec tabs still call built features unbuilt |
 | EP-002-V05 | MINOR | CLOSED | Four more outdated statements in `CLAUDE.md` |
 | EP-002-V06 | MAJOR | CLOSED | The corrected guidance links to folders that are not in git. Condition for EP-002-T02: merge them before it or together with it |
-| EP-002-V07 | MAJOR | OPEN | Deadlines and sending need the owner. Condition for EP-002-T01: the owner names a date per open decision and sends the page |
+| EP-002-V07 | MAJOR | ACCEPTED_RISK | Deadlines and sending need the owner. Condition for EP-002-T01: the owner names a date per open decision and sends the page. Accepted by the project owner on 2026-12-23: deadline set, page not sent yet |
 | EP-002-V08 | MINOR | CLOSED | No repeatable check; the removed references had no criterion |
 | EP-002-V09 | MINOR | CLOSED | Both tasks change tab 2 and the errata log; T02 now follows T01 |
 
 ## 13. Final Acceptance
 
-- [ ] All tasks are ACCEPTED or dropped with agreement
-- [ ] Every acceptance criterion is VERIFIED
+- [x] All tasks are ACCEPTED or dropped with agreement
+- [x] Every acceptance criterion is VERIFIED
 - [x] CI is green: [run on ebb76f0](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489)
-- [ ] No BLOCKER, CRITICAL or MAJOR finding is open
+- [x] No BLOCKER, CRITICAL or MAJOR finding is open
 - [x] Specification and `api/openapi.yaml` match the code
-- Accepted by: -
+- Accepted by: project owner, 2026-12-23

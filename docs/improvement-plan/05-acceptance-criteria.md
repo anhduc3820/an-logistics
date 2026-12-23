@@ -100,8 +100,8 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 | `AC-002-2` | The step runs in the PR workflow whenever `backend/` or `infra/` changes | TC-002-I1…I2 | – |
 | `AC-003-1` | On staging, a wrong bucket policy makes the smoke test fail | TC-003-I1 | – |
 | `AC-003-2` | The log of a successful deployment shows the upload and export lines as `ok` | TC-003-I1 | – |
-| `AC-004-1` | Every decision has an answer with date, or a responsible person with a deadline | Review of the document | – |
-| `AC-004-2` | Every answered decision that changes behaviour is merged into its spec tab | Review of the document | – |
+| `AC-004-1` | Every decision has an answer with date, or a responsible person with a deadline | Review of the document | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [Đ-60](../dinh-chinh-dac-ta.md). Client page not sent yet (EP-002-V07) |
+| `AC-004-2` | Every answered decision that changes behaviour is merged into its spec tab | Review of the document | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [Đ-60](../dinh-chinh-dac-ta.md), tabs 2 and 5 |
 | `AC-005-1` | A release built by CI runs on staging and its version is visible | TC-005-I1, TC-005-E1 | – |
 | `AC-005-2` | The runbook contains the date and the corrections found during the run | TC-005-I1, TC-005-E1 | – |
 | `AC-006-1` | Every alarm has a recorded delivery time and recipient role | TC-006-I1 | – |
@@ -228,7 +228,7 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 | `AC-511-1` | An oversized body never reaches the app | TC-511-I1 | – |
 | `AC-512-1` | A dated written answer exists for each of the four topics | TC-512-U1 | – |
 | `AC-513-1` | The waybill shows the number entered on the screen | TC-513-U1, TC-513-I1 | – |
-| `AC-514-1` | Each statement about unbuilt features was checked against the code, with the class or migration named in the PR | Review of the document | – |
+| `AC-514-1` | Each statement about unbuilt features was checked against the code, with the class or migration named in the PR | Review of the document | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [report](../engineering/reports/EP-002-implementation.md) |
 | `AC-515-1` | Every difference between the two statements is explained | TC-515-E1 | – |
 | `AC-515-2` | No P0 or P1 defect is open, and the client accepts in writing | TC-515-E1 | – |
 

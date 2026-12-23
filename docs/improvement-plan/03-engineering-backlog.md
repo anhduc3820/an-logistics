@@ -106,7 +106,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | S | G1 | IMP-018, AUD-09, TD-15 | None |
+| IN_REVIEW | P1 | S | G1 | IMP-018, AUD-09, TD-15 | None |
 
 - **Business domain:** Business
 - **Problem:** The scope rests on provisional decisions, and several tasks below need an answer first.
@@ -2214,7 +2214,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P3 | S | G1 | IMP-035, AUD-26, TD-14 | None |
+| IN_REVIEW | P3 | S | G1 | IMP-035, AUD-26, TD-14 | None |
 
 - **Business domain:** Documentation
 - **Problem:** `CLAUDE.md` said that some built features do not exist, so agents work on wrong facts. The part about phases P18 to P26 is still not checked.

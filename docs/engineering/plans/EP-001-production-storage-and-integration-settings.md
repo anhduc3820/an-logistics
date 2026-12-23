@@ -179,7 +179,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: fix/ENG-001-production-storage
 - Changed files: listed per task in [the report](../reports/EP-001-implementation.md); not committed
 - Blockers: -
-- Next action: Outside this repository, before acceptance: (1) the owner decides whether test accounts may exist in production (EP-001-V04); (2) staging exists (DEC-01), then prove EP-001-T03-AC1 and AC2 there. After that `/review-plan EP-001`
+- Next action: Deferred by the project owner on 2026-12-23, until the AWS work starts. Outside this repository, before acceptance: (1) the owner decides whether test accounts may exist in production (EP-001-V04); (2) staging exists (DEC-01), then prove EP-001-T03-AC1 and AC2 there. After that `/review-plan EP-001`
 
 ## 11. Test Evidence
 
