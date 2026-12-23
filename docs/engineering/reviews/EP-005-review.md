@@ -222,3 +222,54 @@ The plan goes to NEEDS_REVISION: section 6 makes the manual return order the onl
 - TC-202-E1 and TC-203-E1 (staging, manual) are open.
 - R13 was not run through the API or the statement; the way into the statement line was read in the code.
 - The parts accepted in earlier rounds were not read again.
+
+## Round 5 · 2026-12-24 · CHANGES_REQUIRED · commit 83ddd52
+
+Reviewed: EP-005-R13, V34 and the changes since the last round, `git diff 29d595e 83ddd52`: `OrderReturnService`, `OrderRulesGapTest`, `LateCancelIT`, tab 4 and Đ-63 item 8. Also read again, because the last rounds were not independent: `GoodsPlaces`, `ReturnCargo`, `StrandedOrders`, `OrderCancelledListener`, `RearrangedPickupListener`, `CancelTripUseCase`, `TripCompletion.releaseUnfinished`, `OrderStatusCalculator`, `RearrangedPickupPolicy`. Pull request: https://github.com/anhduc3820/an-logistics/pull/116. This session did not write the code.
+
+Not part of the review, changes of others in the working tree: the plans EP-002, EP-003, EP-004, `docs/improvement-plan/03-engineering-backlog.md` and `05-acceptance-criteria.md`.
+
+The plan goes to NEEDS_REVISION: section 6 prescribes the rule that causes EP-005-R15 ("As today, every delivery must be returned", "An order with a single pickup stays as it is").
+
+### Findings of earlier rounds
+
+| ID | State | Evidence |
+| --- | --- | --- |
+| EP-005-R13 | CLOSED | `OrderReturnService.allGoodsTogether`; the reported cases give empty totals: TC-204-U5, and TC-204-I2 with one return order per truck passes in CI |
+| EP-005-V34 | CLOSED | Its condition is met (TC-204-U5, TC-204-I2). The sentence "It never says known when `dispatch` does not" is not true, see EP-005-R15 |
+| EP-005-R05, R06, R14, V26, V33, V35, V36 | OPEN | Unchanged, INFO |
+| EP-005-V14 | OPEN | DEC-07 and DEC-08 are not confirmed; blocks acceptance of T03 and T04 |
+
+### New findings
+
+**EP-005-R15 · MAJOR · OPEN** – A second manual return order copies the totals of the whole order although a part of the goods already has a return order (T05).
+- Place: `order/application/OrderReturnService.java:92-97`. `wholeOrder` counts the latest deliveries that can be returned. It does not ask whether the order already has a return order. `returnableDeliveries` (`:331`) keeps a `FAILED` delivery in the list for ever.
+- Reproduce: order of 10000 kg and 100 packages, one pickup, two deliveries, one trip. Run with the real service and mocked stores outside the repository:
+  1. Delivery 1 fails, delivery 2 is open. Work item, `MANUAL`, `POST /orders/{id}/return`: no totals, one pickup point. Correct; the dispatcher enters the weight.
+  2. The customer cancels late, or delivery 2 fails as well. `ReturnCargo.cargoOf` says "unknown" (several deliveries), so `MANUAL` is the only return. The second return order has 10000 kg and 100 packages, and delivery 1 is a pickup point again.
+- Business impact: the goods of delivery 1 are in two return orders. The statement line starts from these totals (`StatementLineAssembler.java:139`), so the customer's statement shows more returned goods than were loaded, unless somebody edits the order. The return dialog shows no quantity. Two deliveries that fail one after the other are more common than the case of EP-005-R13.
+- Technical impact: EP-005-T05-AC4 is not met. The behaviour is older than the plan (same condition at b43f1f3). But this plan decided that a return order covers only its own delivery (EP-005-V19), that such cases are resolved by hand, and that totals stay empty when the quantities are unknown.
+- Correction: copy the totals only if the order has no other return order that is not cancelled. `OrderStore.hasReturnOrder` answers exactly this and needs no call to `dispatch`. Section 6, Đ-63 item 8 and tab 4 say so. A single return order for all deliveries keeps its totals. Tests: the two cases above; an earlier return order that was cancelled (totals copied).
+- To decide in the revision: whether the repeated pickup point of delivery 1 is accepted. `order` has no link from a return order to the deliveries it covers, so removing the point would need more than this correction.
+- **Decision of the project owner, 2026-12-24:** the repeated pickup point is accepted; the dispatcher removes it. Only the totals are corrected.
+
+**EP-005-R16 · INFO · OPEN** – In `LateCancelIT.java:187` the comment about photos of the office now stands above `createReturn`; it belongs to `uploadForOrder`.
+
+### Checked without a finding
+
+- CI at 83ddd52 is green: 1088 unit tests, 149 and 1089 integration tests with 0 failures; `LateCancelIT` 5, `StopIssuesIT` 5, `GoodsNotReadyIT` 2, `TripEditingIT` 12, `DispatchBoardIT` 5.
+- `allGoodsTogether`: `UNPLANNED` and cancelled points have no trip, and those states are refused before the trips are compared. A result that has not reached `order` yet gives "unknown". `UpdateTripUseCase.removeOrders` removes only whole orders whose tasks are all `PENDING`, so a delivery cannot leave the trip between two pickups.
+- `createOnBoard` is unchanged, and `attach` still refuses unknown quantities.
+- Tests: the new unit test fails without the change (evidence of batch 8); the request in `LateCancelIT` moved to a helper without losing an assertion.
+- No migration, API contract, permission or frontend file changed in this round. The answer holds no new personal data.
+
+### Tasks
+
+- T05: back to READY because of R15. AC1 to AC3 stay confirmed, AC4 is not.
+- T03 and T04: stay REVIEW_REQUIRED (staging tests, EP-005-V14). T01, T02, T06 and T07 stay ACCEPTED.
+
+### Not reviewed or not proven
+
+- TC-202-E1 and TC-203-E1 (staging, manual) are open.
+- R15 was not run through the API or the statement; the answer of `ReturnCargo` and the way into the statement line were read in the code.
+- Playwright: 20 passed and 1 flaky. `driver-offline-sync.spec.ts:204` (two drivers on one phone) ran into its timeout and passed on the retry. The test belongs to EP-004; whether this branch has an influence was not examined. NEEDS_VERIFICATION

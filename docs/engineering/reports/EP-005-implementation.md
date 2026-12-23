@@ -157,3 +157,21 @@ Deviations from the plan: none.
 Open issues: `LateCancelIT` needs CI. EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual. EP-005-V35, V36 and R14 are INFO and were not changed.
 
 Next task: none, `/review-plan EP-005`
+
+## Batch 9 · 2026-12-24 · T05 (EP-005-R15, R16, V37, V38, V39) · commit "ENG-204 đơn trả sau không chép tổng"
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T05 | `OrderReturnService`, `ReturnCargo`, `OrderRulesGapTest`, `OrderUseCasesTest`, `ReturnCargoTest`, `LateCancelIT` (comment only), Đ-63 item 8, tab 4 (two rows), tab 2 (BR-06) | `OrderRulesGapTest`, `OrderUseCasesTest`, `ReturnCargoTest` and neighbours: 145 run, 0 failures. Integration tests CI_PENDING |
+
+- `OrderReturnService.create` locks the original order. It copies the totals only if no attempt of a delivery was done and the order has no other return order that is not cancelled.
+- `ReturnCargo.cargoOf` treats the quantities as unknown after a partial delivery or an earlier return order also for a failed delivery, not only for a late cancellation.
+- In existing tests only the stub of the read changed (`findById` to `findByIdForUpdate`); no assertion was changed.
+
+Full suite: `./mvnw -o verify -DskipITs`: 1091 run, 0 failures, BUILD SUCCESS. `pnpm verify` was not run: no frontend file and no API contract changed.
+
+Deviations from the plan: the sentence of BR-06 in tab 2 names the partial delivery too, so that it agrees with Đ-63 item 8.
+
+Open issues: the integration tests need CI. No test runs two requests at the same moment. EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual. EP-005-V35, V36 and R14 are INFO and were not changed.
+
+Next task: none, `/review-plan EP-005`

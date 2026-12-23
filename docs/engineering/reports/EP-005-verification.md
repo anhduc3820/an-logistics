@@ -308,3 +308,44 @@ Checked: the design behind EP-005-R13, section 6 and T05, and the condition of V
 
 - No test was run in this round.
 - That the project owner agrees with empty totals was not said in words; the rule follows from Đ-63 item 8.
+
+## Round 9 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commit 83ddd52
+
+Checked: the design behind EP-005-R15, section 6, T05 and section 8. No application code changed since the reviewed commit; the rest was not checked again. The verification ran in the session that wrote review round 5 and proposed the rule, so it is not independent.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| 1 Requirements | Corrected (V37, V38) | Đ-63 item 8: unknown "khi đã giao một phần", for late cancellation and failed delivery; ENG-204: "do not guess" |
+| 2 Existing implementation | OK | `OrderStore.hasReturnOrder` exists and ignores cancelled return orders; `return_of_order_id` is set by `create` and by `createOnBoard` (`returnRow`) |
+| 3 Reuse | OK | Existing query and existing locked read; nothing new |
+| 4 Architecture | OK | `order` decides alone; no new module call, event or use case |
+| 5 Database | OK | No change; index `ix_orders_return_of` fits the query |
+| 6 API | OK | Same request and status; the totals were always optional. No change of `api/openapi.yaml` |
+| 7 Security | OK | Permission `order.write` and company filter unchanged |
+| 8 Transactions | Corrected (V39) | `create` reads the original with `findById`. Its only caller, `CreateReturnOrderUseCase`, takes no other lock before it, so the lock order is kept |
+| 9, 10 Tests, criteria | Corrected (V37, V38) | TC-204-U5 longer, TC-204-U6 new; both fail with the present code. AC4 changed, AC3 unticked |
+| 11 Tasks | OK | Only T05 is open |
+
+### Findings
+
+**EP-005-V37 · MAJOR · FIXED** – Section 6 allowed the totals whenever all latest deliveries are returned, also if one of them already has a return order (EP-005-R15). Corrected in section 6, T05 and section 8.
+- The sentence "It never says known when `dispatch` does not" was wrong for several deliveries of which none is done or returned. The totals are right there, because one manual return order covers all of them. The sentence now says so.
+- Condition: TC-204-U5 in EP-005-T05.
+
+**EP-005-V38 · MAJOR · FIXED** – A partial delivery is forgotten after a redelivery.
+- Counterexample: order of 10000 kg with one delivery. The customer rejects a part (`DONE_WITH_ISSUES`), the dispatcher chooses `REDELIVER` (allowed by `OrderReturnService.redeliver`), and the second attempt fails.
+- `OrderReturnService.create` looks only at the latest attempt and copies 10000 kg; reproduced with the real service and mocked stores outside the repository. `ReturnCargo.java:180-183` asks for finished deliveries and return orders only if the order was cancelled late, so `ATTACH_TO_TRIP` offers the whole order too (read in the code).
+- Effect: the return order holds goods that the customer has kept. Older than the plan, but against Đ-63 item 8 and EP-005-T05-AC3.
+- Correction: every attempt counts, and the conditions apply to a failed delivery too. The own point does not count as returned, so the existing test `BR06_failedDeliveryOffersNothingAfterTheWholeOrderWasReturned` stays valid.
+- Condition: TC-204-U5 and TC-204-U6 in EP-005-T05.
+
+**EP-005-V39 · MINOR · FIXED** – The new question "is there another return order" is a check before a write. Without a lock two dispatchers can both get "no". Corrected: `findByIdForUpdate`, as in `createOnBoard`. Condition: EP-005-T05 uses the locked read.
+
+**EP-005-V34 · CLOSED** – In review round 5.
+
+**EP-005-V14 · MINOR · OPEN**, **EP-005-V26, V33, V35, V36 · INFO · OPEN** – Unchanged. V35 weighs a little more now, because more return orders start without totals.
+
+### Not checked
+
+- No Maven test was run in this round.
+- A real race of two requests is not tested; the lock is checked by reading.
