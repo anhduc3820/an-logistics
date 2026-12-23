@@ -125,3 +125,19 @@ Open issues:
 - EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual.
 
 Next task: none, `/review-plan EP-005`
+
+## Batch 7 · 2026-12-24 · T05 (EP-005-V31) · commit "ENG-204 đơn một điểm lấy vẫn gắn được đơn trả"
+
+| Task | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-005-T05 | `ReturnCargo`, `ReturnCargoTest`, Đ-63 item 8, tab 2 (BR-06), tab 4 (`resolve-return`) | `ReturnCargoTest`: 25 run, 0 failures; the new case fails without the change. `StopIssuesIT` CI_PENDING |
+
+Cause: CI of 66db30d failed in `StopIssuesIT.BR06_attachReturnCreatesDonePickupAtSameStop`. Batch 6 treated the goods as unknown whenever a pickup was not recorded as done, also for orders with a single pickup. The condition now applies only to orders with several pickups. The integration test did not change.
+
+Full suite: `./mvnw -o verify -DskipITs`: 1086 run, 0 failures, BUILD SUCCESS. After that only the line break of a comment in `ReturnCargo` changed. `pnpm verify` was not run: no frontend file and no API contract changed.
+
+Deviations from the plan: none.
+
+Open issues: `StopIssuesIT` needs CI. EP-005-V14 is open; TC-202-E1 and TC-203-E1 are manual.
+
+Next task: none, `/review-plan EP-005`

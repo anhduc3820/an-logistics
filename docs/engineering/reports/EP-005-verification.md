@@ -241,3 +241,33 @@ Checked: the open findings EP-005-R10 to R12 with the decision of the project ow
 - If a work item of a rearranged pickup is still open when the order is cancelled late, that truck has two open items; the older one has old advice. The same kind of case as EP-005-R05.
 - `POST /orders/{id}/return` does not stop a second return order by hand for the same order. This is older than the plan.
 - The two temporary tests were removed. No other test was run in this round.
+
+## Round 7 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commit 66db30d
+
+Checked: EP-005-V31 with the decision of the project owner of 2026-12-24, section 6 and T05, and the conditions of V27 to V30. The rest was not checked again. The verification ran in the session that wrote plan and code, so it is not independent.
+
+| Check | Result | Evidence |
+| --- | --- | --- |
+| 1 Requirements | OK | Decision: an order with a single pickup keeps the old behaviour. Đ-63 item 8, BR-06 and tab 4 do not say so yet; their correction is part of T05 |
+| 2 Existing implementation | OK | `ReturnCargo.cargoOf`, `partOfTheGoods`: the third condition has no limit on the number of pickups. In the failing flow no pickup is done, so there is no place, and only this condition makes the quantities unknown. The other conditions of the branch give the same result as before batch 6 |
+| 3 to 5 Reuse, architecture, database | OK | One condition changes; no new query, call or migration |
+| 6 API | OK | The answer 200 of an existing flow comes back; no contract change |
+| 7, 8 Security, transactions | OK | Unchanged |
+| 9, 10 Tests, criteria | Corrected (V31) | TC-204-U4 fails with the present code, TC-204-I3 fails in CI of 66db30d. AC3 contradicted the decision; T05 did not name TC-204-I3 |
+| 11 Tasks | OK | Only T05 is open. T06 and T07 do not change |
+
+### Findings
+
+**EP-005-V31 · MAJOR · FIXED** – The rule of V29 also covered orders with a single pickup. Without a recorded pickup the failed delivery offers nothing, and `ATTACH_TO_TRIP` answers 409 (`StopIssuesIT.java:499`). Round 6 missed this flow. Corrected in section 6, T05 (AC3, tests) and section 8. A late cancellation is not affected: without a finished pickup it opens no item. Condition: TC-204-U4 and TC-204-I3 in EP-005-T05.
+
+**EP-005-V32 · MINOR · CLOSED** – Section 6 compared the time of the cancellation (server) with the end of the pickup (phone). The implementation of batch 6 also compares two server times (`GoodsPlaces.wentWithDelivery`) and has a test for a fast phone clock. The design now describes this rule.
+
+**EP-005-V33 · INFO · OPEN** – Single pickup: the delivery fails first, and only then the driver reports that the goods were not ready. The item of the delivery still offers the whole order, although nothing was loaded. This is the behaviour from before the plan, and the decision keeps it. Seen by reading the code, not tested.
+
+**EP-005-V27, V28, V29, V30 · CLOSED** – Conditions met: TC-204-U3, U4 and TC-203-U10, U11 pass here (107 run, 0 failures, batch 6); TC-204-I2, TC-205-I2 and TC-203-I2 pass in CI of 66db30d (https://github.com/anhduc3820/an-logistics/actions/runs/51397949957/job/158809561259). V29 goes on in the narrower form of V31.
+
+**EP-005-V14 · MINOR · OPEN**, **EP-005-V26 · INFO · OPEN** – Unchanged.
+
+### Not checked
+
+- No test was run in this round; the results are those of batch 6 and of CI.
