@@ -12,6 +12,7 @@ import {
   failTask,
   parseQuantity,
   type FailureParty,
+  issueRequirements,
   ISSUE_TYPES,
   type IssueType,
   reportTaskIssue,
@@ -47,10 +48,10 @@ export function ExceptionSheet({
   onClose,
 }: ExceptionSheetProps) {
   const [eventId] = useState(newEventId);
-  const req = task.data;
-  const types: readonly IssueType[] = ISSUE_TYPES[req.type ?? 'DELIVERY'];
-  const items: DriverTripItem[] = trip.data.orders.find((o) => o.id === req.orderId)?.items ?? [];
+  const types: readonly IssueType[] = ISSUE_TYPES[task.data.type ?? 'DELIVERY'];
   const [issueType, setIssueType] = useState<IssueType | ''>('');
+  const req = issueRequirements(task.data, issueType);
+  const items: DriverTripItem[] = trip.data.orders.find((o) => o.id === req.orderId)?.items ?? [];
   const [party, setParty] = useState<FailureParty | ''>('');
   const [reasonCode, setReasonCode] = useState('');
   const [note, setNote] = useState('');

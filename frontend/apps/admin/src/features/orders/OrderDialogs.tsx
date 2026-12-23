@@ -6,7 +6,7 @@ import { Alert, Button, Descriptions, Form, Input, InputNumber, Modal, Select, S
 import { type ReactNode, useState } from 'react';
 import { api } from '../../lib/api';
 import {
-  reschedulableDeliveries,
+  reschedulablePoints,
   type OrderDetail,
   parseVietnamNumber,
   remainingQuantities,
@@ -164,8 +164,8 @@ export function CancelDialog({ detail, onClose, onDone, onReload }: DialogProps)
 export function RescheduleDialog({ detail, onClose, onDone, onReload }: DialogProps) {
   const reason = useReason('RESCHEDULE');
   const order = detail.order;
-  const deliveries = reschedulableDeliveries(detail.points ?? []);
-  const [pointId, setPointId] = useState(deliveries[0]?.id ?? '');
+  const candidates = reschedulablePoints(detail.points ?? []);
+  const [pointId, setPointId] = useState(candidates[0]?.id ?? '');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const windowInvalid = Boolean(from && to && from >= to);
@@ -202,14 +202,14 @@ export function RescheduleDialog({ detail, onClose, onDone, onReload }: DialogPr
       onClose={onClose}
       onReload={onReload}
     >
-      <Form.Item label={ORDERS_VI.pointTypes.DELIVERY} htmlFor="pointId" required>
+      <Form.Item label={ORDERS_VI.pointToReschedule} htmlFor="pointId" required>
         <Select
           id="pointId"
           value={pointId || null}
           onChange={setPointId}
-          options={deliveries.map((p) => ({
+          options={candidates.map((p) => ({
             value: p.id ?? '',
-            label: `${String(p.seq ?? '')}. ${p.addressText ?? ''}`,
+            label: `${String(p.seq ?? '')}. ${p.type ? ORDERS_VI.pointTypes[p.type] : ''}: ${p.addressText ?? ''}`,
           }))}
         />
       </Form.Item>

@@ -2988,6 +2988,7 @@ export interface components {
         CancelTripRequest: {
             reasonCode?: string;
             reasonNote?: string;
+            acknowledgedWarnings?: string[];
             /** Format: int64 */
             version: number;
         };

@@ -13,6 +13,20 @@ export const ISSUE_TYPES = {
 } as const;
 
 export type IssueType = (typeof ISSUE_TYPES)[keyof typeof ISSUE_TYPES][number];
+/** Đ-63: hàng chưa sẵn sàng là lấy hàng thất bại, không có gì để ký nhận nên chỉ cần ảnh. */
+export function issueRequirements(task: DriverTripTask, issueType: string): DriverTripTask {
+  return issueType === 'NOT_READY'
+    ? {
+        ...task,
+        signatureRequired: false,
+        documentPhotoRequired: false,
+        recipientNameRequired: false,
+        paperworkCollectRequired: false,
+        palletReturnRequired: false,
+      }
+    : task;
+}
+
 export type FailureParty = 'CUSTOMER' | 'COMPANY' | 'OTHER';
 
 export interface IssueItem {
@@ -116,7 +130,7 @@ export async function reportTaskIssue(
   // Việc đã đóng với ngoại lệ thì bằng chứng đã nộp ở lần trước (tab 5, Đ-41)
   const missing =
     target.task.status === 'PENDING'
-      ? missingProofs(target.task, {
+      ? missingProofs(issueRequirements(target.task, input.issueType), {
           recipientName: input.recipientName,
           photoCount: input.photos.length,
           hasSignature: input.signature !== null,

@@ -2249,3 +2249,19 @@ create table execution.undelivered_events (
 create index ix_undelivered_events_resolution
   on execution.undelivered_events (company_id, resolution, received_at);
 ```
+
+## Đ-63. Hàng chưa sẵn sàng, điểm lấy hẹn lại, huỷ muộn (2026-12-23)
+
+**Vênh:** `NOT_READY` ghi việc lấy `DONE_WITH_ISSUES`, nên đơn được coi là đã lấy hàng và tài xế vẫn phải đi giao. Đơn huỷ muộn sau khi giao một phần, sau khi chuyển chuyến hoặc khi chuyến đã kết thúc không để lại việc nào cho hàng còn trên xe (ENG-203, ENG-204, ENG-205; EP-005).
+
+**Chốt, hiện thực DEC-08 của Đ-60 (khách chưa xác nhận) và các quyết định của chủ dự án ngày 2026-12-23:**
+
+1. `NOT_READY` đóng việc lấy là `FAILED`, `failure_party = CUSTOMER`. Chỉ cần ảnh.
+2. Đơn chưa lấy được hàng ở điểm nào và không còn điểm lấy chưa xong trên chuyến: việc giao của đơn rời chuyến. Còn điểm lấy chưa xong thì xét lại khi điểm đó kết thúc. Đã lấy được hàng ở điểm khác thì việc giao ở lại chuyến.
+3. Khi chưa hẹn lại, đơn là `PICKING_UP` và không vào danh sách chờ, vì chưa có gì để chở. Hẹn lại điểm lấy xong thì đơn là `UNASSIGNED` và xếp chuyến được.
+4. Chỉ hẹn lại được điểm lấy khi đơn còn việc giao chưa kết thúc.
+5. Chuyến đi không vẫn nằm trong dữ kiện của dòng bảng kê (điểm lấy `FAILED`). Nó không tính là lượt giao lại, và không làm mốc "đã lấy hàng" khi xếp kỳ.
+6. Việc giao cuối kết thúc mà điểm lấy hẹn lại chưa xong: chưa chuyến nào chạy tới thì huỷ điểm; đang chạy hoặc đã lấy ở chuyến khác thì giữ nguyên. Cả hai trường hợp mở một việc cần xử lý, nói hàng đã lên xe hay chưa và khuyên tạo đơn mới. Việc giao cuối thất bại cũng là kết thúc: việc cần xử lý khi đó nói rõ là giao thất bại, và khuyên hẹn giao lại cho phần hàng đã lên xe. Mỗi điểm lấy chỉ có một việc cần xử lý, kể cả khi đơn được giao lại rồi kết thúc lần nữa. Đơn kết thúc là `DONE_WITH_ISSUES`. `order` quyết định dưới khoá của mình rồi phát `RearrangedPickupStranded`.
+7. Huỷ muộn còn hàng mở đúng một việc cần xử lý: ở chuyến còn mở đang mang việc giao, không có thì ở chuyến đã lấy hàng, kể cả khi chuyến đó đã kết thúc hoặc bị huỷ. Chỉ khi mọi điểm giao đã xong hoặc đã có đơn trả riêng mới coi là hết hàng; đơn trả của một điểm giao không che phần hàng của điểm khác, còn đơn trả của lần huỷ muộn thì bao cả đơn (chủ dự án, 2026-12-23). Cảnh báo khi huỷ chuyến theo cùng quy tắc, và tính cả hàng đã lấy ở chuyến khác không còn chạy, kể cả khi chuyến này còn điểm lấy của đơn. Đã có đơn trả cho cả đơn thì việc cần xử lý của từng điểm giao không tạo thêm đơn trả; điều phối đóng việc đó bằng ghi chú.
+8. Đã giao một phần thì số lượng còn lại là không biết: không gắn đơn trả vào chuyến được, điều phối chọn `MANUAL` rồi tạo đơn trả.
+9. Gắn đơn trả sau khi chuyển chuyến: việc lấy ghi ở điểm và chuyến đã lấy hàng, việc giao trả ở chuyến đang chạy, nên km có hàng của chuyến sau tính từ lúc xuất phát.

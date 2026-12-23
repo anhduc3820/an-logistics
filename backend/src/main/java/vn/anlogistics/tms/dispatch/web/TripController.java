@@ -81,6 +81,7 @@ class TripController {
     record CancelTripRequest(
             @Nullable String reasonCode,
             @Nullable @Size(max = 500) String reasonNote,
+            @Nullable List<@NotNull String> acknowledgedWarnings,
             @NotNull Long version) {}
 
     private final CreateTripUseCase createTrip;
@@ -164,8 +165,13 @@ class TripController {
     @PostMapping("/{id}/cancel")
     @UseCaseEndpoint(CancelTripUseCase.class)
     TripViews.TripDetailView cancel(@PathVariable UUID id, @Valid @RequestBody CancelTripRequest body) {
-        return cancelTrip.handle(
-                new CancelTripUseCase.Command(id, body.reasonCode(), body.reasonNote(), body.version()));
+        var acknowledged = body.acknowledgedWarnings();
+        return cancelTrip.handle(new CancelTripUseCase.Command(
+                id,
+                body.reasonCode(),
+                body.reasonNote(),
+                acknowledged == null ? List.of() : acknowledged,
+                body.version()));
     }
 
     @GetMapping("/{id}")

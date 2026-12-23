@@ -831,6 +831,42 @@ public class TripStore {
                 .update();
     }
 
+    /** Một việc của đơn, kèm chuyến chứa nó. */
+    public record OrderTask(UUID tripId, TripStatus tripStatus, TaskRow task) {}
+
+    /** Mọi việc của một đơn trên mọi chuyến, kể cả chuyến đã kết thúc, theo thứ tự tạo chuyến. */
+    public List<OrderTask> findOrderTasks(UUID companyId, UUID orderId) {
+        var trips = jdbc.sql("""
+                        select distinct tr.id, tr.status, tr.created_at
+                        from dispatch.stop_tasks t
+                        join dispatch.stops s on s.id = t.stop_id
+                        join dispatch.trips tr on tr.id = s.trip_id
+                        where t.company_id = :companyId and t.order_id = :orderId
+                        order by tr.created_at, tr.id""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .query((rs, rowNum) ->
+                        Map.entry(rs.getObject("id", UUID.class), TripStatus.valueOf(rs.getString("status"))))
+                .list();
+        return trips.stream()
+                .flatMap(trip -> findTasks(companyId, trip.getKey()).stream()
+                        .filter(t -> t.orderId().equals(orderId))
+                        .map(t -> new OrderTask(trip.getKey(), trip.getValue(), t)))
+                .toList();
+    }
+
+    /** Chuyến nhận hàng từ xe hỏng (BR-26): hàng của nó có thể đang nằm trên xe cũ. */
+    public boolean isTransferTarget(UUID companyId, UUID tripId) {
+        return jdbc.sql("""
+                        select exists (
+                            select 1 from dispatch.trips
+                            where company_id = :companyId and id = :id and transferred_from_trip_id is not null)""")
+                .param("companyId", companyId)
+                .param("id", tripId)
+                .query(Boolean.class)
+                .single();
+    }
+
     public void cancelTask(UUID companyId, UUID taskId, Instant now) {
         jdbc.sql("""
                         update dispatch.stop_tasks

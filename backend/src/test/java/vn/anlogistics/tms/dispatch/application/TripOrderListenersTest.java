@@ -69,9 +69,10 @@ class TripOrderListenersTest {
         UUID item = UUID.randomUUID();
         when(processed.firstTime(any(), any())).thenReturn(true);
         when(ids.newId()).thenReturn(item);
-        when(trips.openTripsOfOrder(company, order)).thenReturn(List.of(trip));
-        when(cargo.cargoOf(org.mockito.ArgumentMatchers.eq(company), any()))
-                .thenReturn(java.util.Optional.of(new ReturnCargo.Cargo(order, UUID.randomUUID(), null, null)));
+        UUID loadedTrip = UUID.randomUUID();
+        when(trips.openTripsOfOrder(company, order)).thenReturn(List.of(loadedTrip, trip));
+        when(cargo.lateCancel(company, order))
+                .thenReturn(java.util.Optional.of(new ReturnCargo.LateCancel(trip, loadedTrip)));
         when(settings.get(company, vn.anlogistics.tms.settings.SettingKey.DISPATCH_RETURN_AUTO_ATTACH))
                 .thenReturn(false);
         var listener = new OrderCancelledListener(
@@ -88,13 +89,20 @@ class TripOrderListenersTest {
         listener.on(new OrderCancelled(UUID.randomUUID(), Instant.EPOCH, company, order, "OTHER", true));
 
         org.mockito.Mockito.verify(workItems)
-                .openLateCancel(
+                .openForOrder(
                         org.mockito.ArgumentMatchers.eq(item),
                         org.mockito.ArgumentMatchers.eq(company),
                         org.mockito.ArgumentMatchers.eq(trip),
                         org.mockito.ArgumentMatchers.eq(order),
                         any(),
                         any());
+        org.mockito.Mockito.verifyNoMoreInteractions(workItems);
+        // khoá mọi chuyến liên quan theo thứ tự mã trước khi huỷ việc
+        var inOrder = org.mockito.Mockito.inOrder(trips, changes);
+        for (UUID id : java.util.stream.Stream.of(trip, loadedTrip).sorted().toList()) {
+            inOrder.verify(trips).findByIdForUpdate(company, id);
+        }
+        inOrder.verify(changes).apply(eq(company), eq(order), any());
     }
 
     @Test

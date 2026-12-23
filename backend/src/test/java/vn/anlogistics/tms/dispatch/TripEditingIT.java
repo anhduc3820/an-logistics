@@ -188,6 +188,89 @@ class TripEditingIT extends TripScenario {
                         .isOne());
     }
 
+    /** Đ-60 (DEC-07): còn hàng trên xe thì cảnh báo trước, xác nhận rồi mới huỷ; mỗi đơn đã lên hàng một việc. */
+    @Test
+    void DEC07_cancellingATripWithCargoNeedsAcknowledgementAndOpensOneItemPerLoadedOrder() {
+        var dispatcher = login("DISPATCHER");
+        String loaded = order(dispatcher, customer());
+        String notYet = order(dispatcher, customer());
+        String trip = createTrip(dispatcher, loaded, notYet);
+        setTripStatus(trip, "IN_PROGRESS");
+        pickUp(loaded);
+
+        cancel(dispatcher, trip, "NO_VEHICLE")
+                .then()
+                .statusCode(409)
+                .body("code", equalTo("WARNINGS_NOT_ACKNOWLEDGED"))
+                .body("warnings.size()", equalTo(1))
+                .body("warnings[0].code", equalTo("CARGO_ON_BOARD"));
+        assertThat(orderItems(loaded)).isZero();
+
+        cancelWithCargo(dispatcher, trip).then().statusCode(200).body("status", equalTo("CANCELLED"));
+
+        assertThat(orderItems(loaded)).isOne();
+        assertThat(orderItems(notYet)).isZero();
+        assertThat(jdbc.sql("select count(*) from audit.audit_log where action = 'TRIP_CANCELLED' and entity_id = :id"
+                                + " and after::text like '%loadedOrderIds%'")
+                        .param("id", UUID.fromString(trip))
+                        .query(Long.class)
+                        .single())
+                .isOne();
+    }
+
+    /** Hàng của chuyến nhận chuyển xe còn nằm trên xe hỏng, dù chuyến mới còn là bản nháp. */
+    @Test
+    void DEC07_cancellingTheDraftOfATransferAlsoWarns() {
+        var dispatcher = login("DISPATCHER");
+        String loaded = order(dispatcher, customer());
+        String trip = createTrip(dispatcher, loaded);
+        assign(dispatcher, trip, driver(), vehicle());
+        setTripStatus(trip, "IN_PROGRESS");
+        pickUp(loaded);
+        String draft = as(dispatcher)
+                .body(Map.of(
+                        "reasonCode", "BREAKDOWN", "reasonNote", "Hỏng máy", "version", tripVersion(dispatcher, trip)))
+                .post("/api/v1/trips/" + trip + "/transfer")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("newTrip.id");
+
+        cancel(dispatcher, draft, "NO_VEHICLE")
+                .then()
+                .statusCode(409)
+                .body("warnings[0].code", equalTo("CARGO_ON_BOARD"));
+        cancelWithCargo(dispatcher, draft).then().statusCode(200);
+
+        assertThat(orderItems(loaded)).isOne();
+    }
+
+    private void pickUp(String order) {
+        jdbc.sql("update dispatch.stop_tasks set status = 'DONE' where order_id = :order and order_point_id in"
+                        + " (select id from ordering.order_points where order_id = :order and type = 'PICKUP')")
+                .param("order", UUID.fromString(order))
+                .update();
+    }
+
+    private Response cancelWithCargo(Session dispatcher, String trip) {
+        return as(dispatcher)
+                .body(Map.of(
+                        "reasonCode",
+                        "NO_VEHICLE",
+                        "acknowledgedWarnings",
+                        List.of("CARGO_ON_BOARD"),
+                        "version",
+                        tripVersion(dispatcher, trip)))
+                .post("/api/v1/trips/" + trip + "/cancel");
+    }
+
+    private long orderItems(String order) {
+        return jdbc.sql("select count(*) from dispatch.work_items where order_id = :id and type = 'STOP_ISSUE'")
+                .param("id", UUID.fromString(order))
+                .query(Long.class)
+                .single();
+    }
+
     @Test
     void transferredTripCannotBeCancelled() {
         var dispatcher = login("DISPATCHER");

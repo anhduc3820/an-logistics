@@ -7,7 +7,9 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -40,6 +42,8 @@ public class WorkItemStore {
 
     /** Chuyến đã gửi mà tài xế chưa mở xem, chưa được báo cho lần gửi này (BR-29). */
     public record UnseenTrip(UUID companyId, UUID tripId, String tripCode, Instant dispatchedAt) {}
+
+    private static final String ORDER_POINT = "OrderPoint";
 
     /** {@code source_ref_type} của việc sinh từ sự kiện điện thoại không gửi được (Đ-62). */
     public static final String UNDELIVERED_EVENT = "UndeliveredEvent";
@@ -363,15 +367,37 @@ public class WorkItemStore {
                 .list();
     }
 
-    public boolean hasReturnOrder(UUID companyId, UUID orderId) {
-        return jdbc.sql("""
-                        select exists (
-                            select 1 from dispatch.work_items
-                            where company_id = :companyId and order_id = :orderId and return_order_id is not null)""")
+    /**
+     * Phần hàng của một đơn đã có đơn trả.
+     *
+     * @param wholeOrder đơn trả của lần huỷ muộn, trả mọi hàng còn lại
+     * @param deliveryPoints các điểm giao có đơn trả riêng, tạo từ ngoại lệ tại điểm đó
+     */
+    public record ReturnCoverage(boolean wholeOrder, Set<UUID> deliveryPoints) {
+
+        public static final ReturnCoverage NONE = new ReturnCoverage(false, Set.of());
+
+        public boolean covers(UUID deliveryPointId) {
+            return wholeOrder || deliveryPoints.contains(deliveryPointId);
+        }
+    }
+
+    /** @param exceptItemId việc đang được xử lý: đơn trả của chính nó không tính */
+    public ReturnCoverage returnCoverage(UUID companyId, UUID orderId, @Nullable UUID exceptItemId) {
+        var points = jdbc.sql("""
+                        select t.order_point_id
+                        from dispatch.work_items w
+                        left join dispatch.stop_tasks t on t.id = w.stop_task_id
+                        where w.company_id = :companyId and w.order_id = :orderId and w.return_order_id is not null
+                          and w.id is distinct from cast(:exceptItemId as uuid)""")
                 .param("companyId", companyId)
                 .param("orderId", orderId)
-                .query(Boolean.class)
-                .single();
+                .param("exceptItemId", exceptItemId)
+                .query((rs, rowNum) -> Optional.ofNullable(rs.getObject("order_point_id", UUID.class)))
+                .list();
+        return new ReturnCoverage(
+                points.stream().anyMatch(Optional::isEmpty),
+                points.stream().flatMap(Optional::stream).collect(Collectors.toSet()));
     }
 
     public void setReturnOrder(UUID companyId, UUID id, @Nullable UUID returnOrderId, Instant now) {
@@ -386,14 +412,49 @@ public class WorkItemStore {
                 .update();
     }
 
-    /** BR-04: huỷ muộn khi hàng đã lên xe. */
-    public void openLateCancel(UUID id, UUID companyId, UUID tripId, UUID orderId, String title, Instant now) {
+    /** Việc {@code STOP_ISSUE} gắn với cả đơn: huỷ muộn khi hàng đã lên xe (BR-04), đơn dở dang khi chuyến dừng (Đ-60). */
+    public void openForOrder(UUID id, UUID companyId, UUID tripId, UUID orderId, String title, Instant now) {
+        insertForOrder(id, companyId, tripId, orderId, "Order", orderId, title, now);
+    }
+
+    /** Như {@link #openForOrder}, nói về một điểm của đơn (Đ-63). */
+    public void openForPoint(
+            UUID id, UUID companyId, UUID tripId, UUID orderId, UUID orderPointId, String title, Instant now) {
+        insertForOrder(id, companyId, tripId, orderId, ORDER_POINT, orderPointId, title, now);
+    }
+
+    /** Đã từng mở việc cho điểm này, kể cả việc đã đóng. */
+    public boolean existsForPoint(UUID companyId, UUID orderId, UUID orderPointId) {
+        return jdbc.sql("""
+                        select exists (
+                            select 1 from dispatch.work_items
+                            where company_id = :companyId and order_id = :orderId
+                              and source_ref_type = :refType and source_ref_id = :refId)""")
+                .param("companyId", companyId)
+                .param("orderId", orderId)
+                .param("refType", ORDER_POINT)
+                .param("refId", orderPointId)
+                .query(Boolean.class)
+                .single();
+    }
+
+    private void insertForOrder(
+            UUID id,
+            UUID companyId,
+            UUID tripId,
+            UUID orderId,
+            String sourceRefType,
+            UUID sourceRefId,
+            String title,
+            Instant now) {
         jdbc.sql("""
                         insert into dispatch.work_items (
                             id, company_id, created_at, updated_at, type, severity, title, trip_id, order_id,
                             source_ref_type, source_ref_id, opened_at)
                         values (:id, :companyId, :now, :now, 'STOP_ISSUE', 'NORMAL', :title, :tripId, :orderId,
-                            'Order', :orderId, :now)""")
+                            :sourceRefType, :sourceRefId, :now)""")
+                .param("sourceRefType", sourceRefType)
+                .param("sourceRefId", sourceRefId)
                 .param("id", id)
                 .param("companyId", companyId)
                 .param("tripId", tripId)

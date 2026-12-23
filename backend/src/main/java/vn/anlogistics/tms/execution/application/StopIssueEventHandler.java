@@ -124,6 +124,7 @@ class StopIssueEventHandler implements DriverEventHandler {
         IssueTarget target = targetOpt.get();
 
         String issueType = null;
+        boolean closeAsFailed = failed;
         List<StopIssuePolicy.Item> items = List.of();
         String recipientName = text(ctx, "recipientName");
         var pallets = PalletCounts.from(ctx);
@@ -141,9 +142,21 @@ class StopIssueEventHandler implements DriverEventHandler {
                 return HandlerDecision.rejected("ITEMS_INVALID");
             }
             items = parsedItems.get();
-            boolean complete = backfill != null
-                    ? !target.requirements().recipientNameRequired() || recipientName != null
-                    : hasProof(target.requirements(), keys, recipientName);
+            // việc đã đóng từ trước thì chỉ ghi nhận thêm ngoại lệ
+            closeAsFailed = StopIssuePolicy.isFailedPickup(issueType) && "PENDING".equals(target.taskStatus());
+            if (closeAsFailed) {
+                failureParty = "CUSTOMER";
+            }
+            boolean complete;
+            if (closeAsFailed) {
+                // không có hàng để ký nhận: chỉ cần ảnh (Đ-41 mục 8, Đ-63)
+                complete = backfill != null
+                        || keys.photoKeys().size() >= target.requirements().requiredPhotos();
+            } else {
+                complete = backfill != null
+                        ? !target.requirements().recipientNameRequired() || recipientName != null
+                        : hasProof(target.requirements(), keys, recipientName);
+            }
             if ("PENDING".equals(target.taskStatus()) && !complete) {
                 return HandlerDecision.rejected("PROOF_REQUIRED");
             }
@@ -166,7 +179,7 @@ class StopIssueEventHandler implements DriverEventHandler {
                 tripId,
                 stopId,
                 stopTaskId,
-                failed ? "FAILED" : "DONE_WITH_ISSUES",
+                closeAsFailed ? "FAILED" : "DONE_WITH_ISSUES",
                 failureParty,
                 recipientName,
                 pallets.delivered(),

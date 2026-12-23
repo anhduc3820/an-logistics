@@ -28,7 +28,8 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 
 /**
  * Huỷ chuyến ({@code POST /trips/{id}/cancel}, DSP-01). Bắt buộc lý do nhóm {@code CANCEL} (Đ-38); huỷ khi xe đã chạy
- * là huỷ muộn. Việc chưa làm bị huỷ để điểm đơn quay lại danh sách chờ; việc đã làm giữ nguyên.
+ * là huỷ muộn. Việc chưa làm bị huỷ để điểm đơn quay lại danh sách chờ; việc đã làm giữ nguyên. Còn hàng trên xe thì
+ * phải xác nhận {@link #CARGO_ON_BOARD}, rồi mỗi đơn đã lên hàng có một việc cần xử lý (Đ-60, DEC-07).
  */
 @Component
 public class CancelTripUseCase {
@@ -37,13 +38,20 @@ public class CancelTripUseCase {
             UUID tripId,
             @Nullable String reasonCode,
             @Nullable String reasonNote,
+            List<String> acknowledgedWarnings,
             long version) {}
+
+    static final String CARGO_ON_BOARD = "CARGO_ON_BOARD";
+
+    /** Giá trị sau của nhật ký khi huỷ chuyến còn hàng: kèm các đơn điều phối đã xác nhận. */
+    record CancelledWithCargo(TripViews.TripDetailView trip, List<UUID> loadedOrderIds) {}
 
     private static final String GROUP = "CANCEL";
 
     private final CompanyContext context;
     private final TripStore store;
     private final TripOrderChanges changes;
+    private final StrandedOrders stranded;
     private final SettingsApi settings;
     private final IdGenerator ids;
     private final Clock clock;
@@ -53,6 +61,7 @@ public class CancelTripUseCase {
             CompanyContext context,
             TripStore store,
             TripOrderChanges changes,
+            StrandedOrders stranded,
             SettingsApi settings,
             IdGenerator ids,
             Clock clock,
@@ -60,6 +69,7 @@ public class CancelTripUseCase {
         this.context = context;
         this.store = store;
         this.changes = changes;
+        this.stranded = stranded;
         this.settings = settings;
         this.ids = ids;
         this.clock = clock;
@@ -74,6 +84,7 @@ public class CancelTripUseCase {
         var trip = TripSupport.lock(store, companyId, cmd.tripId(), cmd.version());
         Trip.apply(trip.status(), trip.kind(), new TripTransition.Cancel());
         String reasonCode = requireReason(companyId, cmd);
+        var loaded = requireCargoAcknowledged(companyId, trip, cmd.acknowledgedWarnings());
 
         Instant now = Instant.now(clock);
         var before = TripViews.detail(store, trip);
@@ -100,6 +111,8 @@ public class CancelTripUseCase {
         changes.recomputeStops(companyId, trip.id(), pending, now);
         store.markCancelled(companyId, trip.id(), trip.status() == TripStatus.IN_PROGRESS, now, actorId);
 
+        loaded.forEach(order -> stranded.openForCancelledTrip(companyId, trip.id(), order.id(), now));
+
         var view = TripViews.detail(store, store.findById(companyId, trip.id()).orElseThrow());
         // tài xế chỉ cần biết khi chuyến đã tới tay họ
         events.publishEvent(new TripCancelled(
@@ -109,9 +122,34 @@ public class CancelTripUseCase {
                 trip.id(),
                 trip.code(),
                 trip.status().isWithDriver() ? trip.driverUserId() : null));
+        Object after = loaded.isEmpty()
+                ? view
+                : new CancelledWithCargo(
+                        view,
+                        loaded.stream().map(StrandedOrders.LoadedOrder::id).toList());
         events.publishEvent(new AuditRecord(
-                companyId, "TRIP_CANCELLED", "Trip", trip.id(), before, view, reasonCode, cmd.reasonNote()));
+                companyId, "TRIP_CANCELLED", "Trip", trip.id(), before, after, reasonCode, cmd.reasonNote()));
         return view;
+    }
+
+    /** Chỉ chuyến đang chạy, hoặc chuyến nhận hàng từ xe hỏng, mới có hàng trên xe. */
+    private List<StrandedOrders.LoadedOrder> requireCargoAcknowledged(
+            UUID companyId, TripStore.TripRow trip, List<String> acknowledged) {
+        if (trip.status() != TripStatus.IN_PROGRESS && !store.isTransferTarget(companyId, trip.id())) {
+            return List.of();
+        }
+        var loaded = stranded.loadedOrders(companyId, trip.id());
+        if (!loaded.isEmpty() && !acknowledged.contains(CARGO_ON_BOARD)) {
+            throw new BusinessRuleViolation(
+                    ErrorCode.WARNINGS_NOT_ACKNOWLEDGED,
+                    loaded.stream()
+                            .map(o -> new FieldViolation(
+                                    "orders",
+                                    CARGO_ON_BOARD,
+                                    "Đơn " + o.code() + " còn hàng trên xe; nên chuyển chuyến thay vì huỷ"))
+                            .toList());
+        }
+        return loaded;
     }
 
     private String requireReason(UUID companyId, Command cmd) {

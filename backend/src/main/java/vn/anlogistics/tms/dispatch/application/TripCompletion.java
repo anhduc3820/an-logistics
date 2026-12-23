@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -24,11 +25,13 @@ import vn.anlogistics.tms.dispatch.domain.CargoOnBoard;
 import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
+import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
 import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.IdGenerator;
+import vn.anlogistics.tms.shared.events.dispatch.StopTaskChanged;
 import vn.anlogistics.tms.shared.events.dispatch.TripCompleted;
 
 /** Kết thúc chuyến trong giao dịch của người gọi (DRV-07, BR-14, Đ-04). */
@@ -39,6 +42,7 @@ class TripCompletion {
     private final DriverStopActions stops;
     private final OrderApi orders;
     private final FleetApi fleet;
+    private final StrandedOrders stranded;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
@@ -48,6 +52,7 @@ class TripCompletion {
             DriverStopActions stops,
             OrderApi orders,
             FleetApi fleet,
+            StrandedOrders stranded,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events) {
@@ -55,6 +60,7 @@ class TripCompletion {
         this.stops = stops;
         this.orders = orders;
         this.fleet = fleet;
+        this.stranded = stranded;
         this.ids = ids;
         this.clock = clock;
         this.events = events;
@@ -109,12 +115,59 @@ class TripCompletion {
                     odometerEndKm == null,
                     loadedAtStart(companyId, tripId),
                     visited(companyId, tripId, tripStops)));
+            // sau TripCompleted: km có hàng và km rỗng tính theo hàng thật sự đã chở (Đ-41)
+            releaseUnfinished(companyId, trip, tripStops, now);
             var after =
                     TripViews.detail(store, store.findById(companyId, tripId).orElseThrow());
             events.publishEvent(
                     new AuditRecord(companyId, "TRIP_COMPLETED", "Trip", tripId, before, after, null, null));
             return DriverMilestoneOutcome.applied(false, false);
         });
+    }
+
+    /**
+     * Đ-60 (DEC-02): việc chưa làm của điểm bị bỏ qua về chờ điều phối, mỗi đơn một việc cần xử lý. Điểm vẫn giữ
+     * {@code SKIPPED} để còn thấy lý do và thời gian chờ.
+     */
+    private void releaseUnfinished(
+            UUID companyId, TripStore.TripRow trip, List<TripStore.StopRow> tripStops, Instant now) {
+        var pending = store.findTasks(companyId, trip.id()).stream()
+                .filter(t -> t.status() == StopTaskStatus.PENDING)
+                .toList();
+        if (pending.isEmpty()) {
+            return;
+        }
+        var onBoard = stranded.onBoard(companyId, trip.id());
+        for (var task : pending) {
+            store.cancelTask(companyId, task.id(), now);
+            events.publishEvent(new StopTaskChanged(
+                    ids.newId(),
+                    now,
+                    companyId,
+                    task.orderId(),
+                    task.orderPointId(),
+                    task.id(),
+                    trip.id(),
+                    StopTaskStatus.CANCELLED.name(),
+                    TripStatus.COMPLETED.name(),
+                    null));
+        }
+        var skipReasons = tripStops.stream()
+                .filter(s -> s.skipReasonCode() != null)
+                .collect(Collectors.toMap(TripStore.StopRow::id, TripStore.StopRow::skipReasonCode));
+        pending.stream()
+                .collect(Collectors.groupingBy(TripStore.TaskRow::orderId, LinkedHashMap::new, Collectors.toList()))
+                .forEach((orderId, tasks) -> stranded.openForSkipped(
+                        companyId,
+                        trip.id(),
+                        orderId,
+                        tasks.stream()
+                                .map(t -> skipReasons.get(t.stopId()))
+                                .filter(Objects::nonNull)
+                                .distinct()
+                                .toList(),
+                        onBoard.contains(orderId),
+                        now));
     }
 
     Optional<DispatchApi.BillableTrip> billable(UUID companyId, UUID tripId) {
@@ -250,7 +303,7 @@ class TripCompletion {
     }
 
     /** Đơn có việc giao nhưng không có việc lấy trên chuyến: chuyến nhận chuyển xe hoặc giao lại. */
-    private static Map<UUID, Set<UUID>> preloaded(List<TripStore.TaskRow> tasks, Map<UUID, Boolean> pickup) {
+    static Map<UUID, Set<UUID>> preloaded(List<TripStore.TaskRow> tasks, Map<UUID, Boolean> pickup) {
         var pickedHere = tasks.stream()
                 .filter(t -> pickup.getOrDefault(t.orderPointId(), false))
                 .map(TripStore.TaskRow::orderId)

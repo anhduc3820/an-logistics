@@ -82,7 +82,8 @@ export const ORDERS_VI = {
   lateCancelWarning:
     'Hàng đã được lấy hoặc chuyến đang chạy: đơn sẽ được đánh dấu huỷ muộn, dữ liệu được giữ nguyên.',
   lateCancel: 'Huỷ muộn',
-  reschedule: 'Hẹn giao lại',
+  reschedule: 'Hẹn lại',
+  pointToReschedule: 'Điểm cần hẹn lại',
   returnOrder: 'Tạo đơn trả hàng',
   photo: 'Ảnh (JPEG hoặc PNG, tối đa 10 MB)',
   photoRequired: 'Vui lòng chọn ít nhất một ảnh.',

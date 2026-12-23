@@ -114,10 +114,21 @@ export function orderFormDefaults(): OrderFormValues {
   };
 }
 
-/** Điểm giao hẹn lại được: lượt mới nhất, chưa thuộc chuyến hoặc đã thất bại (BR-05, Đ-37). */
-export function reschedulableDeliveries(points: readonly OrderPoint[]): OrderPoint[] {
-  return latestAttempts(points).filter(
-    (p) => p.type === 'DELIVERY' && ['UNPLANNED', 'FAILED'].includes(p.status ?? ''),
+const FINISHED_POINTS = ['DONE', 'DONE_WITH_ISSUES', 'FAILED', 'CANCELLED'];
+
+/**
+ * Điểm hẹn lại được, xét lượt mới nhất: điểm giao chưa thuộc chuyến hoặc đã thất bại (BR-05, Đ-37); điểm lấy đã thất
+ * bại khi còn việc giao chưa kết thúc (Đ-63).
+ */
+export function reschedulablePoints(points: readonly OrderPoint[]): OrderPoint[] {
+  const latest = latestAttempts(points);
+  const deliveryOpen = latest.some(
+    (p) => p.type === 'DELIVERY' && !FINISHED_POINTS.includes(p.status ?? ''),
+  );
+  return latest.filter((p) =>
+    p.type === 'PICKUP'
+      ? p.status === 'FAILED' && deliveryOpen
+      : ['UNPLANNED', 'FAILED'].includes(p.status ?? ''),
   );
 }
 

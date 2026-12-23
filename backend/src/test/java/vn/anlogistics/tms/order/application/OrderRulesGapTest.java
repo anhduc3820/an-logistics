@@ -21,6 +21,8 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
@@ -390,7 +392,7 @@ class OrderRulesGapTest {
     @Test
     void replayedStopTaskChangedIsIgnored() {
         var registry = mock(ProcessedEventRegistry.class);
-        var listener = new StopTaskChangedListener(registry, store, recalculator, clock);
+        var listener = new StopTaskChangedListener(registry, store, recalculator, clock, ids, events);
         var event = new StopTaskChanged(
                 UUID.randomUUID(),
                 NOW,
@@ -413,7 +415,7 @@ class OrderRulesGapTest {
     @Test
     void stopTaskChangedPassesItsOccurredAtSoOlderEventsCanBeSkipped() {
         var registry = mock(ProcessedEventRegistry.class);
-        var listener = new StopTaskChangedListener(registry, store, recalculator, clock);
+        var listener = new StopTaskChangedListener(registry, store, recalculator, clock, ids, events);
         UUID orderId = UUID.randomUUID();
         UUID pointId = UUID.randomUUID();
         UUID tripId = UUID.randomUUID();
@@ -438,5 +440,74 @@ class OrderRulesGapTest {
 
         verify(store)
                 .updatePointFromStopTask(COMPANY, pointId, OrderPointStatus.PLANNED, tripId, null, occurredAt, NOW);
+    }
+
+    /** BR-05, Đ-63: huỷ điểm lấy hẹn lại trước khi tính trạng thái, rồi báo cho dispatch. */
+    @ParameterizedTest
+    @EnumSource(names = {"DONE", "FAILED"})
+    void BR05_lastDeliveryGivesUpTheRearrangedPickupBeforeRecalculating(OrderPointStatus ended) {
+        var registry = mock(ProcessedEventRegistry.class);
+        var spied = mock(OrderStatusRecalculator.class);
+        var listener = new StopTaskChangedListener(registry, store, spied, clock, ids, events);
+        UUID orderId = UUID.randomUUID();
+        UUID tripId = UUID.randomUUID();
+        var delivery = attempt(orderId, 2, OrderPointType.DELIVERY, 1, ended, tripId);
+        var retry = attempt(orderId, 1, OrderPointType.PICKUP, 2, OrderPointStatus.UNPLANNED, null);
+        when(registry.firstTime(any(), any())).thenReturn(true);
+        when(store.findByIdForUpdate(COMPANY, orderId))
+                .thenReturn(Optional.of(order(orderId, OrderStatus.IN_TRANSIT, null, "1000.00", false)));
+        when(store.findPoints(COMPANY, orderId))
+                .thenReturn(List.of(
+                        attempt(orderId, 1, OrderPointType.PICKUP, 1, OrderPointStatus.FAILED, tripId),
+                        retry,
+                        delivery));
+
+        listener.on(new StopTaskChanged(
+                UUID.randomUUID(),
+                NOW,
+                COMPANY,
+                orderId,
+                delivery.id(),
+                UUID.randomUUID(),
+                tripId,
+                ended.name(),
+                "IN_PROGRESS",
+                null));
+
+        var order = org.mockito.Mockito.inOrder(store, spied);
+        order.verify(store).cancelPoint(COMPANY, retry.id(), NOW, null);
+        order.verify(spied).recalculate(COMPANY, orderId);
+        var published = ArgumentCaptor.forClass(Object.class);
+        verify(events).publishEvent(published.capture());
+        assertThat(published.getValue())
+                .isInstanceOfSatisfying(vn.anlogistics.tms.shared.events.order.RearrangedPickupStranded.class, e -> {
+                    assertThat(e.orderPointId()).isEqualTo(retry.id());
+                    assertThat(e.tripId()).isEqualTo(tripId);
+                    assertThat(e.pointCancelled()).isTrue();
+                    assertThat(e.deliveryFailed()).isEqualTo(ended == OrderPointStatus.FAILED);
+                });
+    }
+
+    private static OrderStore.OrderPointRow attempt(
+            UUID orderId, int seq, OrderPointType type, int attemptNo, OrderPointStatus status, UUID tripId) {
+        return new OrderStore.OrderPointRow(
+                UUID.randomUUID(),
+                orderId,
+                (short) seq,
+                type,
+                (short) attemptNo,
+                null,
+                null,
+                null,
+                "Kho A",
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                status,
+                tripId,
+                null);
     }
 }

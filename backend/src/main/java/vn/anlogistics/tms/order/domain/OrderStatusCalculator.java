@@ -42,18 +42,22 @@ public final class OrderStatusCalculator {
         if (allUnplanned && !rescheduledPending) {
             return OrderStatus.UNASSIGNED;
         }
-        // 3. Có điểm giao mới do hẹn lại, chưa thuộc chuyến
+        // 3. Chưa lấy được hàng, chờ hẹn lại điểm lấy (Đ-63)
+        if (awaitsNewPickup(effective)) {
+            return OrderStatus.PICKING_UP;
+        }
+        // 4. Có điểm giao mới do hẹn lại, chưa thuộc chuyến
         if (rescheduledPending) {
             return OrderStatus.RESCHEDULED;
         }
-        // 4. Chuyến chưa chạy
+        // 5. Chuyến chưa chạy
         boolean anyStarted = effective.stream()
                 .anyMatch(p ->
                         p.status() == OrderPointStatus.IN_PROGRESS || p.status().isFinished());
         if (!anyStarted) {
             return OrderStatus.ASSIGNED;
         }
-        // 5. Còn việc lấy chưa kết thúc
+        // 6. Còn việc lấy chưa kết thúc
         boolean pickupOpen = effective.stream()
                 .anyMatch(p -> p.type() == OrderPointType.PICKUP && !p.status().isFinished());
         if (pickupOpen) {
@@ -77,7 +81,31 @@ public final class OrderStatusCalculator {
         boolean anyIssue = effective.stream()
                 .anyMatch(
                         p -> p.status() == OrderPointStatus.DONE_WITH_ISSUES || p.status() == OrderPointStatus.FAILED);
-        return anyIssue ? OrderStatus.DONE_WITH_ISSUES : OrderStatus.DONE;
+        return anyIssue || failedPickupGivenUp(points) ? OrderStatus.DONE_WITH_ISSUES : OrderStatus.DONE;
+    }
+
+    /** Điểm lấy thất bại, lượt hẹn lại bị huỷ khi đơn giao xong: vẫn là ngoại lệ (BR-05, Đ-63). */
+    private static boolean failedPickupGivenUp(List<OrderPointSnapshot> points) {
+        return points.stream()
+                .filter(p -> p.type() == OrderPointType.PICKUP && p.status() == OrderPointStatus.FAILED)
+                .anyMatch(failed -> points.stream()
+                        .anyMatch(p -> p.seq() == failed.seq()
+                                && p.attemptNo() > failed.attemptNo()
+                                && p.status() == OrderPointStatus.CANCELLED));
+    }
+
+    /** Có điểm lấy thất bại, chưa điểm lấy nào có hàng và còn việc giao chưa kết thúc. */
+    private static boolean awaitsNewPickup(List<OrderPointSnapshot> effective) {
+        var pickups = effective.stream()
+                .filter(p -> p.type() == OrderPointType.PICKUP)
+                .map(OrderPointSnapshot::status)
+                .toList();
+        return pickups.contains(OrderPointStatus.FAILED)
+                && !pickups.contains(OrderPointStatus.DONE)
+                && !pickups.contains(OrderPointStatus.DONE_WITH_ISSUES)
+                && effective.stream()
+                        .anyMatch(p -> p.type() == OrderPointType.DELIVERY
+                                && !p.status().isFinished());
     }
 
     /**

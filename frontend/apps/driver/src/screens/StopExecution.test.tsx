@@ -1,5 +1,13 @@
 import 'fake-indexeddb/auto';
-import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  cleanup,
+  configure,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vitest';
 import { type DriverTrip } from '../api/driverApi.js';
 import { TmsDriverDb } from '../db/driverDb.js';
@@ -231,6 +239,58 @@ describe('Màn hình tại điểm (P11-T05, DRV-03/04/05; BR-10…BR-14)', () =
     expect((await db.outbox.toArray())[0]?.payload).toEqual({ reasonCode: 'GATE_CLOSED' });
     expect((await db.stops.get('stop-1'))?.status).toBe('SKIPPED');
     expect((await db.stops.get('stop-2'))?.status).toBe('EN_ROUTE');
+  });
+
+  /** Điểm đầu đã làm xong và đã rời; điểm sau ở trạng thái cho trước. */
+  const finishedTrip = (last: string): DriverTrip => {
+    const departedAt = '2026-12-09T02:00:00Z';
+    return tripFixture({
+      status: 'IN_PROGRESS',
+      stops: [
+        stopFixture({ id: 'stop-1', seq: 1, status: 'DONE', departedAt }),
+        stopFixture({
+          id: 'stop-2',
+          seq: 2,
+          addressText: 'Kho B',
+          status: last,
+          departedAt: last === 'DONE' ? departedAt : null,
+          tasks: [taskFixture({ id: 'task-2' })],
+        }),
+      ],
+    });
+  };
+
+  it('DEC02_kết thúc khi còn điểm bỏ qua: thấy tên điểm, quay lại được, hoặc vẫn kết thúc với đúng một sự kiện', async () => {
+    await receive(finishedTrip('SKIPPED'));
+    open();
+
+    fireEvent.click(await button(vi.finish.open));
+    expect(
+      await screen.findByRole('heading', { name: vi.finish.skippedTitle }),
+    ).toBeInTheDocument();
+    expect(within(screen.getByLabelText(vi.finish.skippedTitle)).getByText('Kho B')).toBeVisible();
+    expect(screen.queryByRole('button', { name: vi.finish.submit })).not.toBeInTheDocument();
+
+    fireEvent.click(await button(vi.finish.backToStop));
+    expect(await button(vi.stops.step.ARRIVE)).toBeInTheDocument();
+    expect(await types()).toEqual([]);
+
+    fireEvent.click(await button(vi.finish.open));
+    fireEvent.click(await button(vi.finish.leaveSkipped));
+    fireEvent.click(await screen.findByLabelText(vi.finish.broken));
+    fireEvent.click(await button(vi.finish.submit));
+    await waitFor(async () => {
+      expect(await types()).toEqual(['TRIP_COMPLETED']);
+    });
+  });
+
+  it('DEC02_không còn điểm bỏ qua thì vào thẳng phần nhập km', async () => {
+    await receive(finishedTrip('DONE'));
+    open();
+
+    fireEvent.click(await button(vi.finish.open));
+    expect(await button(vi.finish.submit)).toBeInTheDocument();
+    expect(screen.queryByText(vi.finish.skippedTitle)).not.toBeInTheDocument();
   });
 
   it('BR11_đổi thứ tự ghi actualSeq, giữ seq kế hoạch, bắt buộc lý do', async () => {

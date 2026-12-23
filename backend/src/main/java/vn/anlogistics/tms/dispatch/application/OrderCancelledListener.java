@@ -2,9 +2,9 @@ package vn.anlogistics.tms.dispatch.application;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
-import org.jspecify.annotations.Nullable;
+import java.util.stream.Stream;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
@@ -61,19 +61,19 @@ class OrderCancelledListener {
         if (!processedEvents.firstTime(LISTENER_NAME, event.eventId())) {
             return;
         }
+        UUID companyId = event.companyId();
+        UUID orderId = event.orderId();
         // xác định chuyến còn chở hàng trước khi huỷ các việc còn chờ
-        List<UUID> loaded = event.lateCancel() ? tripsHoldingCargo(event.companyId(), event.orderId()) : List.of();
-        changes.apply(event.companyId(), event.orderId(), task -> true);
-        for (UUID tripId : loaded) {
-            openReturnWorkItem(event.companyId(), tripId, event.orderId());
-        }
-    }
-
-    private List<UUID> tripsHoldingCargo(UUID companyId, UUID orderId) {
-        return trips.openTripsOfOrder(companyId, orderId).stream()
-                .filter(tripId ->
-                        cargo.cargoOf(companyId, context(null, tripId, orderId)).isPresent())
-                .toList();
+        var onBoard =
+                event.lateCancel() ? cargo.lateCancel(companyId, orderId) : Optional.<ReturnCargo.LateCancel>empty();
+        // gắn đơn trả sẽ ghi cả hai chuyến: khoá trước mọi chuyến liên quan theo thứ tự mã
+        onBoard.ifPresent(c -> Stream.concat(
+                        trips.openTripsOfOrder(companyId, orderId).stream(), Stream.of(c.tripId(), c.loadedTripId()))
+                .distinct()
+                .sorted()
+                .forEach(id -> trips.findByIdForUpdate(companyId, id)));
+        changes.apply(companyId, orderId, task -> true);
+        onBoard.ifPresent(c -> openReturnWorkItem(companyId, c.tripId(), orderId));
     }
 
     /** BR-04, Đ-41: huỷ muộn sau khi đã lấy hàng tạo việc {@code STOP_ISSUE}. */
@@ -81,20 +81,15 @@ class OrderCancelledListener {
         UUID itemId = ids.newId();
         Instant now = Instant.now(clock);
         String title = "Đơn huỷ khi hàng đã lên xe, cần xử lý";
-        workItems.openLateCancel(itemId, companyId, tripId, orderId, title, now);
+        workItems.openForOrder(itemId, companyId, tripId, orderId, title, now);
         events.publishEvent(
                 new AuditRecord(companyId, "WORK_ITEM_OPENED", "WorkItem", itemId, null, title, null, null));
         if (settings.get(companyId, SettingKey.DISPATCH_RETURN_AUTO_ATTACH) && cargo.canAttach(companyId, tripId)) {
-            var item = context(itemId, tripId, orderId);
+            var item = ReturnCargo.lateCancelItem(itemId, tripId, orderId);
             cargo.cargoOf(companyId, item)
                     .filter(ReturnCargo.Cargo::hasQuantities)
                     .ifPresent(onBoard -> workItems.setReturnOrder(
                             companyId, itemId, cargo.attach(companyId, item, onBoard, null, null), now));
         }
-    }
-
-    private static WorkItemStore.ReturnContext context(@Nullable UUID itemId, UUID tripId, UUID orderId) {
-        return new WorkItemStore.ReturnContext(
-                itemId == null ? orderId : itemId, tripId, orderId, null, null, null, "Order", orderId, null);
     }
 }

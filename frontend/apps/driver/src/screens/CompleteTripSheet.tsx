@@ -1,6 +1,11 @@
 import { useRef, useState } from 'react';
 import { type DriverEventLocationInput } from '../api/driverApi.js';
-import { type LocalBlob, type LocalTrip, type TmsDriverDb } from '../db/driverDb.js';
+import {
+  type LocalBlob,
+  type LocalStop,
+  type LocalTrip,
+  type TmsDriverDb,
+} from '../db/driverDb.js';
 import { completeTrip } from '../trips/exceptionActions.js';
 import { newEventId } from '../trips/stopActions.js';
 import { vi } from '../vi.js';
@@ -9,6 +14,8 @@ import { buildChecked, captureErrorText, PhotoList, stampFor } from './ProofPart
 interface CompleteTripSheetProps {
   db: TmsDriverDb;
   trip: LocalTrip;
+  /** Điểm còn bị bỏ qua; rỗng thì vào thẳng phần nhập km. */
+  skipped: readonly LocalStop[];
   captureLocation: () => Promise<DriverEventLocationInput | null>;
   onQueued: () => void;
   onClose: () => void;
@@ -18,6 +25,7 @@ interface CompleteTripSheetProps {
 export function CompleteTripSheet({
   db,
   trip,
+  skipped,
   captureLocation,
   onQueued,
   onClose,
@@ -29,6 +37,7 @@ export function CompleteTripSheet({
   const [location, setLocation] = useState<DriverEventLocationInput | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [leaveSkipped, setLeaveSkipped] = useState(false);
 
   // Máy chủ chỉ nhận tối đa một chữ số lẻ
   const km = /^\d+([.,]\d)?$/.test(odometer.trim())
@@ -69,6 +78,33 @@ export function CompleteTripSheet({
       setBusy(false);
     }
   };
+
+  // Đ-60: tài xế phải thấy còn điểm nào chưa làm trước khi kết thúc
+  if (skipped.length > 0 && !leaveSkipped) {
+    return (
+      <section className="card" aria-label={vi.finish.skippedTitle}>
+        <h2>{vi.finish.skippedTitle}</h2>
+        <p role="alert">{vi.finish.skippedHint}</p>
+        <ul>
+          {skipped.map((stop) => (
+            <li key={stop.id}>{stop.data.addressText ?? vi.finish.noAddress(stop.seq)}</li>
+          ))}
+        </ul>
+        <button type="button" className="btn-primary" onClick={onClose}>
+          {vi.finish.backToStop}
+        </button>
+        <button
+          type="button"
+          className="btn-secondary"
+          onClick={() => {
+            setLeaveSkipped(true);
+          }}
+        >
+          {vi.finish.leaveSkipped}
+        </button>
+      </section>
+    );
+  }
 
   return (
     <section className="card" aria-label={vi.finish.title}>

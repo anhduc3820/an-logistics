@@ -122,6 +122,55 @@ class OrderStatusCalculatorTest {
                 .isEqualTo(OrderStatus.DONE);
     }
 
+    /** Đ-63 (DEC-08): hàng chưa sẵn sàng thì đơn không bao giờ hiện là đang trên xe. */
+    @Test
+    void DEC08_failedPickupWithoutAnyGoodsIsPickingUp() {
+        assertThat(compute(
+                        p(1, OrderPointType.PICKUP, OrderPointStatus.FAILED),
+                        p(2, OrderPointType.DELIVERY, OrderPointStatus.UNPLANNED)))
+                .isEqualTo(OrderStatus.PICKING_UP);
+        assertThat(compute(
+                        p(1, OrderPointType.PICKUP, OrderPointStatus.FAILED),
+                        p(2, OrderPointType.DELIVERY, OrderPointStatus.FAILED),
+                        retry(2, 2, OrderPointStatus.UNPLANNED)))
+                .isEqualTo(OrderStatus.PICKING_UP);
+    }
+
+    @Test
+    void DEC08_newPickupAttemptPutsTheOrderBackInTheQueue() {
+        var failed = p(1, OrderPointType.PICKUP, OrderPointStatus.FAILED);
+        assertThat(compute(
+                        failed,
+                        new OrderPointSnapshot(1, OrderPointType.PICKUP, 2, OrderPointStatus.UNPLANNED, null),
+                        p(2, OrderPointType.DELIVERY, OrderPointStatus.UNPLANNED)))
+                .isEqualTo(OrderStatus.UNASSIGNED);
+        assertThat(compute(
+                        failed,
+                        new OrderPointSnapshot(1, OrderPointType.PICKUP, 2, OrderPointStatus.DONE, null),
+                        p(2, OrderPointType.DELIVERY, OrderPointStatus.IN_PROGRESS)))
+                .isEqualTo(OrderStatus.IN_TRANSIT);
+    }
+
+    @Test
+    void DEC08_oneOfTwoPickupsFailedKeepsTheOrderOnTheRoad() {
+        assertThat(compute(
+                        p(1, OrderPointType.PICKUP, OrderPointStatus.DONE),
+                        p(2, OrderPointType.PICKUP, OrderPointStatus.FAILED),
+                        p(3, OrderPointType.DELIVERY, OrderPointStatus.IN_PROGRESS)))
+                .isEqualTo(OrderStatus.IN_TRANSIT);
+    }
+
+    /** Đ-63: điểm lấy hẹn lại bị huỷ khi giao xong thì lần lấy thất bại vẫn tính là ngoại lệ. */
+    @Test
+    void BR05_cancelledPickupRetryLeavesTheOrderDoneWithIssues() {
+        assertThat(compute(
+                        p(1, OrderPointType.PICKUP, OrderPointStatus.DONE),
+                        p(2, OrderPointType.PICKUP, OrderPointStatus.FAILED),
+                        new OrderPointSnapshot(2, OrderPointType.PICKUP, 2, OrderPointStatus.CANCELLED, null),
+                        p(3, OrderPointType.DELIVERY, OrderPointStatus.DONE)))
+                .isEqualTo(OrderStatus.DONE_WITH_ISSUES);
+    }
+
     @Test
     void parentStatusFollowsChildren() {
         assertThat(OrderStatusCalculator.computeParentStatus(List.of(OrderStatus.DONE, OrderStatus.DONE)))

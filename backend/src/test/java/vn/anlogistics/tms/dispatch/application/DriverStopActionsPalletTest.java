@@ -43,7 +43,13 @@ class DriverStopActionsPalletTest {
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final IdGenerator ids = mock(IdGenerator.class);
     private final DriverStopActions actions = new DriverStopActions(
-            store, mock(FleetApi.class), mock(OrderApi.class), ids, Clock.fixed(NOW, ZoneOffset.UTC), events);
+            store,
+            mock(FleetApi.class),
+            mock(OrderApi.class),
+            mock(TripOrderChanges.class),
+            ids,
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            events);
     private final DispatchApi.Performer driver = new DispatchApi.Performer.Driver(driverUser);
 
     private void givenPendingDelivery(boolean palletRequired) {

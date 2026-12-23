@@ -46,6 +46,25 @@ class OrderDispatchViewTest {
         assertThat(views.get(1).cargoDescription()).isEqualTo("Gạo bao");
     }
 
+    /** Đ-41 mục 5, Đ-63: lượt lấy lại không phải lượt giao lại. */
+    @Test
+    void DEC08_secondPickupIsNotARedelivery() {
+        UUID id = UUID.randomUUID();
+        var retry = point(id, 2, OrderPointType.DELIVERY, 2, OrderPointStatus.DONE);
+        given(
+                id,
+                "DH-2612-00003",
+                List.of(
+                        point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.FAILED),
+                        point(id, 1, OrderPointType.PICKUP, 2, OrderPointStatus.DONE),
+                        point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED),
+                        retry));
+
+        assertThat(facade.billingViews(COMPANY, List.of(id)).getFirst().redeliveries())
+                .extracting(r -> r.orderPointId())
+                .containsExactly(retry.id());
+    }
+
     @Test
     void skipsOrdersThatDoNotExistInTheCompany() {
         UUID unknown = UUID.randomUUID();

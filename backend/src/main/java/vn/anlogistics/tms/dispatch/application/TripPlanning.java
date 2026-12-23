@@ -68,7 +68,7 @@ class TripPlanning {
         var candidates = new ArrayList<StopPlanner.Candidate>();
         var usable = new HashSet<UUID>();
         for (var order : views) {
-            if (!orders.isOrderAssignable(companyId, order.id())) {
+            if (!orders.isOrderAssignable(companyId, order.id()) || awaitsNewPickup(order)) {
                 continue;
             }
             for (var point : order.points()) {
@@ -86,6 +86,15 @@ class TripPlanning {
                             "orderIds", "ORDER_NOT_ASSIGNABLE", "Có đơn không còn điểm nào gán được vào chuyến")));
         }
         return new Selection(views, candidates, points);
+    }
+
+    /** Điểm lấy thất bại, chưa hẹn lại và chưa điểm lấy nào khác có hàng: chưa có gì để giao (Đ-63, DEC-08). */
+    private static boolean awaitsNewPickup(OrderApi.DispatchOrder order) {
+        var pickups = order.points().stream()
+                .filter(p -> p.type().equals("PICKUP"))
+                .map(OrderApi.DispatchPoint::status)
+                .toList();
+        return pickups.contains("FAILED") && !pickups.contains("DONE") && !pickups.contains("DONE_WITH_ISSUES");
     }
 
     /**

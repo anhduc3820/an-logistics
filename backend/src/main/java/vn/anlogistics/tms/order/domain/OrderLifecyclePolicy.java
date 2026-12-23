@@ -28,9 +28,13 @@ public final class OrderLifecyclePolicy {
 
     /**
      * Điểm được hẹn lại khi chưa thuộc chuyến nào hoặc đã giao thất bại (BR-05, Đ-37). Điểm đang trong chuyến
-     * ({@code PLANNED}, {@code IN_PROGRESS}) bị chặn vì {@code dispatch} không biết lượt mới.
+     * ({@code PLANNED}, {@code IN_PROGRESS}) bị chặn vì {@code dispatch} không biết lượt mới. Điểm lấy chỉ hẹn lại được khi
+     * đã thất bại và đơn còn việc giao chưa kết thúc; nếu không, hàng lấy về không còn nơi giao (Đ-63).
      */
-    public static boolean canReschedulePoint(OrderPointStatus status) {
+    public static boolean canReschedulePoint(OrderPointType type, OrderPointStatus status, boolean deliveryOpen) {
+        if (type == OrderPointType.PICKUP) {
+            return status == OrderPointStatus.FAILED && deliveryOpen;
+        }
         return status == OrderPointStatus.UNPLANNED || status == OrderPointStatus.FAILED;
     }
 

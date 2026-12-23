@@ -3,6 +3,7 @@ package vn.anlogistics.tms.execution;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -307,6 +308,121 @@ class StopIssuesIT extends TripScenario {
                                         + " and 'distance_unavailable' = any(flags)",
                                 tripId))
                         .isEqualTo(2));
+    }
+
+    /** Đ-60 (DEC-02): điểm giao bị bỏ qua, chuyến kết thúc; đơn đã lên hàng vẫn xếp lại được. */
+    @Test
+    void DR01_skippedDeliveryGoesBackToPlanningWhenTheTripCompletes() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        UUID vehicleId = vehicle();
+        String orderId = order(dispatcher, customer());
+        String tripId = createTrip(dispatcher, orderId);
+        assign(dispatcher, tripId, driver, vehicleId);
+        as(dispatcher)
+                .body(Map.of("version", tripVersion(dispatcher, tripId)))
+                .post("/api/v1/trips/" + tripId + "/dispatch")
+                .then()
+                .statusCode(200);
+        var view = as(driver.session())
+                .get("/api/v1/driver/trips/" + tripId)
+                .then()
+                .statusCode(200)
+                .extract();
+        String pickupStopId = view.path("stops[0].id");
+        String pickupTaskId = view.path("stops[0].tasks[0].id");
+        String deliveryStopId = view.path("stops[1].id");
+
+        Instant t0 = Instant.now();
+        var events = List.of(
+                event("TRIP_ACCEPTED", tripId, null, null, t0, Map.of()),
+                event(
+                        "TRIP_STARTED",
+                        tripId,
+                        null,
+                        null,
+                        t0.plusSeconds(5),
+                        Map.of("odometerKm", 1000, "odometerPhotoKey", putJpeg())),
+                event("STOP_ARRIVED", tripId, pickupStopId, null, t0.plusSeconds(10), Map.of()),
+                event(
+                        "STOP_WORK_STARTED",
+                        tripId,
+                        pickupStopId,
+                        null,
+                        t0.plusSeconds(15),
+                        Map.of("handledBy", "WAREHOUSE")),
+                event(
+                        "TASK_ISSUE_REPORTED",
+                        tripId,
+                        pickupStopId,
+                        pickupTaskId,
+                        t0.plusSeconds(20),
+                        Map.of(
+                                "issueType",
+                                "SHORT",
+                                "reasonCode",
+                                "COUNT_MISMATCH",
+                                "note",
+                                "Thiếu hai kiện",
+                                "photoKeys",
+                                List.of(putJpeg()))),
+                event("STOP_DEPARTED", tripId, pickupStopId, null, t0.plusSeconds(25), Map.of()),
+                event(
+                        "STOP_SKIPPED",
+                        tripId,
+                        deliveryStopId,
+                        null,
+                        t0.plusSeconds(30),
+                        Map.of("reasonCode", "GATE_CLOSED")),
+                event(
+                        "TRIP_COMPLETED",
+                        tripId,
+                        null,
+                        null,
+                        t0.plusSeconds(35),
+                        Map.of("odometerKm", 1120, "odometerPhotoKey", putJpeg())));
+        var batch = Map.of("deviceId", UUID.randomUUID(), "events", events);
+        // gửi hai lần: lần sau không được tạo thêm việc cần xử lý
+        for (int i = 0; i < 2; i++) {
+            as(driver.session())
+                    .body(batch)
+                    .post("/api/v1/driver/events:batch")
+                    .then()
+                    .statusCode(200);
+        }
+
+        assertThat(count(
+                        "select count(*) from dispatch.trips where id = cast(:id as uuid) and status = 'COMPLETED'",
+                        tripId))
+                .isEqualTo(1);
+        assertThat(jdbc.sql("select count(*) from dispatch.stop_tasks t join dispatch.stops s on s.id = t.stop_id"
+                                + " join dispatch.trips tr on tr.id = s.trip_id"
+                                + " where t.status = 'PENDING' and tr.status = 'COMPLETED'")
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+        assertThat(count(
+                        "select count(*) from dispatch.stops where id = cast(:id as uuid) and status = 'SKIPPED'",
+                        deliveryStopId))
+                .isEqualTo(1);
+        String items = "select count(*) from dispatch.work_items where order_id = cast(:id as uuid)"
+                + " and type = 'STOP_ISSUE' and title like 'Điểm bị bỏ qua%hàng còn trên xe%'";
+        assertThat(count(items, orderId)).isEqualTo(1);
+
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> as(dispatcher)
+                        .get("/api/v1/dispatch-board")
+                        .then()
+                        .statusCode(200)
+                        .body("waitingOrders.id", hasItem(orderId)));
+        String second = createTrip(dispatcher, orderId);
+        as(dispatcher)
+                .get("/api/v1/trips/" + second)
+                .then()
+                .statusCode(200)
+                .body("stops.size()", equalTo(1))
+                .body("stops[0].addressText", equalTo("Đại lý A"));
+        assertThat(count(items, orderId)).isEqualTo(1);
     }
 
     @Test

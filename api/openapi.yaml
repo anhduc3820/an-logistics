@@ -6531,6 +6531,10 @@ components:
           type: string
           maxLength: 500
           minLength: 0
+        acknowledgedWarnings:
+          type: array
+          items:
+            type: string
         version:
           type: integer
           format: int64

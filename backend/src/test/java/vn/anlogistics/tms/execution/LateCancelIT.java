@@ -1,0 +1,183 @@
+package vn.anlogistics.tms.execution;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.equalTo;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+/** BR-04, BR-06: huỷ muộn luôn để lại đúng một việc cho hàng còn trên xe (ENG-204, ENG-205). */
+class LateCancelIT extends DriverTripScenario {
+
+    @Test
+    void BR06_cancelAfterOneOfTwoDeliveriesIsSettledWithAManualReturnOrder() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        String orderId = order(
+                dispatcher,
+                customer(),
+                List.of(
+                        point(1, "PICKUP", "Kho Long Hậu"),
+                        point(2, "DELIVERY", "Đại lý A"),
+                        point(3, "DELIVERY", "Đại lý B")));
+        String tripId = startTrip(dispatcher, driver, orderId);
+        var stops = stops(driver, tripId);
+        for (var stop : stops.subList(0, 2)) {
+            send(driver, arrive(tripId, stop));
+            send(driver, complete(tripId, stop));
+        }
+        awaitOrder(dispatcher, orderId, "PARTIALLY_DONE");
+
+        cancel(dispatcher, orderId);
+
+        String item = onlyCancelItem(orderId, tripId);
+        // không đoán được phần nào còn trên xe nên không gắn thẳng vào chuyến
+        resolve(dispatcher, item, "ATTACH_TO_TRIP").statusCode(409).body("code", equalTo("INVALID_STATE_TRANSITION"));
+        resolve(dispatcher, item, "MANUAL").statusCode(200).body("status", equalTo("CLOSED"));
+        as(dispatcher)
+                .body(Map.of(
+                        "reasonCode",
+                        "WRONG_ADDRESS",
+                        "reasonNote",
+                        "Khách huỷ phần còn lại",
+                        "photoKeys",
+                        List.of(putJpeg())))
+                .post("/api/v1/orders/" + orderId + "/return")
+                .then()
+                .statusCode(201)
+                .body("order.type", equalTo("RETURN"));
+    }
+
+    @Test
+    void BR26_cancelAfterTransferReturnsTheGoodsOnTheSecondTrip() {
+        var dispatcher = login("DISPATCHER");
+        var firstDriver = driver();
+        String orderId = order(dispatcher, customer());
+        String first = startTrip(dispatcher, firstDriver, orderId);
+        var pickup = stops(firstDriver, first).getFirst();
+        send(firstDriver, arrive(first, pickup));
+        send(firstDriver, complete(first, pickup));
+        awaitOrder(dispatcher, orderId, "IN_TRANSIT");
+
+        String second = as(dispatcher)
+                .body(Map.of(
+                        "reasonCode",
+                        "BREAKDOWN",
+                        "reasonNote",
+                        "Nổ lốp giữa đường",
+                        "version",
+                        tripVersion(dispatcher, first)))
+                .post("/api/v1/trips/" + first + "/transfer")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("newTrip.id");
+        var secondDriver = driver();
+        start(dispatcher, secondDriver, second);
+
+        cancel(dispatcher, orderId);
+
+        String item = onlyCancelItem(orderId, second);
+        resolve(dispatcher, item, "ATTACH_TO_TRIP").statusCode(200).body("status", equalTo("CLOSED"));
+        // hàng lên xe ở chuyến đầu; chuyến sau chỉ có việc giao trả nên được tính là chở hàng từ lúc xuất phát
+        assertThat(returnTasks(orderId))
+                .containsExactlyInAnyOrder("PICKUP DONE " + first, "DELIVERY PENDING " + second);
+
+        var back = stops(secondDriver, second).getLast();
+        send(secondDriver, arrive(second, back));
+        send(secondDriver, complete(second, back));
+        send(
+                secondDriver,
+                List.of(event(
+                        "TRIP_COMPLETED", second, null, Map.of("odometerKm", 1080, "odometerPhotoKey", putJpeg()))));
+        assertThat(returnTasks(orderId)).containsExactlyInAnyOrder("PICKUP DONE " + first, "DELIVERY DONE " + second);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    void BR04_cancelOfASkippedOrderLeavesOneItem(boolean plannedAgain) {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        String orderId = order(dispatcher, customer());
+        String tripId = startTrip(dispatcher, driver, orderId);
+        var stops = stops(driver, tripId);
+        send(driver, arrive(tripId, stops.get(0)));
+        send(driver, complete(tripId, stops.get(0)));
+        send(
+                driver,
+                List.of(
+                        event("STOP_SKIPPED", tripId, stops.get(1), Map.of("reasonCode", "GATE_CLOSED")),
+                        event(
+                                "TRIP_COMPLETED",
+                                tripId,
+                                null,
+                                Map.of("odometerKm", 1120, "odometerPhotoKey", putJpeg()))));
+        awaitOrder(dispatcher, orderId, "IN_TRANSIT");
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(jdbc.sql("select count(*) from ordering.order_points"
+                                        + " where order_id = :id and type = 'DELIVERY' and status = 'UNPLANNED'")
+                                .param("id", UUID.fromString(orderId))
+                                .query(Integer.class)
+                                .single())
+                        .isEqualTo(1));
+        String itemTrip = plannedAgain ? createTrip(dispatcher, orderId) : tripId;
+
+        cancel(dispatcher, orderId);
+
+        onlyCancelItem(orderId, itemTrip);
+    }
+
+    private void cancel(Session dispatcher, String orderId) {
+        int version = as(dispatcher)
+                .get("/api/v1/orders/" + orderId)
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("order.version");
+        as(dispatcher)
+                .body(Map.of("reasonCode", "CUSTOMER_CANCELLED", "version", version))
+                .post("/api/v1/orders/" + orderId + "/cancel")
+                .then()
+                .statusCode(200)
+                .body("order.status", equalTo("CANCELLED"));
+    }
+
+    private io.restassured.response.ValidatableResponse resolve(Session dispatcher, String itemId, String mode) {
+        return as(dispatcher)
+                .body(Map.of("mode", mode, "version", 0))
+                .post("/api/v1/work-items/" + itemId + "/resolve-return")
+                .then();
+    }
+
+    /** Đúng một việc do huỷ muộn, nằm trên chuyến mong đợi. */
+    private String onlyCancelItem(String orderId, String tripId) {
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(cancelItems(orderId, "trip_id")).containsExactly(tripId));
+        return cancelItems(orderId, "id").getFirst();
+    }
+
+    private List<String> cancelItems(String orderId, String column) {
+        return jdbc.sql("select " + column + "::text from dispatch.work_items"
+                        + " where order_id = :id and title like 'Đơn huỷ khi hàng đã lên xe%'")
+                .param("id", UUID.fromString(orderId))
+                .query(String.class)
+                .list();
+    }
+
+    private List<String> returnTasks(String orderId) {
+        return jdbc.sql("select p.type || ' ' || t.status || ' ' || s.trip_id from dispatch.stop_tasks t"
+                        + " join dispatch.stops s on s.id = t.stop_id"
+                        + " join ordering.order_points p on p.id = t.order_point_id"
+                        + " join ordering.orders o on o.id = t.order_id"
+                        + " where o.return_of_order_id = :id")
+                .param("id", UUID.fromString(orderId))
+                .query(String.class)
+                .list();
+    }
+}

@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import {
   ADMIN_PHONE,
+  createTrip,
   DISPATCHER_PHONE,
   dispatchedTrip,
   driverPhone,
@@ -10,6 +11,7 @@ import {
   login,
   post,
   sendEvents,
+  stopEvents,
   uploadPhoto,
   type TripView,
 } from './support/api';
@@ -110,4 +112,65 @@ test('giao thiếu, giao thất bại tạo đơn trả, khách hẹn lại', as
     version: order.order.version,
   });
   expect(rescheduled.order.status).toBe('RESCHEDULED');
+});
+
+/** Đ-60 (DEC-02): điểm giao bị bỏ qua, chuyến kết thúc; đơn đã lên hàng về danh sách chờ và xếp được chuyến mới. */
+test('bỏ qua điểm giao rồi kết thúc chuyến, đơn được xếp lại', async () => {
+  const [admin, dispatcher, driver] = await Promise.all([
+    login(ADMIN_PHONE),
+    login(DISPATCHER_PHONE),
+    login(driverPhone(11), 'DRIVER_PWA'),
+  ]);
+  const { tripId, orderId } = await dispatchedTrip(
+    dispatcher,
+    admin,
+    '51C-900.09',
+    driverPhone(11),
+  );
+  const view = await get<TripView>(driver, `/api/v1/driver/trips/${tripId}`);
+  const [pickup, delivery] = view.stops;
+  const t0 = Date.now() - 120_000;
+  const at = (s: number) => new Date(t0 + s * 1000);
+
+  const results = await sendEvents(
+    driver,
+    [
+      evt('TRIP_ACCEPTED', tripId, at(0)),
+      evt('TRIP_STARTED', tripId, at(5), {
+        odometerKm: 1000,
+        odometerPhotoKey: await uploadPhoto(driver),
+      }),
+      ...stopEvents(tripId, pickup, at(10)),
+      evt('STOP_SKIPPED', tripId, at(40), { reasonCode: 'GATE_CLOSED' }, { stopId: delivery.id }),
+      evt('TRIP_COMPLETED', tripId, at(50), {
+        odometerKm: 1050,
+        odometerPhotoKey: await uploadPhoto(driver),
+      }),
+    ],
+    randomUUID(),
+  );
+  expect(
+    results.every((r) => r.startsWith('APPLIED')),
+    JSON.stringify(results),
+  ).toBe(true);
+
+  await expect
+    .poll(
+      async () =>
+        ((await get(dispatcher, '/api/v1/dispatch-board')).waitingOrders as { id: string }[]).some(
+          (o) => o.id === orderId,
+        ),
+      { timeout: 20_000 },
+    )
+    .toBe(true);
+  const items = (await get(dispatcher, '/api/v1/work-items?size=200')).items as {
+    orderId: string | null;
+    title: string;
+  }[];
+  expect(
+    items.filter((w) => w.orderId === orderId && w.title.startsWith('Điểm bị bỏ qua')),
+  ).toHaveLength(1);
+
+  const second = await createTrip(dispatcher, orderId);
+  expect((await get<TripView>(dispatcher, `/api/v1/trips/${second}`)).stops).toHaveLength(1);
 });

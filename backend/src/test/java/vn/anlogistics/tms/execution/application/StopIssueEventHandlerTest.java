@@ -150,6 +150,51 @@ class StopIssueEventHandlerTest {
         });
     }
 
+    /** Đ-63 (DEC-08): hàng chưa sẵn sàng là lấy hàng thất bại do khách, chỉ cần ảnh. */
+    @Test
+    void DEC08_notReadyFailsThePickupAndNeedsOnlyPhotos() {
+        target("PICKUP", "PENDING", new DriverTaskRequirements(1, true, true, true));
+        var payload = Map.<String, Object>of("issueType", "NOT_READY", "reasonCode", "OTHER", "note", "x");
+        assertThat(handler.handle(context("TASK_ISSUE_REPORTED", payload)).rejectReason())
+                .isEqualTo("PROOF_REQUIRED");
+
+        var withPhoto = new java.util.HashMap<>(payload);
+        withPhoto.put("photoKeys", List.of(PHOTO));
+        var decision = handler.handle(context("TASK_ISSUE_REPORTED", withPhoto));
+
+        assertThat(decision.result()).isEqualTo(DriverEventBatchResult.APPLIED);
+        var input = ArgumentCaptor.forClass(TaskResultInput.class);
+        verify(dispatch).closeTaskWithResult(input.capture());
+        assertThat(input.getValue().status()).isEqualTo("FAILED");
+        assertThat(input.getValue().failureParty()).isEqualTo("CUSTOMER");
+        java.util.Objects.requireNonNull(decision.afterEventPersisted()).run();
+        verify(issueStore).insert(any(), any());
+    }
+
+    @Test
+    void DEC08_notReadyOnAClosedPickupIsOnlyRecorded() {
+        target("PICKUP", "DONE_WITH_ISSUES", none());
+        handler.handle(
+                context("TASK_ISSUE_REPORTED", Map.of("issueType", "NOT_READY", "reasonCode", "OTHER", "note", "x")));
+
+        var input = ArgumentCaptor.forClass(TaskResultInput.class);
+        verify(dispatch).closeTaskWithResult(input.capture());
+        assertThat(input.getValue().status()).isEqualTo("DONE_WITH_ISSUES");
+        assertThat(input.getValue().failureParty()).isNull();
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(strings = {"SHORT", "OVER", "WRONG_GOODS"})
+    void DEC08_otherPickupIssuesStillCloseWithIssues(String issueType) {
+        target("PICKUP", "PENDING", none());
+        handler.handle(
+                context("TASK_ISSUE_REPORTED", Map.of("issueType", issueType, "reasonCode", "OTHER", "note", "x")));
+
+        var input = ArgumentCaptor.forClass(TaskResultInput.class);
+        verify(dispatch).closeTaskWithResult(input.capture());
+        assertThat(input.getValue().status()).isEqualTo("DONE_WITH_ISSUES");
+    }
+
     @Test
     void BR06_failedDeliveryRequiresReasonAndPhoto() {
         target("DELIVERY", "PENDING", none());

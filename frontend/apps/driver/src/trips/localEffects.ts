@@ -1,4 +1,10 @@
-import { localEffectEvents, type LocalStop, readOwner, type TmsDriverDb } from '../db/driverDb.js';
+import {
+  localEffectEvents,
+  type LocalStop,
+  type LocalTask,
+  readOwner,
+  type TmsDriverDb,
+} from '../db/driverDb.js';
 
 /** Một sự kiện tài xế vừa ghi hoặc còn trong hàng chờ; chỉ các trường cần để dựng lại kết quả trên máy. */
 export interface EffectEvent {
@@ -108,6 +114,32 @@ async function recomputeStopDone(db: TmsDriverDb, stopId: string): Promise<void>
 }
 
 /**
+ * Đ-63: đơn không lấy được hàng thì ẩn các điểm giao còn chờ của đơn đó, trừ khi điểm lấy khác đã có hàng hoặc còn
+ * chờ (cùng quy tắc với máy chủ).
+ */
+async function releaseDeliveries(db: TmsDriverDb, pickup: LocalTask): Promise<void> {
+  const tasks = (await db.tasks.where('tripId').equals(pickup.tripId).toArray()).filter(
+    (t) => t.data.orderId === pickup.data.orderId,
+  );
+  const open = new Set(['PENDING', 'DONE', 'DONE_WITH_ISSUES']);
+  if (tasks.some((t) => t.data.type === 'PICKUP' && open.has(t.status))) {
+    return;
+  }
+  for (const task of tasks.filter((t) => t.data.type === 'DELIVERY' && t.status === 'PENDING')) {
+    await db.tasks.update(task.id, {
+      status: 'CANCELLED',
+      data: { ...task.data, status: 'CANCELLED' },
+    });
+    const rest = await db.tasks.where('stopId').equals(task.stopId).toArray();
+    if (rest.every((t) => IGNORED_TASK.has(t.status))) {
+      await setStop(db, task.stopId, 'CANCELLED', {});
+    } else {
+      await recomputeStopDone(db, task.stopId);
+    }
+  }
+}
+
+/**
  * Áp kết quả của một sự kiện lên bản sao trên máy. Dùng cả khi tài xế vừa bấm lẫn khi kéo chuyến từ máy
  * chủ về mà sự kiện còn trong hàng chờ, để màn hình không lùi về trạng thái cũ (tab 5 § đồng bộ).
  */
@@ -161,11 +193,16 @@ export async function applyLocalEffect(db: TmsDriverDb, ev: EffectEvent): Promis
     }
     case 'TASK_ISSUE_REPORTED':
     case 'TASK_FAILED': {
-      const status = ev.type === 'TASK_FAILED' ? 'FAILED' : 'DONE_WITH_ISSUES';
+      // Đ-63: hàng chưa sẵn sàng là lấy hàng thất bại
+      const failed = ev.type === 'TASK_FAILED' || ev.payload['issueType'] === 'NOT_READY';
+      const status = failed ? 'FAILED' : 'DONE_WITH_ISSUES';
       if (ev.stopTaskId) {
         const task = await db.tasks.get(ev.stopTaskId);
         if (task && !FINISHED_TASK.has(task.status)) {
           await db.tasks.update(ev.stopTaskId, { status, data: { ...task.data, status } });
+          if (failed && task.data.type === 'PICKUP') {
+            await releaseDeliveries(db, task);
+          }
         }
       }
       if (stopId) {

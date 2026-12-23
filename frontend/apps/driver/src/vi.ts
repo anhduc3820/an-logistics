@@ -176,6 +176,11 @@ export const vi = {
     broken: 'Đồng hồ hỏng',
     belowStart: 'Số km cuối nhỏ hơn số km đầu',
     submit: 'Xác nhận kết thúc',
+    skippedTitle: 'Còn điểm chưa làm',
+    skippedHint: 'Các điểm bạn đã bỏ qua vẫn chưa làm. Kết thúc chuyến thì văn phòng phải xếp lại.',
+    backToStop: 'Tới điểm này',
+    leaveSkipped: 'Vẫn kết thúc chuyến',
+    noAddress: (seq: number) => `Điểm ${String(seq)} (chưa có địa chỉ)`,
   },
   emergency: {
     title: 'Sự cố và SOS',

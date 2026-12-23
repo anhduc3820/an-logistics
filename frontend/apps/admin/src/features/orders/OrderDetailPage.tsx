@@ -19,12 +19,7 @@ import { WaybillButton } from '../dispatch/WaybillButton';
 import { CopyTrackingLinkButton } from './CopyTrackingLinkButton';
 import { OrderNotificationsCard } from './OrderNotificationsCard';
 import { CancelDialog, RescheduleDialog, ReturnDialog, SplitDialog } from './OrderDialogs';
-import {
-  latestAttempts,
-  reschedulableDeliveries,
-  type OrderItem,
-  type OrderPoint,
-} from './orderForm';
+import { latestAttempts, reschedulablePoints, type OrderItem, type OrderPoint } from './orderForm';
 import { useCustomerOptions } from './useOrderCatalogs';
 import { ORDERS_VI } from './vi';
 
@@ -114,7 +109,7 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
         status !== 'CANCELLED' &&
         status !== 'DONE' &&
         children.length === 0 &&
-        reschedulableDeliveries(points).length > 0,
+        reschedulablePoints(points).length > 0,
     },
     { key: 'cancel', label: ORDERS_VI.cancelOrder, visible: open },
     { key: 'return', label: ORDERS_VI.returnOrder, visible: canReturn },

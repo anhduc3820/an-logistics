@@ -53,6 +53,8 @@ export const DISPATCH_VI = {
   needAssignToSend: 'Gán xe và tài xế trước khi gửi chuyến.',
   recall: 'Thu hồi',
   cancelTrip: 'Huỷ chuyến',
+  cancelWithCargo: 'Vẫn huỷ chuyến',
+  cargoOnBoard: 'Còn hàng trên xe. Nên đóng hộp này và chuyển chuyến.',
   transferTrip: 'Chuyển chuyến (xe hỏng)',
   reason: 'Lý do',
   reasonNote: 'Ghi chú',

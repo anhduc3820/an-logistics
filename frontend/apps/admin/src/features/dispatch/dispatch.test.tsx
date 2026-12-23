@@ -212,7 +212,9 @@ describe('ngăn kéo chuyến nháp', () => {
                   trips: [{ id: 't1', driverName: 'Tài xế B' }],
                   vehicles: [{ id: 'v1', plate: '51C-900.01' }],
                 }
-              : {},
+              : path === '/api/v1/reason-codes'
+                ? [{ code: 'NO_VEHICLE', label: 'Không có xe' }]
+                : {},
         ),
       ),
     );
@@ -255,5 +257,41 @@ describe('ngăn kéo chuyến nháp', () => {
     expect(await button(DISPATCH_VI.dispatch)).toBeEnabled();
     expect(screen.getByText('Kho A')).toBeInTheDocument();
     expect(screen.queryByText('Kho đã gỡ')).not.toBeInTheDocument();
+  });
+
+  it('DEC07_huỷ chuyến còn hàng: hiện đơn trên xe, xác nhận rồi mới gửi kèm cảnh báo', async () => {
+    const message = 'Đơn DH-1 còn hàng trên xe; nên chuyển chuyến thay vì huỷ';
+    post
+      .mockResolvedValueOnce({
+        error: {
+          status: 409,
+          code: 'WARNINGS_NOT_ACKNOWLEDGED',
+          warnings: [{ field: 'orders', code: 'CARGO_ON_BOARD', message }],
+        },
+        response: new Response(null, { status: 409 }),
+      })
+      .mockResolvedValueOnce(ok({}));
+    renderDrawer({ ...times, status: 'IN_PROGRESS' });
+    fireEvent.click(await button(DISPATCH_VI.cancelTrip));
+    await pick(`^${DISPATCH_VI.reason}$`, 'Không có xe');
+    fireEvent.click(await button(DISPATCH_VI.confirm));
+
+    expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(post).toHaveBeenLastCalledWith(
+      '/api/v1/trips/{id}/cancel',
+      expect.objectContaining({
+        body: { reasonCode: 'NO_VEHICLE', acknowledgedWarnings: [], version: 1 },
+      }),
+    );
+    fireEvent.click(await button(DISPATCH_VI.cancelWithCargo));
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledTimes(2);
+    });
+    expect(post).toHaveBeenLastCalledWith(
+      '/api/v1/trips/{id}/cancel',
+      expect.objectContaining({
+        body: { reasonCode: 'NO_VEHICLE', acknowledgedWarnings: ['CARGO_ON_BOARD'], version: 1 },
+      }),
+    );
   });
 });

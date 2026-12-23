@@ -285,6 +285,88 @@ class StatementLineAssemblerTest {
                 .allSatisfy(c -> assertThat(c.before()).isNotEqualTo(c.after()));
     }
 
+    /** Đ-63 (DEC-08): lần lấy hàng thất bại vẫn hiện trong chi tiết nhưng không phải lúc đã lấy hàng (BR-23). */
+    @Test
+    void DEC08_failedPickupIsShownButDoesNotSetTheFirstPickupTime() {
+        UUID first = new UUID(0, 11);
+        UUID second = new UUID(0, 12);
+        UUID delivery = new UUID(0, 13);
+        var order = new OrderCompleted(
+                UUID.randomUUID(),
+                Instant.parse("2026-12-02T10:00:00Z"),
+                new UUID(0, 1),
+                OrderCompleted.SCHEMA_VERSION,
+                new UUID(0, 2),
+                "DH-1",
+                "DELIVERY",
+                "DONE",
+                new UUID(0, 4),
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                false,
+                List.of(
+                        point(first, "PICKUP", 1, 1, "FAILED"),
+                        point(second, "PICKUP", 1, 2, "DONE"),
+                        point(delivery, "DELIVERY", 2, 1, "DONE")),
+                List.of(),
+                false);
+
+        var line = StatementLineAssembler.assemble(
+                new StatementLineAssembler.OrderSnapshotInput(
+                        order,
+                        null,
+                        false,
+                        List.of(
+                                task(first, "FAILED", "2026-11-30T03:00:00Z"),
+                                task(second, "DONE", "2026-12-01T03:00:00Z"),
+                                task(delivery, "DONE", "2026-12-02T03:00:00Z")),
+                        null,
+                        null,
+                        java.util.Map.of()),
+                List.of(),
+                false);
+
+        assertThat(line.assignmentDates().firstPickupDoneAt()).isEqualTo(Instant.parse("2026-12-01T03:00:00Z"));
+        assertThat(line.data().stops()).hasSize(3);
+        assertThat(line.data().stops().getFirst().result()).isEqualTo("FAILED");
+        assertThat(line.data().stops().getFirst().completedAt()).isEqualTo(Instant.parse("2026-11-30T03:00:00Z"));
+    }
+
+    private static OrderCompleted.PointResult point(UUID id, String type, int seq, int attempt, String result) {
+        return new OrderCompleted.PointResult(id, type, seq, attempt, null, null, "Kho A", null, null, result, null);
+    }
+
+    private static StopTaskCompleted task(UUID pointId, String status, String completedAt) {
+        return new StopTaskCompleted(
+                UUID.randomUUID(),
+                Instant.parse(completedAt),
+                new UUID(0, 1),
+                StopTaskCompleted.SCHEMA_VERSION,
+                new UUID(0, 5),
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                new UUID(0, 2),
+                pointId,
+                null,
+                status,
+                null,
+                null,
+                Instant.parse(completedAt),
+                null,
+                null,
+                List.of(),
+                false,
+                false,
+                null,
+                null);
+    }
+
     private static StatementLineAssembler.AssembledLine assembleSimple(
             String customerRef, boolean paperworkRequired, String deliveredAt) {
         UUID companyId = new UUID(0, 1);

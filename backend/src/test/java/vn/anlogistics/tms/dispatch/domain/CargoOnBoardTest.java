@@ -66,4 +66,23 @@ class CargoOnBoardTest {
         assertThat(after).extracting(CargoOnBoard.After::loaded).containsExactly(true, false);
         assertThat(after.getFirst().weightKg()).isEqualByComparingTo("10");
     }
+
+    @Test
+    void remainingNamesTheOrdersWithUndeliveredGoods() {
+        UUID delivered = UUID.randomUUID();
+        UUID other = UUID.randomUUID();
+        var orders = Map.of(
+                order, new CargoOnBoard.Cargo(Set.of(first, second), null),
+                delivered, new CargoOnBoard.Cargo(Set.of(other), null));
+
+        assertThat(CargoOnBoard.remaining(
+                        List.of(
+                                new CargoOnBoard.Done(order, pickup, true),
+                                new CargoOnBoard.Done(order, first, false),
+                                new CargoOnBoard.Done(delivered, other, false)),
+                        orders,
+                        Set.of(delivered)))
+                .isEqualTo(Map.of(order, Set.of(second)));
+        assertThat(CargoOnBoard.remaining(List.of(), orders, Set.of())).isEmpty();
+    }
 }

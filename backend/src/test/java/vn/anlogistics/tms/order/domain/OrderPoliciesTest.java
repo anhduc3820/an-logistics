@@ -22,9 +22,9 @@ class OrderPoliciesTest {
 
     @Test
     void BR05_allowsReschedulingUnplannedOrFailedPoint() {
-        assertThat(OrderLifecyclePolicy.canReschedulePoint(OrderPointStatus.UNPLANNED))
+        assertThat(OrderLifecyclePolicy.canReschedulePoint(OrderPointType.DELIVERY, OrderPointStatus.UNPLANNED, true))
                 .isTrue();
-        assertThat(OrderLifecyclePolicy.canReschedulePoint(OrderPointStatus.FAILED))
+        assertThat(OrderLifecyclePolicy.canReschedulePoint(OrderPointType.DELIVERY, OrderPointStatus.FAILED, true))
                 .isTrue();
     }
 
@@ -36,7 +36,7 @@ class OrderPoliciesTest {
                 OrderPointStatus.DONE,
                 OrderPointStatus.DONE_WITH_ISSUES,
                 OrderPointStatus.CANCELLED)) {
-            assertThat(OrderLifecyclePolicy.canReschedulePoint(status))
+            assertThat(OrderLifecyclePolicy.canReschedulePoint(OrderPointType.DELIVERY, status, true))
                     .as(status.name())
                     .isFalse();
         }

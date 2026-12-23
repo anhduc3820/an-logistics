@@ -6,6 +6,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -16,6 +17,7 @@ import vn.anlogistics.tms.dispatch.DispatchApi.DriverTaskRequirements;
 import vn.anlogistics.tms.dispatch.DispatchApi.IssueTarget;
 import vn.anlogistics.tms.dispatch.DispatchApi.Performer;
 import vn.anlogistics.tms.dispatch.DispatchApi.TaskResultInput;
+import vn.anlogistics.tms.dispatch.domain.FailedPickupPolicy;
 import vn.anlogistics.tms.dispatch.domain.GeoDistance;
 import vn.anlogistics.tms.dispatch.domain.HandledBy;
 import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
@@ -43,6 +45,7 @@ class DriverStopActions {
     private final TripStore store;
     private final FleetApi fleet;
     private final OrderApi orders;
+    private final TripOrderChanges changes;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
@@ -51,10 +54,12 @@ class DriverStopActions {
             TripStore store,
             FleetApi fleet,
             OrderApi orders,
+            TripOrderChanges changes,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events) {
         this.orders = orders;
+        this.changes = changes;
         this.store = store;
         this.fleet = fleet;
         this.ids = ids;
@@ -389,8 +394,9 @@ class DriverStopActions {
                 return DriverMilestoneOutcome.conflict();
             }
             // ngoại lệ thứ hai trên cùng việc: chỉ ghi nhận, việc đã đóng
+            boolean closedPickup = task.status() == StopTaskStatus.FAILED && "PICKUP".equals(taskType(companyId, task));
             if (result == StopTaskStatus.DONE_WITH_ISSUES
-                    && task.status() == StopTaskStatus.DONE_WITH_ISSUES
+                    && (task.status() == StopTaskStatus.DONE_WITH_ISSUES || closedPickup)
                     && stop.departedAt() == null) {
                 return DriverMilestoneOutcome.applied(false, false);
             }
@@ -425,8 +431,35 @@ class DriverStopActions {
                             input.proofs(),
                             input.at()),
                     result == StopTaskStatus.FAILED ? "TASK_FAILED" : "TASK_ISSUE_REPORTED");
+            if (result == StopTaskStatus.FAILED) {
+                releaseDeliveriesWithoutGoods(companyId, trip, stop, task.orderId());
+            }
             return DriverMilestoneOutcome.applied(outOfOrder, false);
         });
+    }
+
+    /** Đ-63 (DEC-08): đơn không lấy được hàng thì việc giao rời chuyến, chờ hẹn lại điểm lấy. */
+    private void releaseDeliveriesWithoutGoods(
+            UUID companyId, TripStore.TripRow trip, TripStore.StopRow stop, UUID orderId) {
+        var pickupPoints = orders.dispatchViews(companyId, List.of(orderId)).stream()
+                .flatMap(o -> Stream.concat(o.points().stream(), o.earlierPoints().stream()))
+                .filter(p -> p.type().equals("PICKUP"))
+                .map(OrderApi.DispatchPoint::id)
+                .collect(Collectors.toSet());
+        var pickups = store.findOrderTasks(companyId, orderId).stream()
+                .filter(t -> pickupPoints.contains(t.task().orderPointId()))
+                .collect(Collectors.partitioningBy(
+                        t -> t.tripId().equals(trip.id()),
+                        Collectors.mapping(t -> t.task().status(), Collectors.toList())));
+        if (!FailedPickupPolicy.nothingToDeliver(pickups.get(true), pickups.get(false))) {
+            return;
+        }
+        Instant now = now();
+        changes.applyToTrip(companyId, trip.id(), orderId, t -> !pickupPoints.contains(t.orderPointId()), now);
+        if (stop.departedAt() != null) {
+            // xe đã rời điểm lấy: điểm kế tiếp có thể là điểm giao vừa rút
+            promoteEnRouteIfNeeded(companyId, trip.id(), trip.status(), now);
+        }
     }
 
     private record Finish(

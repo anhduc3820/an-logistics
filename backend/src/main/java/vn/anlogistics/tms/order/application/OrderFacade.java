@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.order.OrderApi;
+import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.shared.Actor;
@@ -59,7 +60,7 @@ class OrderFacade implements OrderApi {
     private BillingView billingView(UUID companyId, OrderStore.OrderRow order) {
         var points = store.findPoints(companyId, order.id());
         var redeliveries = points.stream()
-                .filter(p -> p.attemptNo() > 1)
+                .filter(p -> p.type() == OrderPointType.DELIVERY && p.attemptNo() > 1)
                 .map(p -> new Redelivery(
                         p.id(),
                         points.stream()

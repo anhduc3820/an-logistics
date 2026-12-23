@@ -88,7 +88,8 @@ public interface OrderApi {
     boolean isOrderAssignable(UUID companyId, UUID orderId);
 
     /**
-     * Đơn đang chờ điều phối ({@code UNASSIGNED}, {@code RESCHEDULED}, trừ đơn cha đã tách), cũ trước.
+     * Đơn đang chờ điều phối ({@code UNASSIGNED}, {@code RESCHEDULED}, hoặc đã chạy dở mà còn điểm chưa thuộc chuyến;
+     * trừ đơn cha đã tách), cũ trước.
      * {@code pickup*} là điểm lấy đầu tiên, {@code delivery*} là điểm giao cuối cùng.
      */
     List<WaitingOrder> waitingOrders(UUID companyId, int limit);
