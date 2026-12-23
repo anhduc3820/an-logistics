@@ -8,7 +8,7 @@ import { api } from '../../lib/api';
 import { useMe } from '../auth/useMe';
 import { BackfillDialog } from './BackfillDialog';
 import { fitsTrip, type UndeliveredEvent } from './backfillForm';
-import { photoName, UndeliveredIssue } from './UndeliveredContent';
+import { photoGroups, UndeliveredIssue } from './UndeliveredContent';
 import { DISPATCH_VI } from './vi';
 
 const VI = DISPATCH_VI.undelivered;
@@ -110,8 +110,7 @@ export function UndeliveredEventDialog({ eventId, onClose }: UndeliveredEventDia
   const open = event?.resolution === 'OPEN';
   const fits = Boolean(event && trip.data && fitsTrip(trip.data, event));
   const stop = trip.data?.stops?.find((s) => s.id && s.id === event?.stopId);
-  const uploaded = (event?.photos ?? []).filter((p) => p.uploaded).map(photoName);
-  const missing = (event?.photos ?? []).filter((p) => !p.uploaded).map(photoName);
+  const { uploaded, missing, unchecked } = photoGroups(event?.photos ?? []);
   const reason = event?.reasonCode ?? '';
 
   return (
@@ -184,6 +183,9 @@ export function UndeliveredEventDialog({ eventId, onClose }: UndeliveredEventDia
                 : []),
               ...(missing.length > 0
                 ? [{ key: 'missing', label: VI.photosMissing, children: missing.join(', ') }]
+                : []),
+              ...(unchecked.length > 0
+                ? [{ key: 'unchecked', label: VI.photosUnchecked, children: unchecked.join(', ') }]
                 : []),
             ]}
           />

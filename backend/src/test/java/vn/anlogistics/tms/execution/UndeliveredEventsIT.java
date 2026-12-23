@@ -58,6 +58,34 @@ class UndeliveredEventsIT extends TripScenario {
         assertThat(items(event)).isEqualTo(1);
     }
 
+    /** EP-004-R02: nội dung mới chỉ thay dòng còn mở của chính người đã báo. */
+    @Test
+    void changedContentReplacesTheOpenRowOnlyForTheSameDriver() {
+        var driver = driver();
+        var event = new HashMap<>(event("TASK_COMPLETED", Instant.now()));
+        event.put("payload", Map.of("photoKeys", List.of("old")));
+        handOver(driver, event);
+        handOver(driver, event);
+        assertThat(contentOf(event)).isEqualTo("{\"photoKeys\": [\"old\"]} v0");
+
+        event.put("payload", Map.of("photoKeys", List.of("new")));
+        handOver(driver(), event).body("accepted", contains(id(event)));
+        assertThat(contentOf(event)).isEqualTo("{\"photoKeys\": [\"old\"]} v0");
+        handOver(driver, event).body("accepted", contains(id(event)));
+        assertThat(contentOf(event)).isEqualTo("{\"photoKeys\": [\"new\"]} v1");
+        outboxIsDone(event);
+        assertThat(items(event)).isEqualTo(1);
+
+        var dispatcher = login("DISPATCHER");
+        resolve(dispatcher, event, Map.of("resolution", "DISMISSED", "note", "x", "version", 0))
+                .statusCode(409);
+        resolve(dispatcher, event, Map.of("resolution", "DISMISSED", "note", "x", "version", 1))
+                .statusCode(204);
+        event.put("payload", Map.of("photoKeys", List.of("late")));
+        handOver(driver, event).body("accepted", contains(id(event)));
+        assertThat(contentOf(event)).isEqualTo("{\"photoKeys\": [\"new\"]} v2");
+    }
+
     @Test
     void TC102I2_eventAlreadyStoredCreatesNothing() {
         var driver = driver();
@@ -372,6 +400,13 @@ class UndeliveredEventsIT extends TripScenario {
 
     private int count(String sql, Map<String, Object> event) {
         return jdbc.sql(sql).param("id", uuid(event)).query(Integer.class).single();
+    }
+
+    private String contentOf(Map<String, Object> event) {
+        return jdbc.sql("select payload::text || ' v' || version from execution.undelivered_events where id = :id")
+                .param("id", uuid(event))
+                .query(String.class)
+                .single();
     }
 
     private String resolutionOf(Map<String, Object> event) {

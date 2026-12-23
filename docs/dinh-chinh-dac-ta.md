@@ -2199,7 +2199,7 @@ Nguồn: chủ dự án trả lời 11 câu hỏi của đợt rà soát ([danh 
 **Chốt cho `POST /api/v1/driver/events/undeliverable`** (quyền `driver.self`):
 
 1. Thân `{deviceId, events[≤ 50]}`; mỗi sự kiện có các trường như của `events:batch` cộng `reasonCode` (vì sao không xử lý được). Chỉ `eventId` là bắt buộc. Giá trị không đọc được thì để trống, loại lạ giữ dạng chữ, trường lạ bị bỏ. Mã không phải UUID được đổi thành một UUID ổn định theo công ty và chuỗi đó.
-2. Trả `200 {accepted}`: những mã máy chủ đã giữ, đúng như điện thoại gửi. Điện thoại chỉ được xoá những mã này. Gửi lại, hoặc sự kiện đã có trong `driver_events`: vẫn xác nhận, không sinh thêm gì, nên không cần `Idempotency-Key`. Lỗi tạm thời: `503`. Lỗi khác của một sự kiện: chỉ thiếu mã đó.
+2. Trả `200 {accepted}`: những mã máy chủ đã giữ, đúng như điện thoại gửi. Điện thoại chỉ được xoá những mã này. Gửi lại, hoặc sự kiện đã có trong `driver_events`: vẫn xác nhận, không sinh thêm gì, nên không cần `Idempotency-Key`. Gửi lại với `payload` khác (tài xế vừa chụp lại ảnh): nếu dòng còn `OPEN` và do chính người đó báo thì thay `payload`, `reason_code`, `app_version` và tăng `version`, không mở việc thứ hai (EP-004-R02). Lỗi tạm thời: `503`. Lỗi khác của một sự kiện: chỉ thiếu mã đó.
 3. Đây là ngoại lệ thứ hai của Đ-03: không trả `426`, vì sự kiện của ứng dụng cũ cũng phải tới được văn phòng.
 4. Không lưu toạ độ, có đồng ý hay không (BR-28): `location` và mọi khoá toạ độ trong `payload` bị bỏ. `payload` quá 64 KB được thay bằng `{"payloadTooLarge": true}`. Ký tự U+0000 bị bỏ.
 5. Giới hạn 10 lần/phút/thiết bị như `client-logs`, bộ đếm riêng. Số đo `tms.driver_events.undelivered{reason}`, tối đa 60 mã lý do khác nhau mỗi máy chủ, sau đó gộp vào `OTHER`. Log không có nội dung sự kiện.
@@ -2211,12 +2211,13 @@ Nguồn: chủ dự án trả lời 11 câu hỏi của đợt rà soát ([danh 
 
 - "Nhập bù" chỉ có với các loại sự kiện của nhập bù (BR-18), chuyến có thật và điểm, việc còn trong chuyến. Cách này gửi lại đúng mã sự kiện của điện thoại, nên bản trên máy tài xế gửi sau sẽ là `DUPLICATE` (BR-15). Giờ bấm giữ nguyên tới giây nếu người nhập không sửa.
 - Mọi trường hợp khác chỉ có "Bỏ qua" kèm ghi chú bắt buộc.
-- Ảnh của tài xế đã lên kho ảnh dùng được làm ảnh chứng từ (JPEG, không dùng chữ ký). Ảnh chưa lên thì màn hình nêu tên.
+- Ảnh của tài xế đã lên kho ảnh dùng được làm ảnh chứng từ (JPEG, không dùng chữ ký). Ảnh chưa lên thì màn hình nêu tên. Kho ảnh đang lỗi thì ảnh mang `checked = false`; vẫn xem, nhập bù và bỏ qua được (EP-004-R03).
 
 **Chủ dự án chốt ngày 2026-12-23:**
 
 - `SOS_RAISED` bị từ chối mà được bàn giao vẫn là việc `SOS` mức `CRITICAL`, báo cùng những người như SOS thường (Đ-19) và leo thang như thường, kể cả khi đã bấm từ nhiều giờ trước. Tiêu đề ghi giờ bấm.
 - `LOCATION_SAMPLES` bị từ chối: máy chủ xác nhận và đếm, không lưu, không báo ai.
+- Văn phòng đã bỏ qua một sự kiện mà điện thoại báo lại với nội dung mới (tài xế chụp lại ảnh rồi vẫn bị từ chối): máy chủ xác nhận, không đổi dòng và không mở lại việc. Chấp nhận rủi ro này vì hiếm gặp (EP-004-R04).
 
 ```sql
 create table execution.undelivered_events (

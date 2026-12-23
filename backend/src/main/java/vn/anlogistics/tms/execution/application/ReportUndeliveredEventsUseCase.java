@@ -145,8 +145,10 @@ public class ReportUndeliveredEventsUseCase {
             return false;
         }
         UUID driverUserId = OWNER_UNKNOWN.equals(event.reasonCode()) ? null : userId;
-        if (!store.insertIfAbsent(new UndeliveredEventStore.NewRow(
-                companyId, userId, driverUserId, deviceId, event, payloadJson(event.payload()), now))) {
+        var row = new UndeliveredEventStore.NewRow(
+                companyId, userId, driverUserId, deviceId, event, payloadJson(event.payload()), now);
+        if (!store.insertIfAbsent(row)) {
+            store.replaceOpenContent(row);
             return false;
         }
         // chuyến không thuộc công ty: vẫn nhận, không báo gì cho điện thoại (BR-19)

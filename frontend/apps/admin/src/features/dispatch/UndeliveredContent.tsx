@@ -9,6 +9,13 @@ type Photo = components['schemas']['UndeliveredPhoto'];
 export const photoName = (photo: Photo): string =>
   `${photo.kind ? VI.photoKinds[photo.kind] : ''} ${(photo.key ?? '').split('/').at(-1) ?? ''}`.trim();
 
+/** Tên ảnh theo chỗ của nó; kho ảnh lỗi thì chưa biết ảnh có ở đó không, không được báo là thiếu. */
+export const photoGroups = (photos: readonly Photo[]) => ({
+  uploaded: photos.filter((p) => p.uploaded).map(photoName),
+  missing: photos.filter((p) => p.checked && !p.uploaded).map(photoName),
+  unchecked: photos.filter((p) => !p.checked).map(photoName),
+});
+
 interface IssueItem {
   readonly actualQty?: unknown;
   readonly expectedQty?: unknown;

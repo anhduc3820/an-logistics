@@ -11,7 +11,7 @@
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 47ff9320b879
 - Implementation: DONE
-- Review: NOT_REVIEWED
+- Review: CHANGES_REQUIRED
 
 ## 1. Objective
 
@@ -134,8 +134,8 @@ A new version of the local database stores the owner. The server gets an intake 
   - An event with `OWNER_UNKNOWN` belongs to nobody. EP-004-T03 hands it over without a driver name.
 - Tests: TC-101-U1, TC-101-U2, TC-101-U3, TC-101-U4, TC-101-U5, TC-101-U6, TC-101-E1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-004-T01-AC1: No event is sent in a session of another user
-  - [ ] EP-004-T01-AC2: No event is lost during the upgrade in the tests above
+  - [x] EP-004-T01-AC1: No event is sent in a session of another user
+  - [x] EP-004-T01-AC2: No event is lost during the upgrade in the tests above
 
 ### EP-004-T02 · Server intake for events that cannot be processed
 
@@ -281,13 +281,14 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 ## 10. Implementation Progress
 
 - Branch: `feat/DRV-09-ENG-101-event-handover`, created from the local commits of EP-001 to EP-003 (dc6be67)
-- Changed files, not committed:
+- Changed files, committed locally in 42b32aa, 722d216 and 2256d35, not pushed:
   - T01: `frontend/apps/driver/src` (`db`, `session`, `sync`, `trips`, `screens`, `App.tsx`, `vi.ts`), `frontend/e2e/driver-offline-sync.spec.ts`, `docs/05-ung-dung-tai-xe.md`
   - T02: `backend/src` (`execution`, `dispatch`, `notification`, `shared/events/execution`, migration `V202612231000`), `api/openapi.yaml`, `schema.d.ts`, tabs 3, 4, 7, Đ-62
   - T03: `frontend/apps/driver/src` (`sync/handover.ts`, `sync/syncEngine.ts`, `trips/sosNotice.ts`, `db`, `session`, `screens`, `App.tsx`, `vi.ts`, tests), e2e spec, tab 5
   - T04: `execution/application/{Get,Resolve}UndeliveredEventUseCase.java`, `execution/web/UndeliveredEventController.java`, `UndeliveredEventStore.java`, `BackfillPolicy.java`, `WorkItemViews.java`, `api/openapi.yaml`, `schema.d.ts`, `frontend/apps/admin/src/features/dispatch`, e2e spec, tab 4, Đ-62
 - Blockers: -
-- Next action: Run `/review-plan EP-004`. EP-004-V30 stays a condition for the release to phones. Conditions of the approval: V28 in EP-004-T03; V30 stays open for EP-004-T01 until TC-101-E1 was tried on a device
+- Correction of EP-004-R01, R02 and R03 (batch 2 of the implementation report) and R08 (batch 3): not committed
+- Next action: Run `/review-plan EP-004` (round 3: only EP-004-R08, `App.handover.test.tsx`). When the user asks for it, commit, push and open the pull request, so that the `CI_PENDING` rows get results. Before acceptance the project owner must confirm the exception to EP-004-T03-AC1 (review round 2). EP-004-V30 stays a condition for the release to phones
 
 ## 11. Test Evidence
 
@@ -312,6 +313,22 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-23 | EP-004-T04 | `pnpm verify` in `frontend` | PASS | admin 108, driver 231 passed; both apps built |
 | 2026-12-23 | EP-004-T04 | `UndeliveredEventsIT` (TC-104-I1, I2), `EndpointPermissionIT`, `OpenApiExportIT` | CI_PENDING | `api/openapi.yaml` was written by hand |
 | 2026-12-23 | EP-004-T04 | Playwright `driver-offline-sync.spec.ts`, TC-104-E1 | CI_PENDING | Listed by Playwright, not executed here |
+| 2026-12-23 | EP-004-T03 | `npx vitest run src/sync/handover.test.ts` (EP-004-R02, then R01), before the correction | FAIL | 2 failed, then 3 failed, for the expected reason |
+| 2026-12-23 | EP-004-T03 | `npx vitest run src/sync/handover.test.ts` (EP-004-R02, then R01), before the correction | PASS | Same tests after the correction: 42 passed |
+| 2026-12-23 | EP-004-T03 | `npx vitest run --coverage` in `frontend/apps/driver` | PASS | 238 passed, thresholds met |
+| 2026-12-23 | EP-004-T02 | `./mvnw test -Dtest=ReportUndeliveredEventsUseCaseTest` | PASS | 14 passed; did not compile before the correction |
+| 2026-12-23 | EP-004-T02 | `replaceOpenContent` statement in a throwaway `postgis/postgis:18-3.6` | PASS | Changes the row only for new content, the same reporter and company, and `OPEN` |
+| 2026-12-23 | EP-004-T02 | `UndeliveredEventsIT.changedContentReplacesTheOpenRowOnlyForTheSameDriver` | CI_PENDING | New for EP-004-R02 |
+| 2026-12-23 | EP-004-T04 | `npx vitest run` in `frontend/apps/admin` | PASS | 109 passed, with a new test for EP-004-R03 |
+| 2026-12-23 | EP-004-T04 | `./mvnw -B verify -DskipITs` in `backend` | PASS | 1003 tests, 0 failures, after the corrections |
+| 2026-12-23 | EP-004-T04 | `pnpm -r typecheck`, `pnpm -r lint`, `pnpm -r build` in `frontend` | PASS | One known lint warning; the parts of `pnpm verify` run separately |
+| 2026-12-23 | EP-004-T03 | `npx vitest run` in `frontend/apps/driver`, twice (review round 2) | PASS | 238 passed each time |
+| 2026-12-23 | EP-004-T03 | `npx vitest run src/App.handover.test.tsx` | FAIL | TC-103-U13 failed in 4 of 6 runs of this file alone (EP-004-R08); a test defect, see the review |
+| 2026-12-23 | EP-004-T02 | `./mvnw test -Dtest='ReportUndeliveredEventsUseCaseTest,OfficeUndeliveredEventUseCasesTest,ArchitectureRulesTest,ModularityTests,UseCaseRulesTest'` | PASS | 66 passed (review round 2) |
+| 2026-12-23 | EP-004-T04 | `npx vitest run src/features/dispatch/undelivered.test.tsx` in `frontend/apps/admin` | PASS | 17 passed (review round 2) |
+| 2026-12-23 | EP-004-T03 | `npx vitest run src/App.handover.test.tsx` | PASS | 15 of 15 runs with 5 passed after the correction of EP-004-R08; directly before it 9 of 12 runs failed |
+| 2026-12-23 | EP-004-T03 | `pnpm verify` in `frontend` | PASS | admin 109, driver 238 passed; both apps built; one known lint warning |
+| 2026-12-23 | EP-004-T04 | `./mvnw -B verify -DskipITs` in `backend` | PASS | 1003 tests, 0 failures, BUILD SUCCESS |
 
 ## 12. Review Findings
 
@@ -344,15 +361,24 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-004-V25 | MINOR | CLOSED | The intake accepts old apps, but Đ-03 lets only the batch do so; the exception was not named |
 | EP-004-V26 | CRITICAL | CLOSED | On the update screen a waiting SOS is never sent, and the duty number is not visible |
 | EP-004-V27 | MAJOR | CLOSED | In an old app, logout would ask the driver to give up a good photo, because 426 on the photo address counts as a server error |
-| EP-004-V28 | MAJOR | FIXED | On the update screen the duty number could be missing or disappear before the driver confirms. Condition: TC-103-U13 passes in EP-004-T03 |
+| EP-004-V28 | MAJOR | CLOSED | On the update screen the duty number could be missing or disappear before the driver confirms. Condition: TC-103-U13 passes in EP-004-T03 |
 | EP-004-V29 | MINOR | CLOSED | File list of EP-004-T03 lacked `syncRetry.ts`, `sessionCache.ts` and `EmergencyBar.tsx` |
 | EP-004-V30 | MINOR | OPEN | NEEDS_VERIFICATION: upgrade of IndexedDB on real phones and with full storage. Condition: tried in EP-004-T01 with TC-101-E1 on a device, before the release to phones |
+| EP-004-R01 | MAJOR | CLOSED | An event with `OWNER_UNKNOWN` is never handed over; it stays on the phone unseen |
+| EP-004-R02 | MAJOR | CLOSED | A photo taken again after the report is lost if the event is refused afterwards |
+| EP-004-R03 | MINOR | CLOSED | While the photo storage is down, the office can neither read nor dismiss an undelivered event |
+| EP-004-R04 | MINOR | ACCEPTED_RISK | A dismissed event that is reported again with new content disappears. Project owner, 2026-12-23: accepted, because it is rare and opening the item again would change the approved design |
+| EP-004-R05 | INFO | OPEN | "Enter now" is offered for a payload that was too large |
+| EP-004-R06 | INFO | OPEN | The push message of a handed-over SOS has no time of the button press |
+| EP-004-R07 | INFO | OPEN | Helper files outside the file lists; commits too large for one pull request |
+| EP-004-R08 | MINOR | FIXED | The first test TC-103-U13 fails at random when its file runs alone; the app itself is correct |
+| EP-004-R09 | INFO | OPEN | An event without an owner whose photo is refused for good stays on the phone; the office already has it |
 
 ## 13. Final Acceptance
 
 - [ ] All tasks are ACCEPTED or dropped with agreement
 - [ ] Every acceptance criterion is VERIFIED
 - [ ] CI is green: <link>
-- [ ] No BLOCKER, CRITICAL or MAJOR finding is open
+- [x] No BLOCKER, CRITICAL or MAJOR finding is open
 - [ ] Specification and `api/openapi.yaml` match the code
 - Accepted by: -

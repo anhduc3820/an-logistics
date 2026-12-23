@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -34,6 +35,7 @@ import vn.anlogistics.tms.shared.CompanyContext;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FileStorage;
 import vn.anlogistics.tms.shared.IdGenerator;
+import vn.anlogistics.tms.shared.StorageUnavailableException;
 import vn.anlogistics.tms.shared.events.execution.UndeliveredEventResolved;
 
 /** Văn phòng xem và xử lý sự kiện điện thoại không gửi được (EP-004-T04, Đ-62). */
@@ -114,6 +116,28 @@ class OfficeUndeliveredEventUseCasesTest {
                         org.assertj.core.groups.Tuple.tuple(signature, true, false),
                         org.assertj.core.groups.Tuple.tuple(foreign, false, false));
         verify(storage, never()).headObject(FileStorage.Bucket.PROOFS, foreign);
+    }
+
+    /** Kho ảnh hỏng không được chặn việc xem và bỏ qua thao tác (EP-004-R03). */
+    @Test
+    void storageFailureLeavesThePhotosUncheckedAndAsksOnlyOnce() {
+        String first = key(COMPANY, "jpg");
+        String second = key(COMPANY, "jpg");
+        String foreign = key(UUID.randomUUID(), "jpg");
+        when(storage.headObject(any(), anyString()))
+                .thenThrow(new StorageUnavailableException(new IllegalStateException("down")));
+        stored("TASK_COMPLETED", TRIP, "OPEN", Map.of("photoKeys", List.of(first, second, foreign)));
+
+        var view = get.handle(EVENT);
+
+        assertThat(view.canEnter()).isTrue();
+        assertThat(view.photos())
+                .extracting(p -> p.key(), p -> p.checked(), p -> p.uploaded(), p -> p.usableAsDocument())
+                .containsExactly(
+                        org.assertj.core.groups.Tuple.tuple(first, false, false, false),
+                        org.assertj.core.groups.Tuple.tuple(second, false, false, false),
+                        org.assertj.core.groups.Tuple.tuple(foreign, true, false, false));
+        verify(storage, times(1)).headObject(any(), anyString());
     }
 
     @Test

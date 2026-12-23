@@ -47,7 +47,8 @@ export function toUndeliverable(ev: OutboxEvent, reasonCode: string): Undelivera
 
 /**
  * Văn phòng đã giữ sự kiện. Mất ảnh mà ảnh còn chụp lại được thì chỉ đánh dấu; còn lại xoá khỏi máy cùng ảnh, và ghi vào
- * `handedOver` để việc đã làm không hiện lại như chưa làm. Sự kiện vừa đổi trạng thái (ví dụ vừa chụp lại ảnh) thì để yên.
+ * `handedOver` để việc đã làm không hiện lại như chưa làm. Sự kiện vừa đổi trạng thái hoặc nội dung (vừa chụp lại ảnh)
+ * thì để yên: văn phòng chưa giữ nội dung mới.
  */
 export async function settleHandedOver(
   db: TmsDriverDb,
@@ -58,7 +59,7 @@ export async function settleHandedOver(
   await db.transaction('rw', db.outbox, db.blobs, db.handedOver, async () => {
     for (const ev of events) {
       const current = await db.outbox.get(ev.eventId);
-      if (!current || current.status !== ev.status) {
+      if (!current || current.status !== ev.status || !samePayload(current, ev)) {
         continue;
       }
       if (current.status === 'QUARANTINED' && isPhotoLoss(current) && !giveUpPhotos) {
@@ -74,6 +75,9 @@ export async function settleHandedOver(
     }
   });
 }
+
+const samePayload = (a: OutboxEvent, b: OutboxEvent): boolean =>
+  JSON.stringify(a.payload) === JSON.stringify(b.payload);
 
 /** Sự kiện bị từ chối vốn không có kết quả trên máy; sự kiện không thuộc chuyến nào thì không có gì để hiện. */
 function handedOverEntry(ev: OutboxEvent): HandedOverEvent | null {

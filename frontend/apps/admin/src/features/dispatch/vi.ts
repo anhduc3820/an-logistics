@@ -123,6 +123,7 @@ export const DISPATCH_VI = {
     no: 'Không',
     photosHere: 'Ảnh đã tải lên',
     photosMissing: 'Ảnh chưa tới được kho ảnh',
+    photosUnchecked: 'Kho ảnh đang lỗi, chưa kiểm được ảnh',
     driverPhotos: 'Dùng ảnh của tài xế làm ảnh chứng từ',
     tooManyPhotos: 'Tối đa 10 ảnh chứng từ',
     enter: 'Nhập bù',

@@ -3588,6 +3588,7 @@ export interface components {
             key?: string;
             /** @enum {string} */
             kind?: "PHOTO" | "SIGNATURE" | "DOCUMENT_PHOTO" | "ODOMETER_PHOTO";
+            checked?: boolean;
             uploaded?: boolean;
             usableAsDocument?: boolean;
         };

@@ -62,8 +62,8 @@ const completed: UndeliveredEvent = {
     photoKeys: [PHOTO, LOST],
   },
   photos: [
-    { key: PHOTO, kind: 'PHOTO', uploaded: true, usableAsDocument: true },
-    { key: LOST, kind: 'PHOTO', uploaded: false, usableAsDocument: false },
+    { key: PHOTO, kind: 'PHOTO', checked: true, uploaded: true, usableAsDocument: true },
+    { key: LOST, kind: 'PHOTO', checked: true, uploaded: false, usableAsDocument: false },
   ],
   canEnter: true,
   resolution: 'OPEN',
@@ -207,6 +207,23 @@ describe('thao tác điện thoại không gửi được (EP-004-T04, Đ-62)', 
     expect(await within(dialog).findByText(VI.notInTrip)).toBeInTheDocument();
     expect(within(dialog).queryByRole('button', { name: VI.enter })).toBeNull();
     expect(fitsTrip(trip, completed)).toBe(true);
+  });
+
+  it('kho ảnh lỗi: nói là chưa kiểm được, không báo thiếu ảnh, vẫn bỏ qua và nhập bù được', async () => {
+    renderPanel({
+      ...completed,
+      photos: [
+        { key: LOST, kind: 'PHOTO', checked: false, uploaded: false, usableAsDocument: false },
+      ],
+    });
+    const dialog = await open();
+
+    expect(await within(dialog).findByText(VI.photosUnchecked)).toBeInTheDocument();
+    expect(within(dialog).queryByText(VI.photosMissing)).toBeNull();
+    expect(within(dialog).getByRole('button', { name: VI.dismiss })).toBeInTheDocument();
+    fireEvent.click(await within(dialog).findByRole('button', { name: VI.enter }));
+    expect(await screen.findByLabelText(DISPATCH_VI.backfillForm.reason)).toBeInTheDocument();
+    expect(screen.getByText(VI.photosUnchecked)).toBeInTheDocument();
   });
 
   it('TC-104-U2 BR15_gửi đúng mã gốc và ảnh đã lên kho, nêu tên ảnh thiếu', async () => {

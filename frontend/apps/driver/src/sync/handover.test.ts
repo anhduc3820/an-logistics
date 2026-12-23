@@ -29,6 +29,8 @@ describe('Bàn giao việc không gửi được cho văn phòng (EP-004-T03)', 
   let upload: (blob: LocalBlob) => Promise<string>;
   let trips: DriverTripsPage | null;
   let calls: string[];
+  /** Khoá ảnh văn phòng đang giữ theo mã sự kiện, sau lần báo gần nhất. */
+  let officeKeys: Record<string, unknown>;
   let logs: DriverClientLogEntry[];
   const onUpgradeRequired = vitest.fn();
   const onUnauthorized = vitest.fn();
@@ -71,6 +73,7 @@ describe('Bàn giao việc không gửi được cho văn phòng (EP-004-T03)', 
     },
     reportUndeliverable: (_, events) => {
       calls.push(`report:${events.map((e) => `${e.eventId}=${e.reasonCode}`).join(',')}`);
+      events.forEach((e) => (officeKeys[e.eventId] = e.payload?.['photoKeys']));
       return Promise.resolve().then(() => intake(events.map((e) => e.eventId)));
     },
   });
@@ -129,6 +132,7 @@ describe('Bàn giao việc không gửi được cho văn phòng (EP-004-T03)', 
     upload = (blob) => Promise.resolve(blob.s3Key ?? '');
     trips = null;
     calls = [];
+    officeKeys = {};
     logs = [];
     onUpgradeRequired.mockReset();
     onUnauthorized.mockReset();
@@ -318,16 +322,52 @@ describe('Bàn giao việc không gửi được cho văn phòng (EP-004-T03)', 
     expect(reports()).toHaveLength(1);
   });
 
-  it('đã báo vì mất ảnh, chụp lại xong thì bị cách ly vì lý do khác: vẫn rời máy, không kẹt lại', async () => {
-    await addPhoto('ev-1');
+  it.each<[string, Answer]>([
+    ['bị cách ly', http(422)],
+    ['bị từ chối', { rejected: 'BAD' }],
+  ])(
+    'đã báo vì mất ảnh, chụp lại xong thì %s: văn phòng có ảnh mới rồi mới rời máy',
+    async (_, answer) => {
+      await addPhoto('ev-1');
+      upload = () => Promise.reject(new PhotoLostError('PHOTO_UNREADABLE'));
+      await engine().syncNow();
+      upload = (blob) => Promise.resolve(blob.s3Key ?? '');
+      await retakePhoto(db, 'blob-ev-1', blobOf('ev-1', 'blob-new'));
+      await add('ev-2');
+      answers = { 'ev-1': answer };
+      await engine().syncNow('manual');
+      expect(officeKeys['ev-1']).toEqual(['key/blob-new']);
+      expect(await left()).toEqual([]);
+    },
+  );
+
+  it('chụp lại một ảnh đúng lúc đang báo: bản cũ được xác nhận không tính cho nội dung mới', async () => {
+    await add('ev-1', 'TASK_COMPLETED', {
+      payload: { photoKeys: ['key/a', 'key/b'] },
+      blobs: [blobOf('ev-1', 'a'), blobOf('ev-1', 'b')],
+    });
     upload = () => Promise.reject(new PhotoLostError('PHOTO_UNREADABLE'));
-    await engine().syncNow();
-    upload = (blob) => Promise.resolve(blob.s3Key ?? '');
-    await retakePhoto(db, 'blob-ev-1', blobOf('ev-1', 'blob-new'));
-    await add('ev-2');
-    answers = { 'ev-1': http(422) };
-    await engine().syncNow('manual');
-    expect(await left()).toEqual([]);
+    const base = transport();
+    let retaken = false;
+    const racing = new DriverSyncEngine(
+      db,
+      {
+        ...base,
+        reportUndeliverable: async (deviceId, events) => {
+          if (!retaken) {
+            retaken = true;
+            await retakePhoto(db, 'a', blobOf('ev-1', 'a2'));
+          }
+          return (await base.reportUndeliverable?.(deviceId, events)) ?? [];
+        },
+      },
+      {},
+      { now: () => now, random: () => 0 },
+    );
+    await racing.syncNow();
+    expect(officeKeys['ev-1']).toEqual(['key/a', 'key/b']);
+    await racing.syncNow('manual');
+    expect(officeKeys['ev-1']).toEqual(['key/a2', 'key/b']);
   });
 
   it.each<[string, Answer, string]>([
@@ -516,6 +556,85 @@ describe('Bàn giao việc không gửi được cho văn phòng (EP-004-T03)', 
     expect(reports()).toEqual([]);
     expect(await left()).toEqual(['ev-1:PENDING']);
     expect(await db.blobs.count()).toBe(1);
+  });
+
+  describe('sự kiện không rõ của ai (EP-004-R01)', () => {
+    const addOwnerless = async (eventId: string, blobs: LocalBlob[] = []) => {
+      const event = await add(eventId, 'TASK_COMPLETED', {
+        payload: { photoKeys: blobs.map((b) => b.s3Key) },
+        blobs,
+      });
+      await db.outbox.put({
+        ...event,
+        ownerUserId: null,
+        status: 'QUARANTINED',
+        lastError: 'OWNER_UNKNOWN',
+      });
+    };
+    const batches = () => calls.filter((c) => c.startsWith('batch:'));
+
+    it('báo văn phòng, tải ảnh rồi mới xoá; không bao giờ gửi theo lô', async () => {
+      await addOwnerless('ev-1', [blobOf('ev-1')]);
+      await engine().syncNow();
+      expect(calls).toEqual(['report:ev-1=OWNER_UNKNOWN', 'photo:ev-1']);
+      expect(await left()).toEqual([]);
+      expect(await db.blobs.count()).toBe(0);
+      expect(await db.handedOver.count()).toBe(0);
+    });
+
+    it('văn phòng chưa xác nhận thì giữ, chưa tải ảnh, thử lại sau 5 phút', async () => {
+      await addOwnerless('ev-1', [blobOf('ev-1')]);
+      intake = () => [];
+      const e = engine();
+      await e.syncNow();
+      now += 20_000;
+      await e.syncNow();
+      expect(calls).toEqual(['report:ev-1=OWNER_UNKNOWN']);
+      expect(await left()).toEqual(['ev-1:QUARANTINED']);
+      intake = (ids) => ids;
+      now += 300_000;
+      await e.syncNow();
+      expect(await left()).toEqual([]);
+      expect(batches()).toEqual([]);
+    });
+
+    it('kho ảnh lỗi hoặc từ chối: giữ sự kiện và ảnh, không báo lần hai; ảnh hỏng hẳn thì thôi', async () => {
+      await addOwnerless('ev-1', [blobOf('ev-1')]);
+      upload = () => Promise.reject(new S3UploadError(503));
+      await engine().syncNow();
+      upload = () => Promise.reject(new PhotoLostError('PHOTO_FORBIDDEN'));
+      await engine().syncNow();
+      expect(await left()).toEqual(['ev-1:QUARANTINED']);
+      expect(await db.blobs.count()).toBe(1);
+      upload = () => Promise.reject(new PhotoLostError('PHOTO_UNREADABLE'));
+      await engine().syncNow();
+      expect(await left()).toEqual([]);
+      expect(reports()).toHaveLength(1);
+    });
+
+    it('mất mạng khi tải ảnh: dừng ở ảnh đầu tiên', async () => {
+      await addOwnerless('ev-1', [blobOf('ev-1')]);
+      await addOwnerless('ev-2', [blobOf('ev-2')]);
+      upload = () => Promise.reject(new TypeError('Failed to fetch'));
+      await engine().syncNow();
+      expect(calls.filter((c) => c.startsWith('photo:'))).toEqual(['photo:ev-1']);
+      expect(await left()).toEqual(['ev-1:QUARANTINED', 'ev-2:QUARANTINED']);
+    });
+
+    it('không chặn đăng xuất và không cản việc của người đang đăng nhập', async () => {
+      await addOwnerless('ev-1', [blobOf('ev-1')]);
+      await add('ev-2');
+      intake = () => {
+        throw http(503);
+      };
+      expect(await engine().syncForLogout(false)).toMatchObject({ state: 'READY', left: 0 });
+      expect(await left()).toEqual(['ev-1:QUARANTINED']);
+      await claimLocalTrips(db, 'driver-a');
+      await add('ev-3');
+      await engine().syncNow();
+      expect(batches()).toEqual(['batch:ev-2', 'batch:ev-3']);
+      expect(await left()).toEqual(['ev-1:QUARANTINED']);
+    });
   });
 
   it('không còn việc gì thì đăng xuất được ngay, không gọi máy chủ', async () => {

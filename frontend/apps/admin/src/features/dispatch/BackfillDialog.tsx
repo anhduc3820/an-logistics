@@ -21,7 +21,7 @@ import {
   type UndeliveredEvent,
 } from './backfillForm';
 import type { TripDetail } from './tripEdit';
-import { photoName, UndeliveredIssue } from './UndeliveredContent';
+import { photoGroups, photoName, UndeliveredIssue } from './UndeliveredContent';
 import { DISPATCH_VI } from './vi';
 
 const VI = DISPATCH_VI.backfillForm;
@@ -145,7 +145,7 @@ export function BackfillDialog({
 
   const driverPhotos = original?.photos ?? [];
   const usablePhotos = driverPhotos.filter((p) => p.usableAsDocument).map((p) => p.key ?? '');
-  const missingPhotos = driverPhotos.filter((p) => !p.uploaded).map(photoName);
+  const { missing: missingPhotos, unchecked: uncheckedPhotos } = photoGroups(driverPhotos);
   const [driverKeys, setDriverKeys] = useState(() => usablePhotos.slice(0, MAX_DOCUMENTS));
 
   const [idFor] = useState(() => stableIds(original));
@@ -484,6 +484,13 @@ export function BackfillDialog({
             type="warning"
             title={DISPATCH_VI.undelivered.photosMissing}
             description={missingPhotos.join(', ')}
+          />
+        ) : null}
+        {uncheckedPhotos.length > 0 ? (
+          <Alert
+            type="warning"
+            title={DISPATCH_VI.undelivered.photosUnchecked}
+            description={uncheckedPhotos.join(', ')}
           />
         ) : null}
         {usablePhotos.length > 0 ? (

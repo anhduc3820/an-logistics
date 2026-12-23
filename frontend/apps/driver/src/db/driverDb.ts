@@ -206,6 +206,15 @@ export async function eventsOf(
   return (statuses ? own.filter((ev) => statuses.includes(ev.status)) : own).toArray();
 }
 
+/** Sự kiện không rõ của ai: không gửi được dưới tên ai, chỉ bàn giao cho văn phòng. */
+export async function ownerlessEvents(db: TmsDriverDb): Promise<OutboxEvent[]> {
+  return db.outbox
+    .where('status')
+    .equals('QUARANTINED')
+    .filter((ev) => ev.ownerUserId === null)
+    .toArray();
+}
+
 /** Việc tài xế đã làm mà máy chủ chưa ghi nhận, kể cả việc đã bàn giao: kết quả của nó phải còn hiện trên máy. */
 export async function localEffectEvents(
   db: TmsDriverDb,

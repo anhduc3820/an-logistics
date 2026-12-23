@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vites
 import { App } from './App.js';
 import { driverDb, recordDriverAction } from './db/driverDb.js';
 import { claimLocalTrips, forgetSession, saveCachedSession } from './session/sessionCache.js';
+import { readSosRetryAt } from './sync/syncRetry.js';
 import { raiseSos } from './trips/exceptionActions.js';
 import { vi } from './vi.js';
 
@@ -137,9 +138,11 @@ describe('Bàn giao và đăng xuất trong ứng dụng (EP-004-T03)', () => {
     expect(await screen.findByText(vi.emergency.offline)).toBeInTheDocument();
     expect(call()).toHaveAttribute('href', 'tel:19001000');
     // setInterval đang giả, waitFor của testing-library không chạy được
-    await vitest.waitFor(() => {
-      expect(batches).toHaveLength(1);
+    // Đợi lượt đầu ghi xong giờ thử lại: còn giữ khoá SOS thì nhịp 20 giây kế tiếp bị bỏ qua (EP-004-R08)
+    await vitest.waitFor(async () => {
+      expect(await readSosRetryAt(driverDb)).toBeGreaterThan(0);
     });
+    expect(batches).toHaveLength(1);
 
     batch = (events) => answer(events, 'REJECTED', 426, 'SHIFT_REQUIRED');
     act(() => {

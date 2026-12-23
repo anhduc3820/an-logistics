@@ -7836,6 +7836,8 @@ components:
           - SIGNATURE
           - DOCUMENT_PHOTO
           - ODOMETER_PHOTO
+        checked:
+          type: boolean
         uploaded:
           type: boolean
         usableAsDocument:

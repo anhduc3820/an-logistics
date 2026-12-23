@@ -133,6 +133,30 @@ class ReportUndeliveredEventsUseCaseTest {
         verifyNoInteractions(events);
     }
 
+    /** Tài xế chụp lại ảnh sau khi đã báo: văn phòng phải thấy ảnh mới, không có việc thứ hai (EP-004-R02). */
+    @Test
+    void repeatedHandoverReplacesTheContentOfTheRow() {
+        when(store.insertIfAbsent(any())).thenReturn(false);
+        var item = item("TASK_COMPLETED", "PROOF_REQUIRED");
+        item.put("payload", Map.of("photoKeys", List.of("new")));
+
+        assertThat(report(item)).hasSize(1);
+
+        var row = ArgumentCaptor.forClass(UndeliveredEventStore.NewRow.class);
+        verify(store).replaceOpenContent(row.capture());
+        assertThat(row.getValue().payloadJson()).isEqualTo("{\"photoKeys\":[\"new\"]}");
+        assertThat(row.getValue().companyId()).isEqualTo(COMPANY);
+        assertThat(row.getValue().reportedBy()).isEqualTo(DRIVER);
+        verifyNoInteractions(events);
+    }
+
+    @Test
+    void firstHandoverReplacesNothing() {
+        report(item("STOP_ARRIVED", "X"));
+
+        verify(store, never()).replaceOpenContent(any());
+    }
+
     @Test
     void BR15_eventAlreadyStoredIsConfirmedWithoutARow() {
         when(driverEvents.existsById(any())).thenReturn(true);

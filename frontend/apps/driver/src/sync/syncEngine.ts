@@ -18,6 +18,8 @@ import {
   getOrCreateDbDeviceId,
   type LocalBlob,
   type OutboxEvent,
+  OWNER_UNKNOWN,
+  ownerlessEvents,
   type PhotoLossReason,
   readSessionOwner,
   type TmsDriverDb,
@@ -219,6 +221,8 @@ export class DriverSyncEngine {
   private readonly refusedIds = new Set<string>();
   /** Bàn giao lỗi thì lượt tự động chờ tới lúc này mới thử lại. */
   private handoverRetryAt = 0;
+  /** Như trên, cho việc không rõ của ai. */
+  private ownerlessRetryAt = 0;
   private timerId: ReturnType<typeof setInterval> | null = null;
   private listenersAttached = false;
   /** Tăng mỗi lần stop(): kết quả của lượt đồng bộ cũ không còn được ghi chuyến. */
@@ -424,6 +428,7 @@ export class DriverSyncEngine {
   stop(): void {
     this.generation += 1;
     this.handoverRetryAt = 0;
+    this.ownerlessRetryAt = 0;
     if (!this.listenersAttached || typeof window === 'undefined') {
       return;
     }
@@ -601,6 +606,9 @@ export class DriverSyncEngine {
       if (run.logout) {
         await this.settleLogout(run, run.logout);
         return;
+      }
+      if (queue.finished) {
+        await this.handOverOwnerless(run, trigger);
       }
       await this.finishRun(run, queue.finished);
     } finally {
@@ -996,6 +1004,77 @@ export class DriverSyncEngine {
     if (!waiting) {
       this.handoverRetryAt = complete ? 0 : this.clock.now() + MAX_WAIT_MS;
     }
+  }
+
+  /**
+   * Việc không rõ của ai (nâng cấp từ bản cũ): báo văn phòng dưới phiên đang có, rồi tải ảnh (EP-004-R01). Không ai chụp
+   * lại được các ảnh này, nên sự kiện chỉ rời máy khi ảnh đã lên kho hoặc không còn đọc được.
+   */
+  private async handOverOwnerless(run: OwnedRun, trigger: RunTrigger): Promise<void> {
+    const waiting = trigger === 'auto' && isWaiting(this.ownerlessRetryAt, this.clock.now());
+    if (waiting || run.unauthorized) {
+      return;
+    }
+    const events = (await ownerlessEvents(this.db)).sort(byDeviceTime);
+    if (events.length === 0) {
+      return;
+    }
+    const samples = events.filter((ev) => ev.type === LOCATION_SAMPLES);
+    if (samples.length > 0) {
+      const dropped = samples.map((ev) => ({ ev, reason: OWNER_UNKNOWN }));
+      await this.sendLogs(run, await dropLocationSamples(this.db, dropped));
+    }
+    const rest = events.filter((ev) => ev.type !== LOCATION_SAMPLES);
+    const unreported = rest.filter((ev) => ev.reportedAt === undefined);
+    const confirmed = await this.report(
+      run,
+      unreported.map((ev) => ({ ev, reason: OWNER_UNKNOWN })),
+    );
+    await this.db.outbox
+      .where('eventId')
+      .anyOf([...confirmed])
+      .modify({ reportedAt: this.clock.now() });
+    // Hàm, vì các cờ có thể đổi sau mỗi yêu cầu. Mất mạng thì ảnh sau cũng vậy: đừng chờ hết thời hạn từng ảnh
+    const mustStop = () => run.unauthorized || run.upgrade || run.temporary;
+    let complete = true;
+    for (const ev of rest) {
+      const known = ev.reportedAt !== undefined || confirmed.has(ev.eventId);
+      if (known && !mustStop() && (await this.photosSettled(run, ev))) {
+        await settleHandedOver(this.db, [ev], true, this.clock.now());
+      } else {
+        complete = false;
+      }
+    }
+    this.ownerlessRetryAt = complete ? 0 : this.clock.now() + MAX_WAIT_MS;
+  }
+
+  /** Tải ảnh còn lại của một sự kiện; `false` khi còn ảnh nguyên vẹn mà chưa lên được. */
+  private async photosSettled(run: OwnedRun, ev: OutboxEvent): Promise<boolean> {
+    const blobs = await this.db.blobs
+      .where('eventId')
+      .equals(ev.eventId)
+      .filter((blob) => blob.status !== 'UPLOADED')
+      .toArray();
+    for (const blob of blobs) {
+      if (!run.transport.uploadBlob) {
+        return false;
+      }
+      try {
+        await this.markPhotoUploaded(blob, await run.transport.uploadBlob(blob));
+      } catch (err) {
+        if (err instanceof SessionChangedError) {
+          throw err;
+        }
+        if (!(err instanceof PhotoLostError)) {
+          this.noteFailure(run, err);
+          return false;
+        }
+        if (err.reason !== 'PHOTO_UNREADABLE') {
+          return false;
+        }
+      }
+    }
+    return true;
   }
 
   /** Lượt gửi đã đi hết những gì gửi được: bàn giao phần còn lại, rồi cho biết đăng xuất được chưa (EP-004-V20). */

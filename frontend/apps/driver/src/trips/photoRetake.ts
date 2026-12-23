@@ -90,10 +90,13 @@ export async function retakePhoto(
     }
     await db.blobs.delete(old.blobId);
     await db.blobs.add({ ...photo, eventId: event.eventId });
-    await db.outbox.put({
+    // Nội dung đổi thì lần báo văn phòng trước không còn đúng: bỏ dấu để báo lại (EP-004-R02)
+    const next: OutboxEvent = {
       ...event,
       payload: replaceKey(event.payload, old.s3Key, photo.s3Key, photo.captureFallback ?? false),
-    });
+    };
+    delete next.reportedAt;
+    await db.outbox.put(next);
     await releaseWhenPhotosIntact(db, event.eventId);
     return true;
   });

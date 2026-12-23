@@ -1,9 +1,11 @@
 package vn.anlogistics.tms.execution.application;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
@@ -16,6 +18,7 @@ import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.CompanyContext;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FileStorage;
+import vn.anlogistics.tms.shared.StorageUnavailableException;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
@@ -40,10 +43,12 @@ public class GetUndeliveredEventUseCase {
     }
 
     /**
+     * @param checked đã hỏi được kho ảnh; nếu không thì chưa biết ảnh có ở đó không
      * @param uploaded tệp đã có trên kho ảnh
      * @param usableAsDocument dùng làm ảnh chứng từ của lần nhập bù được: đã tải lên, là JPEG, không phải chữ ký
      */
-    public record UndeliveredPhoto(String key, ProofKind kind, boolean uploaded, boolean usableAsDocument) {}
+    public record UndeliveredPhoto(
+            String key, ProofKind kind, boolean checked, boolean uploaded, boolean usableAsDocument) {}
 
     /** @param canEnter nhập bù được; nếu không thì chỉ còn cách bỏ qua kèm ghi chú */
     public record UndeliveredEventView(
@@ -94,10 +99,22 @@ public class GetUndeliveredEventUseCase {
         collect(kinds, payload.get("documentPhotoKeys"), ProofKind.DOCUMENT_PHOTO);
         collect(kinds, payload.get("odometerPhotoKey"), ProofKind.ODOMETER_PHOTO);
         collect(kinds, payload.get("signatureKey"), ProofKind.SIGNATURE);
-        return kinds.entrySet().stream()
-                .limit(MAX_PHOTOS)
-                .map(e -> photo(companyId, e.getKey(), e.getValue()))
-                .toList();
+        var photos = new ArrayList<UndeliveredPhoto>();
+        boolean storageWorks = true;
+        for (var entry : kinds.entrySet().stream().limit(MAX_PHOTOS).toList()) {
+            String key = entry.getKey();
+            ProofKind kind = entry.getValue();
+            if (!DriverUploadKeyPolicy.isValidKeyForKind(companyId, key, kind)) {
+                // khoá do điện thoại gửi: chỉ hỏi kho ảnh khi khoá thuộc đúng công ty
+                photos.add(new UndeliveredPhoto(key, kind, true, false, false));
+                continue;
+            }
+            var found = storageWorks ? find(key, kind) : Optional.<UndeliveredPhoto>empty();
+            // kho ảnh hỏng thì thôi hỏi: văn phòng vẫn phải xem và bỏ qua được thao tác
+            storageWorks = found.isPresent();
+            photos.add(found.orElseGet(() -> new UndeliveredPhoto(key, kind, false, false, false)));
+        }
+        return List.copyOf(photos);
     }
 
     private static void collect(Map<String, ProofKind> kinds, @Nullable Object value, ProofKind kind) {
@@ -108,16 +125,18 @@ public class GetUndeliveredEventUseCase {
         }
     }
 
-    /** Khoá do điện thoại gửi: chỉ hỏi kho ảnh khi khoá thuộc đúng công ty. */
-    private UndeliveredPhoto photo(UUID companyId, String key, ProofKind kind) {
-        if (!DriverUploadKeyPolicy.isValidKeyForKind(companyId, key, kind)) {
-            return new UndeliveredPhoto(key, kind, false, false);
+    /** @return rỗng khi kho ảnh không trả lời */
+    private Optional<UndeliveredPhoto> find(String key, ProofKind kind) {
+        Optional<FileStorage.ObjectMetadata> head;
+        try {
+            head = storage.headObject(FileStorage.Bucket.PROOFS, key);
+        } catch (StorageUnavailableException ex) {
+            return Optional.empty();
         }
-        var head = storage.headObject(FileStorage.Bucket.PROOFS, key);
         boolean uploaded = head.isPresent() && head.get().contentLength() > 0;
         boolean usable = uploaded
                 && kind != ProofKind.SIGNATURE
                 && head.get().contentLength() <= DriverUploadKeyPolicy.MAX_BYTES;
-        return new UndeliveredPhoto(key, kind, uploaded, usable);
+        return Optional.of(new UndeliveredPhoto(key, kind, true, uploaded, usable));
     }
 }

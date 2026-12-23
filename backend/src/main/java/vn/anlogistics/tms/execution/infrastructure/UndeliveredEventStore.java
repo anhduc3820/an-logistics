@@ -137,6 +137,27 @@ public class UndeliveredEventStore {
                 == 1;
     }
 
+    /**
+     * Điện thoại báo lại cùng mã với nội dung khác, ví dụ ảnh vừa chụp lại: thay nội dung khi dòng còn mở. Chỉ người đã báo
+     * mới thay được. Tăng {@code version} để văn phòng không bỏ qua thao tác theo nội dung cũ.
+     */
+    public void replaceOpenContent(NewRow row) {
+        jdbc.sql("""
+                        update execution.undelivered_events
+                        set payload = cast(:payload as jsonb), reason_code = :reasonCode, app_version = :appVersion,
+                            updated_by = :reportedBy, updated_at = :now, version = version + 1
+                        where company_id = :companyId and id = :id and reported_by = :reportedBy
+                          and resolution = 'OPEN' and payload <> cast(:payload as jsonb)""")
+                .param("payload", row.payloadJson())
+                .param("reasonCode", row.event().reasonCode())
+                .param("appVersion", row.event().appVersion())
+                .param("reportedBy", row.reportedBy())
+                .param("now", Timestamp.from(row.receivedAt()))
+                .param("companyId", row.companyId())
+                .param("id", row.event().id())
+                .update();
+    }
+
     /** @return {@code false} khi không có dòng nào còn mở với mã này */
     public boolean markEntered(UUID companyId, UUID id, UUID actorId, Instant now) {
         return jdbc.sql("""
