@@ -1,0 +1,19 @@
+/tms/staging/config/domain	staging.tms.example.vn
+/tms/staging/config/region	ap-southeast-1
+/tms/staging/config/ecr-registry	123456789012.dkr.ecr.ap-southeast-1.amazonaws.com
+/tms/staging/config/bucket-proofs	ex-staging-proofs
+/tms/staging/config/bucket-static	ex-staging-static
+/tms/staging/config/bucket-backups	ex-staging-backups
+/tms/staging/config/java-xmx	512m
+/tms/staging/config/pg-shared-buffers	256MB
+/tms/staging/config/redis-maxmemory	64mb
+/tms/staging/config/db-url	jdbc:postgresql://db:5432/tms
+/tms/staging/db/postgres-password	super-secret
+/tms/staging/db/owner-password	owner-secret
+/tms/staging/db/app-password	p@ss $word #1 100%:x
+/tms/staging/db/readonly-password	readonly-secret
+/tms/staging/redis/password	p@ss $word #1 100%:x
+/tms/staging/config/push-sender	none
+/tms/staging/config/mail-sender	none
+/tms/staging/config/tracking-provider	none
+/tms/staging/config/geocoding-provider	none

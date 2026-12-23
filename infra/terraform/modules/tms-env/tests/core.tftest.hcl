@@ -27,6 +27,11 @@ variables {
   ecr_app_arn       = "arn:aws:ecr:ap-southeast-1:123456789012:repository/tms-app"
   ecr_postgres_arn  = "arn:aws:ecr:ap-southeast-1:123456789012:repository/tms-postgres"
   oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
+
+  push_sender        = "none"
+  mail_sender        = "none"
+  tracking_provider  = "none"
+  geocoding_provider = "none"
 }
 
 run "security_group_only_80_and_443" {
@@ -194,6 +199,10 @@ run "instance_role_is_least_privilege" {
 run "dns_and_config_parameters" {
   command = plan
 
+  variables {
+    tracking_provider = "simulated" # staging được dùng bản giả lập
+  }
+
   override_resource {
     target          = aws_eip.app
     values          = { public_ip = "203.0.113.10" }
@@ -207,6 +216,15 @@ run "dns_and_config_parameters" {
   assert {
     condition     = alltrue([for p in aws_ssm_parameter.config : p.type == "String" && startswith(p.name, "/tms/staging/config/")])
     error_message = "Terraform chỉ ghi cấu hình không bí mật dưới /tms/{env}/config/"
+  }
+  assert {
+    condition = { for k in ["push-sender", "mail-sender", "tracking-provider", "geocoding-provider"] : k => aws_ssm_parameter.config[k].value } == {
+      push-sender        = "none"
+      mail-sender        = "none"
+      tracking-provider  = "simulated"
+      geocoding-provider = "none"
+    }
+    error_message = "Trạng thái của bốn tích hợp nằm trong SSM (ENG-504)"
   }
   assert {
     condition     = aws_ssm_parameter.db_url.name == "/tms/staging/config/db-url" && aws_ssm_parameter.db_url.type == "String"
@@ -288,4 +306,19 @@ run "ses_identity_dkim_and_send_only_from_own_domain" {
     s.Resource if s.Sid == "SendCustomerEmail"]) == "arn:aws:ses:ap-southeast-1:123456789012:identity/staging.tms.example.vn"
     error_message = "Quyền gửi giới hạn theo identity của môi trường"
   }
+}
+
+run "prod_refuses_fake_integrations" {
+  command = plan
+
+  variables {
+    env                   = "prod"
+    staging_static_bucket = "example-tms-staging-static"
+    push_sender           = "memory"
+    mail_sender           = "memory"
+    tracking_provider     = "simulated"
+    geocoding_provider    = "fake"
+  }
+
+  expect_failures = [var.push_sender, var.mail_sender, var.tracking_provider, var.geocoding_provider]
 }

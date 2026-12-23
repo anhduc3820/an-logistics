@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.shared.infrastructure;
 
+import java.time.Duration;
 import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
@@ -14,5 +15,14 @@ public record StorageProperties(String mode, String localDir, S3 s3) {
             @Nullable Boolean pathStyleAccess,
             String bucketProofs,
             String bucketDocuments,
-            String bucketExports) {}
+            String bucketExports,
+            Limits limits) {}
+
+    /**
+     * Thời hạn gọi S3 (ENG-602).
+     *
+     * @param callTimeout cả lời gọi, gồm các lần thử lại: hỏi thông tin, xoá, đọc và ghi ảnh bằng chứng (tối đa 2 MB)
+     * @param transferTimeout cả lời gọi: đọc và ghi tệp ở các bucket khác
+     */
+    public record Limits(Duration connectTimeout, Duration callTimeout, Duration transferTimeout, int maxAttempts) {}
 }

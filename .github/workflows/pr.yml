@@ -205,10 +205,11 @@ jobs:
         run: bash infra/tests/caddy.test.sh
       - name: bootstrap.sh (lệnh giả, không cần AWS)
         run: bash infra/tests/bootstrap.test.sh
-      - name: render-env.sh, deploy.sh, gói phát hành, khung giờ triển khai (aws giả)
+      - name: render-env.sh, deploy.sh, smoke.sh, gói phát hành, khung giờ triển khai (aws giả)
         run: |
           bash infra/tests/render-env.test.sh
           bash infra/tests/deploy.test.sh
+          bash infra/tests/smoke.test.sh
           bash infra/tests/release.test.sh
           bash infra/tests/deploy-window.test.sh
           bash infra/tests/promote.test.sh
@@ -247,7 +248,7 @@ jobs:
           docker build --platform linux/arm64 -t tms-app:ci backend
           docker run --rm --platform linux/arm64 --entrypoint curl tms-app:ci --version
           test "$(docker run --rm --platform linux/arm64 --entrypoint uname tms-app:ci -m)" = aarch64
-      - name: ảnh tms-app chạy với tms-postgres và Redis (profile aws, Flyway, health)
+      - name: ảnh tms-app chạy với tms-postgres, Redis và RustFS (cấu hình của render-env.sh, Flyway, health, S3)
         run: bash infra/tests/app-smoke.test.sh
       - name: Trivy xem trước tms-app:ci (chỉ báo; main.yml mới chặn)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0

@@ -44,6 +44,12 @@ module "env" {
   oidc_provider_arn = var.oidc_provider_arn
   alarm_email       = var.alarm_email
 
+  # Tích hợp ngoài: đổi ở đây rồi apply và triển khai lại (docs/runbooks/deploy.md)
+  push_sender        = "none"
+  mail_sender        = "none"
+  tracking_provider  = "none"
+  geocoding_provider = "none"
+
   # t4g.small chỉ có 2 GB: hạ bộ nhớ so với mức A (tab 1), bootstrap.sh thêm swap. Đo ở lần apply đầu.
   java_xmx          = "512m"
   pg_shared_buffers = "256MB"

@@ -27,6 +27,11 @@ variables {
   ecr_postgres_arn  = "arn:aws:ecr:ap-southeast-1:123456789012:repository/tms-postgres"
   oidc_provider_arn = "arn:aws:iam::123456789012:oidc-provider/token.actions.githubusercontent.com"
   alarm_email       = "alerts@example.com"
+
+  push_sender        = "none"
+  mail_sender        = "none"
+  tracking_provider  = "none"
+  geocoding_provider = "none"
 }
 
 run "three_buckets" {

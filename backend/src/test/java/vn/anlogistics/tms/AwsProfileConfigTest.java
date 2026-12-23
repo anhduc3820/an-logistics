@@ -36,10 +36,19 @@ class AwsProfileConfigTest {
         assertThat(aws)
                 .containsEntry("tms.storage.s3.region", "${S3_REGION}")
                 .containsEntry("tms.storage.s3.bucket-proofs", "${S3_BUCKET_PROOFS}")
-                .containsEntry("tms.storage.s3.bucket-static", "${S3_BUCKET_STATIC}")
+                .containsEntry("tms.storage.s3.bucket-exports", "${S3_BUCKET_PROOFS}")
                 .containsEntry("tms.storage.s3.path-style-access", "false")
                 .doesNotContainKeys(
                         "tms.storage.s3.endpoint", "tms.storage.s3.access-key", "tms.storage.s3.secret-key");
+    }
+
+    @Test
+    void awsProfileStoresFilesInS3AndTakesEveryBucketFromTheEnvironment() {
+        assertThat(aws).containsEntry("tms.storage.mode", "s3");
+        assertThat(aws.keySet())
+                .filteredOn(key -> key.startsWith("tms.storage.s3.bucket-"))
+                .isNotEmpty()
+                .allSatisfy(key -> assertThat(aws.get(key)).as(key).matches("\\$\\{[A-Z0-9_]+}"));
     }
 
     @Test

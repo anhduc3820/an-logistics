@@ -20,6 +20,26 @@ Quy tắc ở `docs/08-ha-tang-van-hanh.md` § Quy trình CI/CD. `staging` tự 
 | `PROD_DOMAIN` | miền của `production` |
 | `AWS_PROD_DEPLOY_ENABLED` | `true`, đặt sau cùng |
 
+## Tài khoản kiểm tra nhanh (một lần mỗi môi trường)
+
+Sau mỗi lần triển khai, `infra/bin/smoke.sh` đăng nhập, xuất một file rỗng và tải một ảnh thử lên S3. Các bước đó cần hai tài khoản riêng, khai báo ở **Secrets** (kho công khai, không đặt ở Variables):
+
+| Secret (`STAGING_…` cho `main.yml`, `PROD_…` cho `deploy-prod.yml`) | Tài khoản |
+| --- | --- |
+| `…_SMOKE_PHONE`, `…_SMOKE_PASSWORD` | Văn phòng, xem được tham số hệ thống và đơn hàng |
+| `…_SMOKE_DRIVER_PHONE`, `…_SMOKE_DRIVER_PASSWORD` | Tài xế, không gán chuyến |
+
+- Chưa đặt thì lần triển khai vẫn xanh, nhưng nhật ký ghi `bỏ qua: …`: khi đó **không có gì chứng minh ảnh lưu được**.
+- Đăng nhập một lần bằng tay để đổi mật khẩu ban đầu trước khi đặt secret.
+- Ảnh thử luôn ghi đè lên một khoá cố định (`proofs/{companyId}/2020/01/…0001.jpg`); file xuất tự xoá sau 7 ngày.
+- Báo `S3 từ chối ảnh thử: HTTP 403`: xem chính sách bucket `proofs` và quyền của vai trò máy.
+
+## Trạng thái của tích hợp ngoài
+
+Thông báo đẩy, email, nguồn vị trí và tìm địa chỉ luôn có trạng thái viết rõ trong `infra/terraform/envs/{env}/main.tf` (`push_sender`, `mail_sender`, `tracking_provider`, `geocoding_provider`); `none` là tắt. Terraform ghi chúng vào `/tms/{env}/config/…`, nên **không sửa bốn tham số này bằng tay**: lần `apply` sau sẽ ghi đè. Thiếu một tham số thì `render-env.sh` dừng trước khi thay bản đang chạy; `prod` có giá trị lạ hoặc bản giả lập thì ứng dụng không khởi động.
+
+Bật một tích hợp: đặt khoá đi kèm trong SSM trước, rồi đổi giá trị trong `main.tf`, `apply`, triển khai lại.
+
 ## Khoá VAPID cho thông báo đẩy (một lần mỗi môi trường)
 
 Chủ dự án chạy trên máy mình (Git Bash, cần `openssl`); không gửi khoá qua chat, không commit.
@@ -32,13 +52,13 @@ openssl pkcs8 -topk8 -nocrypt -in vapid.pem -outform DER | openssl base64 -A; ec
 openssl ec -in vapid.pem -pubout -outform DER 2>/dev/null | tail -c 65 | openssl base64 -A | tr '+/' '-_' | tr -d '='; echo
 ```
 
-Đặt trong SSM dưới `/tms/{env}/`: `push/vapid-private-key` (SecureString), `push/vapid-public-key`, `push/vapid-subject` (`mailto:…` hoặc `https://…`), `config/push-sender` = `webpush`. Xoá `vapid.pem`. Triển khai lại để sinh `.env`.
+Đặt trong SSM dưới `/tms/{env}/`: `push/vapid-private-key` (SecureString), `push/vapid-public-key`, `push/vapid-subject` (`mailto:…` hoặc `https://…`). Xoá `vapid.pem`. Đổi `push_sender` thành `"webpush"` trong `infra/terraform/envs/{env}/main.tf`, `apply`, rồi triển khai lại để sinh `.env`.
 
 **Đổi khoá làm mất mọi đăng ký:** ứng dụng đăng ký lại khi tài xế mở màn hình chính lúc có mạng; trước đó tài xế không nhận được thông báo.
 
 ## Khoá tìm địa chỉ Vietmap
 
-Đặt `/tms/{env}/geocoding/vietmap-api-key` (SecureString) và `config/geocoding-provider` = `vietmap`, rồi triển khai lại. Chưa đặt thì ô tìm địa chỉ không gợi ý gì.
+Đặt `/tms/{env}/geocoding/vietmap-api-key` (SecureString), đổi `geocoding_provider` thành `"vietmap"` trong `infra/terraform/envs/{env}/main.tf`, `apply`, rồi triển khai lại. Chưa bật thì ô tìm địa chỉ không gợi ý gì.
 
 ## Triển khai
 
@@ -54,8 +74,8 @@ git push origin v1.0.0
 ```
 
 3. Trong khung **03:00–06:00** giờ Việt Nam, mở lần chạy `deploy-prod` và bấm **Review deployments → Approve**.
-4. Workflow chụp snapshot ổ đĩa (`Snapshot=pre-deploy`, giữ 14 bản), chép đúng gói đã chạy ở `staging` sang bucket `prod`, triển khai qua SSM rồi kiểm `/actuator/health`. Gián đoạn khoảng 20–40 giây.
-5. Sau đó mở trang quản trị và trang tài xế để kiểm bằng mắt (chưa có đăng nhập tự động trước P04).
+4. Workflow chụp snapshot ổ đĩa (`Snapshot=pre-deploy`, giữ 14 bản), chép đúng gói đã chạy ở `staging` sang bucket `prod`, triển khai qua SSM rồi chạy kiểm tra nhanh (`/actuator/health`, và đăng nhập, tải ảnh, xuất file nếu đã có tài khoản kiểm tra). Gián đoạn khoảng 20–40 giây.
+5. Sau đó mở trang quản trị và trang tài xế để kiểm bằng mắt.
 
 Khung giờ tính lúc job chạy (sau khi duyệt) và kiểm lại ngay trước khi khởi động lại ứng dụng. Duyệt ngoài khung thì job đỏ; vào khung bấm **Re-run failed jobs** rồi duyệt lại. Lần chạy cũ còn chờ duyệt thì huỷ, vì mỗi lúc chỉ một lần triển khai `prod` được chạy. Không re-run hay duyệt lần chạy của một tag cũ hơn bản đang chạy: nó hạ phiên bản `prod`.
 

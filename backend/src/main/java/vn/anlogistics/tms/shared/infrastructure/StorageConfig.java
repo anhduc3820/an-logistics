@@ -3,11 +3,13 @@ package vn.anlogistics.tms.shared.infrastructure;
 import java.net.URI;
 import java.nio.file.Path;
 import java.time.Clock;
+import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
+import software.amazon.awssdk.http.apache5.Apache5HttpClient;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.S3Configuration;
@@ -22,8 +24,16 @@ class StorageConfig {
     FileStorage fileStorage(StorageProperties properties, Clock clock) {
         if ("s3".equalsIgnoreCase(properties.mode())) {
             var s3Props = properties.s3();
+            requireValue("region", s3Props.region());
+            requireValue("bucket-proofs", s3Props.bucketProofs());
+            requireValue("bucket-exports", s3Props.bucketExports());
             var region = Region.of(s3Props.region());
-            var s3Builder = S3Client.builder().region(region);
+            var limits = s3Props.limits();
+            var s3Builder = S3Client.builder()
+                    .region(region)
+                    .httpClientBuilder(Apache5HttpClient.builder().connectionTimeout(limits.connectTimeout()))
+                    .overrideConfiguration(override -> override.apiCallTimeout(limits.callTimeout())
+                            .retryStrategy(retry -> retry.maxAttempts(limits.maxAttempts())));
             var presignerBuilder = S3Presigner.builder().region(region);
             boolean hasCustomEndpoint =
                     s3Props.endpoint() != null && !s3Props.endpoint().isBlank();
@@ -50,6 +60,16 @@ class StorageConfig {
             }
             return new S3FileStorage(s3Builder.build(), presignerBuilder.build(), s3Props, clock);
         }
-        return new LocalFileStorage(Path.of(properties.localDir()), clock);
+        if ("local".equalsIgnoreCase(properties.mode())) {
+            return new LocalFileStorage(Path.of(properties.localDir()), clock);
+        }
+        throw new IllegalStateException("tms.storage.mode chỉ nhận s3 hoặc local, đang là: " + properties.mode());
+    }
+
+    /** Biến môi trường bị thiếu không làm Spring dừng: chuỗi {@code ${TÊN_BIẾN}} được giữ nguyên trong thuộc tính. */
+    private static void requireValue(String name, @Nullable String value) {
+        if (value == null || value.isBlank() || value.contains("${")) {
+            throw new IllegalStateException("Lưu tệp trên S3 cần giá trị cho tms.storage.s3." + name);
+        }
     }
 }

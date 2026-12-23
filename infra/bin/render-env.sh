@@ -33,6 +33,7 @@ need() {
 }
 for key in config/domain config/region config/ecr-registry config/bucket-proofs config/bucket-static \
   config/bucket-backups config/java-xmx config/pg-shared-buffers config/redis-maxmemory config/db-url \
+  config/push-sender config/mail-sender config/tracking-provider config/geocoding-provider \
   db/postgres-password db/owner-password db/app-password db/readonly-password redis/password; do
   need "$key"
 done
@@ -85,12 +86,16 @@ put POSTGRES_PASSWORD "${param[db/postgres-password]}"
 put TMS_READONLY_PASSWORD "${param[db/readonly-password]}"
 put REDIS_PASSWORD "${param[redis/password]}"
 
-# Tích hợp ngoài: tham số tuỳ chọn, không có thì ứng dụng dùng mặc định "none" (P20).
+# Tích hợp ngoài: trạng thái phải viết rõ, "none" là tắt (ENG-504). Terraform đặt bốn tham số này.
+put TMS_PUSH_SENDER "${param[config/push-sender]}"
+put TMS_MAIL_SENDER "${param[config/mail-sender]}"
+put TMS_TRACKING_PROVIDER "${param[config/tracking-provider]}"
+put TMS_GEOCODING_PROVIDER "${param[config/geocoding-provider]}"
+
+# Khoá và địa chỉ đi kèm: tuỳ chọn, chủ dự án đặt bằng tay khi bật tích hợp (P20).
 optional() { # tên biến, tên tham số
   if [ -n "${param[$2]:-}" ]; then put "$1" "${param[$2]}"; fi
 }
-optional TMS_PUSH_SENDER config/push-sender
-optional TMS_MAIL_SENDER config/mail-sender
 optional TMS_MAIL_FROM config/mail-from
 optional TMS_VAPID_PUBLIC_KEY push/vapid-public-key
 optional TMS_VAPID_PRIVATE_KEY push/vapid-private-key
@@ -103,7 +108,6 @@ optional TMS_APNS_TOPIC push/apns-topic
 optional TMS_APNS_PRIVATE_KEY push/apns-private-key
 optional TMS_ANDROID_PACKAGE config/android-package
 optional TMS_ANDROID_SHA256 config/android-sha256
-optional TMS_GEOCODING_PROVIDER config/geocoding-provider
 optional TMS_VIETMAP_API_KEY geocoding/vietmap-api-key
 
 mv "$tmp" "$out"
