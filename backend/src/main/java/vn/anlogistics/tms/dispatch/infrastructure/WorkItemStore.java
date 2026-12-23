@@ -34,14 +34,19 @@ public class WorkItemStore {
             Instant openedAt,
             @Nullable Instant closedAt,
             @Nullable String resolutionNote,
+            @Nullable String sourceRefType,
+            @Nullable UUID sourceRefId,
             long version) {}
 
     /** Chuyến đã gửi mà tài xế chưa mở xem, chưa được báo cho lần gửi này (BR-29). */
     public record UnseenTrip(UUID companyId, UUID tripId, String tripCode, Instant dispatchedAt) {}
 
+    /** {@code source_ref_type} của việc sinh từ sự kiện điện thoại không gửi được (Đ-62). */
+    public static final String UNDELIVERED_EVENT = "UndeliveredEvent";
+
     private static final String COLUMNS = """
             id, type, severity, status, title, trip_id, stop_id, order_id, assignee_user_id, opened_at, closed_at,
-            resolution_note, version""";
+            resolution_note, source_ref_type, source_ref_id, version""";
 
     /** Không truyền trạng thái thì chỉ lấy việc chưa đóng. */
     private static final String FILTER = """
@@ -231,19 +236,46 @@ public class WorkItemStore {
             @Nullable UUID tripId,
             UUID incidentId,
             Instant now) {
+        open(id, companyId, type, severity, title, tripId, "Incident", incidentId, now);
+    }
+
+    /** Đ-62: {@code source_ref_id} là mã sự kiện do điện thoại tạo. */
+    public void openUndeliveredEvent(
+            UUID id,
+            UUID companyId,
+            String type,
+            String severity,
+            String title,
+            @Nullable UUID tripId,
+            UUID undeliveredEventId,
+            Instant now) {
+        open(id, companyId, type, severity, title, tripId, UNDELIVERED_EVENT, undeliveredEventId, now);
+    }
+
+    private void open(
+            UUID id,
+            UUID companyId,
+            String type,
+            String severity,
+            String title,
+            @Nullable UUID tripId,
+            String sourceRefType,
+            UUID sourceRefId,
+            Instant now) {
         jdbc.sql("""
                         insert into dispatch.work_items (
                             id, company_id, created_at, updated_at, type, severity, title, trip_id, source_ref_type,
                             source_ref_id, opened_at)
-                        values (:id, :companyId, :now, :now, :type, :severity, :title, :tripId, 'Incident',
-                            :incidentId, :now)""")
+                        values (:id, :companyId, :now, :now, :type, :severity, :title, :tripId, :sourceRefType,
+                            :sourceRefId, :now)""")
                 .param("id", id)
                 .param("companyId", companyId)
                 .param("type", type)
                 .param("severity", severity)
                 .param("title", title)
                 .param("tripId", tripId)
-                .param("incidentId", incidentId)
+                .param("sourceRefType", sourceRefType)
+                .param("sourceRefId", sourceRefId)
                 .param("now", Timestamp.from(now))
                 .update();
         announce(companyId, id);
@@ -392,9 +424,13 @@ public class WorkItemStore {
         announce(companyId, id);
     }
 
-    /** Đóng việc cần xử lý gắn với đối tượng nguồn khi đối tượng đó đã được duyệt/từ chối (BR-22). */
+    /**
+     * Đóng việc cần xử lý gắn với đối tượng nguồn khi đối tượng đó đã được xử lý xong (BR-22, Đ-62).
+     *
+     * @param actorId người của văn phòng đã xử lý; {@code null} thì không gán người nhận
+     */
     public void closeBySourceRef(
-            UUID companyId, String sourceRefType, UUID sourceRefId, String note, Instant now, UUID actorId) {
+            UUID companyId, String sourceRefType, UUID sourceRefId, String note, Instant now, @Nullable UUID actorId) {
         List<UUID> ids = jdbc.sql("""
                         update dispatch.work_items
                         set status = 'CLOSED', closed_at = :now, resolution_note = :note,
@@ -453,6 +489,8 @@ public class WorkItemStore {
                 rs.getTimestamp("opened_at").toInstant(),
                 closedAt == null ? null : closedAt.toInstant(),
                 rs.getString("resolution_note"),
+                rs.getString("source_ref_type"),
+                rs.getObject("source_ref_id", UUID.class),
                 rs.getLong("version"));
     }
 }

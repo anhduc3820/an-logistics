@@ -38,7 +38,12 @@ public class CloseWorkItemUseCase {
     public WorkItemViews.WorkItemView handle(Command cmd) {
         UUID companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
-        var before = WorkItemViews.view(WorkItemViews.requireActive(store, companyId, cmd.workItemId(), cmd.version()));
+        var row = WorkItemViews.requireActive(store, companyId, cmd.workItemId(), cmd.version());
+        if (WorkItemStore.UNDELIVERED_EVENT.equals(row.sourceRefType())) {
+            // Đ-62: đóng ở đây thì sự kiện vẫn chưa được nhập hay bỏ qua; việc chỉ đóng theo UndeliveredEventResolved
+            throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
+        }
+        var before = WorkItemViews.view(row);
         if (!store.close(
                 companyId, cmd.workItemId(), cmd.version(), cmd.resolutionNote(), Instant.now(clock), actorId)) {
             throw new BusinessRuleViolation(ErrorCode.VERSION_CONFLICT);

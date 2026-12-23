@@ -29,6 +29,10 @@ public final class BackfillPolicy {
 
     private BackfillPolicy() {}
 
+    public static boolean allows(@Nullable String eventType) {
+        return eventType != null && ALLOWED_TYPES.contains(eventType);
+    }
+
     /** Kết quả công việc kéo theo dữ kiện "người bốc xếp" của điểm. */
     private static final Set<String> NEEDS_HANDLED_BY = Set.of("TASK_COMPLETED", "TASK_ISSUE_REPORTED");
 

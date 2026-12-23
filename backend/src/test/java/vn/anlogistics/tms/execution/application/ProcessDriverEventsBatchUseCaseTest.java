@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -54,6 +55,7 @@ class ProcessDriverEventsBatchUseCaseTest {
     private final PlatformTransactionManager transactions = mock(PlatformTransactionManager.class);
     private final Actor actor = mock(Actor.class);
     private final SettingsApi settings = mock(SettingsApi.class);
+    private final UndeliveredEventResolver undelivered = mock(UndeliveredEventResolver.class);
     private final List<IncomingEvent> handled = new ArrayList<>();
     private @Nullable RuntimeException failure;
     private ProcessDriverEventsBatchUseCase useCase;
@@ -90,6 +92,7 @@ class ProcessDriverEventsBatchUseCaseTest {
                 store,
                 shifts,
                 mock(ConsentLookupStore.class),
+                undelivered,
                 settings,
                 mock(ApplicationEventPublisher.class),
                 meters,
@@ -124,6 +127,20 @@ class ProcessDriverEventsBatchUseCaseTest {
         assertThat(meters.counter(ProcessDriverEventsBatchUseCase.METRIC_EVENTS_RECEIVED, "result", "REJECTED")
                         .count())
                 .isEqualTo(1);
+    }
+
+    /** Đ-62: sự kiện đã bàn giao mà vẫn vào được thì văn phòng không còn gì để làm. */
+    @Test
+    void acceptedEventsResolveTheirHandoverAndRefusedOnesDoNot() {
+        failure = new IllegalStateException("bug");
+        var ok = event("OK", 0);
+        var refused = event("FAILS", 1);
+        var unknown = event("UNKNOWN_TYPE", 2);
+
+        useCase.execute(command(List.of(ok, refused, unknown), List.of()), "1.0.0", actor);
+
+        verify(undelivered).enteredByDriver(COMPANY, ok.eventId(), DRIVER, NOW);
+        verifyNoMoreInteractions(undelivered);
     }
 
     @Test

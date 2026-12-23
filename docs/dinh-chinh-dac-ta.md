@@ -55,6 +55,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-59 | Tham số lọc ở máy chủ cho `/audit-log` (`action`) và `/paperwork` (`orderCode`, `from`, `to`) (2026-12-18) | 4 | Chốt · đã gộp |
 | Đ-60 | Quyết định ngày 2026-12-22 sau đợt rà soát (DEC-01 đến DEC-21), kèm danh sách còn chờ xác nhận và còn mở | 2, 5 | Đã ghi vào tab; chưa hiện thực, một phần tạm quyết |
 | Đ-61 | Lỗi của một sự kiện tài xế không làm hỏng cả lô; `503 SERVICE_UNAVAILABLE` cho lỗi tạm thời (2026-12-22) | 4, 5 | Chốt · đã gộp |
+| Đ-62 | Bàn giao sự kiện tài xế không gửi được cho văn phòng: bảng, endpoint, hai sự kiện; SOS bị từ chối; mẫu vị trí bị từ chối (2026-12-23) | 3, 4, 7 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2190,3 +2191,60 @@ Nguồn: chủ dự án trả lời 11 câu hỏi của đợt rà soát ([danh 
 4. Mọi `REJECTED` vẫn đếm ở `tms.driver_events.received{result=REJECTED}` (cảnh báo tab 8 không đổi). Lỗi máy chủ đếm thêm ở `tms.driver_events.internal_errors`; log chỉ có mã sự kiện và tên lớp lỗi.
 5. `PhoneLocationsRecorded` mang chính `eventId` của sự kiện `LOCATION_SAMPLES`, nên gửi lại cùng lô không ghi điểm vị trí hai lần.
 6. Kho tệp trả `401`, `403`, `408`, `429`, `5xx` hoặc không trả lời thì coi là tạm thời, ở mọi endpoint. `403` là quyền của máy chủ, không phải lỗi của ảnh.
+
+## Đ-62. Bàn giao sự kiện tài xế không gửi được (2026-12-23)
+
+**Vênh:** sự kiện bị `REJECTED` hoặc bị cách ly chỉ nằm trên điện thoại. Văn phòng không biết, và một sự kiện như vậy chặn đăng xuất mãi (ENG-102, EP-004-T02).
+
+**Chốt cho `POST /api/v1/driver/events/undeliverable`** (quyền `driver.self`):
+
+1. Thân `{deviceId, events[≤ 50]}`; mỗi sự kiện có các trường như của `events:batch` cộng `reasonCode` (vì sao không xử lý được). Chỉ `eventId` là bắt buộc. Giá trị không đọc được thì để trống, loại lạ giữ dạng chữ, trường lạ bị bỏ. Mã không phải UUID được đổi thành một UUID ổn định theo công ty và chuỗi đó.
+2. Trả `200 {accepted}`: những mã máy chủ đã giữ, đúng như điện thoại gửi. Điện thoại chỉ được xoá những mã này. Gửi lại, hoặc sự kiện đã có trong `driver_events`: vẫn xác nhận, không sinh thêm gì, nên không cần `Idempotency-Key`. Lỗi tạm thời: `503`. Lỗi khác của một sự kiện: chỉ thiếu mã đó.
+3. Đây là ngoại lệ thứ hai của Đ-03: không trả `426`, vì sự kiện của ứng dụng cũ cũng phải tới được văn phòng.
+4. Không lưu toạ độ, có đồng ý hay không (BR-28): `location` và mọi khoá toạ độ trong `payload` bị bỏ. `payload` quá 64 KB được thay bằng `{"payloadTooLarge": true}`. Ký tự U+0000 bị bỏ.
+5. Giới hạn 10 lần/phút/thiết bị như `client-logs`, bộ đếm riêng. Số đo `tms.driver_events.undelivered{reason}`, tối đa 60 mã lý do khác nhau mỗi máy chủ, sau đó gộp vào `OTHER`. Log không có nội dung sự kiện.
+6. `reported_by` là người đang đăng nhập; `driver_user_id` là chính người đó, để trống với lý do `OWNER_UNKNOWN`.
+
+**Việc cần xử lý:** `UndeliveredEventReceived` tạo một việc `DATA_ANOMALY` có `source_ref_type = 'UndeliveredEvent'`, `source_ref_id` là mã sự kiện. `POST /work-items/{id}/close` trả `INVALID_STATE_TRANSITION` với việc này; nó chỉ đóng theo `UndeliveredEventResolved`. Nếu sau đó `events:batch` hoặc nhập bù ghi được chính sự kiện đó, cùng giao dịch chuyển dòng sang `ENTERED` và phát `UndeliveredEventResolved`.
+
+**Màn hình văn phòng** (quyền `trip.backfill`): `GET /undelivered-events/{id}` và `POST /undelivered-events/{id}/resolve`.
+
+- "Nhập bù" chỉ có với các loại sự kiện của nhập bù (BR-18), chuyến có thật và điểm, việc còn trong chuyến. Cách này gửi lại đúng mã sự kiện của điện thoại, nên bản trên máy tài xế gửi sau sẽ là `DUPLICATE` (BR-15). Giờ bấm giữ nguyên tới giây nếu người nhập không sửa.
+- Mọi trường hợp khác chỉ có "Bỏ qua" kèm ghi chú bắt buộc.
+- Ảnh của tài xế đã lên kho ảnh dùng được làm ảnh chứng từ (JPEG, không dùng chữ ký). Ảnh chưa lên thì màn hình nêu tên.
+
+**Chủ dự án chốt ngày 2026-12-23:**
+
+- `SOS_RAISED` bị từ chối mà được bàn giao vẫn là việc `SOS` mức `CRITICAL`, báo cùng những người như SOS thường (Đ-19) và leo thang như thường, kể cả khi đã bấm từ nhiều giờ trước. Tiêu đề ghi giờ bấm.
+- `LOCATION_SAMPLES` bị từ chối: máy chủ xác nhận và đếm, không lưu, không báo ai.
+
+```sql
+create table execution.undelivered_events (
+  id uuid primary key,
+  company_id uuid not null,
+  created_at timestamptz not null default now(),
+  created_by uuid,
+  updated_at timestamptz not null default now(),
+  updated_by uuid,
+  version bigint not null default 0,
+  driver_user_id uuid,
+  reported_by uuid not null,
+  device_id uuid not null,
+  type text,
+  trip_id uuid,
+  stop_id uuid,
+  stop_task_id uuid,
+  payload jsonb not null default '{}',
+  device_time timestamptz,
+  app_version text,
+  reason_code text not null,
+  received_at timestamptz not null,
+  resolution text not null default 'OPEN' check (resolution in ('OPEN', 'ENTERED', 'DISMISSED')),
+  resolved_by uuid,
+  resolved_at timestamptz,
+  resolution_note text
+);
+
+create index ix_undelivered_events_resolution
+  on execution.undelivered_events (company_id, resolution, received_at);
+```

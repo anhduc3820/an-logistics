@@ -514,6 +514,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/undelivered-events/{id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["resolveUndelivered"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trips": {
         parameters: {
             query?: never;
@@ -1154,6 +1170,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/driver/events/undeliverable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["reportUndeliverable"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/driver/consents": {
         parameters: {
             query?: never;
@@ -1386,6 +1418,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["listSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/undelivered-events/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["undeliveredEvent"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2799,6 +2847,9 @@ export interface components {
             /** Format: date-time */
             closedAt?: string;
             resolutionNote?: string;
+            sourceRefType?: string;
+            /** Format: uuid */
+            sourceRefId?: string;
             /** Format: int64 */
             version?: number;
         };
@@ -2864,6 +2915,13 @@ export interface components {
         };
         ResetPasswordRequest: {
             newPassword: string;
+        };
+        ResolveUndeliveredEventRequest: {
+            /** @enum {string} */
+            resolution: "ENTERED" | "DISMISSED";
+            note?: string;
+            /** Format: int64 */
+            version: number;
         };
         CreateTripRequest: {
             orderIds: string[];
@@ -3339,6 +3397,27 @@ export interface components {
             /** Format: date-time */
             serverTime?: string;
         };
+        UndeliverableEventRequest: {
+            eventId: string;
+            type?: string;
+            tripId?: string;
+            stopId?: string;
+            stopTaskId?: string;
+            deviceTime?: string;
+            appVersion?: string;
+            reasonCode?: string;
+            payload?: {
+                [key: string]: unknown;
+            };
+        };
+        UndeliverableEventsRequest: {
+            /** Format: uuid */
+            deviceId: string;
+            events: components["schemas"]["UndeliverableEventRequest"][];
+        };
+        UndeliverableEventsResponse: {
+            accepted?: string[];
+        };
         ConsentRequest: {
             /** @enum {string} */
             action: "GRANT" | "WITHDRAW";
@@ -3504,6 +3583,38 @@ export interface components {
             lastSeenAt?: string;
             /** Format: date-time */
             revokedAt?: string;
+        };
+        UndeliveredPhoto: {
+            key?: string;
+            /** @enum {string} */
+            kind?: "PHOTO" | "SIGNATURE" | "DOCUMENT_PHOTO" | "ODOMETER_PHOTO";
+            uploaded?: boolean;
+            usableAsDocument?: boolean;
+        };
+        UndeliveredEventView: {
+            /** Format: uuid */
+            id?: string;
+            type?: string;
+            /** Format: uuid */
+            tripId?: string;
+            /** Format: uuid */
+            stopId?: string;
+            /** Format: uuid */
+            stopTaskId?: string;
+            /** Format: date-time */
+            deviceTime?: string;
+            /** Format: date-time */
+            receivedAt?: string;
+            reasonCode?: string;
+            payload?: {
+                [key: string]: unknown;
+            };
+            photos?: components["schemas"]["UndeliveredPhoto"][];
+            canEnter?: boolean;
+            resolution?: string;
+            resolutionNote?: string;
+            /** Format: int64 */
+            version?: number;
         };
         PageResultTripSummaryView: {
             items?: components["schemas"]["TripSummaryView"][];
@@ -5521,6 +5632,30 @@ export interface operations {
             };
         };
     };
+    resolveUndelivered: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveUndeliveredEventRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_5: {
         parameters: {
             query?: {
@@ -6773,6 +6908,30 @@ export interface operations {
             };
         };
     };
+    reportUndeliverable: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UndeliverableEventsRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UndeliverableEventsResponse"];
+                };
+            };
+        };
+    };
     current: {
         parameters: {
             query?: never;
@@ -7268,6 +7427,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["SessionView"][];
+                };
+            };
+        };
+    };
+    undeliveredEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["UndeliveredEventView"];
                 };
             };
         };

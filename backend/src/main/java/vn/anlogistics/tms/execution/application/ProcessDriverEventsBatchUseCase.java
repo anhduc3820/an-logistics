@@ -55,6 +55,7 @@ public class ProcessDriverEventsBatchUseCase {
     private final DriverEventStore driverEventStore;
     private final ShiftStore shiftStore;
     private final ConsentLookupStore consentLookupStore;
+    private final UndeliveredEventResolver undeliveredEvents;
     private final SettingsApi settingsApi;
     private final ApplicationEventPublisher eventPublisher;
     private final MeterRegistry meterRegistry;
@@ -63,10 +64,11 @@ public class ProcessDriverEventsBatchUseCase {
     private final TransactionTemplate perEventTx;
     private final Map<String, DriverEventHandler> handlersByType;
 
-    public ProcessDriverEventsBatchUseCase(
+    ProcessDriverEventsBatchUseCase(
             DriverEventStore driverEventStore,
             ShiftStore shiftStore,
             ConsentLookupStore consentLookupStore,
+            UndeliveredEventResolver undeliveredEvents,
             SettingsApi settingsApi,
             ApplicationEventPublisher eventPublisher,
             MeterRegistry meterRegistry,
@@ -77,6 +79,7 @@ public class ProcessDriverEventsBatchUseCase {
         this.driverEventStore = driverEventStore;
         this.shiftStore = shiftStore;
         this.consentLookupStore = consentLookupStore;
+        this.undeliveredEvents = undeliveredEvents;
         this.settingsApi = settingsApi;
         this.eventPublisher = eventPublisher;
         this.meterRegistry = meterRegistry;
@@ -325,6 +328,11 @@ public class ProcessDriverEventsBatchUseCase {
                         incoming.tripId(),
                         incoming.eventId(),
                         incoming.type()));
+            }
+
+            // đã bàn giao cho văn phòng rồi mới vào được; DUPLICATE: lần nhập trước có thể trượt nhau với lần bàn giao
+            if (evaluated.result() != DriverEventBatchResult.REJECTED) {
+                undeliveredEvents.enteredByDriver(companyId, incoming.eventId(), driverUserId, serverTime);
             }
 
             return evaluated;

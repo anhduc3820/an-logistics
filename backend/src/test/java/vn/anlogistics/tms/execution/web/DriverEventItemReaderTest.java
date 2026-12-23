@@ -87,6 +87,19 @@ class DriverEventItemReaderTest {
                 .containsExactlyInAnyOrder("deviceTime", "eventId", "type");
     }
 
+    /** Đ-62: phần tử của yêu cầu bàn giao không bao giờ làm hỏng cả yêu cầu, và hợp đồng chỉ bắt buộc mã sự kiện. */
+    @Test
+    void TC102U2_handoverRequestAcceptsAnyItem() {
+        var request = json.readValue(
+                "{\"deviceId\": \"" + ID + "\", \"events\": [{\"extra\": 1}, null, 5, {\"deviceTime\": \"x\"}]}",
+                DriverEventsController.UndeliverableEventsRequest.class);
+        var schemas =
+                ModelConverters.getInstance(true).readAll(DriverEventsController.UndeliverableEventsRequest.class);
+
+        assertThat(request.events()).hasSize(4);
+        assertThat(schemas.get("UndeliverableEventRequest").getRequired()).containsExactly("eventId");
+    }
+
     private DriverEventItemReader.Items read(String item) {
         var items = new ArrayList<Object>();
         items.add(json.readValue(item, Object.class));

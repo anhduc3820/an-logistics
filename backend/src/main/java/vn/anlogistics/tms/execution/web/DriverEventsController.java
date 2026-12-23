@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.anlogistics.tms.execution.application.ProcessDriverEventsBatchUseCase;
+import vn.anlogistics.tms.execution.application.ReportUndeliveredEventsUseCase;
 import vn.anlogistics.tms.execution.domain.DriverEventBatchEngine;
 import vn.anlogistics.tms.execution.domain.DriverEventBatchResult;
 import vn.anlogistics.tms.shared.ActorPrincipal;
@@ -38,10 +39,15 @@ public class DriverEventsController {
 
     private final ProcessDriverEventsBatchUseCase processBatch;
     private final DriverEventItemReader itemReader;
+    private final ReportUndeliveredEventsUseCase reportUndelivered;
 
-    DriverEventsController(ProcessDriverEventsBatchUseCase processBatch, DriverEventItemReader itemReader) {
+    DriverEventsController(
+            ProcessDriverEventsBatchUseCase processBatch,
+            DriverEventItemReader itemReader,
+            ReportUndeliveredEventsUseCase reportUndelivered) {
         this.processBatch = processBatch;
         this.itemReader = itemReader;
+        this.reportUndelivered = reportUndelivered;
     }
 
     public record DriverEventLocationInput(
@@ -76,6 +82,39 @@ public class DriverEventsController {
             @Nullable String reasonCode) {}
 
     public record DriverEventsBatchResponse(List<DriverEventBatchItemResponse> results, Instant serverTime) {}
+
+    /** Chỉ {@code eventId} là bắt buộc; các trường khác sai dạng thì để trống, trường lạ bị bỏ (Đ-62). */
+    public record UndeliverableEventRequest(
+            @NotNull String eventId,
+            @Nullable String type,
+            @Nullable String tripId,
+            @Nullable String stopId,
+            @Nullable String stopTaskId,
+            @Nullable String deviceTime,
+            @Nullable String appVersion,
+            @Nullable String reasonCode,
+            @Nullable Map<String, Object> payload) {}
+
+    /** Từng phần tử của {@code events} là {@link UndeliverableEventRequest}, đọc dễ dãi. */
+    public record UndeliverableEventsRequest(
+            @NotNull UUID deviceId,
+
+            @NotNull
+            @Size(max = DriverEventBatchEngine.MAX_BATCH_SIZE)
+            @ArraySchema(schema = @Schema(implementation = UndeliverableEventRequest.class))
+            List<@Nullable Object> events) {}
+
+    /** @param accepted mã máy chủ đã giữ, đúng như điện thoại gửi; mã vắng mặt thì điện thoại phải giữ sự kiện */
+    public record UndeliverableEventsResponse(List<String> accepted) {}
+
+    /** Bàn giao sự kiện mà {@code events:batch} không xử lý được (Đ-62). Nhận cả ứng dụng cũ, không trả 426. */
+    @PostMapping("/events/undeliverable")
+    @UseCaseEndpoint(ReportUndeliveredEventsUseCase.class)
+    public UndeliverableEventsResponse reportUndeliverable(
+            @Valid @RequestBody UndeliverableEventsRequest request, @AuthenticationPrincipal ActorPrincipal principal) {
+        return new UndeliverableEventsResponse(reportUndelivered.execute(
+                new ReportUndeliveredEventsUseCase.Command(request.deviceId(), request.events()), principal.actor()));
+    }
 
     @PostMapping("/events:batch")
     @UseCaseEndpoint(ProcessDriverEventsBatchUseCase.class)
