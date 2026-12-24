@@ -44,3 +44,17 @@ Deviations from the plan: `ChangePasswordPage.tsx`, admin `vi.ts` and `quan-tri.
 Open issues: R03 to R07 (INFO) stay open. V07, CI and the manual trials as before.
 
 Next task: none; `/review-plan EP-008` after CI
+
+## Batch 3 · 2026-12-25 · correction of review round 2 (R08) · 04a25a2
+
+| Finding | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| R08 | Admin `ChangePasswordPage.tsx`: after a lost connection or a 5xx the forced page asks `/me`; flag gone means changed, otherwise the page says that the result is not known; `vi.ts`; new `ChangePasswordPage.test.tsx` | Before: 5 failed, 1 passed. After, with `App.test.tsx`: 10 passed |
+
+`pnpm verify`: exit 0, admin 124 and driver 293 passed. The backend did not change, so its suites were not run again.
+
+Deviations from the review: refreshing `me` alone is not enough, because `AppLayout` leads to the password page but never away from it. The page therefore goes on by itself, as after a normal success. The voluntary change cannot be checked with the flag, so it only shows the message, as in the driver app.
+
+Open issues: R03 to R07 (INFO), V07, CI for this correction and the manual trials.
+
+Next task: none; `/review-plan EP-008` after CI and the merge

@@ -5,7 +5,7 @@
 - ID: EP-008
 - Status: IMPLEMENTED
 - Created: 2026-12-22
-- Updated: 2026-12-24
+- Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-201, ENG-501, ENG-502)
 - Base commit: 3b6a044
 - Verification: APPROVED_WITH_CONDITIONS
@@ -101,7 +101,7 @@ None.
 
 ### EP-008-T01 · Password screen in the driver app
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-201](../../improvement-plan/03-engineering-backlog.md#eng-201--password-screen-in-the-driver-app) · Driver, identity · size S · gate G1
 - Priority: P1
 - Depends on: -
@@ -185,7 +185,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: feat/ENG-201-password-change
 - Changed files: `git diff --stat 3b6a044` plus new files; list per task in the [implementation report](../reports/EP-008-implementation.md)
 - Blockers: -
-- Next action: Commit and open a PR with T01 and T02 together (V07). When CI is green, run `/review-plan EP-008`: check R01 and R02 and record the CI result. Not run yet: TC-201-E1 and TC-501-E1 (manual trial on a running stack)
+- Next action: The correction of R08 is in PR https://github.com/anhduc3820/an-logistics/pull/119. When CI is green and the PR is merged (T01 and T02 together), run `/review-plan EP-008`: check R08, record the CI result, close V07, set T02 to ACCEPTED, run `check --for accept`. Not run yet: TC-201-E1 and TC-501-E1 (manual trial on a running stack)
 
 ## 11. Test Evidence
 
@@ -212,6 +212,11 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-24 | EP-008-T02 | `npx vitest run src/App.test.tsx` in `frontend/apps/admin` | FAIL | R02 before the correction, as expected: 1 failed, 3 passed |
 | 2026-12-24 | EP-008-T02 | `npx vitest run src/App.test.tsx` in `frontend/apps/admin` | PASS | After the correction: Tests 4 passed |
 | 2026-12-24 | EP-008-T02 | `pnpm verify` | PASS | After R01 and R02: exit 0; admin 118, driver 293 passed |
+| 2026-12-25 | EP-008-T02 | Full `*IT` suite and Playwright in the PR | PASS | [CI run](https://github.com/anhduc3820/an-logistics/actions/runs/51628616161) on eadea32: IT 163 and 1109, unit 1145, 0 failures; Playwright 22 passed; admin 118, driver 293 passed; `openapi.yaml` step passed |
+| 2026-12-25 | EP-008-T02 | `npx vitest run src/features/auth/ChangePasswordPage.test.tsx` in `frontend/apps/admin` | FAIL | R08 before the correction, as expected: 5 failed, 1 passed |
+| 2026-12-25 | EP-008-T02 | `npx vitest run src/features/auth/ChangePasswordPage.test.tsx` in `frontend/apps/admin` | PASS | After the correction; run together with `src/App.test.tsx`: Tests 10 passed |
+| 2026-12-25 | EP-008-T02 | `pnpm verify` | PASS | After R08: exit 0; admin 124, driver 293 passed |
+| 2026-12-25 | EP-008-T02 | Full `*IT` suite and Playwright in the PR | CI_PENDING | Run for the correction of R08 |
 
 ## 12. Review Findings
 
@@ -233,19 +238,20 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-008-V14 | MINOR | CLOSED | Logout on the forced screen needs the questions of the home screen |
 | EP-008-V15 | MINOR | CLOSED | Path matching; one place for the new code in the admin app |
 | EP-008-V16 | MINOR | CLOSED | The callback must also delete the cached session |
-| EP-008-R01 | MINOR | FIXED | Driver app: a 502 or 504 after a successful change is shown as "not changed" |
-| EP-008-R02 | MINOR | FIXED | Guides and forms do not say that a password change logs out the other devices |
+| EP-008-R01 | MINOR | CLOSED | Driver app: a 502 or 504 after a successful change is shown as "not changed" |
+| EP-008-R02 | MINOR | CLOSED | Guides and forms do not say that a password change logs out the other devices |
 | EP-008-R03 | INFO | OPEN | Logout on the forced screen cannot remove the push subscription on the server; matters only for a later iOS shell |
 | EP-008-R04 | INFO | OPEN | No SOS button and no permanent duty number on the forced screen |
 | EP-008-R05 | INFO | OPEN | Small test gaps |
 | EP-008-R06 | INFO | OPEN | One EP-007 test failed once under load; watch it in CI |
 | EP-008-R07 | INFO | OPEN | Change is larger than 400 lines |
+| EP-008-R08 | MINOR | FIXED | Admin app: the password page shows no message when the connection is lost (EP-008-T02) |
 
 ## 13. Final Acceptance
 
 - [ ] All tasks are ACCEPTED or dropped with agreement
 - [x] Every acceptance criterion is VERIFIED
-- [ ] CI is green: <link>
+- [ ] CI is green: <link> (green for eadea32, before the correction of R08)
 - [ ] No BLOCKER, CRITICAL or MAJOR finding is open
 - [x] Specification and `api/openapi.yaml` match the code
 - Accepted by: -

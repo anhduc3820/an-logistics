@@ -57,3 +57,46 @@ Reviewed: `git diff 3b6a044` (35 files) and the new files of T01 and T02. The re
 - CI and Playwright: there is no PR yet.
 - The behaviour on real phones, and of an old app version against the new server (V07).
 - An open live stream (`/stream`) of a revoked session stays open until its timeout. This is older than the plan; the messages are only hints to reload.
+
+## Round 2 · 2026-12-25 · APPROVED_WITH_CONDITIONS · eadea32 on `feat/ENG-201-password-change` against 3b6a044 (PR https://github.com/anhduc3820/an-logistics/pull/119)
+
+Reviewed: the whole production diff again, because round 1 was not independent; the corrections of R01 and R02; the test commit eadea32; the CI results. The working tree was clean, and `master` has not moved since the base commit.
+
+### Conditions
+
+1. V07: merge and release T01 and T02 together, before the pilot. Both are in one PR, which is not merged yet, so V07 stays open and T02 stays REVIEW_REQUIRED.
+2. Manual trial TC-201-E1 and TC-501-E1 on a running stack. No Playwright flow uses an account with the flag.
+
+Condition 2 of round 1 (CI) is met: [CI run](https://github.com/anhduc3820/an-logistics/actions/runs/51628616161).
+
+### Findings of round 1
+
+- **EP-008-R01 · CLOSED** – `ChangePasswordScreen.tsx`, `handleError`: only answers below 500 count as a refusal; 5xx asks `/me` like a lost connection. If the result is not known, the text says so and explains the message about the wrong present password. Tests for 500, 502 and 504 after a successful change, and for 504 without one.
+- **EP-008-R02 · CLOSED** – The sentence is in both forms and in both guides, with a test for each app.
+- **EP-008-R03, R04, R05, R07 · INFO · OPEN** – unchanged.
+- **EP-008-R06 · INFO · OPEN** – The test did not fail in either CI run of the PR. The cause is still not proven.
+
+### New finding
+
+**EP-008-R08 · MINOR · OPEN** – The admin app shows no message when the connection is lost during the password change (T02).
+- Place: `frontend/apps/admin/src/features/auth/ChangePasswordPage.tsx:58` (`problem` is `null` for every error that is not an `ApiError`), `frontend/packages/ui/src/FieldErrorsAlert.tsx` (shows nothing for `null`), `frontend/apps/admin/src/lib/api.ts` (`onApiError` handles only `PASSWORD_CHANGE_REQUIRED`).
+- Scenario: an office user with a temporary password presses the button and the connection drops. The button stops loading and nothing else happens. If the server had already saved the change, the next try answers that the present password is wrong. Found by reading; not run.
+- Business impact: a new office user does not know whether the password was changed and may call the administrator. A new login with the new password works.
+- Technical impact: the page is older than this plan, but since T02 every new office user must pass it. The driver app handles the same case (V10, R01).
+- Correction: show a message for errors that are not an `ApiError`, and refresh `['me']` after such an error or a 5xx, so that `AppLayout` goes on if the flag is gone. Add the case to a test of the page.
+
+### Checked without a finding
+
+| Area | Evidence |
+| --- | --- |
+| First CI run, red (TC-201-U3) | Read as a defect of the test, not of the app: nothing in that test starts `syncNow` on the forced screen, so `ev-1` came from the unfinished sync of the test before. eadea32 waits for open runs and changes no assertion |
+| Full sync on the forced screen | A tap on a push notification can start `syncNow` there. The server accepts the recorded work; the 403 for the trips opens the same screen again |
+| Logout on the forced screen | A logout run ends in `settleLogout`, before trips are pulled, so no 403 can reopen the session during the logout |
+| Revoked sessions | Every revocation of other sessions also deletes the row in `spring_session`; the exception for the login path therefore opens nothing else |
+| Photos before the change | `POST /driver/uploads` is the only server path that an upload needs; the photo itself goes to S3 |
+| New path without a rule | Refused by default for an account with the flag, because the list names what is allowed |
+
+### Not reviewed
+
+- The behaviour on real phones, and of an old app version against the new server (V07).
+- The two manual trials above.
