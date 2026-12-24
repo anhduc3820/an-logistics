@@ -23,4 +23,6 @@ export const AUTH_VI = {
   otherDevicesNotice: 'Đổi xong, các thiết bị khác đang dùng tài khoản này sẽ bị đăng xuất.',
   savePasswordButton: 'Lưu mật khẩu mới',
   passwordChangedSuccess: 'Đã đổi mật khẩu thành công',
+  passwordChangeUnclear:
+    'Chưa rõ đã đổi được chưa vì mất kết nối hoặc máy chủ đang bận. Hãy thử lại; nếu báo sai mật khẩu hiện tại thì mật khẩu mới đã có hiệu lực.',
 } as const;
