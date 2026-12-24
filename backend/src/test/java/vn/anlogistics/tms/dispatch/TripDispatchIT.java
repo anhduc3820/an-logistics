@@ -2,6 +2,7 @@ package vn.anlogistics.tms.dispatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
 
 import java.time.Duration;
@@ -37,6 +38,47 @@ class TripDispatchIT extends TripScenario {
         String trip = createTrip(dispatcher, order(dispatcher, customer()));
 
         act(dispatcher, trip, "dispatch").then().statusCode(422).body("errors[0].code", equalTo("TRIP_NOT_ASSIGNED"));
+    }
+
+    @Test
+    void BR09_dispatchAsksForALeaveAddedAfterTheAssignmentOnlyOnce() {
+        var dispatcher = login("DISPATCHER");
+        String order = order(dispatcher, customer());
+        String trip = createTrip(dispatcher, order);
+        var driver = driver();
+        assign(dispatcher, trip, driver, vehicle());
+        putOnLeave(driver);
+
+        act(dispatcher, trip, "dispatch")
+                .then()
+                .statusCode(409)
+                .body("code", equalTo("WARNINGS_NOT_ACKNOWLEDGED"))
+                .body("warnings.code", contains("DRIVER_ON_LEAVE"));
+        as(dispatcher).get("/api/v1/trips/" + trip).then().body("status", equalTo("DRAFT"));
+
+        as(dispatcher)
+                .body(Map.of(
+                        "acknowledgedWarnings", List.of("DRIVER_ON_LEAVE"), "version", tripVersion(dispatcher, trip)))
+                .post("/api/v1/trips/" + trip + "/dispatch")
+                .then()
+                .statusCode(200)
+                .body("status", equalTo("DISPATCHED"));
+
+        // thu hồi, sửa rồi gửi lại: xe và tài xế vẫn vậy nên không hỏi nữa
+        act(dispatcher, trip, "recall").then().statusCode(200);
+        var recalled = as(dispatcher).get("/api/v1/trips/" + trip).then().extract();
+        as(dispatcher)
+                .body(Map.of(
+                        "orderIds", List.of(order),
+                        "plannedStartAt", recalled.<String>path("plannedStartAt"),
+                        "plannedEndAt", recalled.<String>path("plannedEndAt"),
+                        "version", recalled.<Integer>path("version")))
+                .put("/api/v1/trips/" + trip)
+                .then()
+                .statusCode(200);
+        act(dispatcher, trip, "dispatch").then().statusCode(200);
+        act(dispatcher, trip, "recall").then().statusCode(200);
+        act(dispatcher, trip, "dispatch").then().statusCode(200);
     }
 
     @Test

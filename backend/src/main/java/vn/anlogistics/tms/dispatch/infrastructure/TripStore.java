@@ -24,6 +24,7 @@ import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.shared.LockTimeout;
 import vn.anlogistics.tms.shared.SseMessage;
 import vn.anlogistics.tms.shared.SsePublisher;
 
@@ -543,17 +544,35 @@ public class TripStore {
                 .update();
     }
 
-    /** Cảnh báo đã xác nhận ở lần gán gần nhất của chuyến. */
+    /** Cảnh báo đã xác nhận ở lần gán gần nhất và ở các lần gửi sau đó của chuyến (Đ-64). */
     public Set<String> acknowledgedWarnings(UUID companyId, UUID tripId) {
         return Set.copyOf(jdbc.sql("""
-                        select unnest(a.acknowledged_warnings) from (
-                            select acknowledged_warnings from dispatch.trip_assignments
-                            where company_id = :companyId and trip_id = :tripId and action = 'ASSIGNED'
-                            order by occurred_at desc, created_at desc, id desc limit 1) a""")
+                        select distinct unnest(a.acknowledged_warnings) from dispatch.trip_assignments a
+                        where a.company_id = :companyId and a.trip_id = :tripId
+                          and a.action in ('ASSIGNED', 'DISPATCHED')
+                          and (a.occurred_at, a.created_at, a.id) >= (
+                              select l.occurred_at, l.created_at, l.id from dispatch.trip_assignments l
+                              where l.company_id = :companyId and l.trip_id = :tripId and l.action = 'ASSIGNED'
+                              order by l.occurred_at desc, l.created_at desc, l.id desc limit 1)""")
                 .param("companyId", companyId)
                 .param("tripId", tripId)
                 .query(String.class)
                 .list());
+    }
+
+    /**
+     * Giữ xe, rơ-moóc, tài xế tới hết giao dịch để hai lần gán song song thấy nhau khi xét trùng lịch (BR-09). Gọi sau
+     * khi khoá chuyến và đơn, trước {@link #busyResources}; khoá theo thứ tự mã nên không khoá chéo.
+     */
+    public void lockResources(UUID companyId, Collection<UUID> resourceIds) {
+        jdbc.sql(LockTimeout.SET_FOR_TRANSACTION).query(String.class).single();
+        resourceIds.stream()
+                .distinct()
+                .sorted()
+                .forEach(id -> jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                        .param("key", "dispatch:resource:" + companyId + ":" + id)
+                        .query((rs, rowNum) -> Boolean.TRUE)
+                        .single());
     }
 
     /**

@@ -69,6 +69,10 @@ class TripController {
 
     record TripVersionRequest(@NotNull Long version) {}
 
+    record DispatchTripRequest(
+            @Nullable List<@NotNull String> acknowledgedWarnings,
+            @NotNull Long version) {}
+
     record UpdateTripRequest(
             @NotEmpty @Size(max = 50) List<@NotNull UUID> orderIds,
             @Nullable @Size(max = 100) List<@NotNull UUID> stopSequence,
@@ -234,8 +238,10 @@ class TripController {
 
     @PostMapping("/{id}/dispatch")
     @UseCaseEndpoint(DispatchTripUseCase.class)
-    TripViews.TripDetailView dispatch(@PathVariable UUID id, @Valid @RequestBody TripVersionRequest body) {
-        return dispatchTrip.handle(new DispatchTripUseCase.Command(id, body.version()));
+    TripViews.TripDetailView dispatch(@PathVariable UUID id, @Valid @RequestBody DispatchTripRequest body) {
+        var acknowledged = body.acknowledgedWarnings();
+        return dispatchTrip.handle(
+                new DispatchTripUseCase.Command(id, acknowledged == null ? List.of() : acknowledged, body.version()));
     }
 
     @PostMapping("/{id}/recall")

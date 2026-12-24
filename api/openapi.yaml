@@ -1490,7 +1490,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/TripVersionRequest"
+              $ref: "#/components/schemas/DispatchTripRequest"
         required: true
       responses:
         "200":
@@ -6429,6 +6429,18 @@ components:
     TripVersionRequest:
       type: object
       properties:
+        version:
+          type: integer
+          format: int64
+      required:
+      - version
+    DispatchTripRequest:
+      type: object
+      properties:
+        acknowledgedWarnings:
+          type: array
+          items:
+            type: string
         version:
           type: integer
           format: int64

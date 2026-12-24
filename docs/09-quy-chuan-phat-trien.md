@@ -83,6 +83,19 @@ Phần quan trọng nhất cần kiểm thử kỹ là quy tắc nghiệp vụ (
 9. Chốt kỳ, thử sửa đơn thuộc kỳ bị chặn; đề nghị mở lại, Ban giám đốc duyệt, chốt lại ra phiên bản 2.
 10. Giấy tờ xe hết hạn: xe biến mất khỏi danh sách đủ điều kiện, có thông báo.
 
+### Kiểm thử đua
+
+Quy tắc dựa vào khoá phải có kiểm thử chạy hai giao dịch cùng lúc; nếu không, bỏ khoá đi mà không kiểm thử nào báo lỗi. Dùng `ConcurrentTransactions` trong lớp `*IT`: mỗi `start` chạy use case trong một giao dịch trên luồng riêng và giữ giao dịch mở tới khi kiểm thử gọi `commit()`, nên thứ tự luôn cố định và không cần `sleep`. `awaitWorkedOrBlocked()` trả `true` khi giao dịch kia đang đợi khoá (đọc từ `pg_blocking_pids`). Mẫu đầy đủ: `PlanningRaceIT`.
+
+```java
+var first = parallel.start(actor, () -> assignTrip.handle(assignment(one, vehicle, driver)));
+first.awaitWorked();                                  // đã gán, chưa commit
+var second = parallel.start(actor, () -> assignTrip.handle(assignment(two, vehicle, driver)));
+assertThat(second.awaitWorkedOrBlocked()).isTrue();   // đang đợi khoá xe và tài xế
+first.commit();
+assertThatThrownBy(second::commit).isInstanceOf(BusinessRuleViolation.class);
+```
+
 ## Dữ liệu giả lập
 
 Script `ops/seed` sinh dữ liệu có hình dạng giống thật: 30 xe (5 loại), 60 tài xế, 40 khách hàng, 300 địa điểm quanh TP.HCM và các tỉnh lân cận, 250 chuyến/ngày, vị trí theo tuyến đường thật. Chế độ `--days=365` sinh đủ một năm để kiểm tra hiệu năng truy vấn và bảng kê. Dữ liệu giả không chứa số điện thoại hay tên người thật. `SimulatedPositionProvider` (tab 6) chạy xe giả trên `staging` để demo bản đồ.

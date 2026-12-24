@@ -1,6 +1,7 @@
 package vn.anlogistics.tms.dispatch.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -12,11 +13,14 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
+import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
+import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
 import vn.anlogistics.tms.order.OrderApi;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
+import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.IdGenerator;
 
 /** Đ-63 (DEC-08): không xếp việc giao khi chưa lấy được hàng. */
@@ -50,6 +54,38 @@ class TripPlanningTest {
         given(point(1, "PICKUP", "DONE"), point(2, "PICKUP", "FAILED"), point(3, "DELIVERY", "UNPLANNED"));
 
         assertThat(planning.select(company, List.of(order)).candidates()).hasSize(1);
+    }
+
+    @Test
+    void BR04_dispatchNamesEveryCancelledOrder() {
+        var cancelled = new OrderApi.LockedOrder(order, "DH-1", true);
+        when(orders.lockForPlanning(company, List.of(order))).thenReturn(List.of(cancelled));
+
+        assertThatThrownBy(() -> planning.requireActiveOrders(company, List.of(task())))
+                .isInstanceOfSatisfying(BusinessRuleViolation.class, e -> {
+                    assertThat(e.code()).isEqualTo(ErrorCode.INVALID_STATE_TRANSITION);
+                    assertThat(e.details())
+                            .containsExactly(new FieldViolation("orderIds", "ORDER_CANCELLED", "Đơn DH-1 đã huỷ"));
+                });
+    }
+
+    @Test
+    void BR04_dispatchAcceptsActiveOrders() {
+        when(orders.lockForPlanning(company, List.of(order)))
+                .thenReturn(List.of(new OrderApi.LockedOrder(order, "DH-1", false)));
+
+        assertThatCode(() -> planning.requireActiveOrders(company, List.of(task())))
+                .doesNotThrowAnyException();
+    }
+
+    private TripStore.TaskRow task() {
+        return new TripStore.TaskRow(
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                order,
+                UUID.randomUUID(),
+                StopTaskStatus.PENDING,
+                ProofRequirements.NONE);
     }
 
     private void given(OrderApi.DispatchPoint... points) {

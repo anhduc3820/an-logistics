@@ -88,6 +88,7 @@ public class AssignTripUseCase {
                 .filter(d -> !d.archived())
                 .orElseThrow(() -> invalid("driverId", "DRIVER_NOT_FOUND", "Không tìm thấy tài xế"));
 
+        check.lockResources(companyId, vehicle.id(), trailer == null ? null : trailer.id(), driver.id());
         var warnings = check.require(check.context(trip), vehicle, trailer, driver);
         if (warnings.stream().anyMatch(w -> !cmd.acknowledgedWarnings().contains(w.code()))) {
             throw new BusinessRuleViolation(ErrorCode.WARNINGS_NOT_ACKNOWLEDGED, warnings);

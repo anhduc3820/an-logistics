@@ -10,9 +10,11 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.dispatch.domain.Eligibility;
@@ -256,6 +258,15 @@ class AssignmentCheck {
         return warnings;
     }
 
+    /** Khoá xe, rơ-moóc, tài xế trước khi đọc lịch của chúng, để hai lần gán song song không bỏ sót nhau (BR-09). */
+    void lockResources(UUID companyId, @Nullable UUID vehicleId, @Nullable UUID trailerId, @Nullable UUID driverId) {
+        store.lockResources(
+                companyId,
+                Stream.of(Optional.ofNullable(vehicleId), Optional.ofNullable(trailerId), Optional.ofNullable(driverId))
+                        .flatMap(Optional::stream)
+                        .toList());
+    }
+
     /** Kiểm lại xe và tài xế đang gán trên chuyến (Đ-38: khi sửa và khi gửi). */
     List<FieldViolation> requireAssigned(TripStore.TripRow trip) {
         UUID vehicleId = trip.vehicleId();
@@ -265,6 +276,7 @@ class AssignmentCheck {
             return List.of();
         }
         var companyId = trip.companyId();
+        lockResources(companyId, vehicleId, trailerId, driverId);
         return require(
                 context(trip),
                 fleet.findVehicle(companyId, vehicleId).orElseThrow(),
@@ -272,6 +284,29 @@ class AssignmentCheck {
                         ? null
                         : fleet.findVehicle(companyId, trailerId).orElseThrow(),
                 fleet.findDriver(companyId, driverId).orElseThrow());
+    }
+
+    /**
+     * Kiểm lại chuyến đã gán và đòi xác nhận cảnh báo BR-09 chưa ai xác nhận, khi sửa và khi gửi (Đ-38, Đ-64).
+     *
+     * @return mọi mã cảnh báo hiện có, để lưu cùng lần xác nhận; rỗng khi không có mã mới
+     */
+    List<String> requireAcknowledged(TripStore.TripRow trip, List<String> acknowledged) {
+        return acknowledge(
+                requireAssigned(trip), store.acknowledgedWarnings(trip.companyId(), trip.id()), acknowledged);
+    }
+
+    /** @param known mã đã xác nhận trước đây cho lần gán này */
+    static List<String> acknowledge(List<FieldViolation> warnings, Set<String> known, List<String> acknowledged) {
+        var codes = warnings.stream().map(FieldViolation::code).distinct().toList();
+        var fresh = codes.stream().filter(code -> !known.contains(code)).toList();
+        if (fresh.isEmpty()) {
+            return List.of();
+        }
+        if (!acknowledged.containsAll(fresh)) {
+            throw new BusinessRuleViolation(ErrorCode.WARNINGS_NOT_ACKNOWLEDGED, warnings);
+        }
+        return codes;
     }
 
     private static String number(BigDecimal value) {

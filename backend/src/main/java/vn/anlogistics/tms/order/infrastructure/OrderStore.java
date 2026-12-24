@@ -6,6 +6,7 @@ import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +22,7 @@ import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.domain.OrderType;
 import vn.anlogistics.tms.order.domain.SourceChannel;
 import vn.anlogistics.tms.shared.AccessScope;
+import vn.anlogistics.tms.shared.LockTimeout;
 import vn.anlogistics.tms.shared.PageResult;
 
 /** Kho dữ liệu cho {@code ordering.orders}, {@code ordering.order_points}, {@code ordering.order_items}. */
@@ -286,6 +288,20 @@ public class OrderStore {
                 .param("id", orderId)
                 .query(OrderStore::mapOrder)
                 .optional();
+    }
+
+    /** Khoá nhiều đơn theo thứ tự mã để hai chuyến xếp cùng các đơn không khoá chéo nhau. */
+    public List<OrderRow> lockAll(UUID companyId, Collection<UUID> orderIds) {
+        if (orderIds.isEmpty()) {
+            return List.of();
+        }
+        jdbc.sql(LockTimeout.SET_FOR_TRANSACTION).query(String.class).single();
+        return jdbc.sql("select " + ORDER_COLUMNS
+                        + " from ordering.orders where company_id = :companyId and id in (:ids) order by id for update")
+                .param("companyId", companyId)
+                .param("ids", orderIds)
+                .query(OrderStore::mapOrder)
+                .list();
     }
 
     public List<UUID> findReturnOrderIds(UUID companyId, UUID orderId) {
