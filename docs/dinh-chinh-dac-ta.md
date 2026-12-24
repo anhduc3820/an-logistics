@@ -56,6 +56,10 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-60 | Quyết định ngày 2026-12-22 sau đợt rà soát (DEC-01 đến DEC-21), kèm danh sách còn chờ xác nhận và còn mở | 2, 5 | Đã ghi vào tab; chưa hiện thực, một phần tạm quyết |
 | Đ-61 | Lỗi của một sự kiện tài xế không làm hỏng cả lô; `503 SERVICE_UNAVAILABLE` cho lỗi tạm thời (2026-12-22) | 4, 5 | Chốt · đã gộp |
 | Đ-62 | Bàn giao sự kiện tài xế không gửi được cho văn phòng: bảng, endpoint, hai sự kiện; SOS bị từ chối; mẫu vị trí bị từ chối (2026-12-23) | 3, 4, 7 | Chốt · đã gộp |
+| Đ-63 | Hàng chưa sẵn sàng, điểm lấy hẹn lại, huỷ muộn còn hàng trên xe (2026-12-23) | 2, 4, 5 | Chốt · đã gộp |
+| Đ-64 | Gửi chuyến hỏi lại cảnh báo mới BR-09 (2026-12-24) | 2, 4 | Chốt · đã gộp |
+| Đ-65 | Chuyển chuyến khi đơn vừa huỷ: khoá đơn, `409` (2026-12-24) | 1, 4 | Chốt · đã gộp |
+| Đ-66 | SOS ngoài ca: cờ `outside_shift`, tên và số điện thoại tài xế ở danh sách việc, lời báo thật trên ứng dụng (2026-12-24) | 3, 4, 5 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.

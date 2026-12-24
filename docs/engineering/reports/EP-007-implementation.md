@@ -45,3 +45,20 @@ Deviations from the plan: the files of R02 and R03 that the plan does not list (
 Open issues: as in batch 1. The advice in `truc-dem.md` for an SOS without a known driver (call the drivers of the running trips one by one) was written here and needs the consent of the project owner.
 
 Next task: none; `/review-plan EP-007`, round 2
+
+## Batch 3 · 2026-12-24 · corrections of review round 2 (R09, R10)
+
+| Finding | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| R09 (T02) | `localEffects.ts`, `useInShift.ts`, `resolveSession.test.ts`; tab 5 | Before: 3 failed, 9 passed. After: lint, typecheck, test and build of the workspace exit 0, driver 262 passed |
+| R10 | `docs/dinh-chinh-dac-ta.md`: index rows for Đ-63 to Đ-66 | none, text only |
+
+- **R09** had two ways. The replay of a handed-over `TRIP_STARTED` set the shift mark; now only an event that is still on the phone sets it. The replay also shows the trip as `IN_PROGRESS`, which counts as a shift; now such a trip does not count while the server still reports `DISPATCHED` or `ACCEPTED`. The trip itself is shown as before.
+- **Effect for the driver:** if the office holds the start of the trip and the app is opened again before the office enters it, the incident form is hidden and no position is read. The server would refuse both, because it has no shift. SOS works.
+- **R10** also adds the rows that EP-006-R05 misses. The state of that finding in EP-006 was not changed.
+
+Deviations from the plan: `localEffects.ts` and `useInShift.ts` are not in its file list (as in batch 2). The backend is unchanged.
+
+Open issues: V10, and the consent of the project owner to the advice in `truc-dem.md` (batch 2).
+
+Next task: none; `/review-plan EP-007`, round 3

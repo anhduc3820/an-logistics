@@ -61,3 +61,61 @@ Not part of the review, changes of others in the working tree: the plans EP-002,
 - There is no pull request, so no CI run exists. The full `*IT` suite and the Playwright flow TC-014-E1 stay `CI_PENDING`.
 - T03: nobody saw the backend tests fail before the change. By reading, both would fail without it.
 - Button and texts on a real phone, and the alert during a night shift (ENG-015).
+
+## Round 2 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commits 3faf709, 15ae8f7, e351687
+
+Reviewed: `git diff 3da6dff e351687` in full, and again the code of `git diff 6da4320 e351687`. CI: [run 51613512674](https://github.com/anhduc3820/an-logistics/actions/runs/51613512674) on e351687, all jobs green (`postgres-image` and `terraform` skipped, nothing of theirs changed).
+
+Not part of the review, changes of others in the working tree: the same seven files as in round 1.
+
+### Findings of round 1
+
+- **R01 CLOSED:** the three guides describe SOS outside a shift, the messages to the driver, and where name and phone are. The advice for an SOS without a known driver (call the drivers of the running trips one by one) still needs the consent of the project owner.
+- **R02 CLOSED:** an outdated local trip no longer counts after a bootstrap without a shift. `resolveSession.test.ts` covers `IN_PROGRESS`, `TRANSFERRED`, no connection, a new download and a new start. The server keeps the shift open for both states (`DispatchApi.hasTripInProgress`), so counting them again after the download is right. A different way to the same effect remains: R09.
+- **R03 CLOSED:** the home page uses the same `DriverContact` as the work item list; tested with the `tel:` link.
+- **R08 CLOSED:** the bar uses the latest `captureLocation` when it sends; the test fails with the old behaviour (implementation report, batch 2).
+- **R04, R06, R07** stay OPEN as INFO, unchanged.
+- **R05** stays OPEN as INFO: `TC-103-U5` passed in both CI runs; the cause of the one local failure is still not proven.
+
+### New findings
+
+**EP-007-R09 · MINOR · OPEN** – A `TRIP_STARTED` that was handed over puts the phone back "in shift" (T02-AC3).
+- Place: `frontend/apps/driver/src/session/resolveSession.ts:23-28` checks only the outbox (`eventsOf`). `trips/localEffects.ts:256-262` (`replayPendingEffects`) also replays events from `handedOver`, and `localEffects.ts:164-165` then sets `LOCAL_SHIFT_KEY` and removes `TRIPS_OUTDATED_KEY`.
+- Reproduce: record `TRIP_STARTED`, quarantine it, settle it with `settleHandedOver`, run `resolveSession` with `openShift: null`, then `applyTripsPage` with that trip. `useInShift(db, false)` is `false` before the download and `true` after it, also when the server reports the trip as `COMPLETED`. Without the handed-over event it stays `false`. Done with a temporary test, which was removed.
+- When: the server could not take the start of the trip and the office holds it. The trip is downloaded again when it changes, or completely after a new login; an expired session keeps `handedOver`. A finished trip stays on the phone for the history period, so this can last for days.
+- Business impact: small. The phone reads its position for an SOS and shows the incident form, which the server then refuses with `SHIFT_REQUIRED`. The server stores no position (BR-28).
+- Technical impact: T02-AC3 allows only a `TRIP_STARTED` that still waits. The replay of old events also overrules the correction of R02.
+- Correction: a replay must not set the mark for a handed-over event, or at least not for a trip that the server reports as `COMPLETED`. If a driver whose start is with the office shall count as "in shift", that is a business decision: write it into tab 5 and change the criterion through `/verify-plan`. Add the case to `resolveSession.test.ts`.
+
+**EP-007-R10 · MINOR · OPEN** – The index of the errata log lacks Đ-66.
+- Place: `docs/dinh-chinh-dac-ta.md:58`; the table ends with Đ-62.
+- Scenario: someone looks up the rule for SOS outside a shift in the index and does not find it.
+- Business impact: none. Technical impact: the log is the source for later decisions.
+- Correction: add the row, together with Đ-63 to Đ-65 (EP-006-R05).
+
+**EP-007-R11 · INFO · OPEN** – The title gives the time of pressing from the clock of the phone.
+- Place: `dispatch/application/IncidentListener.java` (`title`), `SosRaised.pressedAt`.
+- Scenario: the clock of the phone is two hours slow. The title says "lúc 23:00" for an SOS pressed at 01:00. The event gets the flag `clock_skew`, but `SosRaised` does not carry it. The list shows the time of arrival next to it, so the office can notice the difference. The titles of Đ-62 behave the same way.
+
+**EP-007-R12 · INFO · OPEN** – Commit e351687 changes `sync/quarantine.test.ts`, which is not part of this plan. The first CI run failed only because TC-009-U2 (EP-003) needed more than 60 s. The limit is now 120 s and no assertion changed. In the green run the test took 43 s, so it stays the slowest test of the app.
+
+### Criteria
+
+| Criterion | Label | Evidence |
+| --- | --- | --- |
+| T01-AC1 | VERIFIED | `IncidentEventHandler.java`, `BR28_sosOutsideShiftOpensWorkItemWithoutLocation`, TC-014-E1 |
+| T02-AC1 | VERIFIED | `useSosState`; TC-014-U2 |
+| T02-AC2 | OBSERVED | Shown at once without a connection and after 30 s without an answer (TC-014-U2), but only with a filled hotline: V10 |
+| T02-AC3 | Not met | R09 |
+| T03-AC1, AC2 | VERIFIED | `SOS_withoutTripNamesTheDriverOnlyInTheList`, `ListWorkItemsUseCaseTest`, `dispatch.test.tsx` |
+
+T01 and T03 are ACCEPTED. T02 stays REVIEW_REQUIRED.
+
+### Decision
+
+Of the review, only MINOR and INFO findings are open. V10 (MAJOR) is a condition of the verification that no change in this plan can solve; as in round 1 it stops the final acceptance, not the merge.
+
+### Not proven
+
+- Button, texts and the `tel:` links on a real phone; the alert during a night shift (ENG-015).
+- The rollback described in Đ-66, point 5.

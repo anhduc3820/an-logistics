@@ -102,7 +102,7 @@ Decisions that apply:
 
 ### EP-007-T01 · Server: accept SOS outside an open shift
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-013](../../improvement-plan/03-engineering-backlog.md#eng-013--server-accept-sos-outside-an-open-shift) · Safety · size S · gate G1
 - Priority: P1
 - Depends on: -
@@ -139,7 +139,7 @@ Decisions that apply:
 
 ### EP-007-T03 · Office: the SOS names the driver
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: DR-02, remedy 2 ("The dispatcher still gets the name and phone"); added by EP-007-V01 · Safety · size S · gate G1
 - Priority: P1
 - Depends on: EP-007-T01
@@ -183,7 +183,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: feat/ENG-013-sos-always-available (from 6da4320, on top of the unmerged branch of EP-006)
 - Changed files: see `docs/engineering/reports/EP-007-implementation.md`
 - Blockers: -
-- Next action: when the CI of the pull request is green, `/review-plan EP-007` (round 2: R01, R02, R03, R08 and the CI results). Acceptance also needs EP-012-T03 (V10)
+- Next action: when the CI of the pull request is green on the commit with R09 and R10, `/review-plan EP-007` (round 3: R09, R10 and the CI result). Acceptance also needs EP-012-T03 (V10)
 
 ## 11. Test Evidence
 
@@ -205,6 +205,15 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-24 | EP-007-T01 | `./mvnw -B verify` (full `*IT` suite) | CI_PENDING | Needs a PR |
 | 2026-12-24 | EP-007-T03 | `./mvnw -B verify` (full `*IT` suite) | CI_PENDING | Needs a PR |
 | 2026-12-24 | EP-007-T02 | Playwright `sos-outside-shift.spec.ts` (TC-014-E1) | CI_PENDING | Locally only listed, not run |
+| 2026-12-24 | EP-007-T02 | `pnpm verify` | FAIL | First CI run of pull request 118: 1 failed, 257 passed in `apps/driver`: TC-009-U2 (not part of this plan) exceeded its limit of 60 s; [run](https://github.com/anhduc3820/an-logistics/actions/runs/51611931369) |
+| 2026-12-24 | EP-007-T01 | `./mvnw -B verify` (full `*IT` suite) | PASS | 1112 unit tests, 163 and 1101 `*IT`, 0 failures; `StopIssuesIT` 7 run; [run](https://github.com/anhduc3820/an-logistics/actions/runs/51613512674), commit e351687 |
+| 2026-12-24 | EP-007-T03 | `./mvnw -B verify` (full `*IT` suite) | PASS | Same run as for T01; `EndpointPermissionIT` 936 run |
+| 2026-12-24 | EP-007-T02 | Playwright `sos-outside-shift.spec.ts` (TC-014-E1) | PASS | 22 flows passed; same run, job `e2e` |
+| 2026-12-24 | EP-007-T02 | `pnpm verify` | PASS | Driver 258, admin 117, domain 9, ui 5, api-client 3; same run, job `frontend` |
+| 2026-12-24 | EP-007-T02 | `pnpm exec vitest run src/session/resolveSession.test.ts` | FAIL | Before R09: 3 failed, 9 passed; shows R09 |
+| 2026-12-24 | EP-007-T02 | `pnpm exec vitest run src/session/resolveSession.test.ts` | PASS | After R09, run with the other affected files: 7 files, 60 passed |
+| 2026-12-24 | EP-007-T02 | `pnpm -r lint`, `typecheck`, `test`, `build` (the parts of `pnpm verify`) | PASS | After R09: all exit 0; driver 262, admin 117, domain 9, ui 5, api-client 3 |
+| 2026-12-24 | EP-007-T02 | All CI jobs of pull request 118 on the commit with R09 and R10 | CI_PENDING | – |
 
 ## 12. Review Findings
 
@@ -226,14 +235,18 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-007-V14 | MINOR | CLOSED | Files missing in all three tasks |
 | EP-007-V15 | MINOR | CLOSED | T02-AC3 promised more than the design does while the app stays open |
 | EP-007-V16 | MINOR | CLOSED | Outbox reads old and newer `SosRaised` (TC-013-U3). A rollback to the previous version still cannot read the new fields (Đ-66, point 5) |
-| EP-007-R01 | MINOR | FIXED | The guides for night duty, driver and dispatcher do not describe SOS outside a shift, nor where name and phone are |
-| EP-007-R02 | MINOR | FIXED | An outdated local trip keeps the phone "in shift" after a bootstrap without a shift, until the first download of the trips (T02-AC3) |
-| EP-007-R03 | MINOR | FIXED | The home page of the office lists an SOS without the driver |
+| EP-007-R01 | MINOR | CLOSED | The guides for night duty, driver and dispatcher do not describe SOS outside a shift, nor where name and phone are |
+| EP-007-R02 | MINOR | CLOSED | An outdated local trip keeps the phone "in shift" after a bootstrap without a shift, until the first download of the trips (T02-AC3) |
+| EP-007-R03 | MINOR | CLOSED | The home page of the office lists an SOS without the driver |
 | EP-007-R04 | INFO | OPEN | SOS items from before the migration say that the driver is not known |
 | EP-007-R05 | INFO | OPEN | NEEDS_VERIFICATION: `TC-103-U5` failed once under load |
 | EP-007-R06 | INFO | OPEN | Two simultaneous copies of one SOS can raise two alerts; older, see ENG-114 |
 | EP-007-R07 | INFO | OPEN | The code commit is larger than 400 lines |
-| EP-007-R08 | MINOR | FIXED | Found while correcting R02: holding the SOS button kept the shift state of the moment of pressing, so the phone could read its position outside a shift (T02-AC3) |
+| EP-007-R08 | MINOR | CLOSED | Found while correcting R02: holding the SOS button kept the shift state of the moment of pressing, so the phone could read its position outside a shift (T02-AC3) |
+| EP-007-R09 | MINOR | FIXED | T02: a `TRIP_STARTED` that was handed over to the office sets the local shift mark again when the trips are downloaded, so the phone reads its position outside a shift (T02-AC3) |
+| EP-007-R10 | MINOR | FIXED | The index table of `docs/dinh-chinh-dac-ta.md` has no row for Đ-66 (see EP-006-R05) |
+| EP-007-R11 | INFO | OPEN | The title of the work item shows the time of a phone whose clock is wrong, without a hint |
+| EP-007-R12 | INFO | OPEN | Change outside the plan: the limit of TC-009-U2 was raised from 60 to 120 s; the assertions are unchanged |
 
 ## 13. Final Acceptance
 
