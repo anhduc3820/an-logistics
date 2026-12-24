@@ -3,7 +3,7 @@
 ## Metadata
 
 - ID: EP-007
-- Status: IMPLEMENTED
+- Status: ACCEPTED
 - Created: 2026-12-22
 - Updated: 2026-12-24
 - Source: import of docs/improvement-plan (ENG-013, ENG-014)
@@ -118,7 +118,7 @@ Decisions that apply:
 
 ### EP-007-T02 · Driver app: SOS button always available, with an honest result
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-014](../../improvement-plan/03-engineering-backlog.md#eng-014--driver-app-sos-button-always-available-with-an-honest-result) · Safety, driver · size S · gate G1
 - Priority: P1
 - Depends on: EP-007-T01
@@ -134,8 +134,8 @@ Decisions that apply:
 - Tests: TC-014-U1, TC-014-U2, TC-014-U3, TC-014-E1 (section 8)
 - Acceptance criteria:
   - [x] EP-007-T02-AC1: The text "received" is shown only after the server accepted the event or the office confirmed it through `events/undeliverable`, and always with the call button when a hotline is set (changed by the project owner: EP-007-V09)
-  - [ ] EP-007-T02-AC2: With no connection the driver sees the phone number within 30 seconds
-  - [ ] EP-007-T02-AC3: After a bootstrap in which the server reports no open shift, the phone does not read its position for an SOS, unless an own `TRIP_STARTED` still waits (added: EP-007-V08, corrected: EP-007-V15)
+  - [x] EP-007-T02-AC2: With no connection the driver sees the phone number within 30 seconds
+  - [x] EP-007-T02-AC3: After a bootstrap in which the server reports no open shift, the phone does not read its position for an SOS, unless an own `TRIP_STARTED` still waits (added: EP-007-V08, corrected: EP-007-V15)
 
 ### EP-007-T03 · Office: the SOS names the driver
 
@@ -183,7 +183,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: feat/ENG-013-sos-always-available (from 6da4320, on top of the unmerged branch of EP-006)
 - Changed files: see `docs/engineering/reports/EP-007-implementation.md`
 - Blockers: -
-- Next action: when the CI of the pull request is green on the commit with R09 and R10, `/review-plan EP-007` (round 3: R09, R10 and the CI result). Acceptance also needs EP-012-T03 (V10)
+- Next action: none in this plan. After pull request 118 is merged, set ENG-013 and ENG-014 in the backlog from `IN_REVIEW` to `DONE`. EP-012-T03 must fill the hotline before the pilot (V10)
 
 ## 11. Test Evidence
 
@@ -214,6 +214,8 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-24 | EP-007-T02 | `pnpm exec vitest run src/session/resolveSession.test.ts` | PASS | After R09, run with the other affected files: 7 files, 60 passed |
 | 2026-12-24 | EP-007-T02 | `pnpm -r lint`, `typecheck`, `test`, `build` (the parts of `pnpm verify`) | PASS | After R09: all exit 0; driver 262, admin 117, domain 9, ui 5, api-client 3 |
 | 2026-12-24 | EP-007-T02 | All CI jobs of pull request 118 on the commit with R09 and R10 | CI_PENDING | – |
+| 2026-12-24 | EP-007-T02 | `pnpm exec vitest run` on `resolveSession`, `EmergencyBar`, `App.handover` and `src/trips` | PASS | Review round 3: 6 files, 45 passed |
+| 2026-12-24 | EP-007-T02 | All CI jobs of pull request 118 on the commit with R09 and R10 | PASS | Commit 217a8a4: driver 262, admin 117; 1112 unit, 163 and 1101 `*IT`; 22 flows; `postgres-image` and `terraform` skipped; [run](https://github.com/anhduc3820/an-logistics/actions/runs/51615763745) |
 
 ## 12. Review Findings
 
@@ -228,7 +230,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-007-V07 | MINOR | CLOSED | SOS before a waiting `TRIP_STARTED` is marked `outside_shift` and loses its location |
 | EP-007-V08 | MAJOR | CLOSED | DR-02 remedy 3 was missing; `useInShift` must stay for incidents and location |
 | EP-007-V09 | MAJOR | CLOSED | "Confirmed by the office" counts as "received", with the call button (owner, 2026-12-24) |
-| EP-007-V10 | MAJOR | OPEN | No company number in bootstrap; T02-AC2 needs a filled hotline. Condition: EP-012-T03 |
+| EP-007-V10 | MAJOR | ACCEPTED_RISK | No company number in bootstrap; T02-AC2 needs a filled hotline. Accepted by the project owner on 2026-12-24, to go on with the next plan: with an empty hotline the app says to call the office, but shows no number. EP-012-T03 (DEC-11) stays the condition for the pilot |
 | EP-007-V11 | MINOR | CLOSED | `events:batch` has no rate limit |
 | EP-007-V12 | MAJOR | CLOSED | TC-013-U2 proves nothing with a mock; TC-014-E1 does not test the app |
 | EP-007-V13 | MAJOR | CLOSED | Assign and close write `WorkItemView` to the audit log: name and phone only in the list. Condition: EP-007-T03 (TC-007-I1) |
@@ -243,16 +245,17 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-007-R06 | INFO | OPEN | Two simultaneous copies of one SOS can raise two alerts; older, see ENG-114 |
 | EP-007-R07 | INFO | OPEN | The code commit is larger than 400 lines |
 | EP-007-R08 | MINOR | CLOSED | Found while correcting R02: holding the SOS button kept the shift state of the moment of pressing, so the phone could read its position outside a shift (T02-AC3) |
-| EP-007-R09 | MINOR | FIXED | T02: a `TRIP_STARTED` that was handed over to the office sets the local shift mark again when the trips are downloaded, so the phone reads its position outside a shift (T02-AC3) |
-| EP-007-R10 | MINOR | FIXED | The index table of `docs/dinh-chinh-dac-ta.md` has no row for Đ-66 (see EP-006-R05) |
+| EP-007-R09 | MINOR | CLOSED | T02: a `TRIP_STARTED` that was handed over to the office sets the local shift mark again when the trips are downloaded, so the phone reads its position outside a shift (T02-AC3) |
+| EP-007-R10 | MINOR | CLOSED | The index table of `docs/dinh-chinh-dac-ta.md` has no row for Đ-66 (see EP-006-R05) |
 | EP-007-R11 | INFO | OPEN | The title of the work item shows the time of a phone whose clock is wrong, without a hint |
 | EP-007-R12 | INFO | OPEN | Change outside the plan: the limit of TC-009-U2 was raised from 60 to 120 s; the assertions are unchanged |
+| EP-007-R13 | INFO | OPEN | A `TRIP_STARTED` that is on the phone at the bootstrap and handed over right after it keeps the shift mark until the next session load, as tab 5 says |
 
 ## 13. Final Acceptance
 
-- [ ] All tasks are ACCEPTED or dropped with agreement
-- [ ] Every acceptance criterion is VERIFIED
-- [ ] CI is green: <link>
-- [ ] No BLOCKER, CRITICAL or MAJOR finding is open
-- [ ] Specification and `api/openapi.yaml` match the code
-- Accepted by: -
+- [x] All tasks are ACCEPTED or dropped with agreement
+- [x] Every acceptance criterion is VERIFIED (T02-AC2 with a filled hotline, see V10)
+- [x] CI is green: [run 51615763745](https://github.com/anhduc3820/an-logistics/actions/runs/51615763745) on 217a8a4
+- [x] No BLOCKER, CRITICAL or MAJOR finding is open (V10: ACCEPTED_RISK)
+- [x] Specification and `api/openapi.yaml` match the code
+- Accepted by: project owner, 2026-12-24

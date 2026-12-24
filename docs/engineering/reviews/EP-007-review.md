@@ -119,3 +119,55 @@ Of the review, only MINOR and INFO findings are open. V10 (MAJOR) is a condition
 
 - Button, texts and the `tel:` links on a real phone; the alert during a night shift (ENG-015).
 - The rollback described in Đ-66, point 5.
+
+## Round 3 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commits 623fd73, 217a8a4
+
+Reviewed: `git diff e351687 217a8a4` in full, with the code that it relies on (`driverDb.ts`, `handover.ts`, `tripStore.ts`, `resolveSession.ts`, `App.tsx`). The backend is unchanged since round 2. CI: [run 51615763745](https://github.com/anhduc3820/an-logistics/actions/runs/51615763745) on 217a8a4, all jobs green (`postgres-image` and `terraform` skipped).
+
+Not part of the review, changes of others in the working tree: the same seven files as in round 1.
+
+### Findings of round 2
+
+- **R09 CLOSED:** both ways are shut.
+  - `replayPendingEffects` sets the shift mark only for events that are still in the outbox. The test `'status' in ev` is right: `OutboxEvent` always has `status`, `HandedOverEvent` never does.
+  - `useInShift` does not count a trip that runs only on the phone while the server reports `DISPATCHED` or `ACCEPTED`. `trips.data` keeps the status of the server; no code on the phone overwrites it.
+  - The normal start does not suffer: `TRIP_STARTED` sets the mark at once, and after the download the server status `IN_PROGRESS` counts.
+  - Tests: `ACCEPTED`, `COMPLETED` and `IN_PROGRESS` after a handover, and a start that still waits. By reading, the first three fail without the change, as the implementation report says (3 failed). Run again here: 6 files, 45 passed.
+- **R10 CLOSED:** the index has rows for Đ-63 to Đ-66, and the sections exist. The state of EP-006-R05 belongs to EP-006.
+- **R04, R05, R06, R07, R11, R12** stay OPEN as INFO, unchanged. `TC-103-U5` (R05) passed again in CI.
+
+### New findings
+
+**EP-007-R13 · INFO · OPEN** – The shift mark can outlive a start that is handed over just after the bootstrap.
+- Place: `frontend/apps/driver/src/session/resolveSession.ts:23-28`; `sync/handover.ts:53-77` does not touch the mark.
+- Scenario: the app starts with a `QUARANTINED` or `REJECTED` `TRIP_STARTED` in the outbox, and the server reports no shift. The mark stays, because the event is still on the phone. The next synchronisation hands the event over. Until the next session load the phone counts as "in shift" and reads its position for an SOS.
+- Impact: small. The server drops the position (BR-28). Tab 5 describes exactly this ("từ lần tải phiên sau"), and it is the same kind of limit as the accepted one in section 9 of the plan. Found by reading, not reproduced.
+- Correction: none needed. If wanted, remove the mark when the start is handed over.
+
+### Criteria
+
+| Criterion | Label | Evidence |
+| --- | --- | --- |
+| T02-AC2 | OBSERVED | As in round 2: only with a filled hotline (V10) |
+| T02-AC3 | VERIFIED | `resolveSession.ts`, `localEffects.ts:168-171`, `useInShift.ts`; TC-014-U3 |
+
+The other criteria keep the label of round 2. T02 stays REVIEW_REQUIRED because of AC2.
+
+### Decision
+
+No finding of the review above INFO is open and no `CI_PENDING` row is left. V10 (MAJOR, from the verification) is the condition: without a hotline the driver sees no number. No change in this plan can solve it. It stops the final acceptance, not the merge.
+
+### Not proven
+
+- Button, texts and the `tel:` links on a real phone; the alert during a night shift (ENG-015).
+- The rollback described in Đ-66, point 5.
+- The consent of the project owner to the advice in `truc-dem.md` for an SOS without a known driver (call the drivers of the running trips one by one).
+
+## Final acceptance · 2026-12-24
+
+The project owner accepted EP-007 in the chat, after being told that V10 is open and stops the acceptance. V10 is therefore `ACCEPTED_RISK`.
+
+- **Risk:** as long as `sos.hotline` is empty, a driver without a connection reads that the office must be called, but sees no number. EP-012-T03 (DEC-11, answer of the client) must fill it before the pilot.
+- **T02-AC2:** VERIFIED for a filled hotline by TC-014-U2 ("mở lại khi mất mạng", "quá 30 giây không ai trả lời"). It is not met with an empty hotline.
+- The points under "Not proven" of round 3 stay as they are. The advice in `truc-dem.md` was not confirmed separately.
+

@@ -278,7 +278,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: `fix/ENG-001-production-storage` (not committed, together with EP-001 and EP-002)
 - Changed files: see `reports/EP-003-implementation.md`
 - Blockers: -
-- Next action: None. After the merge of pull request 115 set ENG-008, 009, 010, 105, 602 and 606 to `DONE`
+- Next action: None. Merged with pull request 115 on 2026-12-23
 
 ## 11. Test Evidence
 
