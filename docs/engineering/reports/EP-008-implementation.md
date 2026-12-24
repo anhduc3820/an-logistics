@@ -58,3 +58,17 @@ Deviations from the review: refreshing `me` alone is not enough, because `AppLay
 Open issues: R03 to R07 (INFO), V07, CI for this correction and the manual trials.
 
 Next task: none; `/review-plan EP-008` after CI and the merge
+
+## Batch 4 · 2026-12-25 · correction of review round 3 (R09) · 284c942
+
+| Finding | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| R09 | `MeController.java`: the session to keep is `sessionPrimaryId` of the logged-in principal, not `HttpSession.getId()`; new test `tc501i2_failedLoginBeforeTheChangeDoesNotEndThePresentSession` in `AuthFlowIT` | `AuthFlowIT` in WSL, before: Tests run: 11, Failures: 1. After: Tests run: 11, Failures: 0 |
+
+`./mvnw -o -B verify -DskipITs`: Tests run: 1145, Failures: 0. `OpenApiExportIT` generates the same `openapi.yaml`. The frontend did not change, so its suites were not run again.
+
+Deviations from the review: none. The controller reads the ID with an expression of `@AuthenticationPrincipal`, because `web/` must not use the principal class of `infrastructure/`.
+
+Open issues: `AuthController.logout` still uses `HttpSession.getId()`. After the same steps the row in `user_sessions` stays open, although the session ends (found by reading, older than this plan). R03 to R07 (INFO), V07, CI for this correction and the manual trials.
+
+Next task: none; `/review-plan EP-008` after CI and the merge

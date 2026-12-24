@@ -100,3 +100,46 @@ Condition 2 of round 1 (CI) is met: [CI run](https://github.com/anhduc3820/an-lo
 
 - The behaviour on real phones, and of an old app version against the new server (V07).
 - The two manual trials above.
+
+## Round 3 · 2026-12-25 · APPROVED_WITH_CONDITIONS · ffc6ac4 on `feat/ENG-201-password-change` against 3b6a044 (PR https://github.com/anhduc3820/an-logistics/pull/119)
+
+Reviewed: the correction of R08 (04a25a2), the production diff of the backend and of both apps, the integration and filter tests, the changes of the specification, and the CI results. The working tree was clean, and `master` has not moved since the base commit.
+
+### Conditions
+
+1. R09 is corrected before the merge. It is small, and the branch is still open.
+2. V07: merge and release T01 and T02 together, before the pilot. The PR is not merged yet, so V07 stays open.
+3. Manual trial TC-201-E1 and TC-501-E1 on a running stack.
+
+CI is green for the reviewed commit: [CI run](https://github.com/anhduc3820/an-logistics/actions/runs/51632490606).
+
+### Earlier findings
+
+- **EP-008-R08 · CLOSED** – `ChangePasswordPage.tsx`: a lost connection or a 5xx asks `/me` again on the forced page and goes on if the flag is gone; otherwise the page says that the result is not known. A voluntary change never counts as done this way, because its flag was already off. Six cases in `ChangePasswordPage.test.tsx`; five of them failed before the correction (plan, section 11).
+- **EP-008-R03, R04, R05, R07 · INFO · OPEN** – unchanged.
+- **EP-008-R06 · INFO · OPEN** – did not fail in this CI run either. The cause is still not proven.
+
+### New finding
+
+**EP-008-R09 · MINOR · OPEN** – After a failed login on a live session, the password change also ends the present session (T02).
+- Place: `backend/src/main/java/vn/anlogistics/tms/identity/web/MeController.java:44-47` passes `session.getId()` as the session to keep. `identity/web/AuthController.java:61-65` calls `changeSessionId()` before the password is checked. After a refused login the session has a new ID, but `user_sessions` and `TmsUserPrincipal.sessionPrimaryId` keep the old one. `UserSessionStore.revokeExcept` then finds no row to keep and revokes the row of the present session.
+- Reproduced on a copy of ffc6ac4 with real PostGIS and Redis (temporary test in `AuthFlowIT`, not in the repository): login; login again with the same cookie and a wrong password: 401 and a new cookie; `GET /me`: 200; `POST /me/password`: 204; `GET /me`: 401 `SESSION_REVOKED`. The 10 existing tests of the class passed in the same run.
+- Scenario: an office user is logged in, opens `/login` in a second tab (the page does not redirect a logged-in user) and mistypes the password. A later password change logs them out.
+- Business impact: small and rare. The new password is saved and works; the user logs in again, but reads that the session was revoked.
+- Technical impact: EP-008-T02-AC2 is not met in this case. The error is on the safe side: no other session stays open.
+- Correction: pass the `sessionPrimaryId` of the logged-in principal, which the filter also uses. Add the steps above as a test. By reading only: `AuthController.logout` also uses `session.getId()`, so after the same steps the logout would not mark the row in `user_sessions`. That is older than this plan; the session itself still ends.
+
+### Checked without a finding
+
+| Area | Evidence |
+| --- | --- |
+| Security of the changed session ID | The filter looks up the ID of the principal, so a reset by an administrator still ends such a session |
+| Account without a row | `stateOf` answers "revoked" when the user does not exist: refused by default |
+| Reset against own change | The reset updates the user row, then the sessions; the own change locks the same row first. Same order, no deadlock |
+| Cost per request | One statement with two lookups by primary key, as many statements as before |
+| Specification | Tabs 4, 5, 7, Đ-67 and both guides agree with the code; the list of allowed paths in tab 7 equals the one in `SecurityConfig` |
+
+### Not reviewed
+
+- The behaviour on real phones, and of an old app version against the new server (V07).
+- The two manual trials above.
