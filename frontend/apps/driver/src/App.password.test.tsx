@@ -5,7 +5,7 @@ import { type DriverMeData } from './api/driverApi.js';
 import { App } from './App.js';
 import { driverDb, recordDriverAction } from './db/driverDb.js';
 import { claimLocalTrips, loadCachedSession, saveCachedSession } from './session/sessionCache.js';
-import { SYNC_INTERVAL_MS } from './sync/syncEngine.js';
+import { DriverSyncEngine, SYNC_INTERVAL_MS } from './sync/syncEngine.js';
 import { raiseSos } from './trips/exceptionActions.js';
 import { vi } from './vi.js';
 
@@ -37,6 +37,7 @@ describe('Buộc đổi mật khẩu trước khi dùng ứng dụng (ENG-201)',
   let refuseTrips: boolean;
   let calls: string[];
   let sent: string[];
+  let syncRuns: () => Promise<unknown>[];
 
   beforeEach(async () => {
     await Promise.all(driverDb.tables.map((table) => table.clear()));
@@ -85,11 +86,19 @@ describe('Buộc đổi mật khẩu trước khi dùng ứng dụng (ENG-201)',
       }
       return Promise.resolve(json({}, url.endsWith('/auth/logout') ? 200 : 404));
     });
+    const syncNow = vitest.spyOn(DriverSyncEngine.prototype, 'syncNow');
+    const sendWaitingSos = vitest.spyOn(DriverSyncEngine.prototype, 'sendWaitingSos');
+    syncRuns = () =>
+      [...syncNow.mock.results, ...sendWaitingSos.mock.results].map(
+        (run) => run.value as Promise<unknown>,
+      );
     await claimLocalTrips(driverDb, 'driver-1');
   });
-  afterEach(() => {
+  afterEach(async () => {
     cleanup();
     vitest.useRealTimers();
+    // Lượt gửi còn dở dùng chung `driverDb`: không đợi thì nó gửi luôn việc của kiểm thử sau
+    await Promise.allSettled(syncRuns());
     vitest.restoreAllMocks();
   });
 
