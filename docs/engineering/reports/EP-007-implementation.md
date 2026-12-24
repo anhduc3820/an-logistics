@@ -27,3 +27,21 @@ Open issues:
 - EP-006 was merged (PR 117) before the commit; the branch now starts from `7a9b77e`, whose content equals the base commit of the plan.
 
 Next task: none; `/review-plan EP-007`
+
+## Batch 2 · 2026-12-24 · corrections of review round 1 (R01, R02, R03, R08) · 3faf709
+
+| Finding | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| R01 | `docs/huong-dan/truc-dem.md`, `tai-xe.md`, `dieu-phoi.md` | none, text only |
+| R02 (T02) | `resolveSession.ts`, `useInShift.ts`, `tripStore.ts`, `localEffects.ts`, `resolveSession.test.ts`; tab 5 | Before: 3 failed, 5 passed. After: `pnpm verify`: exit 0, driver 258 passed |
+| R03 (T03) | `DriverContact.tsx` (new, moved out of `WorkItemsPanel.tsx`), `HomePage.tsx`, `HomePage.test.tsx` | Before: 1 failed, 3 passed. After: `pnpm verify`: exit 0, admin 117 passed |
+| R08 (T02) | `EmergencyBar.tsx`, `EmergencyBar.test.tsx` | Before: 1 failed, 10 passed. After: 11 passed |
+
+- **R02:** a bootstrap without a shift marks the local trips as outdated. They do not count as a shift until the trips are downloaded or the driver starts a trip.
+- **R08, a new finding:** TC-014-U3 failed in the first full run and in 1 of 4 runs alone. The SOS button used the `captureLocation` of the moment of pressing. When the shift state changed during the 2 seconds, the phone still read its position. The bar now uses the latest one when it sends. After that TC-014-U3 passed in 12 of 12 runs.
+
+Deviations from the plan: the files of R02 and R03 that the plan does not list (`useInShift.ts`, `tripStore.ts`, `localEffects.ts`, `HomePage.tsx`, `DriverContact.tsx`). The backend is unchanged since batch 1, so its suite was not run again.
+
+Open issues: as in batch 1. The advice in `truc-dem.md` for an SOS without a known driver (call the drivers of the running trips one by one) was written here and needs the consent of the project owner.
+
+Next task: none; `/review-plan EP-007`, round 2

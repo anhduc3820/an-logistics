@@ -11,7 +11,7 @@
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 676cb9ac6278
 - Implementation: DONE
-- Review: NOT_REVIEWED
+- Review: APPROVED_WITH_CONDITIONS
 
 ## 1. Objective
 
@@ -114,7 +114,7 @@ Decisions that apply:
   - Tab 5: row `SOS_RAISED`, list of flags, and the sentences that say an SOS is refused while `TRIP_STARTED` waits (sections "Ảnh và chữ ký" and "SOS"). Tab 4: fields of `SosRaised`. New Đ-xx (corrected: EP-007-V03).
 - Tests: TC-013-U1, TC-013-U2, TC-013-U3, TC-013-I1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-007-T01-AC1: Every SOS from an active driver account opens a work item, whatever the shift state
+  - [x] EP-007-T01-AC1: Every SOS from an active driver account opens a work item, whatever the shift state
 
 ### EP-007-T02 · Driver app: SOS button always available, with an honest result
 
@@ -133,7 +133,7 @@ Decisions that apply:
   - Replace the test `BR27_ngoaiCa_khongHienNutSos`, which demands the old behaviour, by TC-014-U1.
 - Tests: TC-014-U1, TC-014-U2, TC-014-U3, TC-014-E1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-007-T02-AC1: The text "received" is shown only after the server accepted the event or the office confirmed it through `events/undeliverable`, and always with the call button when a hotline is set (changed by the project owner: EP-007-V09)
+  - [x] EP-007-T02-AC1: The text "received" is shown only after the server accepted the event or the office confirmed it through `events/undeliverable`, and always with the call button when a hotline is set (changed by the project owner: EP-007-V09)
   - [ ] EP-007-T02-AC2: With no connection the driver sees the phone number within 30 seconds
   - [ ] EP-007-T02-AC3: After a bootstrap in which the server reports no open shift, the phone does not read its position for an SOS, unless an own `TRIP_STARTED` still waits (added: EP-007-V08, corrected: EP-007-V15)
 
@@ -149,8 +149,8 @@ Decisions that apply:
   - Only `ListWorkItemsUseCase` fills name and phone. `AssignWorkItemUseCase` and `CloseWorkItemUseCase` write their `WorkItemView` before and after into the append-only audit log, so `WorkItemViews.view` must leave both fields empty (corrected: EP-007-V13).
 - Tests: TC-007-I1, TC-007-U1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-007-T03-AC1: For every open SOS the dispatcher sees name and phone of the driver in the work item list, also without a trip
-  - [ ] EP-007-T03-AC2: Name and phone are in no title, notification, audit entry or log line
+  - [x] EP-007-T03-AC1: For every open SOS the dispatcher sees name and phone of the driver in the work item list, also without a trip
+  - [x] EP-007-T03-AC2: Name and phone are in no title, notification, audit entry or log line
 
 ## 8. Testing Strategy
 
@@ -183,7 +183,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: feat/ENG-013-sos-always-available (from 6da4320, on top of the unmerged branch of EP-006)
 - Changed files: see `docs/engineering/reports/EP-007-implementation.md`
 - Blockers: -
-- Next action: `/review-plan EP-007`; the CI results (full `*IT` suite, Playwright) need a push and a PR first
+- Next action: when the CI of the pull request is green, `/review-plan EP-007` (round 2: R01, R02, R03, R08 and the CI results). Acceptance also needs EP-012-T03 (V10)
 
 ## 11. Test Evidence
 
@@ -198,6 +198,9 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-24 | EP-007-T03 | `./mvnw -B -o verify -DskipITs` | PASS | Same run as for T01 |
 | 2026-12-24 | EP-007-T02 | `pnpm verify` | FAIL | Run in parallel with the backend suite: 1 failed, 251 passed in `apps/driver`: TC-103-U5, see the implementation report |
 | 2026-12-24 | EP-007-T02 | `pnpm verify` | PASS | Exit 0; driver 252, admin 116, domain 9, ui 5, api-client 3; both builds |
+| 2026-12-24 | EP-007-T03 | `pnpm verify` | PASS | Same run as for T02 |
+| 2026-12-24 | EP-007-T02 | `pnpm verify` | FAIL | After R01 to R03: 1 failed, 256 passed in `apps/driver`: TC-014-U3, cause R08 |
+| 2026-12-24 | EP-007-T02 | `pnpm verify` | PASS | After R08: exit 0; driver 258, admin 117, domain 9, ui 5, api-client 3; both builds |
 | 2026-12-24 | EP-007-T03 | `pnpm verify` | PASS | Same run as for T02 |
 | 2026-12-24 | EP-007-T01 | `./mvnw -B verify` (full `*IT` suite) | CI_PENDING | Needs a PR |
 | 2026-12-24 | EP-007-T03 | `./mvnw -B verify` (full `*IT` suite) | CI_PENDING | Needs a PR |
@@ -219,10 +222,18 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-007-V10 | MAJOR | OPEN | No company number in bootstrap; T02-AC2 needs a filled hotline. Condition: EP-012-T03 |
 | EP-007-V11 | MINOR | CLOSED | `events:batch` has no rate limit |
 | EP-007-V12 | MAJOR | CLOSED | TC-013-U2 proves nothing with a mock; TC-014-E1 does not test the app |
-| EP-007-V13 | MAJOR | FIXED | Assign and close write `WorkItemView` to the audit log: name and phone only in the list. Condition: EP-007-T03 (TC-007-I1) |
+| EP-007-V13 | MAJOR | CLOSED | Assign and close write `WorkItemView` to the audit log: name and phone only in the list. Condition: EP-007-T03 (TC-007-I1) |
 | EP-007-V14 | MINOR | CLOSED | Files missing in all three tasks |
 | EP-007-V15 | MINOR | CLOSED | T02-AC3 promised more than the design does while the app stays open |
-| EP-007-V16 | MINOR | FIXED | Outbox reads old and newer `SosRaised` (TC-013-U3). A rollback to the previous version still cannot read the new fields (Đ-66, point 5) |
+| EP-007-V16 | MINOR | CLOSED | Outbox reads old and newer `SosRaised` (TC-013-U3). A rollback to the previous version still cannot read the new fields (Đ-66, point 5) |
+| EP-007-R01 | MINOR | FIXED | The guides for night duty, driver and dispatcher do not describe SOS outside a shift, nor where name and phone are |
+| EP-007-R02 | MINOR | FIXED | An outdated local trip keeps the phone "in shift" after a bootstrap without a shift, until the first download of the trips (T02-AC3) |
+| EP-007-R03 | MINOR | FIXED | The home page of the office lists an SOS without the driver |
+| EP-007-R04 | INFO | OPEN | SOS items from before the migration say that the driver is not known |
+| EP-007-R05 | INFO | OPEN | NEEDS_VERIFICATION: `TC-103-U5` failed once under load |
+| EP-007-R06 | INFO | OPEN | Two simultaneous copies of one SOS can raise two alerts; older, see ENG-114 |
+| EP-007-R07 | INFO | OPEN | The code commit is larger than 400 lines |
+| EP-007-R08 | MINOR | FIXED | Found while correcting R02: holding the SOS button kept the shift state of the moment of pressing, so the phone could read its position outside a shift (T02-AC3) |
 
 ## 13. Final Acceptance
 
