@@ -118,6 +118,23 @@ run "application_alarms" {
     && aws_cloudwatch_metric_alarm.events_failed.threshold == 0)
     error_message = "Có bản ghi sự kiện FAILED quá 10 phút"
   }
+  # TC-111-C2: tên kiểm tra khớp ConsistencyCheck.tag()
+  assert {
+    condition = (toset(keys(aws_cloudwatch_metric_alarm.consistency)) == toset(["pending_tasks", "cancelled_orders", "lost_orders", "trip_km", "shared_resources"])
+      && alltrue([for check, alarm in aws_cloudwatch_metric_alarm.consistency :
+        alarm.metric_name == "tms.consistency.violations.value"
+        && alarm.namespace == "TMS/App"
+        && alarm.dimensions == tomap({ env = "staging", check = check })
+        && alarm.comparison_operator == "GreaterThanThreshold"
+        && alarm.threshold == 0
+        && alarm.alarm_actions == toset(["arn:aws:sns:ap-southeast-1:123456789012:tms-alerts"])
+    && alarm.treat_missing_data == "notBreaching"]))
+    error_message = "Mỗi kiểm tra nhất quán một cảnh báo khi có vi phạm"
+  }
+  assert {
+    condition     = length(aws_cloudwatch_metric_alarm.consistency_stale) == 0
+    error_message = "staging tắt ban đêm nên không báo việc kiểm tra nhất quán không chạy"
+  }
   assert {
     condition = (aws_cloudwatch_metric_alarm.redis.metric_name == "tms.redis.unavailable.value"
       && aws_cloudwatch_metric_alarm.redis.dimensions == tomap({ env = "staging" })
@@ -226,5 +243,15 @@ run "prod_health_and_wal" {
       && aws_cloudwatch_metric_alarm.cleanup_stale[0].period * aws_cloudwatch_metric_alarm.cleanup_stale[0].evaluation_periods == 172800
     && aws_cloudwatch_metric_alarm.cleanup_stale[0].treat_missing_data == "breaching")
     error_message = "Việc dọn dữ liệu không chạy thành công trong 48 giờ thì báo mức Thường"
+  }
+  assert {
+    condition = (aws_cloudwatch_metric_alarm.consistency_stale[0].metric_name == "tms.consistency.runs.count"
+      && aws_cloudwatch_metric_alarm.consistency_stale[0].dimensions == tomap({ env = "prod" })
+      && aws_cloudwatch_metric_alarm.consistency_stale[0].statistic == "Sum"
+      && aws_cloudwatch_metric_alarm.consistency_stale[0].comparison_operator == "LessThanThreshold"
+      && aws_cloudwatch_metric_alarm.consistency_stale[0].threshold == 1
+      && aws_cloudwatch_metric_alarm.consistency_stale[0].period * aws_cloudwatch_metric_alarm.consistency_stale[0].evaluation_periods == 172800
+    && aws_cloudwatch_metric_alarm.consistency_stale[0].treat_missing_data == "breaching")
+    error_message = "Kiểm tra nhất quán không chạy trọn vẹn trong 48 giờ thì báo mức Thường"
   }
 }

@@ -218,17 +218,6 @@ class TripAssignmentIT extends TripScenario {
                 .update();
     }
 
-    private void putOnLeave(Driver driver) {
-        jdbc.sql("""
-                        insert into fleet.driver_leaves (company_id, driver_id, from_date, to_date)
-                        values (:company, :driver, :from, :to)""")
-                .param("company", company())
-                .param("driver", driver.driverId())
-                .param("from", LocalDate.of(2000, 1, 1))
-                .param("to", LocalDate.of(2099, 1, 1))
-                .update();
-    }
-
     private List<String> acknowledged(String trip) {
         return jdbc.sql("""
                         select unnest(acknowledged_warnings) from dispatch.trip_assignments

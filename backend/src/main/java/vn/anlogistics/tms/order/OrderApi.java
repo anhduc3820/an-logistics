@@ -88,6 +88,14 @@ public interface OrderApi {
     boolean isOrderAssignable(UUID companyId, UUID orderId);
 
     /**
+     * Khoá các đơn tới hết giao dịch của người gọi, theo thứ tự mã, để đơn không bị huỷ hay vào chuyến khác giữa lúc xếp
+     * hoặc gửi chuyến (BR-04). Gọi sau khi khoá chuyến, trước khi khoá xe và tài xế. Đơn không thuộc công ty bị bỏ qua.
+     */
+    List<LockedOrder> lockForPlanning(UUID companyId, Collection<UUID> orderIds);
+
+    record LockedOrder(UUID id, String code, boolean cancelled) {}
+
+    /**
      * Đơn đang chờ điều phối ({@code UNASSIGNED}, {@code RESCHEDULED}, hoặc đã chạy dở mà còn điểm chưa thuộc chuyến;
      * trừ đơn cha đã tách), cũ trước.
      * {@code pickup*} là điểm lấy đầu tiên, {@code delivery*} là điểm giao cuối cùng.

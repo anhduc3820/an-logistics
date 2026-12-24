@@ -106,6 +106,17 @@ public abstract class TripScenario extends IntegrationTestBase {
         return new Driver(session, id);
     }
 
+    protected void putOnLeave(Driver driver) {
+        jdbc.sql("""
+                        insert into fleet.driver_leaves (company_id, driver_id, from_date, to_date)
+                        values (:company, :driver, :from, :to)""")
+                .param("company", company())
+                .param("driver", driver.driverId())
+                .param("from", LocalDate.of(2000, 1, 1))
+                .param("to", LocalDate.of(2099, 1, 1))
+                .update();
+    }
+
     protected UUID vehicle() {
         UUID type = UUID.randomUUID();
         jdbc.sql("""

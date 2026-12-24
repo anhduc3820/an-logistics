@@ -31,7 +31,8 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 @Component
 public class DispatchTripUseCase {
 
-    public record Command(UUID tripId, long version) {}
+    /** @param acknowledgedWarnings mã BR-09 điều phối vừa xác nhận; chuyến thuê ngoài bỏ qua */
+    public record Command(UUID tripId, List<String> acknowledgedWarnings, long version) {}
 
     private final CompanyContext context;
     private final TripStore store;
@@ -77,14 +78,14 @@ public class DispatchTripUseCase {
         }
         var pending = requirePendingTasks(trip);
 
-        // giấy tờ, trạng thái xe và tài xế có thể đã đổi từ lúc gán (Đ-38)
-        check.requireAssigned(trip);
+        // giấy tờ, trạng thái, lịch và ngày nghỉ có thể đã đổi từ lúc gán (Đ-38, Đ-64)
+        var acknowledged = check.requireAcknowledged(trip, cmd.acknowledgedWarnings());
 
         Instant now = Instant.now(clock);
         var before = TripViews.detail(store, trip);
         planning.copyProofRequirements(companyId, pending, now, actorId);
         store.markDispatched(companyId, trip.id(), now, actorId);
-        store.insertAssignment(companyId, trip.id(), "DISPATCHED", trip, null, null, now, actorId);
+        store.insertAssignment(companyId, trip.id(), "DISPATCHED", trip, null, null, acknowledged, now, actorId);
         var view = TripViews.detail(store, store.findById(companyId, trip.id()).orElseThrow());
         events.publishEvent(new TripDispatched(ids.newId(), now, companyId, trip.id(), trip.code(), driverUserId));
         events.publishEvent(new AuditRecord(companyId, "TRIP_DISPATCHED", "Trip", trip.id(), before, view, null, null));
@@ -113,6 +114,7 @@ public class DispatchTripUseCase {
         if (pending.isEmpty()) {
             throw invalid("stops", "TRIP_HAS_NO_TASK", "Chuyến không còn việc nào");
         }
+        planning.requireActiveOrders(trip.companyId(), pending);
         return pending;
     }
 

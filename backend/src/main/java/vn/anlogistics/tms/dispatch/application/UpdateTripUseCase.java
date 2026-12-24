@@ -2,7 +2,6 @@ package vn.anlogistics.tms.dispatch.application;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
@@ -220,15 +219,9 @@ public class UpdateTripUseCase {
     }
 
     private void recheck(TripStore.TripRow trip, List<String> acknowledged, Instant now, UUID actorId) {
-        var warnings = check.requireAssigned(trip);
-        var known = new ArrayList<>(store.acknowledgedWarnings(trip.companyId(), trip.id()));
-        var codes = warnings.stream().map(FieldViolation::code).distinct().toList();
-        var fresh = codes.stream().filter(code -> !known.contains(code)).toList();
-        if (fresh.isEmpty()) {
+        var codes = check.requireAcknowledged(trip, acknowledged);
+        if (codes.isEmpty()) {
             return;
-        }
-        if (!acknowledged.containsAll(fresh)) {
-            throw new BusinessRuleViolation(ErrorCode.WARNINGS_NOT_ACKNOWLEDGED, warnings);
         }
         store.insertAssignment(trip.companyId(), trip.id(), "ASSIGNED", trip, null, null, codes, now, actorId);
     }

@@ -138,17 +138,41 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
     onSuccess: onChanged,
   });
   const send = useMutation({
-    mutationFn: async (action: 'dispatch' | 'recall') =>
+    mutationFn: async (acknowledgedWarnings: string[]) =>
       unwrapResponse(
-        await api.POST(`/api/v1/trips/{id}/${action}`, {
+        await api.POST('/api/v1/trips/{id}/dispatch', {
+          params: { path: { id } },
+          body: { acknowledgedWarnings, version },
+        }),
+      ),
+    onSuccess: onChanged,
+  });
+  const recall = useMutation({
+    mutationFn: async () =>
+      unwrapResponse(
+        await api.POST('/api/v1/trips/{id}/recall', {
           params: { path: { id } },
           body: { version },
         }),
       ),
     onSuccess: onChanged,
   });
+  // Mỗi lúc chỉ giữ lỗi của lần gọi cuối, để nút xác nhận gửi lại đúng lần gọi đó
+  const resetErrors = () => {
+    save.reset();
+    send.reset();
+    recall.reset();
+  };
+  const saveTrip = (acknowledgedWarnings: string[]) => {
+    resetErrors();
+    save.mutate(acknowledgedWarnings);
+  };
+  const sendTrip = (acknowledgedWarnings: string[]) => {
+    resetErrors();
+    send.mutate(acknowledgedWarnings);
+  };
 
-  const failed = save.error ?? send.error;
+  const failed = save.error ?? send.error ?? recall.error;
   const problem = failed instanceof ApiError ? failed.problem : null;
   const warnings = problem?.code === 'WARNINGS_NOT_ACKNOWLEDGED' ? (problem.warnings ?? []) : [];
   const editable = EDITABLE.includes(status);
@@ -199,7 +223,12 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
           action={
             <Button
               onClick={() => {
-                save.mutate(warnings.map((w) => w.code));
+                const codes = [...new Set(warnings.map((w) => w.code))];
+                if (send.error) {
+                  sendTrip(codes);
+                } else {
+                  saveTrip(codes);
+                }
               }}
             >
               {DISPATCH_VI.acknowledge}
@@ -324,7 +353,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
               }
               loading={save.isPending}
               onClick={() => {
-                save.mutate([]);
+                saveTrip([]);
               }}
             >
               {DISPATCH_VI.save}
@@ -347,7 +376,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
                 disabled={ownDraft && unassigned}
                 loading={send.isPending}
                 onClick={() => {
-                  send.mutate('dispatch');
+                  sendTrip([]);
                 }}
               >
                 {outsourced ? DISPATCH_VI.startOutsourced : DISPATCH_VI.dispatch}
@@ -357,7 +386,8 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
           {RECALLABLE.includes(status) ? (
             <Button
               onClick={() => {
-                send.mutate('recall');
+                resetErrors();
+                recall.mutate();
               }}
             >
               {DISPATCH_VI.recall}
@@ -465,10 +495,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
       ) : null}
       <VersionConflictModal
         open={problem?.code === 'VERSION_CONFLICT'}
-        onCancel={() => {
-          save.reset();
-          send.reset();
-        }}
+        onCancel={resetErrors}
         onReload={onChanged}
       />
     </Space>

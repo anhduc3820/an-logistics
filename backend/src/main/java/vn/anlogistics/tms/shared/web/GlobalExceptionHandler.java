@@ -1,7 +1,9 @@
 package vn.anlogistics.tms.shared.web;
 
 import jakarta.persistence.OptimisticLockException;
+import java.sql.SQLException;
 import java.util.List;
+import java.util.Set;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -34,6 +36,10 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
     private static final String RETRY_AFTER_SECONDS = "20";
+    private static final int MAX_CAUSES = 20;
+
+    /** SQLState của PostgreSQL: {@code lock_not_available}, {@code deadlock_detected}. */
+    private static final Set<String> LOCK_FAILURES = Set.of("55P03", "40P01");
 
     @ExceptionHandler(BusinessRuleViolation.class)
     ResponseEntity<ProblemDetail> businessRule(BusinessRuleViolation violation) {
@@ -66,8 +72,25 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> unexpected(Exception ex) {
+        if (isLockFailure(ex)) {
+            log.warn("Database lock not available", ex);
+            return respond(
+                    ProblemDetailsFactory.of(ErrorCode.SERVICE_UNAVAILABLE, null, List.of(), RequestIds.current()));
+        }
         log.error("Unhandled exception", ex);
         return respond(ProblemDetailsFactory.internalError(RequestIds.current()));
+    }
+
+    /** Đợi khoá quá hạn hoặc khoá chéo: giao dịch đã huỷ, gửi lại nguyên yêu cầu thì có thể thành công. */
+    private static boolean isLockFailure(Throwable error) {
+        Throwable current = error;
+        for (int depth = 0; current != null && depth < MAX_CAUSES; depth++) {
+            if (current instanceof SQLException sql && LOCK_FAILURES.contains(String.valueOf(sql.getSQLState()))) {
+                return true;
+            }
+            current = current.getCause();
+        }
+        return false;
     }
 
     @Override

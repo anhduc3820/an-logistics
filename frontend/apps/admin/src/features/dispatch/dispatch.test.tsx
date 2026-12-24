@@ -5,11 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const get = vi.fn();
 const post = vi.fn();
+const put = vi.fn();
 
 vi.mock('../../lib/api', () => ({
   api: {
     GET: (...args: unknown[]) => get(...args) as unknown,
     POST: (...args: unknown[]) => post(...args) as unknown,
+    PUT: (...args: unknown[]) => put(...args) as unknown,
   },
 }));
 
@@ -24,6 +26,7 @@ afterEach(() => {
   cleanup();
   get.mockReset();
   post.mockReset();
+  put.mockReset();
 });
 
 const ok = (data: unknown) => ({ data, response: new Response(null, { status: 200 }) });
@@ -257,6 +260,68 @@ describe('ngăn kéo chuyến nháp', () => {
     expect(await button(DISPATCH_VI.dispatch)).toBeEnabled();
     expect(screen.getByText('Kho A')).toBeInTheDocument();
     expect(screen.queryByText('Kho đã gỡ')).not.toBeInTheDocument();
+  });
+
+  const refused = (code: string) => ({
+    error: {
+      status: 409,
+      code: 'WARNINGS_NOT_ACKNOWLEDGED',
+      warnings: [{ field: 'driverId', code, message: '' }],
+    },
+    response: new Response(null, { status: 409 }),
+  });
+  const assigned = { ...times, vehicleId: 'v1', driverId: 'd1' };
+
+  it('BR09_gửi bị hỏi cảnh báo thì xác nhận gửi lại chuyến, không lưu chuyến', async () => {
+    post.mockResolvedValueOnce(refused('DRIVER_ON_LEAVE')).mockResolvedValueOnce(ok({}));
+    renderDrawer(assigned);
+    fireEvent.click(await button(DISPATCH_VI.dispatch));
+    fireEvent.click(await button(DISPATCH_VI.acknowledge));
+
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledTimes(2);
+    });
+    expect(post).toHaveBeenLastCalledWith(
+      '/api/v1/trips/{id}/dispatch',
+      expect.objectContaining({ body: { acknowledgedWarnings: ['DRIVER_ON_LEAVE'], version: 1 } }),
+    );
+    expect(put).not.toHaveBeenCalled();
+  });
+
+  it('BR09_lưu bị hỏi sau khi gửi bị hỏi thì xác nhận lưu chuyến', async () => {
+    post.mockResolvedValueOnce(refused('DRIVER_ON_LEAVE'));
+    put.mockResolvedValueOnce(refused('SCHEDULE_OVERLAP')).mockResolvedValueOnce(ok({}));
+    renderDrawer({
+      ...assigned,
+      stops: [{ id: 's1', status: 'PENDING', tasks: [{ orderId: 'o1', status: 'PENDING' }] }],
+    });
+    fireEvent.click(await button(DISPATCH_VI.dispatch));
+    await button(DISPATCH_VI.acknowledge);
+    fireEvent.click(await button(DISPATCH_VI.save));
+    await waitFor(() => {
+      expect(put).toHaveBeenCalledTimes(1);
+    });
+    fireEvent.click(await button(DISPATCH_VI.acknowledge));
+
+    await waitFor(() => {
+      expect(put).toHaveBeenCalledTimes(2);
+    });
+    expect(put.mock.lastCall?.[1]).toMatchObject({
+      body: { acknowledgedWarnings: ['SCHEDULE_OVERLAP'] },
+    });
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it('DSP01_thu hồi chỉ gửi phiên bản', async () => {
+    post.mockResolvedValueOnce(ok({}));
+    renderDrawer({ ...assigned, status: 'DISPATCHED' });
+    fireEvent.click(await button(DISPATCH_VI.recall));
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledWith(
+        '/api/v1/trips/{id}/recall',
+        expect.objectContaining({ body: { version: 1 } }),
+      );
+    });
   });
 
   it('DEC07_huỷ chuyến còn hàng: hiện đơn trên xe, xác nhận rồi mới gửi kèm cảnh báo', async () => {

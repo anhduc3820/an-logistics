@@ -2947,6 +2947,11 @@ export interface components {
             /** Format: int64 */
             version: number;
         };
+        DispatchTripRequest: {
+            acknowledgedWarnings?: string[];
+            /** Format: int64 */
+            version: number;
+        };
         RequestCorrectionBody: {
             /** Format: uuid */
             stopId?: string;
@@ -5770,7 +5775,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TripVersionRequest"];
+                "application/json": components["schemas"]["DispatchTripRequest"];
             };
         };
         responses: {

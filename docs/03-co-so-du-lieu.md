@@ -400,6 +400,18 @@ Ngoài khoá chính, khoá duy nhất và các chỉ mục đã ghi trong DDL:
 
 Kiểm tra bằng `EXPLAIN ANALYZE` cho mọi truy vấn màn hình chính trên bộ dữ liệu giả lập 1 năm (tab 9) trước mốc M6.
 
+## View kiểm tra nhất quán
+
+Năm view `reporting.v_check_*` tìm bản ghi lệch nhau giữa các phân hệ (ENG-111). Mỗi dòng là một vi phạm: `company_id`, `item_id`, `related_id`, `changed_at`; không có dữ liệu cá nhân. View không lọc tuổi. Việc nền 04:30 bỏ dòng mới đổi trong 15 phút và, trừ `lost_orders`, dòng cũ hơn 60 ngày.
+
+| View | Một dòng là |
+| --- | --- |
+| `v_check_pending_tasks` | Việc còn `PENDING` trên chuyến `COMPLETED` hoặc `CANCELLED` |
+| `v_check_cancelled_orders` | Đơn `CANCELLED` còn việc `PENDING`; việc đã làm xong của huỷ muộn không tính (BR-04) |
+| `v_check_lost_orders` | Đơn chưa kết thúc, không phải đơn cha đã tách, không có việc chờ trên chuyến còn mở, không trong danh sách chờ, không có việc cần xử lý chưa đóng |
+| `v_check_trip_km` | Chuyến `COMPLETED` có tổng km khác nhau giữa đồng hồ (`dispatch`), `billable_facts` và bản sao của `settlement`; bỏ chuyến có đơn trong kỳ không còn `OPEN` |
+| `v_check_shared_resources` | Hai chuyến chưa kết thúc trùng giờ, chung xe, rơ-moóc hoặc tài xế, mà không chuyến nào có xác nhận `SCHEDULE_OVERLAP` (BR-09) |
+
 ## Quyền cơ sở dữ liệu
 
 | Vai trò | Dùng cho | Quyền |

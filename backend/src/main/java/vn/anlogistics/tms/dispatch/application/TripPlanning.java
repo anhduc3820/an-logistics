@@ -60,6 +60,8 @@ class TripPlanning {
      * thúc) thì 422 {@code ORDER_NOT_ASSIGNABLE} (BR-03).
      */
     Selection select(UUID companyId, List<UUID> orderIds) {
+        // đơn vừa bị huỷ hoặc vừa vào chuyến khác phải thấy được ở các lần đọc bên dưới
+        orders.lockForPlanning(companyId, orderIds);
         var views = orders.dispatchViews(companyId, orderIds);
         var points = new HashMap<UUID, OrderApi.DispatchPoint>();
         views.forEach(o -> o.points().forEach(p -> points.put(p.id(), p)));
@@ -86,6 +88,19 @@ class TripPlanning {
                             "orderIds", "ORDER_NOT_ASSIGNABLE", "Có đơn không còn điểm nào gán được vào chuyến")));
         }
         return new Selection(views, candidates, points);
+    }
+
+    /** Đơn huỷ mà việc của nó chưa kịp gỡ khỏi chuyến thì chưa gửi hay chuyển được: tài xế sẽ đi lấy hàng đã huỷ (BR-04). */
+    void requireActiveOrders(UUID companyId, List<TripStore.TaskRow> pending) {
+        var orderIds =
+                pending.stream().map(TripStore.TaskRow::orderId).distinct().toList();
+        var cancelled = orders.lockForPlanning(companyId, orderIds).stream()
+                .filter(OrderApi.LockedOrder::cancelled)
+                .map(o -> new FieldViolation("orderIds", "ORDER_CANCELLED", "Đơn " + o.code() + " đã huỷ"))
+                .toList();
+        if (!cancelled.isEmpty()) {
+            throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION, cancelled);
+        }
     }
 
     /** Điểm lấy thất bại, chưa hẹn lại và chưa điểm lấy nào khác có hàng: chưa có gì để giao (Đ-63, DEC-08). */

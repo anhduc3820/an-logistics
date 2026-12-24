@@ -2265,3 +2265,23 @@ create index ix_undelivered_events_resolution
 7. Huỷ muộn còn hàng thì mỗi xe còn hàng của đơn có đúng một việc cần xử lý (chủ dự án, 2026-12-24). Hàng đi cùng việc giao được tính là một nơi: việc cần xử lý ở chuyến còn mở đang mang việc giao, không có thì ở chuyến đã lấy hàng, kể cả khi chuyến đó đã kết thúc hoặc bị huỷ. Điểm lấy hẹn lại đã lên xe khác, và chuyến đó không mang việc giao nào của đơn sau lúc lấy, thì chuyến đó là một nơi riêng; việc giao bị bỏ khỏi chuyến trước khi lấy hàng không tính. Khi có nhiều nơi, tiêu đề việc ghi mã chuyến. Hàng được chuyển tay giữa hai xe thì hệ thống không biết và có thể kể dư một nơi. Chỉ khi mọi điểm giao đã xong hoặc đã có đơn trả riêng mới coi là hết hàng; đơn trả của một điểm giao không che phần hàng của điểm khác, còn đơn trả của lần huỷ muộn thì bao cả đơn (chủ dự án, 2026-12-23). Cảnh báo khi huỷ chuyến theo cùng quy tắc, và tính cả hàng đã lấy ở chuyến khác không còn chạy, kể cả khi chuyến này còn điểm lấy của đơn. Đã có đơn trả cho cả đơn thì việc cần xử lý của từng điểm giao không tạo thêm đơn trả; điều phối đóng việc đó bằng ghi chú. Đơn trả tạo bằng tay thì theo mục 8.
 8. Số lượng còn trên xe là không biết khi đã giao một phần (kể cả ở lượt giao trước, rồi giao lại thất bại), khi một phần đã có đơn trả riêng, khi hàng của đơn ở nhiều xe, hoặc khi đơn nhiều điểm lấy còn điểm chưa lấy được hàng (dòng hàng không gắn theo điểm lấy; Đ-41 mục 6 và 13). Đơn chỉ có một điểm lấy mà giao thất bại thì vẫn coi là cả đơn còn trên xe, dù tài xế chưa bấm hoàn thành lấy hàng: xe đã tới điểm giao nên nhiều khả năng tài xế quên bấm (chủ dự án, 2026-12-24). Quy tắc này áp dụng cho cả huỷ muộn và giao thất bại; phần thiếu tài xế đã ghi ở ngoại lệ thì vẫn biết. Riêng khi đơn gốc đã có đơn trả tạo bằng tay còn hiệu lực (chưa huỷ, không sinh từ việc cần xử lý nào) thì mọi số lượng đều là không biết, kể cả phần thiếu đã ghi: đơn trả đó không ghi nó trả phần nào, gắn thêm vào chuyến có thể trả trùng hàng. Khi không biết thì không gắn đơn trả vào chuyến được, điều phối chọn `MANUAL` rồi tạo đơn trả. Đơn trả tạo bằng tay khi đó cũng để trống bốn tổng (khối lượng, thể tích, số kiện, số pallet) cho điều phối nhập. `order` tự xét. Mọi đơn chỉ được chép tổng khi đơn trả gồm mọi điểm giao, chưa lượt giao nào giao được hàng, và đơn gốc chưa có đơn trả nào khác còn hiệu lực. Đơn nhiều điểm lấy còn cần mọi điểm lấy đã xong trên cùng một chuyến và mọi điểm giao còn ở lượt đầu. Đơn trả sau có thể lặp lại nơi lấy hàng của điểm giao đã có đơn trả trước đó; điều phối tự bỏ điểm đó khi đơn trả chưa xếp chuyến (chủ dự án, 2026-12-24). Việc cần xử lý của một điểm lấy hẹn lại (mục 6) chỉ nói về phần hàng của điểm đó, nên cũng luôn như vậy.
 9. Gắn đơn trả sau khi chuyển chuyến: việc lấy ghi ở điểm và chuyến đã lấy hàng, việc giao trả ở chuyến đang chạy, nên km có hàng của chuyến sau tính từ lúc xuất phát.
+
+## Đ-64. Gửi chuyến hỏi lại cảnh báo mới (2026-12-24)
+
+**Vênh:** Đ-38 mục 4 chỉ cho `POST /trips/{id}/dispatch` kiểm lại BR-07, BR-08. Cảnh báo BR-09 xuất hiện sau lúc gán, như ngày nghỉ mới của tài xế, không ai thấy (ENG-301; EP-006).
+
+**Chủ dự án chốt (2026-12-24):**
+
+1. Gửi chuyến cũng xét BR-09. Có mã chưa ai xác nhận thì `409 WARNINGS_NOT_ACKNOWLEDGED`, không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings`. Không chặn. Chuyến không có cảnh báo mới thì gửi như trước.
+2. Mã đã xác nhận lưu ở dòng `DISPATCHED` của `trip_assignments`. Mã được coi là đã xác nhận khi nằm ở lần gán gần nhất hoặc ở một lần gửi sau đó; thu hồi hay sửa chuyến thì không hỏi lại, gán lại thì hỏi lại từ đầu.
+3. Xác nhận theo mã, không theo từng xe, tài xế hay chuyến bị trùng (như Đ-27). Chuyến thuê ngoài không xét.
+
+## Đ-65. Chuyển chuyến khi đơn vừa huỷ (2026-12-24)
+
+**Vênh:** đơn bị huỷ đúng lúc chuyến của nó đang được chuyển thì việc của đơn nằm lại trên chuyến mới (EP-006-R01).
+
+**Chủ dự án chốt (2026-12-24):**
+
+1. `POST /trips/{id}/transfer` khoá các đơn của việc được chuyển rồi xét lại. Có đơn đã huỷ thì `409 INVALID_STATE_TRANSITION`, mỗi đơn một dòng `ORDER_CANCELLED` có mã đơn, không ghi gì. Giống `/dispatch`.
+2. Việc nền gỡ đơn đã huỷ khỏi chuyến cũ và mở việc cần xử lý nếu còn hàng trên xe (Đ-63 mục 7); sau đó điều phối tải lại chuyến và chuyển tiếp được.
+3. Đơn huỷ sau khi việc chuyển đã bắt đầu thì chờ chuyển xong, rồi được gỡ khỏi chuyến mới.

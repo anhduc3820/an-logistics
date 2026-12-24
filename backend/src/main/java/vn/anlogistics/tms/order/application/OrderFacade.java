@@ -37,6 +37,14 @@ class OrderFacade implements OrderApi {
     }
 
     @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<LockedOrder> lockForPlanning(UUID companyId, Collection<UUID> orderIds) {
+        return store.lockAll(companyId, orderIds).stream()
+                .map(o -> new LockedOrder(o.id(), o.code(), o.status() == OrderStatus.CANCELLED))
+                .toList();
+    }
+
+    @Override
     public List<DispatchOrder> dispatchViews(UUID companyId, Collection<UUID> orderIds) {
         return orderIds.stream()
                 .flatMap(id -> store.findById(companyId, id).stream())

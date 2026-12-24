@@ -85,6 +85,7 @@ vn/anlogistics/tms/shared/events/dispatch/
 - Quy tắc nghiệp vụ nằm trong `domain/`, không phụ thuộc Spring, kiểm thử được bằng unit test thuần.
 - Use case nhận command, kiểm tra quyền, nạp aggregate, gọi phương thức nghiệp vụ, lưu, phát sự kiện, ghi nhật ký. Một use case là một giao dịch. Mỗi use case có đúng một đánh dấu quyền: `@RequiresPermission`, `@AuthenticatedOnly`, `@PublicEndpoint` hoặc `@SystemOnly` (ADR-23, Đ-25; quyền do jCasbin quyết định, ADR-18).
 - Aggregate có cột `version` để khoá lạc quan: hai người sửa cùng lúc thì người sau nhận lỗi 409, không ghi đè.
+- Lập, sửa, gán và gửi chuyến còn khoá các đơn (`OrderApi.lockForPlanning`), xe, rơ-moóc và tài xế liên quan tới hết giao dịch. Chuyển chuyến khoá các đơn của việc được chuyển (Đ-65). Thứ tự khoá ở mọi nơi: chuyến, rồi đơn theo mã, rồi xe và tài xế theo mã. Đợi quá 5 giây thì trả 503.
 
 ## Việc chạy nền
 
@@ -100,6 +101,7 @@ Tất cả chạy trong cùng tiến trình ứng dụng, dùng `@Scheduled` kè
 | Nhắc hạn giấy tờ 30/15/7 ngày | Hằng ngày 06:00 | fleet |
 | Tạo trước phân vùng tháng cho bảng vị trí và bảng toạ độ tại thao tác (qua hàm `SECURITY DEFINER`, Đ-09, Đ-29) | Hằng ngày 02:00 (tạo trước 2 tháng) | tracking, execution |
 | Xoá dữ liệu quá hạn lưu (vị trí > 12 tháng; ảnh và toạ độ tại thao tác > 24 tháng, Đ-29); dọn bảng kỹ thuật: khoá chống gửi trùng > 24 giờ, `event_publication` hoàn tất và `processed_events` > 30 ngày (Đ-31), mẫu phản hồi GSHT > 7 ngày, việc xuất file > 7 ngày, `user_sessions` > 90 ngày, đường dẫn ảnh hết hạn (Đ-09) | Hằng ngày 03:00 | tracking, shared, identity, settlement, notification (Đ-47), execution (Đ-51) |
+| Kiểm tra nhất quán giữa các phân hệ, chỉ đọc (tab 3 § View kiểm tra nhất quán) | Hằng ngày 04:30 | reporting |
 | Xoá phiên đăng nhập hết hạn | Hằng giờ | identity |
 | Sinh đơn định kỳ (BR-31, BR-32; Đ-49, Đ-53) | Hằng giờ | order |
 

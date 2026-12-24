@@ -8,6 +8,7 @@
 # Cần Docker, Java 25, psql, JAR đã đóng gói (backend/target) và hai SPA đã build (frontend/apps/*/dist).
 #
 #   bash infra/ci/e2e-stack.sh up     dựng và nạp dữ liệu, in địa chỉ
+#   bash infra/ci/e2e-stack.sh check  sau Playwright: dữ liệu các luồng để lại không được lệch (ENG-111)
 #   bash infra/ci/e2e-stack.sh logs   chép nhật ký vào $E2E_LOG_DIR (mặc định e2e-logs)
 #   bash infra/ci/e2e-stack.sh down   dừng hết
 set -euo pipefail
@@ -126,6 +127,28 @@ up() {
   echo "Stack E2E: http://localhost:$site_port (tài xế: /driver/)"
 }
 
+sql() { compose exec -T db psql -U postgres -d tms -v ON_ERROR_STOP=1 -At -c "$1"; }
+
+outbox_empty() {
+  [ "$(sql 'select count(*) from shared.event_publication where completion_date is null')" = 0 ]
+}
+
+# Năm view kiểm tra nhất quán, không lọc tuổi 15 phút như việc nền: dữ liệu vừa tạo nên phải chờ hết sự kiện trước.
+check() {
+  wait_for "mọi sự kiện đã xử lý" 120 outbox_empty
+  local view rows failed=0
+  for view in pending_tasks cancelled_orders lost_orders trip_km shared_resources; do
+    rows=$(sql "select item_id, related_id, changed_at from reporting.v_check_$view order by changed_at")
+    if [ -n "$rows" ]; then
+      printf 'FAIL v_check_%s (item_id|related_id|changed_at):\n%s\n' "$view" "$rows"
+      failed=1
+    else
+      echo "ok   v_check_$view"
+    fi
+  done
+  return "$failed"
+}
+
 collect_logs() {
   mkdir -p "$logs"
   compose logs --no-color >"$logs/compose.log" 2>&1 || true
@@ -140,10 +163,11 @@ down() {
 
 case "${1:-}" in
   up) up ;;
+  check) check ;;
   logs) collect_logs ;;
   down) down ;;
   *)
-    echo "Dùng: $0 up|logs|down" >&2
+    echo "Dùng: $0 up|check|logs|down" >&2
     exit 2
     ;;
 esac
