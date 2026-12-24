@@ -1,0 +1,59 @@
+# EP-008 - Review
+
+## Round 1 · 2026-12-24 · APPROVED_WITH_CONDITIONS · uncommitted diff on `feat/ENG-201-password-change` against 3b6a044
+
+Reviewed: `git diff 3b6a044` (35 files) and the new files of T01 and T02. The review ran in the session that wrote the code, so it is not independent. No changes of others were in the working tree.
+
+### Conditions
+
+1. V07: merge and release T01 and T02 together, before the pilot. Both are on one branch; close V07 when they are merged together.
+2. CI: the `*IT` suite and Playwright in the PR are green.
+3. Manual trial TC-201-E1 and TC-501-E1 on a running stack.
+
+### Findings
+
+**EP-008-R01 · MINOR · OPEN** – A gateway error after a successful change is reported as "not changed" (T01).
+- Place: `frontend/apps/driver/src/screens/ChangePasswordScreen.tsx`, `handleError`. Only errors without an HTTP answer ask `/me` again; every other `ApiError` except 401 shows "Chưa đổi được mật khẩu. Vui lòng thử lại."
+- Reproduce: the server commits the change, the proxy answers 502 or 504. Done with a temporary test, which was removed: `POST /me/password` answers 504 and `/me` has no flag any more; the screen shows "Chưa đổi được", and `/me` is not called.
+- Business impact: the driver tries again and reads "Mật khẩu hiện tại không đúng", because the new password is already valid. On the forced screen only reopening the app or a new login helps. Rare: it needs a proxy timeout or a restart at that moment.
+- Technical impact: V10 is met for a lost connection only.
+- Correction: treat 5xx like a lost connection. Add the case to `ChangePasswordScreen.test.tsx`.
+
+**EP-008-R02 · MINOR · OPEN** – Nothing tells users that a password change logs out their other devices (T02).
+- Place: `docs/huong-dan/quan-tri.md:4-8`, `docs/huong-dan/tai-xe.md` (section "Mật khẩu"), the forms of both apps.
+- Scenario: a dispatcher works in two browsers and changes the password in one. The other goes to the login page in the middle of the work.
+- Business impact: confusion and calls to the administrator; unsaved input in the other window is lost.
+- Correction: one sentence in both guides, and one below the button in both forms.
+
+**EP-008-R03 · INFO · OPEN** – On the forced screen the logout cannot remove the push subscription on the server.
+- Place: `App.tsx`, `handleLogout`; `SecurityConfig.SessionTrackingFilter`, list of allowed paths. Reproduced: `DELETE /driver/push-subscriptions` gets 403, the app ignores it, the logout goes on.
+- Impact today: none expected in the browser and the Android app, because `endSession` also removes the subscription on the phone and the server deletes it at the next 404 or 410. The iOS shell (APNs, not built) has no such second way.
+- Correction: allow this path when the iOS shell is built. This changes the approved list, so it needs a decision.
+
+**EP-008-R04 · INFO · OPEN** – The forced screen has no SOS button. A waiting SOS is sent, but a new one cannot be raised, and the duty number shows only when an SOS exists. Tab 5 asks for the button on the home and trip screens only, so no rule is broken. It matters if the office resets a password during a trip. The owner may want the duty number on this screen always.
+
+**EP-008-R05 · INFO · OPEN** – Test gaps: the logout question about a remaining SOS with its call button is tested on the home screen, not on the forced screen; the row lock of V09 has no concurrency test; the web tests of T02 were not seen failing first. By reading, the admin test fails without the change: the stream would open, and `me` would stay fresh for 60 seconds.
+
+**EP-008-R06 · INFO · OPEN** – NEEDS_VERIFICATION: a test of EP-007 (`resolveSession.test.ts`, "tải lại chuyến IN_PROGRESS") failed once under load. It checks after a fixed wait. Watch it in CI.
+
+**EP-008-R07 · INFO · OPEN** – About 720 added lines in tracked files plus the new files, more than the 400 of the conventions. A large part is tests and documents.
+
+### Checked without a finding
+
+| Area | Evidence |
+| --- | --- |
+| Refused by default | The filter covers `/api/v1/**` and has a short list of method and path; `anyRequest().denyAll()` closes the rest. TC-501-U1, TC-501-I1 for 5 roles |
+| Order of the checks | Revoked session first, then the flag. A session without a row in `user_sessions` still follows the flag |
+| Login with an old cookie | Only `POST /auth/login` skips the check of the revoked cookie; other paths still answer 401. A login gets a new session ID |
+| Change against login or reset at the same time | All three lock or update the user row first, then the sessions. A login that commits before the change is revoked by it; one after it reads the new hash. A reset after the change ends all sessions, a change after the reset sees the new hash and is refused |
+| Recorded work and SOS | `resolveSession` decides before bootstrap; outbox, photos and trips stay (TC-201-U2, U3). Handover and uploads are allowed |
+| Login time | Exactly one hash on each refused path, with the parameters of the present encoder (TC-502-U1); counter unchanged for locked and inactive accounts |
+| Personal data | Passwords are neither stored nor logged; no new log lines |
+| API and database | No migration; `openapi.yaml` unchanged and equal to the generated one; one query per request, as before |
+| Specification | Tabs 4, 5, 7 and Đ-67 agree with the code |
+
+### Not reviewed
+
+- CI and Playwright: there is no PR yet.
+- The behaviour on real phones, and of an old app version against the new server (V07).
+- An open live stream (`/stream`) of a revoked session stays open until its timeout. This is older than the plan; the messages are only hints to reload.
