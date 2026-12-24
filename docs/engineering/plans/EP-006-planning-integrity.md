@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-006
-- Status: VERIFIED
+- Status: IMPLEMENTED
 - Created: 2026-12-22
 - Updated: 2026-12-24
 - Source: import of docs/improvement-plan (ENG-106, ENG-108, ENG-109, ENG-301, ENG-111)
 - Base commit: 66db694
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: f0155c2748a1
-- Implementation: NOT_STARTED
+- Implementation: DONE
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -106,7 +106,7 @@ First tests that show the races, then locks in the order trip, orders by ID, res
 
 ### EP-006-T01 · Concurrency test helper; assignment and cancellation races
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-106](../../improvement-plan/03-engineering-backlog.md#eng-106--concurrency-test-helper-assignment-and-cancellation-races) · Dispatch, order · size M · gate G1
 - Priority: P1
 - Depends on: -
@@ -123,7 +123,7 @@ First tests that show the races, then locks in the order trip, orders by ID, res
 
 ### EP-006-T02 · Lock truck, trailer and driver while assigning
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-108](../../improvement-plan/03-engineering-backlog.md#eng-108--lock-truck-trailer-and-driver-while-assigning) · Dispatch · size S · gate G1
 - Priority: P2
 - Depends on: EP-006-T01
@@ -141,7 +141,7 @@ First tests that show the races, then locks in the order trip, orders by ID, res
 
 ### EP-006-T03 · Lock orders while planning and check them again at dispatch
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-109](../../improvement-plan/03-engineering-backlog.md#eng-109--lock-orders-while-planning-and-check-them-again-at-dispatch) · Order, dispatch · size M · gate G1
 - Priority: P2
 - Depends on: EP-006-T01, EP-006-T02
@@ -158,7 +158,7 @@ First tests that show the races, then locks in the order trip, orders by ID, res
 
 ### EP-006-T04 · Ask for new warnings again at dispatch
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-301](../../improvement-plan/03-engineering-backlog.md#eng-301--ask-for-new-warnings-again-at-dispatch) · Dispatch · size S · gate G1
 - Priority: P2
 - Depends on: EP-006-T03
@@ -176,7 +176,7 @@ First tests that show the races, then locks in the order trip, orders by ID, res
 
 ### EP-006-T05 · Nightly consistency check
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-111](../../improvement-plan/03-engineering-backlog.md#eng-111--nightly-consistency-check) · Operations, all modules · size M · gate G1
 - Priority: P1
 - Depends on: -
@@ -232,15 +232,32 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
+- Branch: `feat/ENG-106-planning-integrity`
+- Changed files: see the implementation report
 - Blockers: -
-- Next action: On a new branch from `master`, run `/impl-plan EP-006`, starting with EP-006-T01. EP-006-T05 is independent and can start as well
+- Next action: `/review-plan EP-006`. Nothing is committed yet; the rows `CI_PENDING` need a PR
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-24 | EP-006-T01 | `PlanningRaceIT` before T02 and T03 (Failsafe in a JDK 25 container on the WSL Docker) | PASS | `Tests run: 3, Failures: 0, Errors: 0`; T-05 and T-06 (a) show the violation, T-06 (b) is correct |
+| 2026-12-24 | EP-006-T02 | `PlanningRaceIT,TripAssignmentIT,TripEditingIT` (same way) | PASS | `Tests run: 27, Failures: 0, Errors: 0` |
+| 2026-12-24 | EP-006-T03 | all `*IT` below `dispatch` (same way) | PASS | `Tests run: 60, Failures: 0, Errors: 0` |
+| 2026-12-24 | EP-006-T01 | `PlanningRaceIT`, every test 20 times (same way) | PASS | `Tests run: 160, Failures: 0, Errors: 0`; the 20 runs in CI are still open |
+| 2026-12-24 | EP-006-T03 | `./mvnw -o verify -DskipITs` | PASS | `Tests run: 1096, Failures: 0, Errors: 0`, BUILD SUCCESS |
+| 2026-12-24 | EP-006-T04 | `TripDispatchIT`, `EndpointPermissionIT`, `OpenApiExportIT` and the trip `*IT` (same way) | PASS | `Tests run: 977, Failures: 0, Errors: 0` |
+| 2026-12-24 | EP-006-T04 | `npx vitest run src/features/dispatch/dispatch.test.tsx` | PASS | 17 passed; with the old `TripDrawer` 1 failed |
+| 2026-12-24 | EP-006-T05 | `ConsistencyCheckJobTest` and the architecture tests | PASS | part of `Tests run: 1101` below |
+| 2026-12-24 | EP-006-T05 | `ConsistencyViewsIT,ReportingViewsIT` (Failsafe in a JDK 25 container on the WSL Docker) | FAIL | `Tests run: 27, Failures: 0, Errors: 1`; the sample of the late cancellation created the same order point twice |
+| 2026-12-24 | EP-006-T05 | `ConsistencyViewsIT,ReportingViewsIT` (Failsafe in a JDK 25 container on the WSL Docker) | PASS | sample corrected; run as part of the shard below: 12 and 15 run, 0 failures, 0 errors |
+| 2026-12-24 | EP-006-T05 | `terraform fmt -check`, `terraform test` in `modules/tms-env` (Terraform 1.17.2, mock providers) | PASS | `26 passed, 0 failed` |
+| 2026-12-24 | EP-006-T05 | `bash infra/ci/e2e-stack.sh check` after Playwright in the CI job `e2e` (TC-111-C1) | CI_PENDING | shellcheck and actionlint: no finding; on the data of `ops/seed/seed.sql` all five views are empty |
+| 2026-12-24 | EP-006-T01 | `PlanningRaceIT` in CI, 20 runs | CI_PENDING | – |
+| 2026-12-24 | EP-006-T04 | Playwright flows in the CI job `e2e` | CI_PENDING | – |
+| 2026-12-24 | EP-006-T05 | `./mvnw -o verify -DskipITs` (all tasks) | PASS | `Tests run: 1101, Failures: 0, Errors: 0`, BUILD SUCCESS |
+| 2026-12-24 | EP-006-T05 | `pnpm verify` (all tasks) | PASS | exit 0; admin 114, driver 242, domain 9, ui 4, api-client 3 passed |
+| 2026-12-24 | EP-006-T05 | All `*IT`, in the two shards of `pr.yml` (same way) | PASS | `Tests run: 159` and `Tests run: 1101`, 0 failures, 0 errors; `api/openapi.yaml` unchanged |
 
 ## 12. Review Findings
 
