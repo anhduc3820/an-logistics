@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import { renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vitest';
 import { recordDriverAction, TmsDriverDb } from '../db/driverDb.js';
+import { settleHandedOver } from '../sync/handover.js';
 import { applyLocalEffect, LOCAL_SHIFT_KEY } from '../trips/localEffects.js';
 import { applyTripsPage } from '../trips/tripStore.js';
 import { useInShift } from '../trips/useInShift.js';
@@ -122,6 +123,48 @@ describe('TC-014-U3 dấu trong ca trên máy (DR-02, BR-28)', () => {
       const { result } = renderHook(() => useInShift(db, false));
       await waitFor(() => {
         expect(result.current).toBe(true);
+      });
+    });
+
+    describe('bắt đầu chuyến đã bàn giao cho văn phòng (EP-007-R09)', () => {
+      const pageWith = (status: string) =>
+        ({
+          trips: [{ id: 't1', status, waybillVersion: 1, stops: [] }],
+          visibleTripIds: ['t1'],
+          nextCursor: 'c',
+        }) as never;
+      const start = () => recordDriverAction(db, { type: 'TRIP_STARTED', tripId: 't1' });
+
+      it.each([
+        ['ACCEPTED', false],
+        ['COMPLETED', false],
+        ['IN_PROGRESS', true],
+      ])('tải lại chuyến %s: theo máy chủ, trong ca = %s', async (status, inShift) => {
+        const { eventId } = await start();
+        await db.outbox.update(eventId, { status: 'QUARANTINED' });
+        await settleHandedOver(db, await db.outbox.toArray(), false, 1);
+        expect(await db.handedOver.count()).toBe(1);
+
+        await resolveSession(db);
+        await applyTripsPage(db, pageWith(status));
+
+        const { result } = renderHook(() => useInShift(db, false));
+        await settle();
+        expect(result.current).toBe(inShift);
+        expect(await mark()).toBeUndefined();
+      });
+
+      it('còn chờ gửi thì tải lại chuyến vẫn là trong ca', async () => {
+        await start();
+        await db.meta.delete(LOCAL_SHIFT_KEY);
+        await resolveSession(db);
+        await applyTripsPage(db, pageWith('ACCEPTED'));
+
+        const { result } = renderHook(() => useInShift(db, false));
+        await waitFor(() => {
+          expect(result.current).toBe(true);
+        });
+        expect(await mark()).toBeDefined();
       });
     });
   });
