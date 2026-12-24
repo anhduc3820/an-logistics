@@ -143,3 +143,32 @@ CI is green for the reviewed commit: [CI run](https://github.com/anhduc3820/an-l
 
 - The behaviour on real phones, and of an old app version against the new server (V07).
 - The two manual trials above.
+
+## Round 4 · 2026-12-25 · APPROVED_WITH_CONDITIONS · 3a6d894 on `feat/ENG-201-password-change` against 3b6a044 (PR https://github.com/anhduc3820/an-logistics/pull/119)
+
+Reviewed: the changes since round 3 (`git diff ffc6ac4..3a6d894`: `MeController`, `AuthFlowIT`, plan documents) and the CI results. The correction of R09 was written in the same session as this round, so this round is not independent; its proof is the test and the CI run. The working tree was clean.
+
+### Conditions
+
+1. V07 (MAJOR, a release condition, not a defect of the code): merge and release T01 and T02 together, before the pilot. The PR is still open, so V07 stays open and T02 stays REVIEW_REQUIRED.
+2. Manual trial TC-201-E1 and TC-501-E1 on a running stack.
+
+CI is green for the reviewed commit: [CI run](https://github.com/anhduc3820/an-logistics/actions/runs/51636240154).
+
+### Earlier findings
+
+- **EP-008-R09 · CLOSED** – `MeController.changePassword` keeps the session with the `sessionPrimaryId` of the logged-in principal, the same ID that `SessionTrackingFilter` checks. `tc501i2_failedLoginBeforeTheChangeDoesNotEndThePresentSession` failed with the old controller and passes now, also in CI. It also checks that another session of the user still ends. EP-008-T02-AC2 is confirmed.
+- **EP-008-R03 to R07 · INFO · OPEN** – unchanged. R06 did not fail in this CI run.
+
+### New finding
+
+**EP-008-R10 · INFO · OPEN** – Logout after a failed login on a live session does not mark the row in `user_sessions` (OBSERVED by reading, not run; older than this plan).
+- Place: `backend/src/main/java/vn/anlogistics/tms/identity/web/AuthController.java`, `logout`: it passes `session.getId()`, which the failed login has changed; `UserSessionStore.markLoggedOut` then finds no row.
+- Scenario: the first steps of R09, then logout.
+- Impact: the HTTP session ends, so nothing stays open. The list of sessions may still show the ended one.
+- Correction: pass the ID of the principal, as in R09, with a test. Outside this plan.
+
+### Not reviewed
+
+- The behaviour on real phones, and of an old app version against the new server (V07).
+- The two manual trials above.

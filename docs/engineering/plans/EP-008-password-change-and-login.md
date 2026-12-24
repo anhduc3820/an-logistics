@@ -3,7 +3,7 @@
 ## Metadata
 
 - ID: EP-008
-- Status: IMPLEMENTED
+- Status: REVIEWED
 - Created: 2026-12-22
 - Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-201, ENG-501, ENG-502)
@@ -136,7 +136,7 @@ None.
 - Tests: TC-501-U1, TC-501-U2, TC-501-U3, TC-501-I1, TC-501-I2, TC-501-E1 (section 8)
 - Acceptance criteria:
   - [x] EP-008-T02-AC1: A user with the flag cannot read any order, trip or statement through the API
-  - [ ] EP-008-T02-AC2: Changing the password ends every other session of the user, and the present one goes on (added: EP-008-V04)
+  - [x] EP-008-T02-AC2: Changing the password ends every other session of the user, and the present one goes on (added: EP-008-V04)
   - [x] EP-008-T02-AC3: The temporary password is not accepted as the new password (added: EP-008-V05)
   - [x] EP-008-T02-AC4: With the cookie of a session that has the flag, another login works, and the public pages open (added: EP-008-V03)
 
@@ -185,7 +185,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: feat/ENG-201-password-change
 - Changed files: `git diff --stat 3b6a044` plus new files; list per task in the [implementation report](../reports/EP-008-implementation.md)
 - Blockers: -
-- Next action: The correction of R09 (284c942) is in PR https://github.com/anhduc3820/an-logistics/pull/119. When CI is green and the PR is merged (T01 and T02 together), run `/review-plan EP-008`: check R09 and EP-008-T02-AC2, record the CI result, close V07, set T02 to ACCEPTED, run `check --for accept`. Not run yet: TC-201-E1 and TC-501-E1 (manual trial on a running stack)
+- Next action: Merge PR https://github.com/anhduc3820/an-logistics/pull/119 (T01 and T02 together). Then run `/review-plan EP-008`: close V07, set T02 to ACCEPTED, run `check --for accept` and ask the owner for acceptance. Not run yet: TC-201-E1 and TC-501-E1 (manual trial on a running stack)
 
 ## 11. Test Evidence
 
@@ -222,6 +222,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-25 | EP-008-T02 | `AuthFlowIT` in WSL on real PostGIS and Redis (TC-501-I1, I2) | PASS | After the correction: Tests run: 11, Failures: 0; `OpenApiExportIT` in the same run: `openapi.yaml` unchanged |
 | 2026-12-25 | EP-008-T02 | `./mvnw -o -B verify -DskipITs` | PASS | After R09: Tests run: 1145, Failures: 0, Errors: 0; coverage and format checks met |
 | 2026-12-25 | EP-008-T02 | Full `*IT` suite and Playwright in the PR | CI_PENDING | Run for the correction of R09 |
+| 2026-12-25 | EP-008-T02 | Full `*IT` suite and Playwright in the PR | PASS | [CI run](https://github.com/anhduc3820/an-logistics/actions/runs/51636240154) on 3a6d894: IT 163 and 1110, unit 1145, 0 failures (`AuthFlowIT` 11); Playwright 22 passed; admin 124, driver 293 passed; `openapi.yaml` step passed |
 
 ## 12. Review Findings
 
@@ -251,13 +252,14 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-008-R06 | INFO | OPEN | One EP-007 test failed once under load; watch it in CI |
 | EP-008-R07 | INFO | OPEN | Change is larger than 400 lines |
 | EP-008-R08 | MINOR | CLOSED | Admin app: the password page shows no message when the connection is lost (EP-008-T02) |
-| EP-008-R09 | MINOR | FIXED | After a failed login on a live session, the password change ends the present session too (EP-008-T02) |
+| EP-008-R09 | MINOR | CLOSED | After a failed login on a live session, the password change ends the present session too (EP-008-T02) |
+| EP-008-R10 | INFO | OPEN | Logout after a failed login on a live session does not mark the row in `user_sessions`; older than this plan |
 
 ## 13. Final Acceptance
 
 - [ ] All tasks are ACCEPTED or dropped with agreement
-- [ ] Every acceptance criterion is VERIFIED (EP-008-T02-AC2: R09)
-- [ ] CI is green: https://github.com/anhduc3820/an-logistics/actions/runs/51632490606 (green for ffc6ac4, before the correction of R09)
+- [x] Every acceptance criterion is VERIFIED
+- [x] CI is green: https://github.com/anhduc3820/an-logistics/actions/runs/51636240154 (3a6d894)
 - [ ] No BLOCKER, CRITICAL or MAJOR finding is open
 - [x] Specification and `api/openapi.yaml` match the code
 - Accepted by: -
