@@ -337,6 +337,8 @@ jobs:
           E2E_DRIVER_URL: http://localhost:8088/driver/
           E2E_API_URL: http://localhost:8088
         run: pnpm exec playwright test -c e2e/playwright.config.ts
+      - name: dữ liệu các luồng để lại nhất quán (reporting.v_check_*)
+        run: bash infra/ci/e2e-stack.sh check
       - name: nhật ký stack
         if: always()
         run: bash infra/ci/e2e-stack.sh logs

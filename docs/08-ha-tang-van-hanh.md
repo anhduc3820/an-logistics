@@ -166,9 +166,11 @@ Khôi phục thử trên một máy tạm trước khi vận hành chính thức
 | Đồng bộ từ tài xế | Tỷ lệ sự kiện `REJECTED` > 1% trong 1 giờ (đếm bằng Micrometer, vì `REJECTED` không lưu trong DB, Đ-02) | Cao |
 | Redis | Không kết nối được > 5 phút (Đ-22) | Cao |
 | Việc dọn dữ liệu quá hạn | Không chạy thành công trong 48 giờ (số đo `tms.cleanup.runs`; chỉ `prod`, vì `staging` tắt ban đêm) | Thường |
+| Dữ liệu lệch giữa các phân hệ | Một kiểm tra 04:30 tìm thấy bản ghi lệch (số đo `tms.consistency.violations`, mỗi `check` một cảnh báo; mã bản ghi ở log ứng dụng, dòng `Consistency check`). Khởi động lại ứng dụng thì số đo mất tới lần kiểm sau | Cao |
+| Kiểm tra nhất quán | Không chạy trọn vẹn trong 48 giờ (số đo `tms.consistency.runs`; chỉ `prod`) | Thường |
 | Chi phí AWS | 80% và 100% mức ước tính | Thường |
 
-Cảnh báo gửi email qua SNS tới người vận hành (cảnh báo health check qua một kênh SNS riêng ở `us-east-1`, nơi duy nhất có số đo của Route 53). `staging` tắt ban đêm nên không có cảnh báo health check, đẩy WAL và việc dọn dữ liệu (Đ-33). Thời gian phản hồi theo mức độ lỗi trong cam kết bảo hành (kế hoạch, mục 13.1). Health indicator của Redis không làm `/actuator/health` chuyển sang DOWN, vì ứng dụng vẫn chạy đúng khi mất Redis.
+Cảnh báo gửi email qua SNS tới người vận hành (cảnh báo health check qua một kênh SNS riêng ở `us-east-1`, nơi duy nhất có số đo của Route 53). `staging` tắt ban đêm nên không có cảnh báo health check, đẩy WAL, việc dọn dữ liệu và việc kiểm tra nhất quán không chạy (Đ-33); việc 04:30 cũng không chạy ở đó nếu không mở máy qua giờ này. Thời gian phản hồi theo mức độ lỗi trong cam kết bảo hành (kế hoạch, mục 13.1). Health indicator của Redis không làm `/actuator/health` chuyển sang DOWN, vì ứng dụng vẫn chạy đúng khi mất Redis.
 
 ## Báo cáo vận hành hằng tháng
 

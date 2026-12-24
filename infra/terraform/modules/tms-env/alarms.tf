@@ -251,6 +251,45 @@ resource "aws_cloudwatch_metric_alarm" "cleanup_stale" {
   ok_actions          = local.alerts
 }
 
+# Kiểm tra nhất quán 04:30 (tab 8). Số đo giữ giá trị của lần kiểm gần nhất, mất khi ứng dụng khởi động lại nên thiếu là
+# bình thường; việc không chạy do consistency_stale lo. Mã bản ghi nằm trong log của ứng dụng.
+resource "aws_cloudwatch_metric_alarm" "consistency" {
+  for_each = toset(["pending_tasks", "cancelled_orders", "lost_orders", "trip_km", "shared_resources"])
+
+  alarm_name          = "${local.name}-sev2-consistency-${replace(each.key, "_", "-")}"
+  alarm_description   = "Kiểm tra nhất quán ban đêm ${each.key} tìm thấy bản ghi lệch"
+  namespace           = "TMS/App"
+  metric_name         = "tms.consistency.violations.value"
+  dimensions          = { env = var.env, check = each.key }
+  statistic           = "Maximum"
+  period              = 300
+  evaluation_periods  = 1
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = 0
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+}
+
+# Chỉ prod, cùng lý do với cleanup_stale. Số đo chỉ tăng khi cả năm kiểm tra chạy xong.
+resource "aws_cloudwatch_metric_alarm" "consistency_stale" {
+  count = local.is_prod ? 1 : 0
+
+  alarm_name          = "${local.name}-sev3-consistency-stale"
+  alarm_description   = "Kiểm tra nhất quán ban đêm không chạy trọn vẹn trong 48 giờ"
+  namespace           = "TMS/App"
+  metric_name         = "tms.consistency.runs.count"
+  dimensions          = { env = var.env }
+  statistic           = "Sum"
+  period              = 86400
+  evaluation_periods  = 2
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+  treat_missing_data  = "breaching"
+  alarm_actions       = local.alerts
+  ok_actions          = local.alerts
+}
+
 # Số đo health check của Route 53 chỉ có ở us-east-1, nên cảnh báo và kênh SNS cũng ở đó.
 resource "aws_sns_topic" "alerts_use1" {
   count    = local.is_prod ? 1 : 0
