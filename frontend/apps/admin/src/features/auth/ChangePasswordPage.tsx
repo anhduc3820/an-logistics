@@ -120,6 +120,7 @@ export function ChangePasswordPage() {
               )}
             />
           </Form.Item>
+          <Typography.Paragraph type="secondary">{AUTH_VI.otherDevicesNotice}</Typography.Paragraph>
           <Button type="primary" htmlType="submit" block loading={mutation.isPending}>
             {AUTH_VI.savePasswordButton}
           </Button>

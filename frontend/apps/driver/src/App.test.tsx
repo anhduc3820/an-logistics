@@ -151,6 +151,7 @@ describe('Driver PWA shell (P07-T04)', () => {
           companyId: 'c',
           fullName: 'Tài xế B',
           phone: '',
+          mustChangePassword: false,
         } satisfies DriverMeData;
         return Promise.resolve(jsonResponse(me));
       }

@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { unwrapResponse } from '@tms/api-client';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 import { AUTH_VI } from './features/auth/vi';
 import { LAYOUT_VI } from './layout/vi';
-import { queryClient } from './lib/api';
+import { api, queryClient } from './lib/api';
 import { router } from './router';
 
 afterEach(() => {
@@ -74,5 +75,63 @@ describe('admin App', () => {
     await waitFor(() => {
       expect(queryClient.getQueryData(['audit-log'])).toBeUndefined();
     });
+  });
+
+  it('TC-501-U3 máy chủ đòi đổi mật khẩu: mở trang đổi; đổi xong mới mở luồng trực tiếp', async () => {
+    queryClient.clear();
+    const streams: string[] = [];
+    vi.stubGlobal(
+      'EventSource',
+      class {
+        constructor(url: string) {
+          streams.push(url);
+        }
+        addEventListener() {}
+        removeEventListener() {}
+        close() {}
+      },
+    );
+    let mustChangePassword = true;
+    vi.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const { pathname } = new URL((input as Request).url);
+      const answer = (body: unknown, status = 200) =>
+        Promise.resolve(
+          new Response(JSON.stringify(body), {
+            status,
+            headers: { 'Content-Type': 'application/json' },
+          }),
+        );
+      if (pathname === '/api/v1/me') {
+        return answer({ fullName: 'Điều phối', permissions: ['trip.read'], mustChangePassword });
+      }
+      return mustChangePassword
+        ? answer({ status: 403, code: 'PASSWORD_CHANGE_REQUIRED' }, 403)
+        : answer({ items: [] });
+    });
+    // Trang đang mở từ trước khi máy chủ bật quy tắc: bản `me` trong máy chưa có cờ
+    queryClient.setQueryData(['me'], {
+      fullName: 'Điều phối',
+      permissions: [],
+      mustChangePassword: false,
+    });
+
+    render(<App />);
+    await router.navigate({ to: '/' });
+    await queryClient
+      .query({
+        queryKey: ['thử'],
+        queryFn: async () => unwrapResponse(await api.GET('/api/v1/trips')),
+      })
+      .catch(() => null);
+    expect(await screen.findByLabelText(AUTH_VI.currentPasswordLabel)).toBeInTheDocument();
+    expect(screen.getByText(/các thiết bị khác .* đăng xuất/i)).toBeInTheDocument();
+    expect(streams).toEqual([]);
+
+    mustChangePassword = false;
+    await queryClient.invalidateQueries({ queryKey: ['me'] });
+    await waitFor(() => {
+      expect(streams).toHaveLength(1);
+    });
+    vi.unstubAllGlobals();
   });
 });

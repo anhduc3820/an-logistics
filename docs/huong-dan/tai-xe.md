@@ -5,6 +5,11 @@ Mở địa chỉ `/driver/` bằng trình duyệt điện thoại, đăng nhậ
 
 Khi ứng dụng đã có trên **Google Play** (Samsung/Android) hoặc **App Store** (iPhone): tìm "TMS Tài xế" hoặc mở đường dẫn công ty gửi, cài như mọi ứng dụng rồi đăng nhập một lần. Trên iPhone, bấm **Bật thông báo chuyến mới** và chọn Cho phép để nhận chuyến.
 
+## Mật khẩu
+Lần đầu đăng nhập, hoặc sau khi văn phòng đặt lại mật khẩu, ứng dụng yêu cầu bạn **đổi mật khẩu** trước khi xem chuyến. Nhập mật khẩu văn phòng đưa, rồi nhập mật khẩu mới hai lần (ít nhất 8 ký tự). Cần có mạng.
+
+Muốn đổi lúc khác: mở **Ca của tôi** → **Đổi mật khẩu**. Đổi xong, điện thoại hoặc máy khác đang dùng tài khoản của bạn sẽ bị đăng xuất. Quên mật khẩu thì gọi văn phòng để đặt lại.
+
 ## Đồng ý chia sẻ vị trí
 Lần đầu ứng dụng hỏi đồng ý thu vị trí **trong ca làm việc**. Bạn có thể từ chối và vẫn làm việc bình thường, hoặc **rút đồng ý** bất cứ lúc nào (có hiệu lực ngay). Ngoài ca không thu vị trí.
 

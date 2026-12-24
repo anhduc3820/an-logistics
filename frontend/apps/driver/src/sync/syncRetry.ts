@@ -2,7 +2,11 @@ import { ApiError } from '@tms/api-client';
 import { ApiHttpError } from '../api/driverApi.js';
 import { type TmsDriverDb } from '../db/driverDb.js';
 
-export type SyncErrorKind = 'TRANSIENT' | 'UNAUTHORIZED' | 'UPGRADE' | 'REFUSED' | 'SERVER_ERROR';
+export type SyncErrorKind =
+  'TRANSIENT' | 'UNAUTHORIZED' | 'PASSWORD_CHANGE' | 'UPGRADE' | 'REFUSED' | 'SERVER_ERROR';
+
+/** Mã lỗi 403 khi tài khoản còn mật khẩu do quản trị đặt (tab 4, Đ-67). */
+export const PASSWORD_CHANGE_REQUIRED = 'PASSWORD_CHANGE_REQUIRED';
 
 const TRANSIENT_STATUS = new Set([408, 429, 502, 503, 504]);
 const REFUSED_STATUS = new Set([400, 413, 422]);
@@ -14,6 +18,9 @@ export function classifySyncError(err: unknown): SyncErrorKind {
   }
   if (err.status === 401) {
     return 'UNAUTHORIZED';
+  }
+  if (err.code === PASSWORD_CHANGE_REQUIRED) {
+    return 'PASSWORD_CHANGE';
   }
   // Mọi đường của máy chủ, trừ lô sự kiện, trả 426 cho ứng dụng cũ mà không xử lý gì (Đ-03)
   if (err.status === 426) {

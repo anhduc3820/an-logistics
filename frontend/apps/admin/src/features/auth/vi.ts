@@ -20,6 +20,7 @@ export const AUTH_VI = {
   newPasswordMin: 'Mật khẩu mới cần ít nhất 8 ký tự',
   confirmPasswordLabel: 'Nhập lại mật khẩu mới',
   confirmPasswordMismatch: 'Mật khẩu nhập lại chưa khớp',
+  otherDevicesNotice: 'Đổi xong, các thiết bị khác đang dùng tài khoản này sẽ bị đăng xuất.',
   savePasswordButton: 'Lưu mật khẩu mới',
   passwordChangedSuccess: 'Đã đổi mật khẩu thành công',
 } as const;

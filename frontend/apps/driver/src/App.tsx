@@ -21,9 +21,11 @@ import { LOCAL_SHIFT_KEY } from './trips/localEffects.js';
 import { isPhotoLoss } from './trips/photoRetake.js';
 import { useInShift } from './trips/useInShift.js';
 import { type DriverTab } from './screens/EmergencyBar.js';
-import { DriverHomeScreen, type LogoutConsent } from './screens/DriverHomeScreen.js';
+import { DriverHomeScreen } from './screens/DriverHomeScreen.js';
 import { DriverLoginScreen } from './screens/DriverLoginScreen.js';
+import { ChangePasswordScreen } from './screens/ChangePasswordScreen.js';
 import { InstallGuideScreen } from './screens/InstallGuideScreen.js';
+import { type LogoutConsent } from './screens/LogoutControl.js';
 import { TripDetailScreen } from './screens/TripDetailScreen.js';
 import { UpdateRequiredScreen } from './screens/UpdateRequiredScreen.js';
 import { type SessionOutcome, resolveSession } from './session/resolveSession.js';
@@ -32,8 +34,10 @@ import { type LogoutCheck } from './sync/handover.js';
 import { DriverSyncEngine, SYNC_INTERVAL_MS } from './sync/syncEngine.js';
 import { vi } from './vi.js';
 
-type ScreenState =
-  'loading' | 'install-guide' | 'login' | 'consent' | 'home' | 'upgrade-required' | 'storage-error';
+type ScreenState = 'loading' | 'install-guide' | 'storage-error' | SessionOutcome['screen'];
+
+/** Không vào được chuyến nhưng vẫn phải gửi SOS đang chờ (EP-004-V26, EP-008-V01). */
+const SOS_ONLY_SCREENS: ReadonlySet<ScreenState> = new Set(['upgrade-required', 'change-password']);
 
 /** Việc của người đang dùng máy; việc của người khác đếm riêng. */
 const ownEvents = async (status: OutboxStatus) =>
@@ -81,6 +85,18 @@ export function App() {
   const pendingOverdue =
     useLiveQuery(() => isPendingOverdue(driverDb, warnMinutes), [warnMinutes]) ?? false;
 
+  const showSession = useCallback((outcome: SessionOutcome | { screen: 'storage-error' }) => {
+    if ('bootstrap' in outcome) {
+      setDriverName(outcome.driverName);
+      setBootstrap(outcome.bootstrap);
+    }
+    setScreen(outcome.screen);
+  }, []);
+
+  const reopenSession = useCallback(() => {
+    void openSession().then(showSession);
+  }, [showSession]);
+
   const syncEngine = useMemo(
     () =>
       new DriverSyncEngine(driverDb, undefined, {
@@ -99,6 +115,7 @@ export function App() {
           setScreen('login');
           void forgetSession(driverDb);
         },
+        onPasswordChangeRequired: reopenSession,
         onSyncStateChange: (syncing) => {
           setIsSyncing(syncing);
         },
@@ -106,7 +123,7 @@ export function App() {
           setHandedOverCount((prev) => prev + count);
         },
       }),
-    [],
+    [reopenSession],
   );
 
   const locationWatcher = useMemo(
@@ -121,14 +138,6 @@ export function App() {
       }),
     [syncEngine],
   );
-
-  const showSession = useCallback((outcome: SessionOutcome | { screen: 'storage-error' }) => {
-    if ('bootstrap' in outcome) {
-      setDriverName(outcome.driverName);
-      setBootstrap(outcome.bootstrap);
-    }
-    setScreen(outcome.screen);
-  }, []);
 
   useEffect(() => {
     if (screen === 'home' && bootstrap) {
@@ -175,9 +184,8 @@ export function App() {
     };
   }, [screen, syncEngine]);
 
-  // Bản quá cũ vẫn phải gửi được SOS (EP-004-V26)
   useEffect(() => {
-    if (screen !== 'upgrade-required') {
+    if (!SOS_ONLY_SCREENS.has(screen)) {
       return;
     }
     const send = () => {
@@ -338,10 +346,21 @@ export function App() {
   if (screen === 'login') {
     return (
       <DriverLoginScreen
-        onSuccess={() => void openSession().then(showSession)}
+        onSuccess={reopenSession}
         onShowInstallGuide={() => {
           setScreen('install-guide');
         }}
+      />
+    );
+  }
+
+  if (screen === 'change-password') {
+    return (
+      <ChangePasswordScreen
+        db={driverDb}
+        isOnline={isOnline}
+        onDone={reopenSession}
+        onLogout={handleLogout}
       />
     );
   }
@@ -423,6 +442,7 @@ export function App() {
           setBootstrap((prev) => (prev ? { ...prev, consent: { ...prev.consent, active } } : prev));
         }}
         onLogout={handleLogout}
+        onSessionLost={reopenSession}
         initialNotice={homeNotice}
         onOpenTrip={(id) => {
           setHomeNotice(null);

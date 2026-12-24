@@ -34,6 +34,29 @@ export const vi = {
     invalidInput: 'Vui lòng nhập đầy đủ số điện thoại và mật khẩu.',
     failed: 'Đăng nhập thất bại. Vui lòng kiểm tra số điện thoại hoặc mật khẩu.',
   },
+  password: {
+    forcedTitle: 'Đổi mật khẩu trước khi bắt đầu',
+    forcedIntro:
+      'Mật khẩu hiện tại do văn phòng đặt. Hãy đặt mật khẩu của riêng bạn, văn phòng sẽ không biết mật khẩu này.',
+    open: 'Đổi mật khẩu',
+    current: 'Mật khẩu hiện tại',
+    next: 'Mật khẩu mới (ít nhất 8 ký tự)',
+    confirm: 'Nhập lại mật khẩu mới',
+    submit: 'Lưu mật khẩu mới',
+    saving: 'Đang lưu...',
+    changed: 'Đã đổi mật khẩu.',
+    missing: 'Vui lòng nhập đủ cả ba ô.',
+    tooShort: 'Mật khẩu mới cần ít nhất 8 ký tự.',
+    mismatch: 'Hai ô mật khẩu mới chưa giống nhau.',
+    unchanged: 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+    common: 'Mật khẩu này quá dễ đoán. Hãy chọn mật khẩu khác.',
+    wrongCurrent: 'Mật khẩu hiện tại không đúng.',
+    failed: 'Chưa đổi được mật khẩu. Vui lòng thử lại.',
+    unknown:
+      'Chưa rõ đã đổi được chưa vì mất kết nối hoặc máy chủ đang bận. Hãy thử lại; nếu báo sai mật khẩu hiện tại thì mật khẩu mới đã có hiệu lực.',
+    otherDevices: 'Đổi xong, các thiết bị khác đang dùng tài khoản này sẽ bị đăng xuất.',
+    offline: 'Đổi mật khẩu cần có mạng. Hãy tới nơi có sóng rồi thử lại.',
+  },
   consent: {
     title: 'Đồng ý chia sẻ vị trí trong ca',
     intro:
