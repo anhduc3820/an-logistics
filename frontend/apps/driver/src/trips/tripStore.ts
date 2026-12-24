@@ -1,6 +1,6 @@
 import { type DriverTrip, type DriverTripsPage } from '../api/driverApi.js';
 import { localEffectEvents, readOwner, type TmsDriverDb } from '../db/driverDb.js';
-import { replayPendingEffects } from './localEffects.js';
+import { replayPendingEffects, TRIPS_OUTDATED_KEY } from './localEffects.js';
 
 export const TRIPS_CURSOR_KEY = 'tripsCursor';
 
@@ -88,6 +88,7 @@ export async function applyTripsPage(
       if (await isStale()) {
         return false;
       }
+      await db.meta.delete(TRIPS_OUTDATED_KEY);
       const nowIso = new Date().toISOString();
       for (const trip of page.trips) {
         await putTrip(db, trip, nowIso);

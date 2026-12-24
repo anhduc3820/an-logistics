@@ -66,4 +66,40 @@ describe('trang chủ theo quyền', () => {
     expect(boardKeys.map((key) => key[1])).toEqual(['home']);
     expect(keys).not.toContainEqual(['work-items']);
   });
+
+  it('SOS nêu tài xế và số gọi được ngay ở trang chủ (EP-007-R03)', async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === '/api/v1/work-items'
+            ? {
+                items: [
+                  {
+                    id: 'w1',
+                    type: 'SOS',
+                    severity: 'CRITICAL',
+                    status: 'OPEN',
+                    title: 'Tài xế bấm SOS',
+                    driverName: 'Tài xế Thử',
+                    driverPhone: '+84900000000',
+                  },
+                ],
+              }
+            : [],
+        response: new Response(null, { status: 200 }),
+      }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PermissionsProvider permissions={['trip.read']}>
+          <HomePage />
+        </PermissionsProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByRole('link', { name: '+84900000000' })).toHaveAttribute(
+      'href',
+      'tel:+84900000000',
+    );
+    expect(screen.getByText(/Tài xế Thử/)).toBeInTheDocument();
+  });
 });

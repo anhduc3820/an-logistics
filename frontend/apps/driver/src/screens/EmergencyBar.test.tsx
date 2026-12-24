@@ -59,6 +59,31 @@ describe('Nút SOS (DRV-08, Đ-19)', () => {
     );
   }, 10_000);
 
+  it('trạng thái ca đổi trong lúc giữ nút: theo trạng thái lúc gửi, không theo lúc nhấn (BR-28)', async () => {
+    const calls: string[] = [];
+    const bar = (name: string) => (
+      <EmergencyBar
+        db={db}
+        hotline=""
+        isOnline={false}
+        captureLocation={() => {
+          calls.push(name);
+          return Promise.resolve(null);
+        }}
+        onQueued={() => undefined}
+      />
+    );
+    const { rerender } = render(bar('lúc nhấn'));
+    fireEvent.pointerDown(sosButton());
+    rerender(bar('lúc gửi'));
+    await waitFor(
+      () => {
+        expect(calls).toEqual(['lúc gửi']);
+      },
+      { timeout: SOS_HOLD_MS + 2000 },
+    );
+  }, 10_000);
+
   it('Đ-19 lời nhắc gọi số trực còn sau khi mở lại ứng dụng và khi đã hết ca, tới khi bấm Đã hiểu', async () => {
     await raiseSos(db, null);
     await db.outbox.clear();

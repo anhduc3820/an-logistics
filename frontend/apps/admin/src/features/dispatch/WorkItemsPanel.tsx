@@ -7,6 +7,7 @@ import { Button, Card, Input, Modal, Popconfirm, Space, Table, Tag } from 'antd'
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useMe } from '../auth/useMe';
+import { DriverContact } from './DriverContact';
 import { UndeliveredEventDialog } from './UndeliveredEventDialog';
 import { DISPATCH_VI } from './vi';
 import { formatWorkItemTitle } from './workItemText';
@@ -18,24 +19,6 @@ const RETURN_MODES = ['ATTACH_TO_TRIP', 'REDELIVER', 'MANUAL'] as const;
 type ReturnMode = (typeof RETURN_MODES)[number];
 /** Việc này chỉ đóng khi thao tác của tài xế được nhập bù hoặc bỏ qua (Đ-62). */
 const UNDELIVERED = 'UndeliveredEvent';
-
-/** Gọi ai khi có SOS (Đ-66): ngoài ca không có chuyến để lần ra tài xế. */
-function DriverContact({ item }: { item: WorkItem }) {
-  if (item.driverName) {
-    return (
-      <div>
-        {item.driverName}
-        {item.driverPhone ? (
-          <>
-            {' · '}
-            <a href={`tel:${item.driverPhone}`}>{item.driverPhone}</a>
-          </>
-        ) : null}
-      </div>
-    );
-  }
-  return item.type === 'SOS' ? <div>{DISPATCH_VI.driverUnknown}</div> : null;
-}
 
 export function WorkItemsPanel() {
   const me = useMe().data;

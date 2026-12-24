@@ -15,6 +15,8 @@
 ## Việc cần xử lý
 Danh sách việc phát sinh: tài xế từ chối chuyến, chưa xem chuyến quá hạn, giao thiếu/thất bại, xung đột đồng bộ (tài xế gửi dữ liệu sau khi chuyến đã đổi), SOS. **Nhận việc** rồi **Đóng** kèm ghi chú. Với hàng còn trên xe: gắn vào chuyến đang chạy, giao lại, hoặc xử lý thủ công.
 
+Dòng **SOS** có tên tài xế và số điện thoại để gọi ngay, kể cả khi tài xế bấm ngoài ca; khi đó không có vị trí và thường không có chuyến. Cách xử lý: [truc-dem.md](truc-dem.md).
+
 ## Xe hỏng giữa đường
 Chọn chuyến đang chạy → **Chuyển chuyến** (chọn lý do nhóm sự cố): các điểm chưa làm sang chuyến nháp mới, chuyến cũ thành "Đã chuyển". Gán xe/tài xế khác và gửi.
 

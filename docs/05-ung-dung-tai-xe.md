@@ -176,7 +176,7 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 
 ## SOS (Đ-19)
 
-- Nút SOS cố định ở thanh dưới (cạnh mục `Chuyến` và `Ca của tôi`), giữ 2 giây để gửi; chạm ngắn chỉ hiện nhắc "Giữ 2 giây". SOS không mở trang riêng. Nút có ở trang chủ và màn hình chuyến của mọi tài xế đã đăng nhập, kể cả ngoài ca (Đ-60, DEC-03); biểu mẫu báo sự cố vẫn chỉ có trong ca. Khi máy chủ báo không có ca đang mở và không còn `TRIP_STARTED` trên máy, ứng dụng bỏ dấu "trong ca" lưu trên máy, nên SOS ngoài ca không đọc vị trí (BR-28).
+- Nút SOS cố định ở thanh dưới (cạnh mục `Chuyến` và `Ca của tôi`), giữ 2 giây để gửi; chạm ngắn chỉ hiện nhắc "Giữ 2 giây". SOS không mở trang riêng. Nút có ở trang chủ và màn hình chuyến của mọi tài xế đã đăng nhập, kể cả ngoài ca (Đ-60, DEC-03); biểu mẫu báo sự cố vẫn chỉ có trong ca. Khi máy chủ báo không có ca đang mở và không còn `TRIP_STARTED` trên máy, ứng dụng bỏ dấu "trong ca" lưu trên máy và chưa tính chuyến đang chạy trên máy là "trong ca" cho tới khi tải lại chuyến hoặc tài xế bắt đầu chuyến mới, nên SOS ngoài ca không đọc vị trí (BR-28).
 - Số `sos.hotline` tải về qua `/driver/bootstrap` và lưu trong `meta`. Gửi SOS xong, ứng dụng luôn hiện nút lớn "Gọi trực ngay" (`tel:`) cho tới khi tài xế bấm "Đã hiểu"; số trực vẫn gọi được ở mục `Ca của tôi` (Đ-57).
 - Lời báo sau khi bấm theo kết quả thật, kể cả sau khi mở lại ứng dụng (Đ-66), luôn kèm nút gọi:
   - "đang gửi": chưa ai trả lời và chưa quá 30 giây từ lúc bấm; lúc này chưa có nút "Đã hiểu";

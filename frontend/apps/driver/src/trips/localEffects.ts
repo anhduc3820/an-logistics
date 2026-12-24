@@ -18,6 +18,8 @@ export interface EffectEvent {
 
 /** Có khi máy này đã bắt đầu chuyến mà chưa kết thúc ca (BR-27). */
 export const LOCAL_SHIFT_KEY = 'localShiftOpenedAt';
+/** Máy chủ vừa báo không có ca: chuyến trên máy có thể đã cũ, chưa tính là trong ca tới khi tải lại chuyến (BR-28). */
+export const TRIPS_OUTDATED_KEY = 'tripsOutdated';
 
 /** Thứ hạng trạng thái điểm: chỉ tiến, không lùi (BR-11: đến muộn không kéo điểm về trạng thái cũ). */
 const STOP_RANK: Record<string, number> = {
@@ -160,6 +162,7 @@ export async function applyLocalEffect(db: TmsDriverDb, ev: EffectEvent): Promis
         await db.trips.update(tripId, { data: { ...trip.data, odometerStartKm: startKm } });
       }
       await db.meta.put({ key: LOCAL_SHIFT_KEY, value: ev.deviceTime });
+      await db.meta.delete(TRIPS_OUTDATED_KEY);
       await promoteNextStop(db, tripId);
       return;
     }

@@ -1,7 +1,7 @@
 import { ApiError } from '@tms/api-client';
 import { type DriverBootstrapData, fetchBootstrap, fetchMe } from '../api/driverApi.js';
 import { eventsOf, type TmsDriverDb } from '../db/driverDb.js';
-import { LOCAL_SHIFT_KEY } from '../trips/localEffects.js';
+import { LOCAL_SHIFT_KEY, TRIPS_OUTDATED_KEY } from '../trips/localEffects.js';
 import { claimLocalTrips, forgetSession, loadCachedSession } from './sessionCache.js';
 
 export const COMPANY_ID_KEY = 'companyId';
@@ -16,12 +16,14 @@ function screenFor(bootstrap: DriverBootstrapData): 'home' | 'consent' {
 }
 
 /**
- * Máy chủ báo không có ca (ca tự đóng, BR-27): bỏ dấu "trong ca" trên máy để không đọc vị trí ngoài ca (BR-28). Còn
- * `TRIP_STARTED` trên máy thì ca sẽ mở khi nó tới máy chủ, nên giữ dấu.
+ * Máy chủ báo không có ca (ca tự đóng, BR-27): bỏ dấu "trong ca" trên máy để không đọc vị trí ngoài ca (BR-28), và
+ * chưa tin chuyến đang chạy trên máy cho tới khi tải lại chuyến. Còn `TRIP_STARTED` trên máy thì ca sẽ mở khi nó tới
+ * máy chủ, nên giữ dấu.
  */
 async function dropClosedShift(db: TmsDriverDb, userId: string): Promise<void> {
   if (!(await eventsOf(db, userId)).some((ev) => ev.type === 'TRIP_STARTED')) {
     await db.meta.delete(LOCAL_SHIFT_KEY);
+    await db.meta.put({ key: TRIPS_OUTDATED_KEY, value: '1' });
   }
 }
 

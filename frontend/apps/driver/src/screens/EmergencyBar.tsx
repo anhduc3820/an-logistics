@@ -92,6 +92,11 @@ export function EmergencyBar({
   const [holding, setHolding] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hintRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Ca có thể đóng hoặc mở trong lúc giữ nút: dùng bản mới nhất lúc gửi (BR-28)
+  const captureRef = useRef(captureLocation);
+  useEffect(() => {
+    captureRef.current = captureLocation;
+  }, [captureLocation]);
 
   useEffect(
     () => () => {
@@ -109,7 +114,7 @@ export function EmergencyBar({
   const send = async () => {
     // Không chờ định vị (tab 5): quá hạn ngắn thì gửi không kèm toạ độ
     const location = await Promise.race([
-      captureLocation().catch(() => null),
+      captureRef.current().catch(() => null),
       new Promise<null>((resolve) => setTimeout(resolve, SOS_LOCATION_WAIT_MS, null)),
     ]);
     try {
