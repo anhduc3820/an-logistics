@@ -53,3 +53,20 @@ Open issues:
 - `seed-year.sql` creates no settlement copies, so `v_check_trip_km` reports every simulated trip. This matters only where that seed is loaded, for example before a load test.
 
 Next task: none; `/review-plan EP-006`
+
+## Batch 3 · 2026-12-24 · findings R01, R02 (T03) · commits "ENG-109" and "ENG-106" of this date
+
+| Finding | Files changed | Tests (command, result line) |
+| --- | --- | --- |
+| EP-006-R01 | `TransferTripUseCase`: calls `TripPlanning.requireActiveOrders` after the trip lock and before the first write; tabs 1, 4, Đ-65 | `PlanningRaceIT`: 10 run, 2 failures before the correction; then 40 run, 0 failures, with `TripTransferIT`, `TripDispatchIT`, `TripEditingIT`, `LateCancelIT` |
+| EP-006-R02 | `FieldErrorsAlert.tsx`: the key contains the index | `ui.test.tsx`: 1 failed before the correction, then 5 passed |
+
+Full suites: `./mvnw -o verify -DskipITs`: 1101 run, 0 failures, BUILD SUCCESS. `pnpm verify`: exit 0.
+
+Decision: the owner approved on 2026-12-24 that a transfer is refused like a dispatch. The dispatcher can repeat it: the cancellation removes all pending tasks of the order, also when goods are on board.
+
+Deviations from the plan: transfer now locks orders, which T03 did not name. It still locks no truck or driver (V05).
+
+Open issues: the remaining `*IT` run in CI.
+
+Next task: none; `/review-plan EP-006`

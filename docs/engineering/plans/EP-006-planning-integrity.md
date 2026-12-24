@@ -11,7 +11,7 @@
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: f0155c2748a1
 - Implementation: DONE
-- Review: NOT_REVIEWED
+- Review: APPROVED_WITH_CONDITIONS
 
 ## 1. Objective
 
@@ -119,11 +119,11 @@ First tests that show the races, then locks in the order trip, orders by ID, res
 - Tests: TC-106-I1, TC-106-I2 (section 8)
 - Acceptance criteria:
   - [ ] EP-006-T01-AC1: 20 consecutive CI runs of the new tests give the same result
-  - [ ] EP-006-T01-AC2: The helper is described in `docs/09-quy-chuan-phat-trien.md` with one example
+  - [x] EP-006-T01-AC2: The helper is described in `docs/09-quy-chuan-phat-trien.md` with one example
 
 ### EP-006-T02 · Lock truck, trailer and driver while assigning
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-108](../../improvement-plan/03-engineering-backlog.md#eng-108--lock-truck-trailer-and-driver-while-assigning) · Dispatch · size S · gate G1
 - Priority: P2
 - Depends on: EP-006-T01
@@ -136,8 +136,8 @@ First tests that show the races, then locks in the order trip, orders by ID, res
   - `lockResources` first sets `lock_timeout` to 5 s for this transaction (`set_config(…, true)`). `GlobalExceptionHandler` answers 503 `SERVICE_UNAVAILABLE` for SQLState `55P03` and `40P01`, found in the cause chain, as `execution/application/TemporaryFailure.java` does: which Spring exception `55P03` becomes is NEEDS_VERIFICATION (corrected: EP-006-V04).
 - Tests: TC-108-I1, TC-108-I2, TC-108-I3 (section 8)
 - Acceptance criteria:
-  - [ ] EP-006-T02-AC1: Of two parallel overlapping assignments, exactly one succeeds without a warning
-  - [ ] EP-006-T02-AC2: A lock that is not free within the time limit gives 503 with `Retry-After`, and nothing is written (added: EP-006-V04)
+  - [x] EP-006-T02-AC1: Of two parallel overlapping assignments, exactly one succeeds without a warning
+  - [x] EP-006-T02-AC2: A lock that is not free within the time limit gives 503 with `Retry-After`, and nothing is written (added: EP-006-V04)
 
 ### EP-006-T03 · Lock orders while planning and check them again at dispatch
 
@@ -153,12 +153,12 @@ First tests that show the races, then locks in the order trip, orders by ID, res
   - The same `lock_timeout` as in T02.
 - Tests: TC-109-I1, TC-109-I2, TC-109-I3 (section 8)
 - Acceptance criteria:
-  - [ ] EP-006-T03-AC1: The query "CANCELLED orders with an active task" returns 0 after all race tests
-  - [ ] EP-006-T03-AC2: Of two trips planned in parallel from the same orders, one is created and the other gets 422 `ORDER_NOT_ASSIGNABLE`, without a deadlock (added: EP-006-V03)
+  - [x] EP-006-T03-AC1: The query "CANCELLED orders with an active task" returns 0 after all race tests
+  - [x] EP-006-T03-AC2: Of two trips planned in parallel from the same orders, one is created and the other gets 422 `ORDER_NOT_ASSIGNABLE`, without a deadlock (added: EP-006-V03)
 
 ### EP-006-T04 · Ask for new warnings again at dispatch
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-301](../../improvement-plan/03-engineering-backlog.md#eng-301--ask-for-new-warnings-again-at-dispatch) · Dispatch · size S · gate G1
 - Priority: P2
 - Depends on: EP-006-T03
@@ -171,8 +171,8 @@ First tests that show the races, then locks in the order trip, orders by ID, res
   - `TripDrawer`: the button of the warning panel calls `save.mutate`, whichever call failed (`TripDrawer.tsx:151,202`). After a refused dispatch it must send the dispatch again with the codes, not save the trip. An old error of one call must not hide the other. The recall request must not carry the new field, because unknown fields are refused (corrected: EP-006-V08).
 - Tests: TC-301-U1, TC-301-U2, TC-301-I1, TC-301-I2 (section 8)
 - Acceptance criteria:
-  - [ ] EP-006-T04-AC1: No trip is dispatched with a warning that nobody acknowledged
-  - [ ] EP-006-T04-AC2: A code acknowledged at dispatch is not asked again after a recall or an edit, while truck and driver stay the same (added: EP-006-V07)
+  - [x] EP-006-T04-AC1: No trip is dispatched with a warning that nobody acknowledged
+  - [x] EP-006-T04-AC2: A code acknowledged at dispatch is not asked again after a recall or an edit, while truck and driver stay the same (added: EP-006-V07)
 
 ### EP-006-T05 · Nightly consistency check
 
@@ -193,7 +193,7 @@ First tests that show the races, then locks in the order trip, orders by ID, res
   - CI step after Playwright (new command of `e2e-stack.sh`): wait until the outbox is empty, then fail when a view returns a row (corrected: EP-006-V11).
 - Tests: TC-111-I1, TC-111-I2, TC-111-I3, TC-111-C1, TC-111-C2 (section 8)
 - Acceptance criteria:
-  - [ ] EP-006-T05-AC1: All five counts are 0 on the data left behind by the end-to-end suite
+  - [x] EP-006-T05-AC1: All five counts are 0 on the data left behind by the end-to-end suite
   - [ ] EP-006-T05-AC2: The metrics are visible, and an alarm exists for a count above 0
 
 ## 8. Testing Strategy
@@ -235,7 +235,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: `feat/ENG-106-planning-integrity`
 - Changed files: see the implementation report
 - Blockers: -
-- Next action: `/review-plan EP-006`. Nothing is committed yet; the rows `CI_PENDING` need a PR
+- Next action: `/review-plan EP-006`, second round: check EP-006-R01 and R02 and the CI run of the new commit. After that the owner decides on EP-006-T01-AC1 (20 runs of `PlanningRaceIT` in CI). EP-006-T05-AC2 waits for AWS (P03, V14)
 
 ## 11. Test Evidence
 
@@ -258,35 +258,47 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-24 | EP-006-T05 | `./mvnw -o verify -DskipITs` (all tasks) | PASS | `Tests run: 1101, Failures: 0, Errors: 0`, BUILD SUCCESS |
 | 2026-12-24 | EP-006-T05 | `pnpm verify` (all tasks) | PASS | exit 0; admin 114, driver 242, domain 9, ui 4, api-client 3 passed |
 | 2026-12-24 | EP-006-T05 | All `*IT`, in the two shards of `pr.yml` (same way) | PASS | `Tests run: 159` and `Tests run: 1101`, 0 failures, 0 errors; `api/openapi.yaml` unchanged |
+| 2026-12-24 | EP-006-T05 | `bash infra/ci/e2e-stack.sh check` after Playwright in the CI job `e2e` (TC-111-C1) | PASS | five views empty after 21 flows; [run](https://github.com/anhduc3820/an-logistics/actions/runs/51484239811), commit 13b5c26 |
+| 2026-12-24 | EP-006-T04 | Playwright flows in the CI job `e2e` | PASS | `21 passed`; [run](https://github.com/anhduc3820/an-logistics/actions/runs/51484239811) |
+| 2026-12-24 | EP-006-T05 | `./mvnw -B verify` in CI, both shards, and all other jobs of pull request 117 | PASS | 159 and 1101 `*IT`, 0 failures; [run](https://github.com/anhduc3820/an-logistics/actions/runs/51484239811), second attempt: in the first the job `containers` could not download Maven |
+| 2026-12-24 | EP-006-T03 | `PlanningRaceIT` with the two transfer tests for R01 (Failsafe in a JDK 25 container on the WSL Docker) | FAIL | `Tests run: 10, Failures: 2`; before the correction, shows R01 |
+| 2026-12-24 | EP-006-T03 | `PlanningRaceIT` with the two transfer tests for R01 (Failsafe in a JDK 25 container on the WSL Docker) | PASS | run again after the correction, with `TripTransferIT`, `TripDispatchIT`, `TripEditingIT`, `LateCancelIT`: `Tests run: 40, Failures: 0, Errors: 0` |
+| 2026-12-24 | EP-006-T03 | `npx vitest run` in `frontend/packages/ui` (R02) | PASS | 5 passed; with the old `FieldErrorsAlert` 1 failed, "two children with the same key" |
+| 2026-12-24 | EP-006-T03 | `./mvnw -o verify -DskipITs` and `pnpm verify`, after R01 and R02 | PASS | `Tests run: 1101, Failures: 0, Errors: 0`, BUILD SUCCESS; exit 0, ui 5 passed |
+| 2026-12-24 | EP-006-T03 | All CI jobs of pull request 117 on the commit with R01 and R02 | CI_PENDING | – |
 
 ## 12. Review Findings
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
-| EP-006-V01 | MAJOR | FIXED | T01: latches alone hang once the locks exist; the helper must see a waiting session. Condition: the same tests run in EP-006-T01 and again after EP-006-T02 and EP-006-T03 |
-| EP-006-V02 | MAJOR | FIXED | T01: only one of the two orders of T-06 shows the violation today. Condition: TC-106-I2 in EP-006-T01 |
-| EP-006-V03 | MAJOR | FIXED | T03: shared locks leave a deadlock between two trips planned from the same orders. Condition: TC-109-I3 in EP-006-T03 |
-| EP-006-V04 | MAJOR | FIXED | T02: no lock timeout exists, and a failed lock gives 500. Condition: TC-108-I3 in EP-006-T02 |
+| EP-006-V01 | MAJOR | CLOSED | T01: latches alone hang once the locks exist; the helper must see a waiting session. Condition: the same tests run in EP-006-T01 and again after EP-006-T02 and EP-006-T03 |
+| EP-006-V02 | MAJOR | CLOSED | T01: only one of the two orders of T-06 shows the violation today. Condition: TC-106-I2 in EP-006-T01 |
+| EP-006-V03 | MAJOR | CLOSED | T03: shared locks leave a deadlock between two trips planned from the same orders. Condition: TC-109-I3 in EP-006-T03 |
+| EP-006-V04 | MAJOR | CLOSED | T02: no lock timeout exists, and a failed lock gives 500. Condition: TC-108-I3 in EP-006-T02 |
 | EP-006-V05 | MINOR | CLOSED | T02: transfer assigns no resources, so it needs no lock |
-| EP-006-V06 | MAJOR | FIXED | T04 changes Đ-38 item 4; project owner 2026-12-24: ask for acknowledgement. Condition: tabs 2 and 4 and a new Đ-xx in EP-006-T04 |
-| EP-006-V07 | MAJOR | FIXED | T04: an acknowledgement stored at dispatch is never read again, and the comparison would exist twice. Condition: TC-301-I2 in EP-006-T04 |
-| EP-006-V08 | MAJOR | FIXED | T04: the warning button of the drawer saves the trip instead of dispatching. Condition: TC-301-U2 in EP-006-T04 |
-| EP-006-V09 | MAJOR | FIXED | T05: late cancellations and acknowledged overlaps would raise an alarm every night. Condition: TC-111-I3 in EP-006-T05 |
-| EP-006-V10 | MAJOR | FIXED | T05: the 60-day limit hides the oldest lost orders, and "waiting" was not defined. Condition: TC-111-I3 in EP-006-T05 |
-| EP-006-V11 | MAJOR | FIXED | T05: AC1 would always pass, because end-to-end data is younger than 15 minutes, and no step ran the check. Condition: TC-111-C1 in EP-006-T05 |
-| EP-006-V12 | MAJOR | FIXED | T05: statement lines add up the km of several trips and cannot be compared per trip. Condition: TC-111-I1 in EP-006-T05 |
+| EP-006-V06 | MAJOR | CLOSED | T04 changes Đ-38 item 4; project owner 2026-12-24: ask for acknowledgement. Condition: tabs 2 and 4 and a new Đ-xx in EP-006-T04 |
+| EP-006-V07 | MAJOR | CLOSED | T04: an acknowledgement stored at dispatch is never read again, and the comparison would exist twice. Condition: TC-301-I2 in EP-006-T04 |
+| EP-006-V08 | MAJOR | CLOSED | T04: the warning button of the drawer saves the trip instead of dispatching. Condition: TC-301-U2 in EP-006-T04 |
+| EP-006-V09 | MAJOR | CLOSED | T05: late cancellations and acknowledged overlaps would raise an alarm every night. Condition: TC-111-I3 in EP-006-T05 |
+| EP-006-V10 | MAJOR | CLOSED | T05: the 60-day limit hides the oldest lost orders, and "waiting" was not defined. Condition: TC-111-I3 in EP-006-T05 |
+| EP-006-V11 | MAJOR | CLOSED | T05: AC1 would always pass, because end-to-end data is younger than 15 minutes, and no step ran the check. Condition: TC-111-C1 in EP-006-T05 |
+| EP-006-V12 | MAJOR | CLOSED | T05: statement lines add up the km of several trips and cannot be compared per trip. Condition: TC-111-I1 in EP-006-T05 |
 | EP-006-V13 | MINOR | CLOSED | T05: the cited migration has no grants; default privileges are enough |
 | EP-006-V14 | MAJOR | OPEN | T05: AC2 needs AWS, which is blocked (P03); alarm, Terraform file and a sign of missing runs were not planned. Condition: TC-111-C2 in EP-006-T05, and proof on staging before EP-006-T05 is accepted |
 | EP-006-V15 | MINOR | CLOSED | T02, T03 and T04 change the same files; dependencies and missing files added |
 | EP-006-V16 | INFO | OPEN | T04: acknowledgement is per code (Đ-27), not per resource |
 | EP-006-V17 | MINOR | CLOSED | The code of EP-005 was not on `master`; merged with PR 116 (`1ba5812`), same content as the verified commit |
 | EP-006-V18 | MINOR | CLOSED | Section 3: `CodeGeneratorIT` already uses parallel transactions |
+| EP-006-R01 | MINOR | FIXED | T03: an order cancelled while its trip is being transferred stays `PENDING` on the new trip. Dispatch refuses it and the nightly check reports it. Corrected: the transfer locks the orders and refuses (Đ-65) |
+| EP-006-R02 | MINOR | FIXED | T03: `FieldErrorsAlert` builds the same React key for two cancelled orders |
+| EP-006-R03 | INFO | OPEN | T05: with several app instances an old count above 0 would stay on the instance that did not run the next check |
+| EP-006-R04 | INFO | OPEN | The pull request adds about 1900 lines, far above the limit of 400 |
 
 ## 13. Final Acceptance
 
 - [ ] All tasks are ACCEPTED or dropped with agreement
 - [ ] Every acceptance criterion is VERIFIED
-- [ ] CI is green: <link>
+- [x] CI is green: [run of commit 13b5c26](https://github.com/anhduc3820/an-logistics/actions/runs/51484239811)
 - [ ] No BLOCKER, CRITICAL or MAJOR finding is open
-- [ ] Specification and `api/openapi.yaml` match the code
+- [x] Specification and `api/openapi.yaml` match the code
 - Accepted by: -
