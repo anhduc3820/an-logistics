@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.identity.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -40,7 +41,9 @@ class MeController {
     @PostMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @UseCaseEndpoint(ChangeOwnPasswordUseCase.class)
-    void changePassword(@Valid @RequestBody ChangePasswordRequest body) {
-        changeOwnPassword.handle(new ChangeOwnPasswordUseCase.Command(body.currentPassword(), body.newPassword()));
+    void changePassword(@Valid @RequestBody ChangePasswordRequest body, HttpServletRequest request) {
+        var session = request.getSession(false);
+        changeOwnPassword.handle(new ChangeOwnPasswordUseCase.Command(
+                body.currentPassword(), body.newPassword(), session != null ? session.getId() : ""));
     }
 }

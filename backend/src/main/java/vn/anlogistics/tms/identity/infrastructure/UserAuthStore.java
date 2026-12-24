@@ -61,6 +61,19 @@ public class UserAuthStore {
                 .optional();
     }
 
+    public Optional<AuthUserRow> findByIdForUpdate(UUID companyId, UUID userId) {
+        return jdbc.sql("""
+                        select id, company_id, phone, full_name, password_hash, must_change_password,
+                               status, failed_login_count, locked_until, version
+                        from identity.users
+                        where company_id = :companyId and id = :id
+                        for update""")
+                .param("companyId", companyId)
+                .param("id", userId)
+                .query(UserAuthStore::mapRow)
+                .optional();
+    }
+
     public void recordFailedLogin(UUID userId, int newCount, @Nullable Instant lockedUntil, Instant now) {
         jdbc.sql("""
                         update identity.users

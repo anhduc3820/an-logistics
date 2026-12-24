@@ -13,6 +13,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -27,6 +28,8 @@ import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfFilter;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.databind.json.JsonMapper;
@@ -138,10 +141,28 @@ class SecurityConfig {
     }
 
     /**
-     * Kiểm tra phiên đã bị thu hồi ({@code 401 SESSION_REVOKED}) và cập nhật {@code last_seen_at} tối đa 5 phút/lần
+     * Kiểm tra phiên đã bị thu hồi ({@code 401 SESSION_REVOKED}), buộc đổi mật khẩu do quản trị đặt
+     * ({@code 403 PASSWORD_CHANGE_REQUIRED}, Đ-67) và cập nhật {@code last_seen_at} tối đa 5 phút/lần
      * (tab 7, Đ-13).
      */
     static final class SessionTrackingFilter extends OncePerRequestFilter {
+        private static final RequestMatcher API = path(null, "/api/v1/**");
+        private static final RequestMatcher LOGIN = path(HttpMethod.POST, "/api/v1/auth/login");
+
+        /** Đủ để đổi mật khẩu, ra khỏi phiên, và không làm mất việc hay SOS tài xế đã ghi trên máy. */
+        private static final RequestMatcher BEFORE_PASSWORD_CHANGE = new OrRequestMatcher(
+                path(HttpMethod.GET, "/api/v1/me"),
+                path(HttpMethod.POST, "/api/v1/me/password"),
+                LOGIN,
+                path(HttpMethod.POST, "/api/v1/auth/logout"),
+                path(HttpMethod.POST, "/api/v1/driver/events:batch"),
+                path(HttpMethod.POST, "/api/v1/driver/events/undeliverable"),
+                path(HttpMethod.POST, "/api/v1/driver/uploads"));
+
+        private static RequestMatcher path(@Nullable HttpMethod method, String pattern) {
+            return PathPatternRequestMatcher.withDefaults().matcher(method, pattern);
+        }
+
         private final UserSessionStore sessionStore;
         private final SecurityProperties properties;
         private final Clock clock;
@@ -162,20 +183,26 @@ class SecurityConfig {
             var auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.getPrincipal() instanceof TmsUserPrincipal principal) {
                 var primaryId = principal.sessionPrimaryId();
-                if (primaryId != null && !primaryId.isBlank()) {
-                    if (sessionStore.isRevoked(primaryId)) {
-                        SecurityContextHolder.clearContext();
-                        var session = request.getSession(false);
-                        if (session != null) {
-                            session.invalidate();
-                        }
-                        writeProblem(response, ErrorCode.SESSION_REVOKED, json);
-                        return;
+                var state = sessionStore.stateOf(principal.userId(), primaryId);
+                if (state.revoked()) {
+                    SecurityContextHolder.clearContext();
+                    var session = request.getSession(false);
+                    if (session != null) {
+                        session.invalidate();
                     }
+                    writeProblem(response, ErrorCode.SESSION_REVOKED, json);
+                    return;
+                }
+                if (state.mustChangePassword() && API.matches(request) && !BEFORE_PASSWORD_CHANGE.matches(request)) {
+                    writeProblem(response, ErrorCode.PASSWORD_CHANGE_REQUIRED, json);
+                    return;
+                }
+                if (primaryId != null && !primaryId.isBlank()) {
                     sessionStore.touchIfStale(primaryId, clock.instant().minus(properties.lastSeenUpdateInterval()));
                 }
-            } else {
-                // Phiên đã bị thu hồi và xoá khỏi shared.spring_session: kiểm tra cookie SESSION trong user_sessions
+            } else if (!LOGIN.matches(request)) {
+                // Phiên đã bị thu hồi và xoá khỏi shared.spring_session: kiểm tra cookie SESSION trong user_sessions.
+                // Trừ đăng nhập, nếu không máy còn giữ cookie đó sẽ không đăng nhập lại được (Đ-67)
                 var cookieSessionId = extractSessionIdFromCookie(request);
                 if (cookieSessionId != null && sessionStore.isRevoked(cookieSessionId)) {
                     writeProblem(response, ErrorCode.SESSION_REVOKED, json);
