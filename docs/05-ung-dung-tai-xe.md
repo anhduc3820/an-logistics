@@ -86,7 +86,7 @@ Mọi sự kiện có các trường chung `eventId`, `type`, `tripId`, `stopId?
 | `STOP_DEPARTED` | – | Điểm đã kết thúc | Ghi `departed_at` |
 | `TRIP_COMPLETED` | `odometerKm`, `odometerPhotoKey`, `odometerBroken` | Chuyến `IN_PROGRESS` hoặc `TRANSFERRED`; mọi điểm đã kết thúc (điểm `TRANSFERRED` tính là đã kết thúc, Đ-04) | Chuyến `COMPLETED`; phát `TripCompleted`. Việc của điểm `SKIPPED` về chờ điều phối (tab 2, Đ-60); ứng dụng liệt kê các điểm này và hỏi lại trước khi cho kết thúc |
 | `INCIDENT_REPORTED` | `incidentType`, `note`, `photoKeys[]` | Đang trong ca | Incident + việc cần xử lý |
-| `SOS_RAISED` | `note?` | Đang trong ca | Việc cần xử lý mức `CRITICAL`, đẩy ngay tới mọi người có quyền `workitem.handle` và danh sách trực; leo thang nếu chưa ai nhận (Đ-19). **Chưa hiện thực (Đ-60, ENG-013):** ngoài ca cũng nhận, đánh dấu là ngoài ca và không kèm vị trí; `INCIDENT_REPORTED` vẫn cần đang trong ca |
+| `SOS_RAISED` | `note?` | Luôn nhận, kể cả ngoài ca (Đ-60, DEC-03) | Việc cần xử lý mức `CRITICAL`, đẩy ngay tới mọi người có quyền `workitem.handle` và danh sách trực; leo thang nếu chưa ai nhận (Đ-19). Ngoài ca thì gắn cờ `outside_shift`, không lưu vị trí (BR-28), tiêu đề việc nói hệ thống không có ca đang mở. `INCIDENT_REPORTED` vẫn cần đang trong ca |
 | `SHIFT_ENDED` | – | Không còn chuyến `IN_PROGRESS` | Đóng ca, ngừng nhận vị trí điện thoại |
 | `LOCATION_SAMPLES` | `points[{t, lat, lon, accuracyM}]` | Đang trong ca, có đồng ý (BR-28) | `execution` chuyển tiếp qua sự kiện `PhoneLocationsRecorded`; `tracking` ghi vào `location_points` nguồn `PHONE` nếu còn đồng ý (Đ-24); không lưu trong `driver_events` |
 
@@ -127,7 +127,7 @@ POST /api/v1/driver/events:batch
 | `result` | Ý nghĩa | Ứng dụng làm gì |
 | --- | --- | --- |
 | `APPLIED` | Đã ghi và áp dụng | Xoá khỏi hàng chờ |
-| `APPLIED_WITH_FLAGS` | Đã ghi, kèm cờ (`geofence_mismatch`, `clock_skew`, `out_of_order`) | Xoá khỏi hàng chờ |
+| `APPLIED_WITH_FLAGS` | Đã ghi, kèm cờ (`geofence_mismatch`, `clock_skew`, `out_of_order`, `outside_shift`) | Xoá khỏi hàng chờ |
 | `DUPLICATE` | `eventId` đã nhận trước đó | Xoá khỏi hàng chờ |
 | `CONFLICT` | Đã ghi nhưng xung đột với thay đổi của điều phối; việc cần xử lý đã được tạo (BR-16) | Xoá khỏi hàng chờ, hiện thông báo "Điều phối sẽ kiểm tra" |
 | `REJECTED` | Không hợp lệ vì lỗi của ứng dụng (thiếu trường, ảnh chưa có trên S3), hoặc máy chủ gặp lỗi không lường trước với riêng sự kiện này (`reasonCode` là `INTERNAL_ERROR`, Đ-61). **Không lưu** vào `driver_events`, nên gửi lại cùng `eventId` sau khi sửa vẫn được xử lý (Đ-02) | Giữ lại, đánh dấu lỗi, gửi log qua `POST /driver/client-logs` (Đ-10); không tự xoá để không mất dữ liệu |
@@ -152,7 +152,7 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 
 Ảnh bị máy chủ hoặc S3 từ chối mà dữ liệu còn nguyên thì được gửi lại chính ảnh cũ: ngay khi tài xế bấm "Đồng bộ ngay", tự động tối đa mỗi giờ một lần, vì có thể lỗi nằm ở máy chủ. Lần gửi lại gặp bất kỳ lỗi nào cũng tính là một lần thử và không bắt các sự kiện khác phải chờ. Gửi được thì sự kiện trở lại hàng chờ. Chỉ ảnh hỏng dữ liệu là bắt buộc chụp lại.
 
-Ảnh `FAILED` được nêu tên điểm hoặc chuyến ở trang chủ và trong chuyến, kèm nút chụp lại (chữ ký thì ký lại). Ảnh bắt đầu chuyến hiện ở mọi chuyến, vì thiếu `TRIP_STARTED` thì máy chủ chưa mở ca, không nhận SOS và vị trí. Ảnh mới thay ảnh cũ trong đúng sự kiện đó, sự kiện chờ gửi lại khi không còn ảnh nào hỏng. `deviceTime` của sự kiện giữ nguyên, nên Proof ghi giờ của thao tác gốc; giờ in trên ảnh là giờ chụp lại thật. Văn phòng được báo việc đang thiếu ảnh ngay (Đ-62).
+Ảnh `FAILED` được nêu tên điểm hoặc chuyến ở trang chủ và trong chuyến, kèm nút chụp lại (chữ ký thì ký lại). Ảnh bắt đầu chuyến hiện ở mọi chuyến, vì thiếu `TRIP_STARTED` thì máy chủ chưa mở ca và không nhận vị trí, kể cả vị trí của SOS. Ảnh mới thay ảnh cũ trong đúng sự kiện đó, sự kiện chờ gửi lại khi không còn ảnh nào hỏng. `deviceTime` của sự kiện giữ nguyên, nên Proof ghi giờ của thao tác gốc; giờ in trên ảnh là giờ chụp lại thật. Văn phòng được báo việc đang thiếu ảnh ngay (Đ-62).
 
 ## Vị trí điện thoại
 
@@ -176,10 +176,15 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 
 ## SOS (Đ-19)
 
-- Nút SOS cố định ở thanh dưới (cạnh mục `Chuyến` và `Ca của tôi`), giữ 2 giây để gửi; chạm ngắn chỉ hiện nhắc "Giữ 2 giây". SOS không mở trang riêng, chỉ hiện khi đang trong ca (Đ-57).
+- Nút SOS cố định ở thanh dưới (cạnh mục `Chuyến` và `Ca của tôi`), giữ 2 giây để gửi; chạm ngắn chỉ hiện nhắc "Giữ 2 giây". SOS không mở trang riêng. Nút có ở trang chủ và màn hình chuyến của mọi tài xế đã đăng nhập, kể cả ngoài ca (Đ-60, DEC-03); biểu mẫu báo sự cố vẫn chỉ có trong ca. Khi máy chủ báo không có ca đang mở và không còn `TRIP_STARTED` trên máy, ứng dụng bỏ dấu "trong ca" lưu trên máy, nên SOS ngoài ca không đọc vị trí (BR-28).
 - Số `sos.hotline` tải về qua `/driver/bootstrap` và lưu trong `meta`. Gửi SOS xong, ứng dụng luôn hiện nút lớn "Gọi trực ngay" (`tel:`) cho tới khi tài xế bấm "Đã hiểu"; số trực vẫn gọi được ở mục `Ca của tôi` (Đ-57).
+- Lời báo sau khi bấm theo kết quả thật, kể cả sau khi mở lại ứng dụng (Đ-66), luôn kèm nút gọi:
+  - "đang gửi": chưa ai trả lời và chưa quá 30 giây từ lúc bấm; lúc này chưa có nút "Đã hiểu";
+  - "đã tới văn phòng": máy chủ đã nhận SOS, hoặc văn phòng đã xác nhận qua `events/undeliverable`;
+  - "chưa gửi được, hãy gọi": máy biết mình mất mạng, một lần gửi đã không thành, hoặc quá 30 giây.
+  - Chưa khai `sos.hotline` thì lời báo nhắc gọi văn phòng và không có nút gọi.
 - Nếu mất sóng lúc bấm SOS: sự kiện vẫn vào hàng chờ, màn hình báo "Chưa gửi được – hãy gọi số trực" và hiện nút gọi ngay, không chờ đồng bộ.
-- SOS được gửi đầu tiên và một mình, trước ảnh và các sự kiện khác. Lỗi mạng, lỗi máy chủ hay `INTERNAL_ERROR` không đưa SOS ra khỏi hàng chờ; ứng dụng thử lại sau mỗi 20 giây và không bao giờ cách ly SOS. Nếu máy chủ từ chối theo quy tắc (ví dụ ca chưa mở vì `TRIP_STARTED` còn trên máy), SOS được gửi lại một mình ở đúng chỗ của nó trong hàng chờ; chỉ lời từ chối ở đó, khi không còn `TRIP_STARTED` trên máy, mới là kết quả cuối (`REJECTED`).
+- SOS được gửi đầu tiên và một mình, trước ảnh và các sự kiện khác. Lỗi mạng, lỗi máy chủ hay `INTERNAL_ERROR` không đưa SOS ra khỏi hàng chờ; ứng dụng thử lại sau mỗi 20 giây và không bao giờ cách ly SOS. SOS gửi khi `TRIP_STARTED` còn trên máy được nhận ngay với cờ `outside_shift` và không có vị trí. Nếu máy chủ vẫn từ chối theo quy tắc (máy chủ bản cũ), SOS được gửi lại một mình ở đúng chỗ của nó trong hàng chờ; chỉ lời từ chối ở đó, khi không còn `TRIP_STARTED` trên máy, mới là kết quả cuối (`REJECTED`).
 - Mỗi khi máy chủ trả lời mà không nhận SOS, vì bất kỳ lý do gì, ứng dụng báo văn phòng ngay qua `events/undeliverable`, trước ảnh và mọi sự kiện khác. SOS được đánh dấu đã báo, ở lại máy và vẫn được gửi tiếp. Văn phòng có thể nhận hai báo động cho một SOS; điều đó chấp nhận được, thiếu báo động thì không (Đ-62).
 - Màn hình "Cần cập nhật ứng dụng" không dừng SOS: ứng dụng vẫn gửi SOS của người đang đăng nhập mỗi 20 giây tới khi máy chủ nhận hoặc văn phòng xác nhận, và hiện số trực khi còn SOS trên máy hoặc tài xế chưa bấm "Đã hiểu". Việc chưa bấm "Đã hiểu" và số trực nằm riêng trong `meta`, không mất khi hết phiên.
 

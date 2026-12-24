@@ -310,7 +310,6 @@ export function DriverHomeScreen({
 
       <EmergencyBar
         db={driverDb}
-        hasOpenShift={Boolean(bootstrap.openShift)}
         hotline={hotline}
         isOnline={isOnline}
         captureLocation={captureLocation}

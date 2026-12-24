@@ -64,6 +64,7 @@ export const DISPATCH_VI = {
   warningsTitle: 'Cần xác nhận cảnh báo',
   acknowledge: 'Tôi đã xem, vẫn tiếp tục',
   workItem: 'Nội dung',
+  driverUnknown: 'Không rõ tài xế nào bấm',
   severity: 'Mức độ',
   openedAt: 'Mở lúc',
   take: 'Nhận việc',

@@ -234,6 +234,129 @@ class StopIssuesIT extends TripScenario {
                         == 1);
     }
 
+    /** TC-013-I1 (Đ-60 DEC-03): ngoài ca vẫn báo động, nhưng không lưu vị trí dù điện thoại gửi và đồng ý còn hiệu lực. */
+    @Test
+    void BR28_sosOutsideShiftOpensWorkItemWithoutLocation() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        as(driver.session())
+                .body(Map.of("action", "GRANT", "policyVersion", "1.0"))
+                .post("/api/v1/driver/consents")
+                .then()
+                .statusCode(200);
+        await().atMost(Duration.ofSeconds(5))
+                .untilAsserted(() -> as(driver.session())
+                        .get("/api/v1/driver/bootstrap")
+                        .then()
+                        .statusCode(200)
+                        .body("consent.active", equalTo(true)));
+
+        var sos = event("SOS_RAISED", null, null, null, Instant.now(), Map.of());
+        sos.put("location", Map.of("lat", 10.9, "lon", 106.7, "accuracyM", 5));
+        as(driver.session())
+                .body(Map.of("deviceId", UUID.randomUUID(), "events", List.of(sos)))
+                .post("/api/v1/driver/events:batch")
+                .then()
+                .statusCode(200)
+                .body("results[0].result", equalTo("APPLIED_WITH_FLAGS"))
+                .body("results[0].flags", hasItem("outside_shift"));
+
+        String eventId = sos.get("eventId").toString();
+        assertThat(count(
+                        "select count(*) from execution.incidents where event_id = cast(:id as uuid) and is_sos"
+                                + " and geo is null",
+                        eventId))
+                .isEqualTo(1);
+        assertThat(count("select count(*) from execution.event_locations where event_id = cast(:id as uuid)", eventId))
+                .isZero();
+        String incidentId = jdbc.sql("select id::text from execution.incidents where event_id = cast(:id as uuid)")
+                .param("id", eventId)
+                .query(String.class)
+                .single();
+        await().atMost(Duration.ofSeconds(10)).untilAsserted(() -> {
+            assertThat(count(
+                            "select count(*) from dispatch.work_items where source_ref_id = cast(:id as uuid)"
+                                    + " and type = 'SOS' and severity = 'CRITICAL' and title like '%không có ca đang mở%'",
+                            incidentId))
+                    .isEqualTo(1);
+            assertThat(jdbc.sql("select count(*) from notification.notifications where user_id = :user"
+                                    + " and ref_id = cast(:id as uuid)")
+                            .param("user", dispatcher.userId())
+                            .param("id", incidentId)
+                            .query(Integer.class)
+                            .single())
+                    .isEqualTo(1);
+        });
+    }
+
+    /** TC-007-I1 (Đ-66): không có chuyến vẫn biết gọi ai; nhật ký và thông báo không có tên, số điện thoại. */
+    @Test
+    void SOS_withoutTripNamesTheDriverOnlyInTheList() {
+        var dispatcher = login("DISPATCHER");
+        var driver = driver();
+        var sos = event("SOS_RAISED", null, null, null, Instant.now(), Map.of());
+        as(driver.session())
+                .body(Map.of("deviceId", UUID.randomUUID(), "events", List.of(sos)))
+                .post("/api/v1/driver/events:batch")
+                .then()
+                .statusCode(200);
+        String driverId = driver.session().userId().toString();
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(count(
+                                "select count(*) from dispatch.work_items where driver_user_id = cast(:id as uuid)",
+                                driverId))
+                        .isEqualTo(1));
+        String item = jdbc.sql("select id::text from dispatch.work_items where driver_user_id = :user")
+                .param("user", driver.session().userId())
+                .query(String.class)
+                .single();
+        var profile = jdbc.sql("select full_name, phone from identity.users where id = :user")
+                .param("user", driver.session().userId())
+                .query()
+                .singleRow();
+        String name = profile.get("full_name").toString();
+        String phone = profile.get("phone").toString();
+
+        as(dispatcher)
+                .get("/api/v1/work-items?size=200")
+                .then()
+                .statusCode(200)
+                .body("items.find { it.id == '" + item + "' }.driverName", equalTo(name))
+                .body("items.find { it.id == '" + item + "' }.driverPhone", equalTo(phone));
+
+        as(dispatcher)
+                .body(Map.of("version", 0))
+                .post("/api/v1/work-items/" + item + "/assign")
+                .then()
+                .statusCode(200);
+        as(dispatcher)
+                .body(Map.of("resolutionNote", "Đã gọi", "version", 1))
+                .post("/api/v1/work-items/" + item + "/close")
+                .then()
+                .statusCode(200);
+        await().atMost(Duration.ofSeconds(10))
+                .untilAsserted(() -> assertThat(
+                                count("select count(*) from audit.audit_log where entity_id = cast(:id as uuid)", item))
+                        .isEqualTo(3));
+        assertThat(jdbc.sql("""
+                                select (select count(*) from audit.audit_log a where a.entity_id = cast(:item as uuid)
+                                          and position(:text in a::text) > 0)
+                                     + (select count(*) from dispatch.work_items w where w.id = cast(:item as uuid)
+                                          and position(:text in w::text) > 0)
+                                     + (select count(*) from notification.notifications n
+                                         where position(:text in n.title) > 0)""")
+                        .param("item", item)
+                        .param("text", phone)
+                        .query(Integer.class)
+                        .single())
+                .isZero();
+        assertThat(count(
+                        "select count(*) from audit.audit_log where entity_id = cast(:id as uuid)"
+                                + " and (before ->> 'driverName' is not null or after ->> 'driverName' is not null)",
+                        item))
+                .isZero();
+    }
+
     @Test
     void BR14_completesTripWithEndOdometer() {
         var dispatcher = login("DISPATCHER");

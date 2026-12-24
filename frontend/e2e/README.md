@@ -28,4 +28,4 @@ Bốn luồng này kiểm hành vi của máy chủ khi tài xế mất mạng v
 
 Đối chiếu 10 luồng của tab 9: 1 `orders`, 2 `dispatch`, 3 `driver-trip-execution`, 4 `driver-offline-sync`, 5 `cancel-while-offline`, 6 `shortfall-failed-reschedule`, 7 `breakdown-transfer`, 8 `outsourced-backfill`, 9 `settlement`, 10 `expiring-documents`.
 
-Ngoài 10 luồng: `recurring-orders` (P21) và `tracking-notify` (P22: khách bật email "đã giao", đơn chạy xong qua REST, dòng "đã gửi" ở `/outbound-messages` với hộp thư giả `TMS_MAIL_SENDER=memory`, trang `/t/{mã}` công khai có ảnh).
+Ngoài 10 luồng: `recurring-orders` (P21), `sos-outside-shift` (Đ-66: SOS khi chưa có ca, qua REST, tài xế `+84900001012`) và `tracking-notify` (P22: khách bật email "đã giao", đơn chạy xong qua REST, dòng "đã gửi" ở `/outbound-messages` với hộp thư giả `TMS_MAIL_SENDER=memory`, trang `/t/{mã}` công khai có ảnh).

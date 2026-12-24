@@ -2850,6 +2850,8 @@ export interface components {
             sourceRefType?: string;
             /** Format: uuid */
             sourceRefId?: string;
+            driverName?: string;
+            driverPhone?: string;
             /** Format: int64 */
             version?: number;
         };

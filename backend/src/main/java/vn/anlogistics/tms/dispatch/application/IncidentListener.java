@@ -44,7 +44,14 @@ class IncidentListener {
     @ApplicationModuleListener
     void on(IncidentReported event) {
         if (processedEvents.firstTime(LISTENER_NAME, event.eventId())) {
-            open(event.companyId(), "INCIDENT", "HIGH", "Tài xế báo sự cố", event.tripId(), event.incidentId());
+            open(
+                    event.companyId(),
+                    "INCIDENT",
+                    "HIGH",
+                    "Tài xế báo sự cố",
+                    event.tripId(),
+                    event.incidentId(),
+                    event.driverUserId());
         }
     }
 
@@ -52,14 +59,34 @@ class IncidentListener {
     @ApplicationModuleListener
     void on(SosRaised event) {
         if (processedEvents.firstTime(LISTENER_NAME, event.eventId())) {
-            open(event.companyId(), "SOS", "CRITICAL", "Tài xế bấm SOS", event.tripId(), event.incidentId());
+            open(
+                    event.companyId(),
+                    "SOS",
+                    "CRITICAL",
+                    title(event),
+                    event.tripId(),
+                    event.incidentId(),
+                    event.driverUserId());
         }
     }
 
+    /** Không nói tài xế hết ca: chuyến có thể đã bắt đầu trên máy mà máy chủ chưa nhận được. */
+    private static String title(SosRaised event) {
+        String title = UndeliveredEventListener.sosTitle(event.pressedAt());
+        return Boolean.TRUE.equals(event.outsideShift()) ? title + " (hệ thống không có ca đang mở)" : title;
+    }
+
     private void open(
-            UUID companyId, String type, String severity, String title, @Nullable UUID tripId, UUID incidentId) {
+            UUID companyId,
+            String type,
+            String severity,
+            String title,
+            @Nullable UUID tripId,
+            UUID incidentId,
+            UUID driverUserId) {
         UUID itemId = ids.newId();
-        store.openIncident(itemId, companyId, type, severity, title, tripId, incidentId, Instant.now(clock));
+        store.openIncident(
+                itemId, companyId, type, severity, title, tripId, incidentId, driverUserId, Instant.now(clock));
         events.publishEvent(
                 new AuditRecord(companyId, "WORK_ITEM_OPENED", "WorkItem", itemId, null, title, null, null));
     }

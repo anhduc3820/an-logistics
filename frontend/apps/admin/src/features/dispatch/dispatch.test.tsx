@@ -21,6 +21,7 @@ import { TripDrawer } from './TripDrawer';
 import { canMoveStop, lockedOrderIds, swapStops } from './tripEdit';
 import { DISPATCH_VI } from './vi';
 import { formatWorkItemTitle } from './workItemText';
+import { WorkItemsPanel } from './WorkItemsPanel';
 
 afterEach(() => {
   cleanup();
@@ -358,5 +359,41 @@ describe('ngăn kéo chuyến nháp', () => {
         body: { reasonCode: 'NO_VEHICLE', acknowledgedWarnings: ['CARGO_ON_BOARD'], version: 1 },
       }),
     );
+  });
+});
+
+describe('TC-007-U1 việc SOS nêu tài xế (Đ-66)', () => {
+  const sos = { type: 'SOS', severity: 'CRITICAL', status: 'OPEN', title: 'Tài xế bấm SOS' };
+  const renderItems = (items: readonly object[]) => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve(ok(path === '/api/v1/work-items' ? { items } : { id: 'u1' })),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PermissionsProvider permissions={[]}>
+          <WorkItemsPanel />
+        </PermissionsProvider>
+      </QueryClientProvider>,
+    );
+  };
+
+  it('có tên và số gọi được', async () => {
+    renderItems([{ ...sos, id: 'w1', driverName: 'Tài xế Thử', driverPhone: '+84900000000' }]);
+
+    expect(await screen.findByText(/Tài xế Thử/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '+84900000000' })).toHaveAttribute(
+      'href',
+      'tel:+84900000000',
+    );
+  });
+
+  it('không rõ ai bấm thì nói rõ; việc loại khác không nhắc tới tài xế', async () => {
+    renderItems([
+      { ...sos, id: 'w1' },
+      { ...sos, id: 'w2', type: 'TRIP_UNSEEN', title: 'Chuyến chưa được xem' },
+    ]);
+
+    expect(await screen.findByText('Chuyến chưa được xem')).toBeInTheDocument();
+    expect(screen.getAllByText(DISPATCH_VI.driverUnknown)).toHaveLength(1);
   });
 });

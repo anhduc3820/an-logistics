@@ -7,6 +7,7 @@ import { driverDb, recordDriverAction } from './db/driverDb.js';
 import { claimLocalTrips, forgetSession, saveCachedSession } from './session/sessionCache.js';
 import { readSosRetryAt } from './sync/syncRetry.js';
 import { raiseSos } from './trips/exceptionActions.js';
+import { LOCAL_SHIFT_KEY } from './trips/localEffects.js';
 import { vi } from './vi.js';
 
 const json = (body: unknown, status = 200) =>
@@ -128,6 +129,26 @@ describe('Bàn giao và đăng xuất trong ứng dụng (EP-004-T03)', () => {
     expect(await screen.findByText(vi.home.endShiftRejected)).toBeInTheDocument();
     expect(await driverDb.outbox.count()).toBe(0);
   });
+
+  it('TC-014-U3 máy chủ đã đóng ca: vẫn gửi được SOS, máy không đọc vị trí (BR-28)', async () => {
+    const getCurrentPosition = vitest.fn();
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { getCurrentPosition, watchPosition: vitest.fn(), clearWatch: vitest.fn() },
+    });
+    await driverDb.meta.put({ key: LOCAL_SHIFT_KEY, value: '2026-12-23T01:00:00Z' });
+    boot = () =>
+      json({ ...bootstrap, openShift: null, consent: { ...bootstrap.consent, active: true } });
+    render(<App />);
+
+    fireEvent.pointerDown(await screen.findByRole('button', { name: vi.emergency.sos }));
+    expect(
+      await screen.findByText(vi.emergency.received, undefined, { timeout: 5000 }),
+    ).toBeInTheDocument();
+    expect(batches).toHaveLength(1);
+    expect(getCurrentPosition).not.toHaveBeenCalled();
+    Reflect.deleteProperty(navigator, 'geolocation');
+  }, 10_000);
 
   it('TC-103-U13 bootstrap trả 426, SOS còn chờ: có số trực, chỉ SOS được gửi, 503 thì 20 giây sau thử lại', async () => {
     await saveCachedSession(driverDb, { driverName: 'Tài xế Thử', bootstrap });

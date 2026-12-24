@@ -2142,7 +2142,7 @@ Nguồn: chủ dự án trả lời 11 câu hỏi của đợt rà soát ([danh 
 | Mã | Quyết định | Trạng thái | Người xác nhận | Nơi ghi | Task |
 | --- | --- | --- | --- | --- | --- |
 | DEC-02 | Điểm bị bỏ qua khi chuyến kết thúc: về chờ điều phối, kèm việc cần xử lý, không tính là giao thất bại | Đã chốt 2026-12-22 | Chủ dự án | Tab 2 (trạng thái điểm), tab 5 | ENG-011 |
-| DEC-03 | SOS ngoài ca: luôn nhận, đánh dấu ngoài ca, không kèm vị trí | Đã chốt 2026-12-22 | Chủ dự án | Tab 5 | ENG-013 |
+| DEC-03 | SOS ngoài ca: luôn nhận, đánh dấu ngoài ca, không kèm vị trí | Đã chốt 2026-12-22; đã hiện thực, chi tiết ở Đ-66 | Chủ dự án | BR-28, tab 5 | ENG-013 |
 | DEC-04 | Chốt kỳ: chỉ sự kiện chưa xử lý xong mới chặn; loại vướng mắc khác xác nhận riêng, ghi nhật ký | Tạm quyết 2026-12-22 | Kế toán | BR-24 | ENG-403 đến ENG-406 |
 | DEC-05 | Giao lại sau khi kỳ đầu đã chốt: dòng bổ sung ở kỳ kế tiếp | Tạm quyết 2026-12-22 | Kế toán | BR-23 | ENG-407, ENG-408 |
 | DEC-06 | Ngưỡng duyệt cộng dồn từ giá trị gốc hoặc lần duyệt gần nhất; đổi sang ngày nghiệp vụ khác luôn cần duyệt | Tạm quyết 2026-12-22 | Kế toán | BR-22 | ENG-409, ENG-410 |
@@ -2285,3 +2285,15 @@ create index ix_undelivered_events_resolution
 1. `POST /trips/{id}/transfer` khoá các đơn của việc được chuyển rồi xét lại. Có đơn đã huỷ thì `409 INVALID_STATE_TRANSITION`, mỗi đơn một dòng `ORDER_CANCELLED` có mã đơn, không ghi gì. Giống `/dispatch`.
 2. Việc nền gỡ đơn đã huỷ khỏi chuyến cũ và mở việc cần xử lý nếu còn hàng trên xe (Đ-63 mục 7); sau đó điều phối tải lại chuyến và chuyển tiếp được.
 3. Đơn huỷ sau khi việc chuyển đã bắt đầu thì chờ chuyển xong, rồi được gỡ khỏi chuyến mới.
+
+## Đ-66. SOS ngoài ca: báo động đủ dùng và lời báo thật (2026-12-24)
+
+**Vênh:** DEC-03 cho nhận SOS ngoài ca, nhưng ngoài ca thường không có chuyến để lần ra tài xế, và ứng dụng luôn báo "đang gửi" dù máy chủ trả lời gì (ENG-013, ENG-014; EP-007).
+
+**Chốt:**
+
+1. Kết quả của SOS ngoài ca là `APPLIED_WITH_FLAGS` với cờ `outside_shift`. Tiêu đề việc ghi giờ bấm và câu "hệ thống không có ca đang mở"; không nói tài xế đã hết ca, vì `TRIP_STARTED` có thể còn nằm trên máy.
+2. `SosRaised` bỏ qua trường lạ khi đọc từ outbox, dù cấu hình JSON chung từ chối trường lạ: một báo động không được kẹt lại vì lệch phiên bản.
+3. Ứng dụng chỉ báo "đã tới văn phòng" khi máy chủ nhận SOS, hoặc văn phòng xác nhận qua `events/undeliverable` (chủ dự án, 2026-12-24): văn phòng khi đó có cùng một việc `CRITICAL`. Nút gọi luôn đi kèm. Bị từ chối mà chưa được xác nhận, một lần gửi không thành, mất mạng hoặc quá 30 giây thì báo "chưa gửi được, hãy gọi". Các trạng thái và câu chữ ở tab 5.
+4. Việc `SOS`, `INCIDENT` và việc của thao tác chưa gửi được lưu mã tài khoản tài xế (`work_items.driver_user_id`). `GET /work-items` đọc tên và số điện thoại lúc xem, qua `FleetApi.findDriverContact`. Hai trường này không nằm trong tiêu đề, thông báo, nhật ký hay log: nhận và đóng việc ghi cả bản ghi vào `audit_log`, nơi không xoá được, nên ở đó chúng luôn trống.
+5. Quay lui về phiên bản trước Đ-66: phiên bản đó từ chối trường lạ, nên `SosRaised` đang chờ trong outbox lúc quay lui sẽ kẹt tới khi triển khai lại. Sau khi quay lui phải xem `event_publication` còn `SosRaised` chưa xong không và báo điều phối.

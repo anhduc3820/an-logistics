@@ -31,6 +31,7 @@ class UndeliveredEventListenerTest {
     private final UUID company = UUID.randomUUID();
     private final UUID trip = UUID.randomUUID();
     private final UUID undelivered = UUID.randomUUID();
+    private final UUID driver = UUID.randomUUID();
     private final WorkItemStore store = mock(WorkItemStore.class);
     private final IdGenerator ids = mock(IdGenerator.class);
     private final Set<String> processed = new HashSet<>();
@@ -59,6 +60,7 @@ class UndeliveredEventListenerTest {
                         eq("Thao tác của tài xế chưa vào được hệ thống"),
                         eq(trip),
                         eq(undelivered),
+                        eq(driver),
                         eq(NOW));
     }
 
@@ -81,7 +83,7 @@ class UndeliveredEventListenerTest {
         listener.on(resolved("ENTERED", null, null));
         listener.on(received("STOP_ARRIVED", NOW));
 
-        verify(store, never()).openUndeliveredEvent(any(), any(), any(), any(), any(), any(), any(), any());
+        verify(store, never()).openUndeliveredEvent(any(), any(), any(), any(), any(), any(), any(), any(), any());
     }
 
     /** EP-004-V19: dấu "đã xử lý" bị dọn sau 30 ngày nên lần đầu gặp cũng phải đóng. */
@@ -115,12 +117,20 @@ class UndeliveredEventListenerTest {
     private void verifySos(String title) {
         verify(store)
                 .openUndeliveredEvent(
-                        any(), eq(company), eq("SOS"), eq("CRITICAL"), eq(title), eq(trip), eq(undelivered), eq(NOW));
+                        any(),
+                        eq(company),
+                        eq("SOS"),
+                        eq("CRITICAL"),
+                        eq(title),
+                        eq(trip),
+                        eq(undelivered),
+                        eq(driver),
+                        eq(NOW));
     }
 
     private UndeliveredEventReceived received(String type, @Nullable Instant deviceTime) {
         return new UndeliveredEventReceived(
-                UUID.randomUUID(), NOW, company, undelivered, UUID.randomUUID(), trip, type, deviceTime);
+                UUID.randomUUID(), NOW, company, undelivered, driver, trip, type, deviceTime);
     }
 
     private UndeliveredEventResolved resolved(String resolution, @Nullable String note, @Nullable UUID officeUser) {

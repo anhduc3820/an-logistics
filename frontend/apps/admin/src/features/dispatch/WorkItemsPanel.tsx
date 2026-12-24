@@ -19,6 +19,24 @@ type ReturnMode = (typeof RETURN_MODES)[number];
 /** Việc này chỉ đóng khi thao tác của tài xế được nhập bù hoặc bỏ qua (Đ-62). */
 const UNDELIVERED = 'UndeliveredEvent';
 
+/** Gọi ai khi có SOS (Đ-66): ngoài ca không có chuyến để lần ra tài xế. */
+function DriverContact({ item }: { item: WorkItem }) {
+  if (item.driverName) {
+    return (
+      <div>
+        {item.driverName}
+        {item.driverPhone ? (
+          <>
+            {' · '}
+            <a href={`tel:${item.driverPhone}`}>{item.driverPhone}</a>
+          </>
+        ) : null}
+      </div>
+    );
+  }
+  return item.type === 'SOS' ? <div>{DISPATCH_VI.driverUnknown}</div> : null;
+}
+
 export function WorkItemsPanel() {
   const me = useMe().data;
   const [closing, setClosing] = useState<WorkItem>();
@@ -85,7 +103,12 @@ export function WorkItemsPanel() {
           },
           {
             title: DISPATCH_VI.workItem,
-            render: (_, row) => formatWorkItemTitle(row.title),
+            render: (_, row) => (
+              <>
+                {formatWorkItemTitle(row.title)}
+                <DriverContact item={row} />
+              </>
+            ),
           },
           {
             title: DISPATCH_VI.openedAt,

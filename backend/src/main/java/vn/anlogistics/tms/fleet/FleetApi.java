@@ -52,6 +52,14 @@ public interface FleetApi {
     /** Họ tên tài xế (đọc từ {@code identity}, Đ-14): in trên giấy vận tải (Đ-18). Không cache, không ghi log. */
     Optional<String> findDriverName(UUID companyId, UUID driverId);
 
+    record DriverContact(String fullName, String phone) {}
+
+    /**
+     * Tên và số điện thoại theo tài khoản tài xế, để văn phòng gọi khi có SOS (Đ-66). Có cả khi hồ sơ tài xế đã lưu trữ.
+     * Không cache, không ghi log.
+     */
+    Optional<DriverContact> findDriverContact(UUID companyId, UUID userId);
+
     boolean isDriverOnLeave(UUID companyId, UUID driverId, LocalDate fromDate, LocalDate toDate);
 
     LicenseEligibility checkLicenseEligibility(
