@@ -240,6 +240,23 @@ class AuthFlowIT extends IntegrationTestBase {
     }
 
     @Test
+    void tc501i2_failedLoginBeforeTheChangeDoesNotEndThePresentSession() {
+        var phone = flaggedAccount("DISPATCHER").phone();
+        var first = login(phone, PASSWORD, null).cookie("SESSION");
+        var other = login(phone, PASSWORD, null).cookie("SESSION");
+        // Gõ sai mật khẩu ở /login khi đang có phiên: máy chủ đổi mã phiên trước khi kiểm mật khẩu (EP-008-R09)
+        var refused = login(phone, "sai-mat-khau", first);
+        refused.then().statusCode(401);
+        var present = refused.cookie("SESSION");
+        assertThat(present).isNotBlank().isNotEqualTo(first);
+
+        changePassword(present, PASSWORD, "AnLog!2026#Own").then().statusCode(204);
+
+        given().port(port).cookie("SESSION", present).get("/api/v1/me").then().statusCode(200);
+        given().port(port).cookie("SESSION", other).get("/api/v1/me").then().statusCode(401);
+    }
+
+    @Test
     void tc501i2_cookieOfAFlaggedSessionBlocksNeitherLoginNorPublicPages() {
         var flagged =
                 login(flaggedAccount("DISPATCHER").phone(), PASSWORD, null).cookie("SESSION");
