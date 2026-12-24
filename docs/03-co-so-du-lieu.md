@@ -193,6 +193,7 @@ create table dispatch.work_items (
   issue_items jsonb,                            -- số lượng theo dòng hàng, chép từ sự kiện (dispatch không gọi execution)
   return_order_id uuid,                         -- đơn trả hệ thống đã tạo cho việc này (Đ-17)
   escalated_at timestamptz,                     -- SOS đã leo thang (Đ-19)
+  driver_user_id uuid,                          -- tài khoản tài xế gây ra việc (Đ-66); tên, số điện thoại không lưu
   assignee_user_id uuid,
   opened_at timestamptz not null default now(), closed_at timestamptz,
   resolution_note text
@@ -220,7 +221,7 @@ create table execution.driver_events (
   entered_by uuid,                      -- người nhập bù
   result text not null check (result in ('APPLIED','APPLIED_WITH_FLAGS','CONFLICT')),
                                         -- DUPLICATE, REJECTED không lưu ở bảng này (Đ-02)
-  flags text[] not null default '{}'    -- clock_skew, geofence_mismatch, out_of_order…
+  flags text[] not null default '{}'    -- clock_skew, geofence_mismatch, out_of_order, outside_shift…
 );
 create index ix_driver_events_trip on execution.driver_events (trip_id, device_time);
 

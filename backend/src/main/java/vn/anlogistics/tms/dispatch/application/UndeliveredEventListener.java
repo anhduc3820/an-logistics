@@ -64,6 +64,7 @@ class UndeliveredEventListener {
                 title,
                 event.tripId(),
                 event.undeliveredEventId(),
+                event.driverUserId(),
                 Instant.now(clock));
         events.publishEvent(
                 new AuditRecord(event.companyId(), "WORK_ITEM_OPENED", "WorkItem", itemId, null, title, null, null));
@@ -84,7 +85,7 @@ class UndeliveredEventListener {
     }
 
     /** SOS có thể tới sau nhiều giờ mất sóng: tiêu đề phải nói lúc bấm, không phải lúc nhận. */
-    private static String sosTitle(@Nullable Instant pressedAt) {
+    static String sosTitle(@Nullable Instant pressedAt) {
         return pressedAt == null
                 ? "Tài xế bấm SOS, không rõ giờ bấm"
                 : "Tài xế bấm SOS lúc " + LOCAL_TIME.format(pressedAt);

@@ -15,6 +15,7 @@ import { Card, Col, Row, Space, Spin, Tag, Typography } from 'antd';
 import { type ReactNode, useState } from 'react';
 import { api } from '../../lib/api';
 import { LAYOUT_VI } from '../../layout/vi';
+import { DriverContact } from '../dispatch/DriverContact';
 import { formatWorkItemTitle } from '../dispatch/workItemText';
 import { percentText } from '../reports/KpiCards';
 import { fetchKpis } from '../reports/reportsApi';
@@ -155,7 +156,10 @@ function WorkItemList() {
               return (
                 <li key={item.id}>
                   <Tag color={meta.color}>{meta.label}</Tag>
-                  <span className="work-title">{formatWorkItemTitle(item.title)}</span>
+                  <div className="work-title">
+                    {formatWorkItemTitle(item.title)}
+                    <DriverContact item={item} />
+                  </div>
                   <Typography.Text type="secondary">
                     {formatDateTime(item.openedAt)}
                   </Typography.Text>

@@ -19,13 +19,14 @@ import vn.anlogistics.tms.shared.events.execution.IncidentReported;
 import vn.anlogistics.tms.shared.events.execution.SosRaised;
 
 /**
- * Xử lý {@code INCIDENT_REPORTED} và {@code SOS_RAISED} (DRV-08, Đ-19): chỉ khi đang trong ca. Chuyến lấy từ chuyến
- * đang chạy của tài xế, không tin mã chuyến trên máy.
+ * Xử lý {@code INCIDENT_REPORTED} (chỉ khi đang trong ca) và {@code SOS_RAISED} (luôn nhận, ngoài ca thì gắn cờ; Đ-60
+ * DEC-03) (DRV-08, Đ-19). Chuyến lấy từ chuyến đang chạy của tài xế, không tin mã chuyến trên máy.
  */
 @Component
 class IncidentEventHandler implements DriverEventHandler {
 
     private static final String SOS = "SOS_RAISED";
+    private static final String FLAG_OUTSIDE_SHIFT = "outside_shift";
     private static final String REASON_GROUP = "INCIDENT";
 
     private final DispatchApi dispatch;
@@ -60,10 +61,11 @@ class IncidentEventHandler implements DriverEventHandler {
 
     @Override
     public HandlerDecision handle(DriverEventContext ctx) {
-        if (!ctx.inActiveShift()) {
+        boolean sos = SOS.equals(ctx.event().type());
+        boolean outsideShift = !ctx.inActiveShift();
+        if (outsideShift && !sos) {
             return HandlerDecision.rejected("SHIFT_REQUIRED");
         }
-        boolean sos = SOS.equals(ctx.event().type());
         String note = text(ctx, "note");
         String type = null;
         var photos = new ArrayList<ProofObjectVerifier.VerificationResult.Verified>();
@@ -119,7 +121,9 @@ class IncidentEventHandler implements DriverEventHandler {
                     ctx.driverUserId(),
                     tripId,
                     incidentId,
-                    ctx.event().eventId()));
+                    ctx.event().eventId(),
+                    outsideShift,
+                    ctx.event().deviceTime()));
         } else {
             events.publishEvent(new IncidentReported(
                     ids.newId(),
@@ -132,7 +136,7 @@ class IncidentEventHandler implements DriverEventHandler {
                     type));
         }
         var fallback = keys(ctx, "captureFallbackKeys");
-        return HandlerDecision.appliedAfterPersist(() -> {
+        Runnable persist = () -> {
             incidents.insert(row);
             photos.forEach(p -> {
                 var object = p.object();
@@ -150,7 +154,10 @@ class IncidentEventHandler implements DriverEventHandler {
                         ctx.event().deviceTime(),
                         ctx.serverTime()));
             });
-        });
+        };
+        return outsideShift
+                ? HandlerDecision.appliedWithFlags(List.of(FLAG_OUTSIDE_SHIFT), persist)
+                : HandlerDecision.appliedAfterPersist(persist);
     }
 
     private static List<String> keys(DriverEventContext ctx, String name) {

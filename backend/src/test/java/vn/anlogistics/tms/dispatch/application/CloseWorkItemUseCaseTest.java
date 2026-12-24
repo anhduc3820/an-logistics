@@ -49,6 +49,7 @@ class CloseWorkItemUseCaseTest {
                         null,
                         "UndeliveredEvent",
                         UUID.randomUUID(),
+                        UUID.randomUUID(),
                         3)));
         var useCase =
                 new CloseWorkItemUseCase(context, store, Clock.systemUTC(), mock(ApplicationEventPublisher.class));

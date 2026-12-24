@@ -41,3 +41,40 @@ Not part of the review, changes of others in the working tree: the plans EP-002,
 - EP-006-T01-AC1 asks for 20 runs in CI. There are 20 repetitions on the development machine and the CI runs of pull request 117. T01 stays REVIEW_REQUIRED.
 - EP-006-T05-AC2 and V14: metrics and alarms were never seen on AWS (P03). `staging` is off at 04:30 and must stay on for one night. T05 stays REVIEW_REQUIRED.
 - The suites were not run again for this review; the CI run is from the reviewed commit.
+
+## Round 2 · 2026-12-24 · APPROVED_WITH_CONDITIONS · commit 6da4320
+
+Reviewed: `git diff 13b5c26 6da4320` (corrections of R01 and R02) and the code it relies on. The review ran in the session that wrote the corrections, so it is not independent.
+
+Not part of the review, changes of others in the working tree: the same five files as in round 1.
+
+### Earlier findings
+
+- **R01 · CLOSED.** `TransferTripUseCase.java:106-107` locks the orders of the moved tasks after the trip lock and before the first write. If the cancellation commits first, the transfer is refused and nothing is written. If the transfer locks first, the cancellation waits, and its listener starts after both commits and finds the new trip. Both orders of events are tested in `PlanningRaceIT` (`BR26_…`). The lock order trip, orders is kept. The answer is the one of dispatch, and the reason dialog of the drawer shows it with the order codes.
+- **R02 · CLOSED.** The key contains the index. The test compares both lines and expects no React warning.
+- **R03, R04 · INFO · OPEN.** Unchanged.
+
+### New findings
+
+**EP-006-R05 · MINOR · OPEN** – The index table of the errata log ends at Đ-62 (T03, T04).
+- Place: `docs/dinh-chinh-dac-ta.md:58`. The entries Đ-64 and Đ-65 of this plan have no row. Đ-63 of EP-005 has none either.
+- Reproduce: search the file for lines that start with `| Đ-6`.
+- Business impact: none. Technical impact: the table is the place that says which tabs an entry changes; a reader of the table misses three decisions.
+- Correction: add three rows with subject, tabs and status.
+
+**EP-006-R06 · INFO · OPEN · NEEDS_VERIFICATION** – A transfer checks whether the order is cancelled, not whether the single point is.
+- Place: `dispatch/application/TripPlanning.java:94-104`; `RearrangedPickupListener.java`, `on`: the task of the point is read before the trip lock.
+- Scenario, found by reading, not run: the last delivery of an order ends on trip A. Its rearranged pickup is on trip B, which has just started, but the order module still has the point as `PLANNED` and cancels it. If trip B is transferred between the read and the lock of the listener, the task stays `PENDING` on the new trip. The order is not cancelled, so neither the transfer, the dispatch nor `v_check_cancelled_orders` notices it.
+- Impact: a pickup without a delivery on a draft trip, only if three actions meet within moments. The code is older than this plan (EP-005), and the plan does not ask for this case.
+- Correction, if wanted: read the task again after the trip lock, in a plan of its own.
+
+### Evidence from CI
+
+[Run of commit 6da4320](https://github.com/anhduc3820/an-logistics/actions/runs/51601116979), first attempt: all jobs passed. `PlanningRaceIT`: 10 run, 0 failures. All `*IT`: 161 and 1101 run, 0 failures. In the job `e2e` the five views were empty after the flows.
+
+### Conditions and what is not proven
+
+- EP-006-T01-AC1: the 20 runs in CI are still missing; T01 stays REVIEW_REQUIRED. The 20 repetitions ran on the development machine, before the two transfer tests existed.
+- EP-006-T05-AC2 and V14 (MAJOR, open since the verification): no code correction is missing; the proof needs AWS (P03). It does not change the decision, but it stops the acceptance. T05 stays REVIEW_REQUIRED.
+- No test repeats a transfer after the refusal (Đ-65, item 2). By reading: the listener cancels the tasks, and `TripTransferPlanner` moves only `PENDING` ones.
+- No suite was run again for this review.

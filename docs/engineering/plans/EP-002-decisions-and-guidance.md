@@ -142,7 +142,7 @@ No automated tests: the tasks change documents. The review checks the result, wi
 - Branch: `fix/ENG-001-production-storage`, shared with the uncommitted work of EP-001; commit the two plans separately
 - Changed files: `docs/dinh-chinh-dac-ta.md`, `docs/00-tong-quan.md`, `docs/02-nghiep-vu.md`, `docs/05-ung-dung-tai-xe.md`, `docs/runbooks/phat-hanh-app-tai-xe.md`, `CLAUDE.md`, `AGENTS.md`, `.github/pull_request_template.md`, `frontend/e2e/driver-trip-execution.spec.ts` (comment), `docs/engineering/reports/EP-002-client-confirmation.md`. `README.md` needed nothing more
 - Blockers: -
-- Next action: None in this plan. The owner still sends `reports/EP-002-client-confirmation.md` to the client; answers are due on 2027-01-15 and go into Đ-60 and the tabs. After the merge of pull request 115 set ENG-514 to `DONE`; ENG-004 after the page is sent
+- Next action: None in this plan. The owner still sends `reports/EP-002-client-confirmation.md` to the client; answers are due on 2027-01-15 and go into Đ-60 and the tabs. ENG-004 becomes `DONE` after the page is sent
 
 ## 11. Test Evidence
 

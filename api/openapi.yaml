@@ -6191,6 +6191,10 @@ components:
         sourceRefId:
           type: string
           format: uuid
+        driverName:
+          type: string
+        driverPhone:
+          type: string
         version:
           type: integer
           format: int64

@@ -191,6 +191,12 @@ export const vi = {
     failed: 'Không ghi được SOS – hãy gọi số trực',
     offline: 'Chưa gửi được – hãy gọi số trực',
     received: 'SOS đã tới văn phòng. Hãy gọi số trực.',
+    noHotline: {
+      sent: 'Đã ghi SOS, đang gửi. Hãy gọi văn phòng.',
+      failed: 'Không ghi được SOS – hãy gọi văn phòng',
+      offline: 'Chưa gửi được – hãy gọi văn phòng',
+      received: 'SOS đã tới văn phòng. Hãy gọi văn phòng.',
+    },
     call: 'Gọi trực ngay',
     report: 'Báo sự cố',
     photo: 'Ảnh sự cố',

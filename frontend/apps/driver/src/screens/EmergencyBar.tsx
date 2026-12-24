@@ -3,7 +3,14 @@ import { useEffect, useRef, useState } from 'react';
 import { type DriverEventLocationInput } from '../api/driverApi.js';
 import { type LocalBlob, type TmsDriverDb } from '../db/driverDb.js';
 import { raiseSos, reportIncident } from '../trips/exceptionActions.js';
-import { confirmSos, readSosNotice } from '../trips/sosNotice.js';
+import {
+  confirmSos,
+  readSosNotice,
+  SOS_ANSWER_WAIT_MS,
+  type SosNotice,
+  type SosState,
+  sosText,
+} from '../trips/sosNotice.js';
 import { useInShift } from '../trips/useInShift.js';
 import { newEventId } from '../trips/stopActions.js';
 import { vi } from '../vi.js';
@@ -20,8 +27,6 @@ export type DriverTab = 'trips' | 'shift';
 
 interface EmergencyBarProps {
   db: TmsDriverDb;
-  /** Ca đang mở theo lần tải gần nhất; chuyến đang chạy trên máy cũng tính là trong ca (BR-27). */
-  hasOpenShift: boolean;
   hotline: string;
   isOnline: boolean;
   captureLocation: () => Promise<DriverEventLocationInput | null>;
@@ -30,13 +35,48 @@ interface EmergencyBarProps {
   onTab?: ((tab: DriverTab) => void) | undefined;
 }
 
+/** Đã quá `SOS_ANSWER_WAIT_MS` từ lúc bấm; tính từ giờ đã lưu nên mở lại ứng dụng không đếm lại từ đầu. */
+function useAnswerOverdue(since: number | null): boolean {
+  const [overdueSince, setOverdueSince] = useState<number | null>(null);
+  useEffect(() => {
+    if (since === null) {
+      return;
+    }
+    // Đồng hồ máy bị chỉnh lùi thì cũng không chờ quá 30 giây
+    const left = Math.min(Math.max(since + SOS_ANSWER_WAIT_MS - Date.now(), 0), SOS_ANSWER_WAIT_MS);
+    const timer = setTimeout(setOverdueSince, left, since);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [since]);
+  return since !== null && overdueSince === since;
+}
+
+/** `null`: không có SOS nào cần nhắc. */
+function useSosState(
+  notice: SosNotice | undefined,
+  failed: boolean,
+  isOnline: boolean,
+): SosState | null {
+  const overdue = useAnswerOverdue(notice?.unsentSince ?? null);
+  if (failed) {
+    return 'failed';
+  }
+  if (!notice?.unconfirmed) {
+    return null;
+  }
+  if (!notice.unsent) {
+    return 'received';
+  }
+  return !isOnline || notice.attempted || overdue ? 'offline' : 'sent';
+}
+
 /**
- * Thanh dưới: chuyển mục và nút SOS cố định (DRV-08). SOS không mở trang riêng, giữ 2 giây là gửi và
- * luôn kèm nút gọi số trực (Đ-19).
+ * Thanh dưới: chuyển mục và nút SOS cố định, có cả khi ngoài ca (DRV-08, Đ-60 DEC-03). SOS không mở trang riêng, giữ
+ * 2 giây là gửi và luôn kèm nút gọi số trực (Đ-19). Lời báo theo việc máy chủ hoặc văn phòng đã nhận thật hay chưa.
  */
 export function EmergencyBar({
   db,
-  hasOpenShift,
   hotline,
   isOnline,
   captureLocation,
@@ -44,14 +84,19 @@ export function EmergencyBar({
   tab = 'trips',
   onTab,
 }: EmergencyBarProps) {
-  const inShift = useInShift(db, hasOpenShift);
   // SOS đã ghi thì lời nhắc nằm trong máy, còn tới khi tài xế bấm "Đã hiểu" (Đ-19)
-  const unconfirmed = useLiveQuery(() => readSosNotice(db), [db])?.unconfirmed ?? false;
-  const [sent, setSent] = useState<'no' | 'queued' | 'failed'>('no');
+  const notice = useLiveQuery(() => readSosNotice(db), [db]);
+  const [failed, setFailed] = useState(false);
+  const state = useSosState(notice, failed, isOnline);
   const [hint, setHint] = useState(false);
   const [holding, setHolding] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   const hintRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  // Ca có thể đóng hoặc mở trong lúc giữ nút: dùng bản mới nhất lúc gửi (BR-28)
+  const captureRef = useRef(captureLocation);
+  useEffect(() => {
+    captureRef.current = captureLocation;
+  }, [captureLocation]);
 
   useEffect(
     () => () => {
@@ -69,15 +114,15 @@ export function EmergencyBar({
   const send = async () => {
     // Không chờ định vị (tab 5): quá hạn ngắn thì gửi không kèm toạ độ
     const location = await Promise.race([
-      captureLocation().catch(() => null),
+      captureRef.current().catch(() => null),
       new Promise<null>((resolve) => setTimeout(resolve, SOS_LOCATION_WAIT_MS, null)),
     ]);
     try {
       await raiseSos(db, location);
-      setSent('queued');
+      setFailed(false);
       onQueued();
     } catch {
-      setSent('failed');
+      setFailed(true);
     }
   };
   const hold = () => {
@@ -117,57 +162,52 @@ export function EmergencyBar({
 
   return (
     <div className="bottom-bar">
-      {inShift && hint && (
+      {hint && (
         <p className="sos-panel" role="status">
           {vi.emergency.holdHint}
         </p>
       )}
-      {(sent !== 'no' || unconfirmed) && (
+      {state && (
         <div className="sos-panel">
-          <p role="alert">
-            {sent === 'failed'
-              ? vi.emergency.failed
-              : isOnline
-                ? vi.emergency.sent
-                : vi.emergency.offline}
-          </p>
+          <p role="alert">{sosText(state, hotline)}</p>
           {hotline && (
             <a className="btn-primary" href={`tel:${hotline}`}>
               <Icon name="phone" />
               {vi.emergency.call}
             </a>
           )}
-          <button
-            type="button"
-            className="btn-secondary"
-            onClick={() => {
-              setSent('no');
-              void confirmSos(db);
-            }}
-          >
-            {vi.actions.dismiss}
-          </button>
+          {/* Đang gửi thì chưa có gì để hiểu: đóng sớm sẽ bỏ lỡ lời báo là chưa tới */}
+          {state !== 'sent' && (
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => {
+                setFailed(false);
+                void confirmSos(db);
+              }}
+            >
+              {vi.actions.dismiss}
+            </button>
+          )}
         </div>
       )}
       <nav className="bottom-nav" aria-label={vi.nav.label}>
         {tabButton('trips', vi.nav.trips, 'truck')}
         {tabButton('shift', vi.nav.shift, 'clock')}
-        {inShift && (
-          <button
-            type="button"
-            className={`nav-item sos${holding ? ' holding' : ''}`}
-            aria-label={vi.emergency.sos}
-            onPointerDown={hold}
-            onPointerUp={release}
-            onPointerLeave={cancel}
-            onPointerCancel={cancel}
-            onContextMenu={(e) => {
-              e.preventDefault();
-            }}
-          >
-            {vi.emergency.sosShort}
-          </button>
-        )}
+        <button
+          type="button"
+          className={`nav-item sos${holding ? ' holding' : ''}`}
+          aria-label={vi.emergency.sos}
+          onPointerDown={hold}
+          onPointerUp={release}
+          onPointerLeave={cancel}
+          onPointerCancel={cancel}
+          onContextMenu={(e) => {
+            e.preventDefault();
+          }}
+        >
+          {vi.emergency.sosShort}
+        </button>
       </nav>
     </div>
   );

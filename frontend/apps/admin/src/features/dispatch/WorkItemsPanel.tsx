@@ -7,6 +7,7 @@ import { Button, Card, Input, Modal, Popconfirm, Space, Table, Tag } from 'antd'
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useMe } from '../auth/useMe';
+import { DriverContact } from './DriverContact';
 import { UndeliveredEventDialog } from './UndeliveredEventDialog';
 import { DISPATCH_VI } from './vi';
 import { formatWorkItemTitle } from './workItemText';
@@ -85,7 +86,12 @@ export function WorkItemsPanel() {
           },
           {
             title: DISPATCH_VI.workItem,
-            render: (_, row) => formatWorkItemTitle(row.title),
+            render: (_, row) => (
+              <>
+                {formatWorkItemTitle(row.title)}
+                <DriverContact item={row} />
+              </>
+            ),
           },
           {
             title: DISPATCH_VI.openedAt,

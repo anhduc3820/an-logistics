@@ -3,7 +3,7 @@
 ## Metadata
 
 - ID: EP-006
-- Status: IMPLEMENTED
+- Status: REVIEWED
 - Created: 2026-12-22
 - Updated: 2026-12-24
 - Source: import of docs/improvement-plan (ENG-106, ENG-108, ENG-109, ENG-301, ENG-111)
@@ -141,7 +141,7 @@ First tests that show the races, then locks in the order trip, orders by ID, res
 
 ### EP-006-T03 · Lock orders while planning and check them again at dispatch
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-109](../../improvement-plan/03-engineering-backlog.md#eng-109--lock-orders-while-planning-and-check-them-again-at-dispatch) · Order, dispatch · size M · gate G1
 - Priority: P2
 - Depends on: EP-006-T01, EP-006-T02
@@ -235,7 +235,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: `feat/ENG-106-planning-integrity`
 - Changed files: see the implementation report
 - Blockers: -
-- Next action: `/review-plan EP-006`, second round: check EP-006-R01 and R02 and the CI run of the new commit. After that the owner decides on EP-006-T01-AC1 (20 runs of `PlanningRaceIT` in CI). EP-006-T05-AC2 waits for AWS (P03, V14)
+- Next action: the owner decides on EP-006-T01-AC1: 20 runs of `PlanningRaceIT` in CI, or another proof. EP-006-R05 (three rows in the errata index) can be corrected with `/impl-plan EP-006`. EP-006-T05-AC2 waits for AWS (P03, V14); after that `/review-plan EP-006`
 
 ## 11. Test Evidence
 
@@ -266,6 +266,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-24 | EP-006-T03 | `npx vitest run` in `frontend/packages/ui` (R02) | PASS | 5 passed; with the old `FieldErrorsAlert` 1 failed, "two children with the same key" |
 | 2026-12-24 | EP-006-T03 | `./mvnw -o verify -DskipITs` and `pnpm verify`, after R01 and R02 | PASS | `Tests run: 1101, Failures: 0, Errors: 0`, BUILD SUCCESS; exit 0, ui 5 passed |
 | 2026-12-24 | EP-006-T03 | All CI jobs of pull request 117 on the commit with R01 and R02 | CI_PENDING | – |
+| 2026-12-24 | EP-006-T03 | All CI jobs of pull request 117 on the commit with R01 and R02 | PASS | `PlanningRaceIT` 10 run; 161 and 1101 `*IT`, 0 failures; five views empty after the flows; [run](https://github.com/anhduc3820/an-logistics/actions/runs/51601116979), commit 6da4320 |
 
 ## 12. Review Findings
 
@@ -289,16 +290,18 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-006-V16 | INFO | OPEN | T04: acknowledgement is per code (Đ-27), not per resource |
 | EP-006-V17 | MINOR | CLOSED | The code of EP-005 was not on `master`; merged with PR 116 (`1ba5812`), same content as the verified commit |
 | EP-006-V18 | MINOR | CLOSED | Section 3: `CodeGeneratorIT` already uses parallel transactions |
-| EP-006-R01 | MINOR | FIXED | T03: an order cancelled while its trip is being transferred stays `PENDING` on the new trip. Dispatch refuses it and the nightly check reports it. Corrected: the transfer locks the orders and refuses (Đ-65) |
-| EP-006-R02 | MINOR | FIXED | T03: `FieldErrorsAlert` builds the same React key for two cancelled orders |
+| EP-006-R01 | MINOR | CLOSED | T03: an order cancelled while its trip is being transferred stays `PENDING` on the new trip. Dispatch refuses it and the nightly check reports it. Corrected: the transfer locks the orders and refuses (Đ-65) |
+| EP-006-R02 | MINOR | CLOSED | T03: `FieldErrorsAlert` builds the same React key for two cancelled orders |
 | EP-006-R03 | INFO | OPEN | T05: with several app instances an old count above 0 would stay on the instance that did not run the next check |
 | EP-006-R04 | INFO | OPEN | The pull request adds about 1900 lines, far above the limit of 400 |
+| EP-006-R05 | MINOR | OPEN | T03, T04: the index table of `docs/dinh-chinh-dac-ta.md` has no rows for Đ-63, Đ-64 and Đ-65 |
+| EP-006-R06 | INFO | OPEN | T03: a transfer does not notice a single cancelled point of an order that is not cancelled (rearranged pickup, EP-005); NEEDS_VERIFICATION |
 
 ## 13. Final Acceptance
 
 - [ ] All tasks are ACCEPTED or dropped with agreement
 - [ ] Every acceptance criterion is VERIFIED
-- [x] CI is green: [run of commit 13b5c26](https://github.com/anhduc3820/an-logistics/actions/runs/51484239811)
+- [x] CI is green: [run of commit 6da4320](https://github.com/anhduc3820/an-logistics/actions/runs/51601116979)
 - [ ] No BLOCKER, CRITICAL or MAJOR finding is open
 - [x] Specification and `api/openapi.yaml` match the code
 - Accepted by: -

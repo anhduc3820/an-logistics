@@ -127,6 +127,11 @@ class FleetFacade implements FleetApi {
     }
 
     @Override
+    public Optional<DriverContact> findDriverContact(UUID companyId, UUID userId) {
+        return identity.findUserProfile(companyId, userId).map(p -> new DriverContact(p.fullName(), p.phone()));
+    }
+
+    @Override
     public boolean isDriverOnLeave(UUID companyId, UUID driverId, LocalDate fromDate, LocalDate toDate) {
         return leaves.hasOverlappingLeave(companyId, driverId, fromDate, toDate);
     }

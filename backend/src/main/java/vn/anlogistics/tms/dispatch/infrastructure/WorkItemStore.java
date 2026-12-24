@@ -38,6 +38,7 @@ public class WorkItemStore {
             @Nullable String resolutionNote,
             @Nullable String sourceRefType,
             @Nullable UUID sourceRefId,
+            @Nullable UUID driverUserId,
             long version) {}
 
     /** Chuyến đã gửi mà tài xế chưa mở xem, chưa được báo cho lần gửi này (BR-29). */
@@ -50,7 +51,7 @@ public class WorkItemStore {
 
     private static final String COLUMNS = """
             id, type, severity, status, title, trip_id, stop_id, order_id, assignee_user_id, opened_at, closed_at,
-            resolution_note, source_ref_type, source_ref_id, version""";
+            resolution_note, source_ref_type, source_ref_id, driver_user_id, version""";
 
     /** Không truyền trạng thái thì chỉ lấy việc chưa đóng. */
     private static final String FILTER = """
@@ -239,8 +240,9 @@ public class WorkItemStore {
             String title,
             @Nullable UUID tripId,
             UUID incidentId,
+            UUID driverUserId,
             Instant now) {
-        open(id, companyId, type, severity, title, tripId, "Incident", incidentId, now);
+        open(id, companyId, type, severity, title, tripId, "Incident", incidentId, driverUserId, now);
     }
 
     /** Đ-62: {@code source_ref_id} là mã sự kiện do điện thoại tạo. */
@@ -252,8 +254,9 @@ public class WorkItemStore {
             String title,
             @Nullable UUID tripId,
             UUID undeliveredEventId,
+            @Nullable UUID driverUserId,
             Instant now) {
-        open(id, companyId, type, severity, title, tripId, UNDELIVERED_EVENT, undeliveredEventId, now);
+        open(id, companyId, type, severity, title, tripId, UNDELIVERED_EVENT, undeliveredEventId, driverUserId, now);
     }
 
     private void open(
@@ -265,13 +268,14 @@ public class WorkItemStore {
             @Nullable UUID tripId,
             String sourceRefType,
             UUID sourceRefId,
+            @Nullable UUID driverUserId,
             Instant now) {
         jdbc.sql("""
                         insert into dispatch.work_items (
                             id, company_id, created_at, updated_at, type, severity, title, trip_id, source_ref_type,
-                            source_ref_id, opened_at)
+                            source_ref_id, driver_user_id, opened_at)
                         values (:id, :companyId, :now, :now, :type, :severity, :title, :tripId, :sourceRefType,
-                            :sourceRefId, :now)""")
+                            :sourceRefId, :driverUserId, :now)""")
                 .param("id", id)
                 .param("companyId", companyId)
                 .param("type", type)
@@ -280,6 +284,7 @@ public class WorkItemStore {
                 .param("tripId", tripId)
                 .param("sourceRefType", sourceRefType)
                 .param("sourceRefId", sourceRefId)
+                .param("driverUserId", driverUserId)
                 .param("now", Timestamp.from(now))
                 .update();
         announce(companyId, id);
@@ -563,6 +568,7 @@ public class WorkItemStore {
                 rs.getString("resolution_note"),
                 rs.getString("source_ref_type"),
                 rs.getObject("source_ref_id", UUID.class),
+                rs.getObject("driver_user_id", UUID.class),
                 rs.getLong("version"));
     }
 }

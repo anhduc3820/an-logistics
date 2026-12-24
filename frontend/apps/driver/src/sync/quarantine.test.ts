@@ -112,7 +112,8 @@ describe('Cách ly sự kiện bị từ chối (EP-003-T02)', () => {
       }
     }
     expect(await db.outbox.where('status').equals('PENDING').count()).toBe(50);
-  }, 60_000);
+    // 2.880 lượt đồng bộ: 10 giây trên máy phát triển, 31–44 giây trên CI, hơn 60 giây khi máy CI chậm
+  }, 120_000);
 
   it('TC-009-U3 kết quả lạ thì cách ly, thiếu kết quả thì giữ chờ, không xoá gì', async () => {
     await add(3);

@@ -43,7 +43,15 @@ class TripNotificationListenerTest {
                 .thenReturn(java.util.List.of(onCall.toString(), handler.toString()));
 
         listener.on(new vn.anlogistics.tms.shared.events.execution.SosRaised(
-                UUID.randomUUID(), Instant.EPOCH, company, driver, trip, UUID.randomUUID(), UUID.randomUUID()));
+                UUID.randomUUID(),
+                Instant.EPOCH,
+                company,
+                driver,
+                trip,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                false,
+                Instant.EPOCH));
 
         for (UUID user : java.util.List.of(handler, onCall)) {
             verify(notifier)
@@ -57,7 +65,15 @@ class TripNotificationListenerTest {
         when(processed.firstTime(any(), any())).thenReturn(false);
 
         listener.on(new vn.anlogistics.tms.shared.events.execution.SosRaised(
-                UUID.randomUUID(), Instant.EPOCH, company, driver, trip, UUID.randomUUID(), UUID.randomUUID()));
+                UUID.randomUUID(),
+                Instant.EPOCH,
+                company,
+                driver,
+                trip,
+                UUID.randomUUID(),
+                UUID.randomUUID(),
+                false,
+                Instant.EPOCH));
 
         verifyNoInteractions(notifier);
     }

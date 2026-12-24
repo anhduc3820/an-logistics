@@ -94,12 +94,12 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 
 | ID | Criterion | Shown by | Evidence |
 | --- | --- | --- | --- |
-| `AC-001-1` | An app started with only the variables written by `infra/bin/render-env.sh` returns `https://` upload addresses for the configured proofs bucket | TC-001-U1…U3 | – |
-| `AC-001-2` | `prod` with a local or unknown storage mode does not start | TC-001-U1…U3 | – |
-| `AC-002-1` | Reverting ENG-001 makes this CI step fail | TC-002-I1…I2 | – |
-| `AC-002-2` | The step runs in the PR workflow whenever `backend/` or `infra/` changes | TC-002-I1…I2 | – |
-| `AC-003-1` | On staging, a wrong bucket policy makes the smoke test fail | TC-003-I1 | – |
-| `AC-003-2` | The log of a successful deployment shows the upload and export lines as `ok` | TC-003-I1 | – |
+| `AC-001-1` | An app started with only the variables written by `infra/bin/render-env.sh` returns `https://` upload addresses for the configured proofs bucket | TC-001-U1…U3 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704477), [containers](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704397) |
+| `AC-001-2` | `prod` with a local or unknown storage mode does not start | TC-001-U1…U3 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704477) |
+| `AC-002-1` | Reverting ENG-001 makes this CI step fail | TC-002-I1…I2 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [EP-001 review](../engineering/reviews/EP-001-review.md): shown locally on a temporary copy |
+| `AC-002-2` | The step runs in the PR workflow whenever `backend/` or `infra/` changes | TC-002-I1…I2 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [containers](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704397) |
+| `AC-003-1` | On staging, a wrong bucket policy makes the smoke test fail | TC-003-I1 | Open: needs staging (DEC-01), [EP-001 review](../engineering/reviews/EP-001-review.md) |
+| `AC-003-2` | The log of a successful deployment shows the upload and export lines as `ok` | TC-003-I1 | Open: needs staging (DEC-01), [EP-001 review](../engineering/reviews/EP-001-review.md) |
 | `AC-004-1` | Every decision has an answer with date, or a responsible person with a deadline | Review of the document | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [Đ-60](../dinh-chinh-dac-ta.md). Client page not sent yet (EP-002-V07) |
 | `AC-004-2` | Every answered decision that changes behaviour is merged into its spec tab | Review of the document | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [Đ-60](../dinh-chinh-dac-ta.md), tabs 2 and 5 |
 | `AC-005-1` | A release built by CI runs on staging and its version is visible | TC-005-I1, TC-005-E1 | – |
@@ -117,9 +117,9 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 | `AC-011-1` | The query "PENDING tasks on COMPLETED trips" returns 0 after every completion test | TC-011-U1, TC-011-I1…I2, TC-011-E1 | – |
 | `AC-011-2` | The order can be put on a new trip without any manual repair | TC-011-U1, TC-011-I1…I2, TC-011-E1 | – |
 | `AC-012-1` | A driver cannot complete a trip with skipped stops without seeing their names | TC-012-U1…U2 | – |
-| `AC-013-1` | Every SOS from an active driver account opens a work item, whatever the shift state | TC-013-U1…U2, TC-013-I1 | – |
-| `AC-014-1` | The text "received" is shown only after the server accepted the event | TC-014-U1…U2, TC-014-E1 | – |
-| `AC-014-2` | With no connection the driver sees the phone number within 30 seconds | TC-014-U1…U2, TC-014-E1 | – |
+| `AC-013-1` | Every SOS from an active driver account opens a work item, whatever the shift state | TC-013-U1…U2, TC-013-I1 | [PR 118](https://github.com/anhduc3820/an-logistics/pull/118), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51615763745/job/159539236315), [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51615763745/job/159539236344) |
+| `AC-014-1` | The text "received" is shown only after the server accepted the event | TC-014-U1…U2, TC-014-E1 | [PR 118](https://github.com/anhduc3820/an-logistics/pull/118), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51615763745/job/159539236382), [EP-007 review](../engineering/reviews/EP-007-review.md) |
+| `AC-014-2` | With no connection the driver sees the phone number within 30 seconds | TC-014-U1…U2, TC-014-E1 | [PR 118](https://github.com/anhduc3820/an-logistics/pull/118), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51615763745/job/159539236382), [EP-007 review](../engineering/reviews/EP-007-review.md). Only with a filled hotline (EP-007-V10, ENG-015) |
 | `AC-015-1` | The person on duty confirms the alert within `sos.escalate_after_min`, and the result is recorded in the guide | TC-015-I1, TC-015-E1 | – |
 
 ### Phase 1 · Business correctness and data integrity
@@ -218,7 +218,7 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 | `AC-501-1` | A user with the flag cannot read any order, trip or statement through the API | TC-501-U1, TC-501-I1, TC-501-E1 | – |
 | `AC-502-1` | Every refused login runs one hash calculation | TC-502-U1 | – |
 | `AC-503-1` | Wrong attempts from one address do not stop the user from logging in elsewhere | TC-503-U1, TC-503-I1 | – |
-| `AC-504-1` | A production server does not start while the state of an integration is unknown | TC-504-U1, TC-504-I1 | – |
+| `AC-504-1` | A production server does not start while the state of an integration is unknown | TC-504-U1, TC-504-I1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704477), [containers](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704397), [terraform](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704437) |
 | `AC-505-1` | An administrator sees within the application that push is off | TC-505-U1, TC-505-I1 | – |
 | `AC-506-1` | The runbook describes the whole procedure without a database console | TC-506-U1, TC-506-I1 | – |
 | `AC-507-1` | The environment of the app container has no owner password | TC-507-I1 | – |

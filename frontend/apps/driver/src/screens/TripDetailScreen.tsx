@@ -309,7 +309,6 @@ export function TripDetailScreen({
 
       <EmergencyBar
         db={db}
-        hasOpenShift={hasOpenShift}
         hotline={hotline}
         isOnline={sync.isOnline}
         captureLocation={captureLocation}

@@ -18,6 +18,8 @@ export interface EffectEvent {
 
 /** Có khi máy này đã bắt đầu chuyến mà chưa kết thúc ca (BR-27). */
 export const LOCAL_SHIFT_KEY = 'localShiftOpenedAt';
+/** Máy chủ vừa báo không có ca: chuyến trên máy có thể đã cũ, chưa tính là trong ca tới khi tải lại chuyến (BR-28). */
+export const TRIPS_OUTDATED_KEY = 'tripsOutdated';
 
 /** Thứ hạng trạng thái điểm: chỉ tiến, không lùi (BR-11: đến muộn không kéo điểm về trạng thái cũ). */
 const STOP_RANK: Record<string, number> = {
@@ -143,7 +145,11 @@ async function releaseDeliveries(db: TmsDriverDb, pickup: LocalTask): Promise<vo
  * Áp kết quả của một sự kiện lên bản sao trên máy. Dùng cả khi tài xế vừa bấm lẫn khi kéo chuyến từ máy
  * chủ về mà sự kiện còn trong hàng chờ, để màn hình không lùi về trạng thái cũ (tab 5 § đồng bộ).
  */
-export async function applyLocalEffect(db: TmsDriverDb, ev: EffectEvent): Promise<void> {
+export async function applyLocalEffect(
+  db: TmsDriverDb,
+  ev: EffectEvent,
+  opensShift = true,
+): Promise<void> {
   const { tripId, stopId } = ev;
   switch (ev.type) {
     case 'TRIP_STARTED': {
@@ -159,7 +165,10 @@ export async function applyLocalEffect(db: TmsDriverDb, ev: EffectEvent): Promis
       if (trip && typeof startKm === 'number') {
         await db.trips.update(tripId, { data: { ...trip.data, odometerStartKm: startKm } });
       }
-      await db.meta.put({ key: LOCAL_SHIFT_KEY, value: ev.deviceTime });
+      if (opensShift) {
+        await db.meta.put({ key: LOCAL_SHIFT_KEY, value: ev.deviceTime });
+        await db.meta.delete(TRIPS_OUTDATED_KEY);
+      }
       await promoteNextStop(db, tripId);
       return;
     }
@@ -249,12 +258,15 @@ export async function applyLocalEffect(db: TmsDriverDb, ev: EffectEvent): Promis
   }
 }
 
-/** Dựng lại kết quả của mọi sự kiện còn chờ hoặc đã bàn giao của một chuyến, theo đúng thứ tự thiết bị. */
+/**
+ * Dựng lại kết quả của mọi sự kiện còn chờ hoặc đã bàn giao của một chuyến, theo đúng thứ tự thiết bị. Sự kiện đã bàn giao
+ * không tự tới máy chủ nữa nên không mở ca trên máy (BR-28).
+ */
 export async function replayPendingEffects(db: TmsDriverDb, tripId: string): Promise<void> {
   const pending = (await localEffectEvents(db, await readOwner(db)))
     .filter((ev) => ev.tripId === tripId)
     .sort((a, b) => a.deviceTime.localeCompare(b.deviceTime) || a.createdAt - b.createdAt);
   for (const ev of pending) {
-    await applyLocalEffect(db, ev);
+    await applyLocalEffect(db, ev, 'status' in ev);
   }
 }

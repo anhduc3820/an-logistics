@@ -21,5 +21,10 @@ Cứ làm bình thường: ứng dụng lưu mọi thao tác và ảnh trên má
 ## Sự cố và SOS
 Nút **Báo sự cố** (hỏng xe, tai nạn…) và **SOS** (khẩn cấp) gửi ngay cho điều phối; SOS không ai nhận sẽ lên Ban giám đốc.
 
+- **SOS** luôn có ở thanh dưới, cả khi chưa bắt đầu ca hay đã hết ca. **Giữ nút 2 giây** để gửi. **Báo sự cố** chỉ có khi đang trong ca.
+- "Đang gửi": chưa chắc văn phòng đã nhận, hãy gọi. "Đã tới văn phòng": văn phòng đã có tin, vẫn nên gọi.
+- "Chưa gửi được": văn phòng **chưa** nhận được tin, **hãy gọi ngay**. Ứng dụng vẫn tự gửi lại khi có mạng.
+- Ngoài ca, ứng dụng không gửi vị trí: hãy nói bạn đang ở đâu khi gọi.
+
 ## Dữ liệu của bạn
 Bạn chỉ thấy chuyến của mình. Muốn nhận bản sao dữ liệu cá nhân, liên hệ Quản trị.

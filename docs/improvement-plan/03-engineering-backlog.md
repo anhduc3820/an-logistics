@@ -28,7 +28,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P0 | S | G0 | IMP-001, AUD-01, GAP-01, TD-03, TD-04 | None |
+| DONE | P0 | S | G0 | IMP-001, AUD-01, GAP-01, TD-03, TD-04 | None |
 
 - **Business domain:** Platform, proof of delivery
 - **Problem:** On AWS the app stores proof photos inside the container, so they are lost at the next deployment. Driver upload addresses are not S3 addresses.
@@ -55,7 +55,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P0 | M | G0 | IMP-002, AUD-01, GAP-01, TD-05, T-01 | [ENG-001](#eng-001--use-s3-in-the-aws-profile-and-refuse-local-storage-in-production) |
+| DONE | P0 | M | G0 | IMP-002, AUD-01, GAP-01, TD-05, T-01 | [ENG-001](#eng-001--use-s3-in-the-aws-profile-and-refuse-local-storage-in-production) |
 
 - **Business domain:** Platform, delivery pipeline
 - **Problem:** No test starts the app the way the server does, so the storage defect passed every check.
@@ -81,7 +81,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P0 | S | G1 | IMP-002, AUD-01, GAP-01 | [ENG-001](#eng-001--use-s3-in-the-aws-profile-and-refuse-local-storage-in-production) |
+| IN_REVIEW | P0 | S | G1 | IMP-002, AUD-01, GAP-01 | [ENG-001](#eng-001--use-s3-in-the-aws-profile-and-refuse-local-storage-in-production) |
 
 - **Business domain:** Platform, operations
 - **Problem:** After a deployment nobody knows whether photos can be stored.
@@ -206,7 +206,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P1 | S | G1 | IMP-008, AUD-03, GAP-02, TD-10 | None |
+| DONE | P1 | S | G1 | IMP-008, AUD-03, GAP-02, TD-10 | None |
 
 - **Business domain:** Driver, offline sync
 - **Problem:** Every failure is treated the same, so a phone repeats a request that can never succeed.
@@ -232,7 +232,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P1 | M | G1 | IMP-008, AUD-03, GAP-02, T-03 | [ENG-008](#eng-008--driver-app-classify-sync-errors-and-back-off) |
+| DONE | P1 | M | G1 | IMP-008, AUD-03, GAP-02, T-03 | [ENG-008](#eng-008--driver-app-classify-sync-errors-and-back-off) |
 
 - **Business domain:** Driver, offline sync
 - **Problem:** One event that the server refuses with an HTTP error blocks all later work of that driver.
@@ -260,7 +260,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P1 | M | G1 | IMP-007, AUD-03, GAP-02, T-02 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
+| DONE | P1 | M | G1 | IMP-007, AUD-03, GAP-02, T-02 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
 
 - **Business domain:** Driver, event intake
 - **Problem:** An unexpected error in one event makes the whole batch answer 500, although earlier events are already saved.
@@ -340,7 +340,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | S | G1 | DR-02, GAP-20 | None; decided: [DEC-03](00-overview.md#decisions-taken) |
+| IN_REVIEW | P1 | S | G1 | DR-02, GAP-20 | None; decided: [DEC-03](00-overview.md#decisions-taken) |
 
 - **Business domain:** Safety
 - **Problem:** An SOS sent before the shift starts or after it closed automatically is refused, so nobody is alerted.
@@ -366,7 +366,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | S | G1 | DR-02, GAP-20 | [ENG-013](#eng-013--server-accept-sos-outside-an-open-shift) |
+| IN_REVIEW | P1 | S | G1 | DR-02, GAP-20 | [ENG-013](#eng-013--server-accept-sos-outside-an-open-shift) |
 
 - **Business domain:** Safety, driver
 - **Problem:** Outside a shift the button is hidden, and after a refusal the app still says that the alert was sent.
@@ -420,7 +420,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P1 | M | G1 | IMP-010, AUD-04, GAP-02, TD-09, T-09 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
+| DONE | P1 | M | G1 | IMP-010, AUD-04, GAP-02, TD-09, T-09 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
 
 - **Business domain:** Driver, offline sync
 - **Problem:** Queued events have no author. If the session ends and a colleague logs in on the same phone, events are sent under the wrong name.
@@ -448,7 +448,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P1 | M | G1 | IMP-010, AUD-04, GAP-02 | None |
+| DONE | P1 | M | G1 | IMP-010, AUD-04, GAP-02 | None |
 
 - **Business domain:** Driver, event intake
 - **Problem:** A refused event exists only on the phone. The office cannot see it, and the server log does not contain its content.
@@ -476,7 +476,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P1 | S | G1 | IMP-010, AUD-04, GAP-02 | [ENG-101](#eng-101--local-queue-version-2-with-an-owner-per-event), [ENG-102](#eng-102--server-intake-for-events-that-cannot-be-processed) |
+| DONE | P1 | S | G1 | IMP-010, AUD-04, GAP-02 | [ENG-101](#eng-101--local-queue-version-2-with-an-owner-per-event), [ENG-102](#eng-102--server-intake-for-events-that-cannot-be-processed) |
 
 - **Business domain:** Driver, offline sync
 - **Problem:** One refused event blocks logout for ever.
@@ -502,7 +502,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P1 | M | G1 | IMP-010, AUD-04, GAP-02 | [ENG-102](#eng-102--server-intake-for-events-that-cannot-be-processed) |
+| DONE | P1 | M | G1 | IMP-010, AUD-04, GAP-02 | [ENG-102](#eng-102--server-intake-for-events-that-cannot-be-processed) |
 
 - **Business domain:** Dispatch
 - **Problem:** The office needs the content of a failed event in order to enter it or dismiss it.
@@ -528,7 +528,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P1 | M | G1 | IMP-009, AUD-03, GAP-02, T-04 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
+| DONE | P1 | M | G1 | IMP-009, AUD-03, GAP-02, T-04 | [ENG-009](#eng-009--driver-app-isolate-a-refused-event) |
 
 - **Business domain:** Driver, proof of delivery
 - **Problem:** One photo that fails permanently holds back every later event.
@@ -1969,7 +1969,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | S | G1 | IMP-013, AUD-06, GAP-06, GAP-13, TD-03 | [ENG-001](#eng-001--use-s3-in-the-aws-profile-and-refuse-local-storage-in-production) |
+| DONE | P1 | S | G1 | IMP-013, AUD-06, GAP-06, GAP-13, TD-03 | [ENG-001](#eng-001--use-s3-in-the-aws-profile-and-refuse-local-storage-in-production) |
 
 - **Business domain:** Platform
 - **Problem:** Push, email, tracking and geocoding are off by default, and nobody notices.
@@ -2214,7 +2214,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P3 | S | G1 | IMP-035, AUD-26, TD-14 | None |
+| DONE | P3 | S | G1 | IMP-035, AUD-26, TD-14 | None |
 
 - **Business domain:** Documentation
 - **Problem:** `CLAUDE.md` said that some built features do not exist, so agents work on wrong facts. The part about phases P18 to P26 is still not checked.
@@ -2289,7 +2289,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P2 | S | G1 | IMP-027, AUD-17, T-15 | None |
+| DONE | P2 | S | G1 | IMP-027, AUD-17, T-15 | None |
 
 - **Business domain:** Platform
 - **Problem:** A slow S3 can hold all database connections, and nothing limits the wait.
@@ -2388,7 +2388,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| IN_REVIEW | P3 | S | G1 | IMP-036, AUD-27, TD-12, TD-13 | None |
+| DONE | P3 | S | G1 | IMP-036, AUD-27, TD-12, TD-13 | None |
 
 - **Business domain:** Frontend
 - **Problem:** Coverage of the most critical client code can fall unnoticed.

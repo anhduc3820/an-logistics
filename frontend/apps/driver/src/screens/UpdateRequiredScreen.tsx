@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type TmsDriverDb } from '../db/driverDb.js';
 import { Icon } from '../icons.js';
-import { confirmSos, readSosNotice } from '../trips/sosNotice.js';
+import { confirmSos, readSosNotice, sosText } from '../trips/sosNotice.js';
 import { vi } from '../vi.js';
 
 /** Bản quá cũ. SOS vẫn được gửi ở nền, nên màn hình này phải có số trực khi còn SOS hoặc chưa bấm "Đã hiểu" (Đ-19). */
@@ -15,7 +15,7 @@ export function UpdateRequiredScreen({ db }: { db: TmsDriverDb }) {
       <main className="driver-main">
         {sos && (sos.onPhone || sos.unconfirmed) && (
           <section className="card">
-            <p role="alert">{sos.unsent ? vi.emergency.offline : vi.emergency.received}</p>
+            <p role="alert">{sosText(sos.unsent ? 'offline' : 'received', sos.hotline)}</p>
             {sos.hotline && (
               <a className="btn-primary" href={`tel:${sos.hotline}`}>
                 <Icon name="phone" />

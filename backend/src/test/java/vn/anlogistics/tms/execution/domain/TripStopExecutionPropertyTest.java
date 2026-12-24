@@ -515,11 +515,14 @@ class TripStopExecutionPropertyTest {
                     yield DriverEventBatchEngine.HandlerDecision.applied();
                 }
                 case "INCIDENT_REPORTED", "SOS_RAISED" -> {
-                    if (!shiftOpen) {
+                    boolean sos = ev.type().equals("SOS_RAISED");
+                    if (!shiftOpen && !sos) {
                         yield DriverEventBatchEngine.HandlerDecision.rejected("SHIFT_REQUIRED");
                     }
                     incidents.add(ev.eventId());
-                    yield DriverEventBatchEngine.HandlerDecision.applied();
+                    yield shiftOpen
+                            ? DriverEventBatchEngine.HandlerDecision.applied()
+                            : DriverEventBatchEngine.HandlerDecision.appliedWithFlags(List.of("outside_shift"));
                 }
                 case "TRIP_COMPLETED" -> {
                     var statuses = stopSnapshots.values().stream()

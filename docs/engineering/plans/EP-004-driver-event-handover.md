@@ -288,7 +288,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
   - T04: `execution/application/{Get,Resolve}UndeliveredEventUseCase.java`, `execution/web/UndeliveredEventController.java`, `UndeliveredEventStore.java`, `BackfillPolicy.java`, `WorkItemViews.java`, `api/openapi.yaml`, `schema.d.ts`, `frontend/apps/admin/src/features/dispatch`, e2e spec, tab 4, Đ-62
 - Blockers: -
 - Correction of EP-004-R01, R02, R03 and R08: commit 3e5e543, pushed. Pull request: https://github.com/anhduc3820/an-logistics/pull/115 (EP-001 to EP-004)
-- Next action: None in this plan. After pull request 115 is merged, set ENG-101 to ENG-104 in the backlog from `IN_REVIEW` to `DONE`, when the dependency ENG-009 is `DONE` too. EP-004-V30 (upgrade on real phones) stays a condition for the release to phones
+- Next action: None in this plan. Merged with pull request 115 on 2026-12-23. EP-004-V30 (upgrade on real phones) stays a condition for the release to phones
 
 ## 11. Test Evidence
 

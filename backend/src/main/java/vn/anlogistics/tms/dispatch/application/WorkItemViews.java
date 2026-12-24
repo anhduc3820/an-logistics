@@ -5,12 +5,17 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.dispatch.domain.WorkItemStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
+import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
 
 /** Dữ liệu việc cần xử lý trả về cho {@code web/}. */
 public final class WorkItemViews {
 
+    /**
+     * @param driverName chỉ có ở danh sách, cùng {@code driverPhone} (Đ-66). Nhận và đóng việc ghi cả bản ghi này vào
+     *     nhật ký không xoá được, nên ở đó hai trường luôn trống.
+     */
     public record WorkItemView(
             UUID id,
             String type,
@@ -26,11 +31,17 @@ public final class WorkItemViews {
             @Nullable String resolutionNote,
             @Nullable String sourceRefType,
             @Nullable UUID sourceRefId,
+            @Nullable String driverName,
+            @Nullable String driverPhone,
             long version) {}
 
     private WorkItemViews() {}
 
     static WorkItemView view(WorkItemStore.Row row) {
+        return view(row, null);
+    }
+
+    static WorkItemView view(WorkItemStore.Row row, FleetApi.@Nullable DriverContact driver) {
         return new WorkItemView(
                 row.id(),
                 row.type(),
@@ -46,6 +57,8 @@ public final class WorkItemViews {
                 row.resolutionNote(),
                 row.sourceRefType(),
                 row.sourceRefId(),
+                driver == null ? null : driver.fullName(),
+                driver == null ? null : driver.phone(),
                 row.version());
     }
 

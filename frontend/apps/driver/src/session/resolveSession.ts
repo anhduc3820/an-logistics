@@ -1,6 +1,7 @@
 import { ApiError } from '@tms/api-client';
 import { type DriverBootstrapData, fetchBootstrap, fetchMe } from '../api/driverApi.js';
-import { type TmsDriverDb } from '../db/driverDb.js';
+import { eventsOf, type TmsDriverDb } from '../db/driverDb.js';
+import { LOCAL_SHIFT_KEY, TRIPS_OUTDATED_KEY } from '../trips/localEffects.js';
 import { claimLocalTrips, forgetSession, loadCachedSession } from './sessionCache.js';
 
 export const COMPANY_ID_KEY = 'companyId';
@@ -14,6 +15,18 @@ function screenFor(bootstrap: DriverBootstrapData): 'home' | 'consent' {
   return !active && !grantedAt && !withdrawnAt ? 'consent' : 'home';
 }
 
+/**
+ * Máy chủ báo không có ca (ca tự đóng, BR-27): bỏ dấu "trong ca" trên máy để không đọc vị trí ngoài ca (BR-28), và
+ * chưa tin chuyến đang chạy trên máy cho tới khi tải lại chuyến. Còn `TRIP_STARTED` trên máy thì ca sẽ mở khi nó tới
+ * máy chủ, nên giữ dấu.
+ */
+async function dropClosedShift(db: TmsDriverDb, userId: string): Promise<void> {
+  if (!(await eventsOf(db, userId)).some((ev) => ev.type === 'TRIP_STARTED')) {
+    await db.meta.delete(LOCAL_SHIFT_KEY);
+    await db.meta.put({ key: TRIPS_OUTDATED_KEY, value: '1' });
+  }
+}
+
 export async function resolveSession(db: TmsDriverDb): Promise<SessionOutcome> {
   try {
     // Chưa đăng nhập thì dừng ở /me, khỏi gọi thêm bootstrap để nhận 401 nữa
@@ -22,6 +35,9 @@ export async function resolveSession(db: TmsDriverDb): Promise<SessionOutcome> {
     await claimLocalTrips(db, me.id);
     await db.meta.put({ key: COMPANY_ID_KEY, value: me.companyId });
     const bootstrap = await fetchBootstrap();
+    if (!bootstrap.openShift) {
+      await dropClosedShift(db, me.id);
+    }
     return { screen: screenFor(bootstrap), driverName: me.fullName, bootstrap };
   } catch (err) {
     if (err instanceof ApiError && err.status === 426) {
