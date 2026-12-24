@@ -85,7 +85,7 @@ vn/anlogistics/tms/shared/events/dispatch/
 - Quy tắc nghiệp vụ nằm trong `domain/`, không phụ thuộc Spring, kiểm thử được bằng unit test thuần.
 - Use case nhận command, kiểm tra quyền, nạp aggregate, gọi phương thức nghiệp vụ, lưu, phát sự kiện, ghi nhật ký. Một use case là một giao dịch. Mỗi use case có đúng một đánh dấu quyền: `@RequiresPermission`, `@AuthenticatedOnly`, `@PublicEndpoint` hoặc `@SystemOnly` (ADR-23, Đ-25; quyền do jCasbin quyết định, ADR-18).
 - Aggregate có cột `version` để khoá lạc quan: hai người sửa cùng lúc thì người sau nhận lỗi 409, không ghi đè.
-- Lập, sửa, gán và gửi chuyến còn khoá các đơn (`OrderApi.lockForPlanning`), xe, rơ-moóc và tài xế liên quan tới hết giao dịch. Thứ tự khoá ở mọi nơi: chuyến, rồi đơn theo mã, rồi xe và tài xế theo mã. Đợi quá 5 giây thì trả 503.
+- Lập, sửa, gán và gửi chuyến còn khoá các đơn (`OrderApi.lockForPlanning`), xe, rơ-moóc và tài xế liên quan tới hết giao dịch. Chuyển chuyến khoá các đơn của việc được chuyển (Đ-65). Thứ tự khoá ở mọi nơi: chuyến, rồi đơn theo mã, rồi xe và tài xế theo mã. Đợi quá 5 giây thì trả 503.
 
 ## Việc chạy nền
 

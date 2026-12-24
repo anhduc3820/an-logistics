@@ -2275,3 +2275,13 @@ create index ix_undelivered_events_resolution
 1. Gửi chuyến cũng xét BR-09. Có mã chưa ai xác nhận thì `409 WARNINGS_NOT_ACKNOWLEDGED`, không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings`. Không chặn. Chuyến không có cảnh báo mới thì gửi như trước.
 2. Mã đã xác nhận lưu ở dòng `DISPATCHED` của `trip_assignments`. Mã được coi là đã xác nhận khi nằm ở lần gán gần nhất hoặc ở một lần gửi sau đó; thu hồi hay sửa chuyến thì không hỏi lại, gán lại thì hỏi lại từ đầu.
 3. Xác nhận theo mã, không theo từng xe, tài xế hay chuyến bị trùng (như Đ-27). Chuyến thuê ngoài không xét.
+
+## Đ-65. Chuyển chuyến khi đơn vừa huỷ (2026-12-24)
+
+**Vênh:** đơn bị huỷ đúng lúc chuyến của nó đang được chuyển thì việc của đơn nằm lại trên chuyến mới (EP-006-R01).
+
+**Chủ dự án chốt (2026-12-24):**
+
+1. `POST /trips/{id}/transfer` khoá các đơn của việc được chuyển rồi xét lại. Có đơn đã huỷ thì `409 INVALID_STATE_TRANSITION`, mỗi đơn một dòng `ORDER_CANCELLED` có mã đơn, không ghi gì. Giống `/dispatch`.
+2. Việc nền gỡ đơn đã huỷ khỏi chuyến cũ và mở việc cần xử lý nếu còn hàng trên xe (Đ-63 mục 7); sau đó điều phối tải lại chuyến và chuyển tiếp được.
+3. Đơn huỷ sau khi việc chuyển đã bắt đầu thì chờ chuyển xong, rồi được gỡ khỏi chuyến mới.

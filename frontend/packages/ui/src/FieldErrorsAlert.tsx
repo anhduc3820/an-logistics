@@ -37,8 +37,11 @@ export function FieldErrorsAlert({ problem }: FieldErrorsAlertProps) {
       description={
         items.length > 0 ? (
           <ul style={{ margin: 0, paddingLeft: 18 }}>
-            {items.map((err) => (
-              <li key={`${err.field}-${err.code}`}>{err.message || errorMessageOf(err.code)}</li>
+            {items.map((err, index) => (
+              // một mã có thể lặp lại, ví dụ mỗi đơn đã huỷ một dòng
+              <li key={`${err.field}-${err.code}-${String(index)}`}>
+                {err.message || errorMessageOf(err.code)}
+              </li>
             ))}
           </ul>
         ) : undefined

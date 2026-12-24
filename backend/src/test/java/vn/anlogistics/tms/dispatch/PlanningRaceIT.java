@@ -24,6 +24,7 @@ import vn.anlogistics.tms.TripScenario;
 import vn.anlogistics.tms.dispatch.application.AssignTripUseCase;
 import vn.anlogistics.tms.dispatch.application.CreateTripUseCase;
 import vn.anlogistics.tms.dispatch.application.DispatchTripUseCase;
+import vn.anlogistics.tms.dispatch.application.TransferTripUseCase;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.order.application.CancelOrderUseCase;
@@ -56,6 +57,9 @@ class PlanningRaceIT extends TripScenario {
 
     @Autowired
     CancelOrderUseCase cancelOrder;
+
+    @Autowired
+    TransferTripUseCase transferTrip;
 
     private ConcurrentTransactions parallel;
     private Session dispatcher;
@@ -190,10 +194,6 @@ class PlanningRaceIT extends TripScenario {
         UUID trip = plan(order);
         assignTrip(trip);
         awaitListeners(order);
-        String code = jdbc.sql("select code from ordering.orders where id = :id")
-                .param("id", UUID.fromString(order))
-                .query(String.class)
-                .single();
 
         var dispatching = parallel.start(actor, () -> {
             long version =
@@ -202,15 +202,81 @@ class PlanningRaceIT extends TripScenario {
             return dispatchTrip.handle(new DispatchTripUseCase.Command(trip, List.of(), version));
         });
 
-        assertThatThrownBy(dispatching::commit).isInstanceOfSatisfying(BusinessRuleViolation.class, e -> {
+        assertRefusedForCancelledOrder(dispatching, order);
+        awaitListeners(order);
+        assertThat(cancelledOrdersWithPendingTask()).doesNotContain(UUID.fromString(order));
+    }
+
+    /** Như trên nhưng điều phối chuyển chuyến vì xe hỏng: đơn đã huỷ không được sang chuyến mới. */
+    @Test
+    void BR26_transferRefusesATripWhoseOrderWasJustCancelled() {
+        String order = order(dispatcher, customer());
+        UUID trip = runningTrip(order);
+
+        var transferring = parallel.start(actor, () -> {
+            long version =
+                    store.findByIdForUpdate(company(), trip).orElseThrow().version();
+            parallel.start(actor, () -> cancelOrder.handle(cancellation(order))).commit();
+            return transferTrip.handle(transfer(trip, version));
+        });
+
+        assertRefusedForCancelledOrder(transferring, order);
+        awaitListeners(order);
+        assertThat(tripsTransferredFrom(trip)).isEmpty();
+        assertThat(cancelledOrdersWithPendingTask()).doesNotContain(UUID.fromString(order));
+    }
+
+    @Test
+    void BR26_cancellationWaitsForTheTransferAndThenLeavesTheNewTrip() {
+        String order = order(dispatcher, customer());
+        UUID trip = runningTrip(order);
+        long version = tripVersion(dispatcher, trip.toString());
+
+        var transferring = parallel.start(actor, () -> transferTrip.handle(transfer(trip, version)));
+        transferring.awaitWorked();
+        var cancelling = parallel.start(actor, () -> cancelOrder.handle(cancellation(order)));
+        assertThat(cancelling.awaitWorkedOrBlocked()).isTrue();
+        transferring.commit();
+        cancelling.commit();
+        awaitListeners(order);
+
+        assertThat(tripsTransferredFrom(trip)).hasSize(1);
+        assertThat(cancelledOrdersWithPendingTask()).doesNotContain(UUID.fromString(order));
+    }
+
+    private UUID runningTrip(String order) {
+        UUID trip = plan(order);
+        assignTrip(trip);
+        awaitListeners(order);
+        jdbc.sql("update dispatch.trips set status = 'IN_PROGRESS', started_at = now() where id = :id")
+                .param("id", trip)
+                .update();
+        return trip;
+    }
+
+    private static TransferTripUseCase.Command transfer(UUID trip, long version) {
+        return new TransferTripUseCase.Command(trip, "BREAKDOWN", "Hỏng máy", version);
+    }
+
+    private List<UUID> tripsTransferredFrom(UUID trip) {
+        return jdbc.sql("select id from dispatch.trips where transferred_from_trip_id = :id")
+                .param("id", trip)
+                .query(UUID.class)
+                .list();
+    }
+
+    private void assertRefusedForCancelledOrder(ConcurrentTransactions.Held<?> work, String order) {
+        String code = jdbc.sql("select code from ordering.orders where id = :id")
+                .param("id", UUID.fromString(order))
+                .query(String.class)
+                .single();
+        assertThatThrownBy(work::commit).isInstanceOfSatisfying(BusinessRuleViolation.class, e -> {
             assertThat(e.code()).isEqualTo(ErrorCode.INVALID_STATE_TRANSITION);
             assertThat(e.details()).singleElement().satisfies(d -> {
                 assertThat(d.code()).isEqualTo("ORDER_CANCELLED");
                 assertThat(d.message()).contains(code);
             });
         });
-        awaitListeners(order);
-        assertThat(cancelledOrdersWithPendingTask()).doesNotContain(UUID.fromString(order));
     }
 
     private void assignTrip(UUID trip) {

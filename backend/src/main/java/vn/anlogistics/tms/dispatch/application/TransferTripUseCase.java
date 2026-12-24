@@ -56,6 +56,7 @@ public class TransferTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripPlanning planning;
     private final SettingsApi settings;
     private final CodeGenerator codes;
     private final IdGenerator ids;
@@ -65,6 +66,7 @@ public class TransferTripUseCase {
     TransferTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripPlanning planning,
             SettingsApi settings,
             CodeGenerator codes,
             IdGenerator ids,
@@ -72,6 +74,7 @@ public class TransferTripUseCase {
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.planning = planning;
         this.settings = settings;
         this.codes = codes;
         this.ids = ids;
@@ -99,11 +102,14 @@ public class TransferTripUseCase {
                         .map(t -> new TripTransferPlanner.TaskItem(t.id(), t.stopId(), t.status()))
                         .toList());
 
+        // khoá đơn: đơn huỷ sau đây chờ chuyển xong, rồi việc của nó được gỡ khỏi chuyến mới
+        var moved = tasks.stream().filter(t -> plan.taskIds().contains(t.id())).toList();
+        planning.requireActiveOrders(companyId, moved);
+
         Instant now = Instant.now(clock);
         var before = TripViews.detail(store, trip);
 
         // việc cũ phải sang TRANSFERRED trước: chỉ mục uq_stop_tasks_active cho mỗi điểm đơn một việc hiệu lực
-        var moved = tasks.stream().filter(t -> plan.taskIds().contains(t.id())).toList();
         moved.forEach(task -> store.transferTask(companyId, task.id(), now));
 
         var newTrip = new TripStore.TripRow(

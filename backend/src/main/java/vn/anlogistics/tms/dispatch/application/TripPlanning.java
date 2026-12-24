@@ -90,7 +90,7 @@ class TripPlanning {
         return new Selection(views, candidates, points);
     }
 
-    /** Đơn huỷ mà việc của nó chưa kịp gỡ khỏi chuyến thì chưa gửi được: tài xế sẽ đi lấy hàng đã huỷ (BR-04). */
+    /** Đơn huỷ mà việc của nó chưa kịp gỡ khỏi chuyến thì chưa gửi hay chuyển được: tài xế sẽ đi lấy hàng đã huỷ (BR-04). */
     void requireActiveOrders(UUID companyId, List<TripStore.TaskRow> pending) {
         var orderIds =
                 pending.stream().map(TripStore.TaskRow::orderId).distinct().toList();
