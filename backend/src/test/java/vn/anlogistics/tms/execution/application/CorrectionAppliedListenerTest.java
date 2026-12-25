@@ -69,7 +69,7 @@ class CorrectionAppliedListenerTest {
                                 Instant.parse("2026-11-12T07:20:00Z"),
                                 "DRIVER",
                                 List.of(new DispatchApi.BillableTask(
-                                        orderId, UUID.randomUUID(), Instant.parse("2026-11-12T07:50:00Z"))))),
+                                        orderId, UUID.randomUUID(), Instant.parse("2026-11-12T07:50:00Z"), true)))),
                         List.of(new DispatchApi.BillableOrder(
                                 orderId, new BigDecimal("3000"), null, 100, null, false, false, java.util.Map.of())))));
 

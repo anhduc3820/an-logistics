@@ -129,6 +129,12 @@ export const PLATFORM_VI = {
     value: 'Giá trị hiện tại',
     defaultValue: 'Mặc định',
     saveAll: 'Lưu tất cả tham số',
+    affectsBilling: 'Ảnh hưởng mọi kỳ đang mở',
+    billingConfirmTitle: 'Đổi tham số tính bảng kê?',
+    billingConfirm:
+      'Tham số không có ngày hiệu lực: số liệu của mọi kỳ chưa chốt sẽ tính theo giá trị mới, kể cả ngày đã qua. Tham số được đổi:',
+    billingConfirmOk: 'Vẫn đổi',
+    billingConfirmCancel: 'Để tôi xem lại',
     options: {
       WEEK: 'Theo tuần',
       SEMI_MONTH: 'Nửa tháng (1–15, 16–cuối tháng)',

@@ -85,6 +85,14 @@ function PendingCorrections() {
             render: (_, row) => displayValue(row.field, row.newValue),
           },
           { title: CORRECTIONS_VI.deviation, render: (_, row) => formatNumber(row.deviationPct) },
+          {
+            title: CORRECTIONS_VI.baseValue,
+            render: (_, row) => formatNumber(row.baseValue, 1),
+          },
+          {
+            title: CORRECTIONS_VI.totalDeviation,
+            render: (_, row) => formatNumber(row.totalDeviationPct, 1),
+          },
           { title: CORRECTIONS_VI.note, dataIndex: 'reasonText' },
           {
             title: CORRECTIONS_VI.status,
@@ -136,30 +144,46 @@ function PendingCorrections() {
 
 function CompletedTrips() {
   const [date, setDate] = useState(() => toVietnamInput(new Date().toISOString()).slice(0, 10));
+  const [code, setCode] = useState('');
   const [editing, setEditing] = useState<string>();
   const trips = useQuery({
-    queryKey: ['trips', 'COMPLETED', date],
+    queryKey: ['trips', 'COMPLETED', code ? { code } : { date }],
     queryFn: async () =>
       unwrapResponse(
         await api.GET('/api/v1/trips', {
-          params: { query: { status: 'COMPLETED', date, page: 0, size: 100 } },
+          params: {
+            query: { status: 'COMPLETED', ...(code ? { code } : { date }), page: 0, size: 100 },
+          },
         }),
       ),
   });
 
   return (
     <>
-      <Input
-        type="date"
-        aria-label={CORRECTIONS_VI.date}
-        value={date}
-        style={{ width: 180, marginBottom: 12 }}
-        onChange={(e) => {
-          if (e.target.value) {
-            setDate(e.target.value);
-          }
-        }}
-      />
+      <Space wrap style={{ marginBottom: 12 }}>
+        <Input
+          type="date"
+          aria-label={CORRECTIONS_VI.date}
+          value={date}
+          disabled={code !== ''}
+          style={{ width: 180 }}
+          onChange={(e) => {
+            if (e.target.value) {
+              setDate(e.target.value);
+            }
+          }}
+        />
+        <Input.Search
+          allowClear
+          aria-label={CORRECTIONS_VI.code}
+          placeholder={CORRECTIONS_VI.code}
+          maxLength={50}
+          style={{ width: 260 }}
+          onSearch={(text) => {
+            setCode(text.trim());
+          }}
+        />
+      </Space>
       <FieldErrorsAlert problem={trips.error instanceof ApiError ? trips.error.problem : null} />
       <Table<TripSummary>
         size="small"
@@ -169,7 +193,7 @@ function CompletedTrips() {
         pagination={{ pageSize: 20, hideOnSinglePage: true }}
         columns={[
           { title: CORRECTIONS_VI.trip, dataIndex: 'code' },
-          { title: CORRECTIONS_VI.date, render: (_, row) => formatDateTime(row.plannedStartAt) },
+          { title: CORRECTIONS_VI.date, render: (_, row) => formatDateTime(row.referenceAt) },
           {
             title: '',
             render: (_, row) => (

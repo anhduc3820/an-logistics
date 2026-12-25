@@ -36,8 +36,8 @@ public final class MauBangKe {
 
     private static final List<String> BY_ORDER = List.of(
             "STT", "Ngày hoàn thành", "Mã đơn", "Mã tham chiếu của khách", "Loại đơn", "Mã chuyến", "Biển số",
-            "Loại xe thực dùng", "Nơi lấy", "Nơi giao", "Số điểm dừng", "Tổng km", "Km có hàng", "Km rỗng",
-            "Số đêm", "Khối lượng (kg)", "Thể tích (m³)", "Số kiện", "Số pallet", "Giao lại do khách",
+            "Loại xe thực dùng", "Nơi lấy", "Nơi giao", "Số điểm dừng", "Km chuyến (chung)", "Số đơn trên chuyến",
+            "Km có hàng", "Km rỗng", "Số đêm", "Khối lượng (kg)", "Thể tích (m³)", "Số kiện", "Số pallet", "Giao lại do khách",
             "Giao lại do công ty", "Huỷ muộn", "Đơn hàng hoàn", "Kết quả", "Ghi chú dữ liệu");
 
     private static final List<String> BY_STOP = List.of(
@@ -49,17 +49,17 @@ public final class MauBangKe {
     private static final List<List<Object>> ORDERS = List.of(
             List.of(
                     1, at(3, 15, 20), "DH-2611-00012", "PO-7781", "Giao hàng", "CX-2611-00008", "51C-000.01",
-                    "Thùng kín 5 tấn", "Kho Long Hậu", "Đại lý Bình Dương; Đại lý Biên Hoà", 3, dec("128.4"),
+                    "Thùng kín 5 tấn", "Kho Long Hậu", "Đại lý Bình Dương; Đại lý Biên Hoà", 3, dec("128.4"), 1,
                     dec("96.2"), dec("32.2"), 0, dec("4850"), dec("18.5"), 220, 8, 0, 0, "Không", "", "Hoàn thành",
                     ""),
             List.of(
                     2, at(9, 18, 5), "DH-2611-00047", "PXK-2209", "Giao hàng", "CX-2611-00031", "51C-000.02",
-                    "Thùng bạt 8 tấn", "Kho Long Hậu", "Kho Cần Thơ", 2, dec("342.0"), dec("176.5"), dec("165.5"), 1,
+                    "Thùng bạt 8 tấn", "Kho Long Hậu", "Kho Cần Thơ", 2, dec("342.0"), 2, dec("176.5"), dec("165.5"), 1,
                     dec("7900"), dec("27.0"), 410, 14, 1, 0, "Không", "DH-2611-00052", "Hoàn thành có ngoại lệ",
                     "Có số liệu đã sửa"),
             List.of(
                     3, at(21, 10, 40), "DH-2611-00103", "PO-7902", "Giao hàng", "CX-2611-00066", "51C-000.01",
-                    "Thùng kín 5 tấn", "Kho Long Hậu", "Đại lý Tân An", 2, dec("61.8"), "", "", 0, dec("2100"),
+                    "Thùng kín 5 tấn", "Kho Long Hậu", "Đại lý Tân An", 2, dec("61.8"), 1, "", "", 0, dec("2100"),
                     dec("9.2"), 96, 4, 0, 0, "Có", "", "Đã huỷ", "Thiếu quãng đường thiết bị; nhập bù"));
 
     private static final List<List<Object>> STOPS = List.of(

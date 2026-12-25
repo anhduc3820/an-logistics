@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.node.ObjectNode;
 import vn.anlogistics.tms.settlement.StatementSamples;
 import vn.anlogistics.tms.settlement.domain.StatementTemplate.Cell;
 
@@ -33,7 +34,59 @@ class StatementTemplateTest {
                         new Cell.Amount(new BigDecimal("8450.5")),
                         new Cell.Text("Đại lý Bình Dương; Đại lý Biên Hoà"));
         assertThat(row.getLast()).isEqualTo(new Cell.Text("Có số liệu đã sửa; Nhập bù; Thiếu quãng đường thiết bị"));
-        assertThat(row.get(13)).isEqualTo(Cell.EMPTY);
+        assertThat(row.get(14)).isEqualTo(Cell.EMPTY);
+    }
+
+    /** TC-412-U1: km là của cả chuyến, nên tên cột nói rõ và số đơn chạy chung nằm ngay cạnh. */
+    @Test
+    void byOrderSaysThatTripKmIsShared() {
+        var headers = new ByOrderTemplate().headers();
+        int km = headers.indexOf("Km chuyến (chung)");
+        assertThat(headers).doesNotContain("Tổng km");
+        assertThat(headers.get(km + 1)).isEqualTo("Số đơn trên chuyến");
+
+        var row = new ByOrderTemplate().rows(List.of(withTrips(2))).getFirst();
+        assertThat(row.get(km + 1)).isEqualTo(new Cell.Count(2));
+        row = new ByOrderTemplate().rows(List.of(withTrips(2, null))).getFirst();
+        assertThat(row.get(km + 1)).isEqualTo(new Cell.Text("2; ?"));
+        row = new ByOrderTemplate().rows(List.of(withTrips((Integer) null))).getFirst();
+        assertThat(row.get(km + 1)).isEqualTo(Cell.EMPTY);
+    }
+
+    /** TC-116-U2: hai mẫu đều nói là không ghi nhận, không điền "Kho". */
+    @Test
+    void bothTemplatesSayThatTheHandlerWasNotRecorded() {
+        var line = StatementSamples.change(StatementSamples.line(1), root -> {
+            var data = (ObjectNode) root.get("data");
+            data.withArray("factFlags").removeAll().add("handled_by_missing");
+            ((ObjectNode) data.withArray("stops").get(0)).putNull("handledBy");
+        });
+
+        assertThat(new ByStopTemplate().rows(List.of(line)).getFirst())
+                .contains(new Cell.Text("Không ghi nhận"))
+                .doesNotContain(new Cell.Text("Kho"));
+        assertThat(new ByOrderTemplate().rows(List.of(line)).getFirst().getLast())
+                .isEqualTo(new Cell.Text("Có số liệu đã sửa; Nhập bù; Không ghi nhận người bốc xếp"));
+
+        var failed = StatementSamples.change(
+                line, root -> ((ObjectNode) root.get("data").withArray("stops").get(0)).put("result", "FAILED"));
+        assertThat(new ByStopTemplate().rows(List.of(failed)).getFirst())
+                .doesNotContain(new Cell.Text("Không ghi nhận"));
+    }
+
+    private static StatementVersionLine withTrips(Integer... orderCounts) {
+        return StatementSamples.change(StatementSamples.line(1), root -> {
+            var trips = ((ObjectNode) root.get("data")).withArray("trips").removeAll();
+            for (int i = 0; i < orderCounts.length; i++) {
+                var trip = trips.addObject();
+                trip.put("tripId", UUID.randomUUID().toString());
+                trip.put("tripCode", "CX-" + i);
+                trip.put("kind", "NORMAL");
+                if (orderCounts[i] != null) {
+                    trip.put("orderCount", orderCounts[i]);
+                }
+            }
+        });
     }
 
     @Test

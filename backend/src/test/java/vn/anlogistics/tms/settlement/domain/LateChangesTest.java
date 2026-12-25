@@ -125,6 +125,22 @@ class LateChangesTest {
                 .contains("vehicleTypeName");
     }
 
+    /** EP-015-V04: dòng chốt trước khi có số đơn trên chuyến; trường mới không phải là thay đổi. */
+    @Test
+    void BR24_orderCountMissingInTheClosedLineIsNotALateChange() {
+        var before = full(line -> {});
+        var after = full(line -> ((ObjectNode) data(line).withArray("trips").get(0)).put("orderCount", 2));
+
+        assertThat(after).isEqualTo(before); // cùng mã băm: sai lệch đã bỏ qua không mở lại
+        assertThat(after.changes()).isEmpty();
+        var reopened = change(
+                closed, line -> ((ObjectNode) data(line).withArray("trips").get(0)).put("orderCount", 2));
+        assertThat(VersionDiff.compare(1, List.of(closed), 2, List.of(reopened)).changedCount())
+                .isZero();
+        assertThat(Checksum.sha256(closed)).isNotEqualTo(Checksum.sha256(reopened));
+        assertThat(JSON.writeValueAsString(closed)).doesNotContain("orderCount");
+    }
+
     @Test
     void BR24_scaleOfANumberIsNotALateChange() {
         var stored = change(closed, line -> data(line).put("totalKm", new java.math.BigDecimal("100")));

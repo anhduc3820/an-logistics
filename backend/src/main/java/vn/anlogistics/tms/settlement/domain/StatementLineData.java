@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.settlement.domain;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -56,13 +57,20 @@ public record StatementLineData(
         stops = stops == null ? List.of() : List.copyOf(stops);
     }
 
+    /**
+     * @param orderCount số đơn chạy chung chuyến, để người đọc không cộng km của chuyến nhiều lần (ENG-412); dòng chốt trước
+     *     khi có trường này để trống và không ghi khoá ra JSON, nên mã băm cũ còn nguyên
+     */
     public record TripSummary(
             UUID tripId,
             String tripCode,
             String kind,
             @Nullable String vehiclePlate,
             @Nullable String vehicleTypeName,
-            @Nullable Instant completedAt) {}
+            @Nullable Instant completedAt,
+
+            @JsonInclude(JsonInclude.Include.NON_NULL) @Nullable
+            Integer orderCount) {}
 
     public record ProofRef(UUID proofId, String kind, String s3Key) {}
 

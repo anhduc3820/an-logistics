@@ -2273,6 +2273,7 @@ export interface components {
             /** Format: int32 */
             max?: number;
             allowedValues?: string[];
+            affectsBilling?: boolean;
             /** Format: int64 */
             version?: number;
         };
@@ -3071,6 +3072,8 @@ export interface components {
             decisionNote?: string;
             /** Format: int64 */
             version?: number;
+            baseValue?: number;
+            totalDeviationPct?: number;
         };
         CancelTripRequest: {
             reasonCode?: string;
@@ -3772,6 +3775,8 @@ export interface components {
             plannedEndAt?: string;
             /** Format: date-time */
             firstSeenAt?: string;
+            /** Format: date-time */
+            referenceAt?: string;
             /** Format: int64 */
             version?: number;
         };
@@ -3971,6 +3976,8 @@ export interface components {
             vehicleTypeName?: string;
             /** Format: date-time */
             completedAt?: string;
+            /** Format: int32 */
+            orderCount?: number;
         };
         LineView: {
             /** Format: uuid */
@@ -5818,6 +5825,7 @@ export interface operations {
             query?: {
                 date?: string;
                 status?: "DRAFT" | "DISPATCHED" | "ACCEPTED" | "IN_PROGRESS" | "TRANSFERRED" | "COMPLETED" | "CANCELLED";
+                code?: string;
                 page?: number;
                 size?: number;
             };

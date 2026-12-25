@@ -167,7 +167,7 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 | BR-19 | Tài xế chỉ đọc được chuyến đang giao cho mình (từ `DISPATCHED`) và các chuyến đã hoàn thành trong [driver.history_days = 7] ngày; chỉ đọc xe gắn với các chuyến đó | 404 (không tiết lộ tồn tại) | PLT-02 |
 | BR-20 | Chứng từ gốc đi theo trạng thái `NOT_COLLECTED → COLLECTED_BY_DRIVER → RECEIVED_BY_OFFICE → RETURNED_TO_CUSTOMER`; bước cuối chỉ khi khách yêu cầu trả. Khách không yêu cầu chứng từ gốc thì đơn mang `NOT_REQUIRED` | Chặn chuyển bỏ bước | DOC-01 |
 | BR-21 | Giấy tờ xe và GPLX được nhắc trước [fleet.reminder_days = 30,15,7] ngày; hết hạn thì không gán được (BR-07, BR-08). Người nhận nhắc là người có `trip.dispatch`, GPLX gửi thêm chính tài xế (Đ-38) | Thông báo; chặn khi gán | FLM-01 |
-| BR-22 | Sau khi chuyến hoàn thành, điều phối được sửa số liệu khi kỳ chưa chốt, bắt buộc lý do. Km hoặc thời gian chờ đổi quá [edit.approval_threshold_pct = 10] thì chờ Kế toán xác nhận mới có hiệu lực. Người duyệt phải khác người đề nghị sửa (Đ-15). **Chưa hiện thực (Đ-60, ENG-409, ENG-410; kế toán chưa xác nhận):** mức thay đổi cộng dồn từ giá trị gốc, hoặc từ giá trị được duyệt gần nhất; giờ sửa làm đơn sang ngày nghiệp vụ khác thì luôn chờ duyệt | Dòng mang cờ `edited`; trạng thái `PENDING_APPROVAL`; tự duyệt bị chặn (`FORBIDDEN`) | DSP-01, RPT-01 |
+| BR-22 | Sau khi chuyến hoàn thành, điều phối được sửa số liệu khi kỳ chưa chốt, bắt buộc lý do. Km hoặc thời gian chờ đổi quá [edit.approval_threshold_pct = 10] so với giá trị gốc, hoặc so với giá trị được duyệt gần nhất, thì chờ Kế toán xác nhận mới có hiệu lực; các lần sửa nhỏ được cộng dồn. Giờ sửa làm đổi ngày nghiệp vụ thì luôn chờ duyệt (Đ-69; kế toán chưa xác nhận, Đ-60). Người duyệt phải khác người đề nghị sửa (Đ-15). | Dòng mang cờ `edited`; trạng thái `PENDING_APPROVAL`; tự duyệt bị chặn (`FORBIDDEN`) | DSP-01, RPT-01 |
 | BR-23 | Xếp đơn vào kỳ theo quy tắc hợp đồng; mặc định theo ngày nghiệp vụ (giờ Việt Nam, cắt ngày lúc [business_day.cutoff_time = 04:00], Đ-48) hoàn thành điểm giao cuối. Kỳ đó đã chốt thì vào kỳ kế tiếp, không mở lại kỳ cũ. **Chưa hiện thực (Đ-60, ENG-407, ENG-408; kế toán chưa xác nhận):** giao lại sau khi kỳ đầu đã chốt thì thành dòng bổ sung ở kỳ kế tiếp, kỳ đã chốt giữ nguyên | Cờ `late_entry` | RPT-01 |
 | BR-24 | Chốt kỳ sao chép toàn bộ dòng thành phiên bản N bất biến. Sau khi chốt, mọi thay đổi đơn, chuyến, dữ kiện thuộc kỳ bị chặn. Thay đổi vẫn tới sau khi chốt (giao lại xong, lần sửa được duyệt đúng lúc chốt, sự kiện tới muộn) không sửa dòng của kỳ mà thành một sai lệch; Kế toán đề nghị mở lại kỳ hoặc bỏ qua kèm ghi chú (Đ-68). **Chưa hiện thực (Đ-60, ENG-403 đến ENG-406; kế toán chưa xác nhận):** chỉ sự kiện chưa xử lý xong mới chặn chốt kỳ; mỗi loại vướng mắc khác phải được xác nhận riêng và ghi nhật ký | Chặn (`PERIOD_CLOSED`) | RPT-02 |
 | BR-25 | Mở lại kỳ: Kế toán đề nghị kèm lý do, Ban giám đốc duyệt. Người đề nghị không tự duyệt được. Chốt lại tạo phiên bản N+1, phiên bản cũ giữ nguyên | Chặn (`FORBIDDEN`) | RPT-02 |
@@ -188,12 +188,12 @@ Giai đoạn 1 không tính tiền, nhưng phải ghi đủ các dữ kiện dư
 
 | Dữ kiện | Cấp | Cách tính | Thiếu dữ liệu thì |
 | --- | --- | --- | --- |
-| Tổng km | Chuyến | km cuối − km đầu | Dùng km từ thiết bị, gắn cờ |
+| Tổng km | Chuyến | km cuối − km đầu. Là km của cả chuyến: bảng kê ghi "Km chuyến (chung)" kèm số đơn trên chuyến, không cộng qua các đơn (Đ-70) | Dùng km từ thiết bị, gắn cờ |
 | Km có hàng / km rỗng | Chuyến | Quãng đường từ thiết bị giữa `DEPARTED` điểm trước và `ARRIVED` điểm sau; đoạn có tải tích luỹ > 0 là có hàng | Để trống, cờ `distance_unavailable` |
 | Số điểm dừng | Chuyến, đơn | Đếm điểm không bị huỷ và không chuyển xe (`CANCELLED`, `TRANSFERRED` không tính) | – |
 | Thời gian chờ | Điểm dừng | `WORK_STARTED` − `ARRIVED` (phút) | Để trống nếu thiếu mốc |
 | Thời gian bốc/dỡ | Điểm dừng | Việc cuối cùng xong − `WORK_STARTED` | Để trống |
-| Người bốc xếp | Điểm dừng | Tài xế chọn: tài xế, kho, thuê ngoài | Nhập bù và thuê ngoài bắt buộc chọn (Đ-48): thiếu thì máy chủ từ chối cả lần nhập bù (`HANDLED_BY_REQUIRED`) |
+| Người bốc xếp | Điểm dừng | Tài xế chọn: tài xế, kho, thuê ngoài | Nhập bù và thuê ngoài bắt buộc chọn (Đ-48): thiếu thì máy chủ từ chối cả lần nhập bù (`HANDLED_BY_REQUIRED`). Dữ liệu cũ không có thì không ghi dữ kiện; điểm có hàng được bốc dỡ mang cờ `handled_by_missing`, bảng kê ghi "Không ghi nhận" (Đ-70) |
 | Qua đêm | Chuyến | Số lần chuyến đang chạy qua giờ cắt ngày [business_day.cutoff_time], giờ Việt Nam (Đ-48) | – |
 | Giao lại | Đơn | Số điểm giao có `attempt_no > 1`, tách theo bên gây ra (khách / công ty) | – |
 | Huỷ muộn | Đơn, chuyến | Cờ `late_cancel` kèm km đã chạy | – |

@@ -5,12 +5,14 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import vn.anlogistics.tms.dispatch.domain.CorrectionField;
+import vn.anlogistics.tms.dispatch.domain.CorrectionPolicy;
 import vn.anlogistics.tms.dispatch.domain.CorrectionStatus;
 import vn.anlogistics.tms.shared.PageResult;
 
@@ -103,6 +105,25 @@ public class CorrectionStore {
                 .param("id", id)
                 .query(CorrectionStore::map)
                 .optional();
+    }
+
+    /** Các lần sửa đang có hiệu lực của chuyến, mới trước theo lúc áp; {@code stopId} trống là các trường cấp chuyến. */
+    public List<CorrectionPolicy.AppliedCorrection> findAppliedNewestFirst(
+            UUID companyId, UUID tripId, @Nullable UUID stopId) {
+        return jdbc.sql("""
+                        select field, old_value, decided_by is not null as approved
+                        from dispatch.corrections
+                        where company_id = :companyId and trip_id = :tripId and status = 'APPLIED'
+                          and stop_id is not distinct from cast(:stopId as uuid)
+                        order by coalesce(decided_at, created_at) desc, id desc""")
+                .param("companyId", companyId)
+                .param("tripId", tripId)
+                .param("stopId", stopId, java.sql.Types.OTHER)
+                .query((rs, n) -> new CorrectionPolicy.AppliedCorrection(
+                        CorrectionField.valueOf(rs.getString("field")),
+                        rs.getString("old_value"),
+                        rs.getBoolean("approved")))
+                .list();
     }
 
     public boolean decide(

@@ -13,6 +13,7 @@ import {
   Space,
   Switch,
   Table,
+  Tag,
   Typography,
 } from 'antd';
 import { useState } from 'react';
@@ -92,7 +93,7 @@ function formatDefaultValue(item: SettingItem): string {
 
 export function SettingsPage() {
   const qc = useQueryClient();
-  const { message } = AntdApp.useApp();
+  const { message, modal } = AntdApp.useApp();
   const { hasPermission } = usePermissions();
   const canEdit = hasPermission('settings.manage');
   const [edits, setEdits] = useState<Record<string, unknown>>({});
@@ -122,6 +123,34 @@ export function SettingsPage() {
       await qc.invalidateQueries({ queryKey: ['settings'] });
     },
   });
+
+  /** Khoá ảnh hưởng bảng kê thật sự đổi giá trị; gõ rồi trả lại như cũ thì không hỏi. */
+  const changedBilling = (settingsQuery.data ?? []).filter(
+    (item) =>
+      item.affectsBilling &&
+      item.key !== undefined &&
+      item.key in edits &&
+      JSON.stringify(edits[item.key]) !== JSON.stringify(item.value),
+  );
+
+  const save = () => {
+    if (changedBilling.length === 0) {
+      saveMutation.mutate();
+      return;
+    }
+    const names = changedBilling.map(
+      (item) => PLATFORM_VI.settings.items[item.key ?? '']?.label ?? item.key,
+    );
+    modal.confirm({
+      title: PLATFORM_VI.settings.billingConfirmTitle,
+      content: `${PLATFORM_VI.settings.billingConfirm} ${names.join('; ')}.`,
+      okText: PLATFORM_VI.settings.billingConfirmOk,
+      cancelText: PLATFORM_VI.settings.billingConfirmCancel,
+      onOk: () => {
+        saveMutation.mutate();
+      },
+    });
+  };
 
   const renderControl = (item: SettingItem) => {
     const key = item.key ?? '';
@@ -238,13 +267,7 @@ export function SettingsPage() {
         title={<PageTitle icon={<SettingOutlined />}>{PLATFORM_VI.settings.title}</PageTitle>}
         extra={
           <Can permission="settings.manage">
-            <Button
-              type="primary"
-              loading={saveMutation.isPending}
-              onClick={() => {
-                saveMutation.mutate();
-              }}
-            >
+            <Button type="primary" loading={saveMutation.isPending} onClick={save}>
               {PLATFORM_VI.settings.saveAll}
             </Button>
           </Can>
@@ -271,7 +294,7 @@ export function SettingsPage() {
               title: PLATFORM_VI.settings.key,
               dataIndex: 'key',
               width: 340,
-              render: (k: string | undefined) => {
+              render: (k: string | undefined, item) => {
                 const key = k ?? '';
                 const meta = PLATFORM_VI.settings.items[key];
                 return (
@@ -280,6 +303,9 @@ export function SettingsPage() {
                     <Typography.Text code style={{ fontSize: 12 }}>
                       {key}
                     </Typography.Text>
+                    {item.affectsBilling ? (
+                      <Tag color="warning">{PLATFORM_VI.settings.affectsBilling}</Tag>
+                    ) : null}
                   </Space>
                 );
               },

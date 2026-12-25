@@ -146,9 +146,10 @@ class TripController {
     PageResult<TripViews.TripSummaryView> list(
             @RequestParam(required = false) @Nullable LocalDate date,
             @RequestParam(required = false) @Nullable TripStatus status,
+            @RequestParam(required = false) @Size(max = 50) @Nullable String code,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
-        return listTrips.handle(date, status, page, size);
+        return listTrips.handle(date, status, code, page, size);
     }
 
     @PutMapping("/{id}")

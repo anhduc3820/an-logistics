@@ -121,8 +121,9 @@ public interface DispatchApi {
             @Nullable String handledBy,
             List<BillableTask> tasks) {}
 
+    /** @param handled hàng đã thật sự được bốc hoặc dỡ ({@code DONE}, {@code DONE_WITH_ISSUES}) */
     record BillableTask(
-            UUID orderId, UUID orderPointId, @Nullable Instant completedAt) {}
+            UUID orderId, UUID orderPointId, @Nullable Instant completedAt, boolean handled) {}
 
     record BillableOrder(
             UUID orderId,

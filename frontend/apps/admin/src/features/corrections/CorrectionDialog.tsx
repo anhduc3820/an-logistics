@@ -1,6 +1,12 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, unwrapResponse } from '@tms/api-client';
-import { CORRECTION_FIELD, fromVietnamInput, HANDLED_BY, type CorrectionField } from '@tms/domain';
+import {
+  CORRECTION_FIELD,
+  formatNumber,
+  fromVietnamInput,
+  HANDLED_BY,
+  type CorrectionField,
+} from '@tms/domain';
 import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Input, Modal, Select, Space } from 'antd';
 import { useState } from 'react';
@@ -70,6 +76,11 @@ export function CorrectionDialog({
         <Alert
           type={pending ? 'warning' : 'success'}
           title={pending ? CORRECTIONS_VI.needsApproval : CORRECTIONS_VI.applied}
+          description={
+            save.data.baseValue === undefined
+              ? null
+              : `${CORRECTIONS_VI.baseValue}: ${formatNumber(save.data.baseValue, 1)} · ${CORRECTIONS_VI.totalDeviation}: ${formatNumber(save.data.totalDeviationPct, 1)}`
+          }
           style={{ marginBottom: 12 }}
         />
       ) : null}

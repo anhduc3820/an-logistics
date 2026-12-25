@@ -8,7 +8,10 @@ export const CORRECTIONS_VI = {
   stop: 'Điểm dừng',
   oldValue: 'Giá trị cũ',
   newValue: 'Giá trị mới',
-  deviation: 'Chênh lệch (%)',
+  deviation: 'Chênh lần này (%)',
+  baseValue: 'Giá trị gốc (km, phút)',
+  totalDeviation: 'Chênh cộng dồn (%)',
+  code: 'Tìm theo mã chuyến',
   reason: 'Lý do',
   note: 'Ghi chú',
   status: 'Trạng thái',
@@ -19,5 +22,5 @@ export const CORRECTIONS_VI = {
   confirm: 'Xác nhận',
   cancel: 'Đóng',
   applied: 'Đã áp dụng số liệu mới',
-  needsApproval: 'Chênh lệch vượt ngưỡng: đã gửi Kế toán duyệt',
+  needsApproval: 'Lần sửa này phải chờ Kế toán duyệt',
 } as const;

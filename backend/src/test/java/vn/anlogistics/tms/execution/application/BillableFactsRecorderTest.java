@@ -149,8 +149,8 @@ class BillableFactsRecorderTest {
                         Instant.parse("2026-11-12T07:20:00Z"),
                         "DRIVER",
                         List.of(points).stream()
-                                .map(p ->
-                                        new DispatchApi.BillableTask(orderId, p, Instant.parse("2026-11-12T07:50:00Z")))
+                                .map(p -> new DispatchApi.BillableTask(
+                                        orderId, p, Instant.parse("2026-11-12T07:50:00Z"), true))
                                 .toList())),
                 List.of(new DispatchApi.BillableOrder(
                         orderId, new BigDecimal("3000"), null, 100, null, false, false, redeliveries)));

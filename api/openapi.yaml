@@ -1371,6 +1371,13 @@ paths:
           - TRANSFERRED
           - COMPLETED
           - CANCELLED
+      - name: code
+        in: query
+        required: false
+        schema:
+          type: string
+          maxLength: 50
+          minLength: 0
       - name: page
         in: query
         required: false
@@ -4978,6 +4985,8 @@ components:
           type: array
           items:
             type: string
+        affectsBilling:
+          type: boolean
         version:
           type: integer
           format: int64
@@ -6664,6 +6673,10 @@ components:
         version:
           type: integer
           format: int64
+        baseValue:
+          type: number
+        totalDeviationPct:
+          type: number
     CancelTripRequest:
       type: object
       properties:
@@ -8156,6 +8169,9 @@ components:
         firstSeenAt:
           type: string
           format: date-time
+        referenceAt:
+          type: string
+          format: date-time
         version:
           type: integer
           format: int64
@@ -8523,6 +8539,9 @@ components:
         completedAt:
           type: string
           format: date-time
+        orderCount:
+          type: integer
+          format: int32
     LineView:
       type: object
       properties:

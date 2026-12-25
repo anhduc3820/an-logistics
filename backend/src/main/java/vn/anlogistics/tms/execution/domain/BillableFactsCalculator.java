@@ -21,6 +21,8 @@ public final class BillableFactsCalculator {
     private static final String FLAG_UNAVAILABLE = "distance_unavailable";
     private static final String FLAG_FROM_DEVICE = "odometer_from_device";
     private static final String FLAG_ANOMALY = "odometer_anomaly";
+    /** Có bốc dỡ mà không ai ghi người bốc xếp; nằm trên dữ kiện thời gian bốc dỡ của điểm (Đ-70). */
+    private static final String FLAG_HANDLED_BY_MISSING = "handled_by_missing";
 
     private BillableFactsCalculator() {}
 
@@ -40,8 +42,9 @@ public final class BillableFactsCalculator {
             @Nullable String handledBy,
             List<Task> tasks) {}
 
+    /** @param handled hàng đã thật sự được bốc hoặc dỡ, không phải việc thất bại hay bỏ qua */
     public record Task(
-            UUID orderId, UUID orderPointId, @Nullable Instant completedAt) {}
+            UUID orderId, UUID orderPointId, @Nullable Instant completedAt, boolean handled) {}
 
     /** @param redeliveryParties điểm giao lại sang bên gây ra, chuỗi rỗng khi không ghi */
     public record Order(
@@ -139,11 +142,21 @@ public final class BillableFactsCalculator {
                 .filter(Objects::nonNull)
                 .max(Instant::compareTo)
                 .orElse(null);
-        String handledBy = Objects.requireNonNullElse(stop.handledBy(), "WAREHOUSE");
-        return List.of(
-                number(null, stop.stopId(), "WAIT_MIN", minutes(stop.arrivedAt(), stop.workStartedAt())),
-                number(null, stop.stopId(), "HANDLING_MIN", minutes(stop.workStartedAt(), lastDone)),
-                new Fact(null, stop.stopId(), "HANDLED_BY", null, handledBy, List.of()));
+        String handledBy = stop.handledBy();
+        boolean missing = handledBy == null && stop.tasks().stream().anyMatch(Task::handled);
+        var facts = new ArrayList<Fact>();
+        facts.add(number(null, stop.stopId(), "WAIT_MIN", minutes(stop.arrivedAt(), stop.workStartedAt())));
+        facts.add(new Fact(
+                null,
+                stop.stopId(),
+                "HANDLING_MIN",
+                minutes(stop.workStartedAt(), lastDone),
+                null,
+                missing ? List.of(FLAG_HANDLED_BY_MISSING) : List.of()));
+        if (handledBy != null) {
+            facts.add(new Fact(null, stop.stopId(), "HANDLED_BY", null, handledBy, List.of()));
+        }
+        return facts;
     }
 
     private static @Nullable BigDecimal minutes(@Nullable Instant from, @Nullable Instant to) {

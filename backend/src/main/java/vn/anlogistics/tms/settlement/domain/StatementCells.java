@@ -66,6 +66,22 @@ final class StatementCells {
         return value == null ? Cell.EMPTY : new Cell.Time(value);
     }
 
+    /** Số đơn chạy chung; đơn đi nhiều chuyến thì ghi lần lượt theo thứ tự cột "Mã chuyến". */
+    static Cell ordersOnTrips(List<StatementLineData.TripSummary> trips) {
+        var known = trips.stream()
+                .map(StatementLineData.TripSummary::orderCount)
+                .filter(Objects::nonNull)
+                .toList();
+        if (known.isEmpty()) {
+            return Cell.EMPTY;
+        }
+        return known.size() == 1 && trips.size() == 1
+                ? new Cell.Count(known.getFirst())
+                : new Cell.Text(trips.stream()
+                        .map(t -> t.orderCount() == null ? "?" : t.orderCount().toString())
+                        .collect(Collectors.joining("; ")));
+    }
+
     static Cell joined(Collection<? extends @Nullable String> values) {
         return new Cell.Text(values.stream().filter(Objects::nonNull).distinct().collect(Collectors.joining("; ")));
     }
@@ -98,9 +114,11 @@ final class StatementCells {
         };
     }
 
-    static String handledBy(@Nullable String code) {
+    /** Có bốc dỡ mà không ai ghi thì nói rõ, không để người đọc tự đoán (Đ-70). */
+    static String handledBy(@Nullable String code, String result, List<String> factFlags) {
         if (code == null) {
-            return "";
+            boolean handled = "DONE".equals(result) || "DONE_WITH_ISSUES".equals(result);
+            return handled && factFlags.contains(StatementLineAssembler.HANDLED_BY_MISSING) ? "Không ghi nhận" : "";
         }
         return switch (code) {
             case "DRIVER" -> "Tài xế";
@@ -110,7 +128,7 @@ final class StatementCells {
         };
     }
 
-    /** Cột "Ghi chú dữ liệu": số liệu đã sửa, nhập bù, vào kỳ muộn, thiếu quãng đường (BR-18, BR-22, BR-23). */
+    /** Cột "Ghi chú dữ liệu": số liệu đã sửa, nhập bù, vào kỳ muộn, thiếu quãng đường hoặc người bốc xếp (BR-18, BR-22, BR-23). */
     static Cell notes(List<String> flags, List<String> factFlags) {
         var notes = new ArrayList<String>();
         if (flags.contains(LineFlags.EDITED)) {
@@ -124,6 +142,9 @@ final class StatementCells {
         }
         if (factFlags.contains("distance_unavailable")) {
             notes.add("Thiếu quãng đường thiết bị");
+        }
+        if (factFlags.contains(StatementLineAssembler.HANDLED_BY_MISSING)) {
+            notes.add("Không ghi nhận người bốc xếp");
         }
         return new Cell.Text(String.join("; ", notes));
     }

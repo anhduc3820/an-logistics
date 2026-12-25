@@ -62,6 +62,8 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-66 | SOS ngoài ca: cờ `outside_shift`, tên và số điện thoại tài xế ở danh sách việc, lời báo thật trên ứng dụng (2026-12-24) | 3, 4, 5 | Chốt · đã gộp |
 | Đ-67 | Buộc đổi mật khẩu ở máy chủ: đường được phép, mã `PASSWORD_CHANGE_REQUIRED`, thu hồi phiên khác, thời gian trả lời đăng nhập (2026-12-24) | 4, 5, 7 | Chốt · đã gộp |
 | Đ-68 | Thay đổi đến sau khi chốt kỳ: bảng `period_discrepancies`, danh sách, thông báo, bỏ qua (2026-12-25) | 2, 3, 4, 7 | Chốt · đã gộp |
+| Đ-69 | Ngưỡng duyệt sửa số liệu tính cộng dồn; đổi ngày nghiệp vụ phải duyệt; tìm chuyến không có giờ dự kiến (2026-12-25) | 2, 4 | Chốt · đã gộp, kế toán chưa xác nhận |
+| Đ-70 | Bảng kê nói rõ km chung của chuyến, người bốc xếp không ghi nhận, tham số ảnh hưởng kỳ đang mở (2026-12-25) | 2, 4 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1878,7 +1880,7 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 
 Chờ chủ dự án quyết (đặc tả chưa nói, mã đang cho phép):
 
-- Ngưỡng `edit.approval_threshold_pct` tính theo từng lần sửa, nên nhiều lần sửa nhỏ liên tiếp không cần Kế toán duyệt.
+- Ngưỡng `edit.approval_threshold_pct` tính theo từng lần sửa, nên nhiều lần sửa nhỏ liên tiếp không cần Kế toán duyệt. **Đã xử lý ở Đ-69.**
 - Được chốt kỳ chưa hết ngày, hoặc còn đơn có chuyến chưa hoàn thành.
 
 ## Đ-44. P16 · Báo cáo vận hành và giấy vận tải PDF (2026-12-11)
@@ -1939,7 +1941,7 @@ Nguồn: `docs/danh-gia/2026-12-14-doi-chieu-khao-sat-khach-hang.md` và `docs/k
 
 1. **Ngày nghiệp vụ:** khoá `business_day.cutoff_time` (mặc định `"04:00"`, giờ Việt Nam). Thời điểm trước giờ cắt thuộc ngày hôm trước. Áp cho xếp kỳ (BR-23), báo cáo theo ngày (RPT-03), ngày của ca và dữ kiện "Qua đêm" (đếm số lần chuyến còn chạy qua giờ cắt). Kỳ đã chốt không tính lại (BR-24). Đây là cách gần đúng của "ngày bắt đầu ca": ca đêm kéo quá 04:00 sẽ tính sang ngày sau, chấp nhận.
 2. **Kênh nhận đơn:** `source_channel` thêm `WECHAT` (migration mới).
-3. **Người bốc xếp:** nhập bù và chuyến thuê ngoài bắt buộc gửi `handledBy` cho từng điểm; không còn mặc định `WAREHOUSE`. Sự kiện cũ thiếu giá trị giữ nguyên. Máy chủ bắt buộc với điểm có `TASK_COMPLETED` hoặc `TASK_ISSUE_REPORTED`; điểm chỉ giao thất bại hoặc bỏ qua không có bốc xếp nên không hỏi, dữ kiện của điểm đó vẫn ghi `WAREHOUSE` (không tính phí).
+3. **Người bốc xếp:** nhập bù và chuyến thuê ngoài bắt buộc gửi `handledBy` cho từng điểm; không còn mặc định `WAREHOUSE`. Sự kiện cũ thiếu giá trị giữ nguyên. Máy chủ bắt buộc với điểm có `TASK_COMPLETED` hoặc `TASK_ISSUE_REPORTED`; điểm chỉ giao thất bại hoặc bỏ qua không có bốc xếp nên không hỏi, dữ kiện của điểm đó vẫn ghi `WAREHOUSE` (không tính phí). *Đ-70 thay ý cuối: không có người bốc xếp thì không ghi dữ kiện.*
 4. **Ghép khách:** BR-09 thêm cảnh báo `MAX_CUSTOMERS_PER_TRIP`; khoá `dispatch.max_customers_per_trip` (mặc định 2).
 5. **Chứng từ gốc đúng hạn:** khoá `paperwork.on_time_days` (mặc định 1) thay cho 7 ngày cứng.
 6. **Giờ ca:** khoá `shift.types` (mặc định `[{"code":"DAY","start":"08:00","end":"20:00","breakMinutes":60},{"code":"NIGHT","start":"17:00","end":"02:00","breakMinutes":60}]`) cho trang "Giờ ca theo tài xế" của RPT-03. Không tính lương. Cách tính (P26-T01): ca xếp vào kiểu có giờ bắt đầu gần giờ mở ca nhất (vòng 24 giờ), nên mọi ca đều có kiểu; giờ làm = (đóng − mở) − nghỉ; chuẩn ca = độ dài ca (qua nửa đêm thì cộng 24 giờ) − nghỉ; vượt chuẩn = phần dương của giờ làm − chuẩn ca. Ngày nghiệp vụ tính theo giờ mở ca và `business_day.cutoff_time`. Ca đang mở chưa có giờ đóng thì đếm riêng, không cộng giờ; ca tự đóng (BR-27) có giờ đóng nên tính như thường. Báo cáo là view `reporting.v_shifts` + `GET /reports/shift-hours` (quyền `report.read`); xuất Excel chưa làm.
@@ -2330,3 +2332,26 @@ create index ix_undelivered_events_resolution
 5. Kế toán xử lý bằng một trong hai cách: đề nghị mở lại kỳ (duyệt xong thì dòng được dựng lại, sai lệch thành `RESOLVED`), hoặc bỏ qua kèm ghi chú (`statement.manage`, có nhật ký). Bỏ qua không xoá thay đổi: lần mở lại sau vẫn đưa nó vào bảng kê.
 6. Đã bỏ qua thì cùng khác biệt đó không mở lại, trừ khi kỳ được chốt lần nữa (`period_version`).
 7. Web văn phòng chưa có màn hình thông báo, nên màn "Đối soát" hiện số sai lệch đang mở và tải lại mỗi 30 giây.
+
+## Đ-69. Ngưỡng duyệt sửa số liệu tính cộng dồn (2026-12-25)
+
+**Vênh:** ngưỡng của BR-22 tính trên từng lần sửa, nên nhiều lần sửa nhỏ đi qua mà không ai duyệt. Sửa giờ làm đơn sang ngày nghiệp vụ khác, tức có thể sang kỳ khác, cũng không cần duyệt. Chuyến thuê ngoài không có giờ dự kiến thì không tìm ra để sửa (ENG-409, ENG-410, ENG-411; EP-015). Kế toán chưa xác nhận quy tắc này (Đ-60).
+
+**Chốt:**
+
+1. Giá trị gốc của km là số km đã chạy, của thời gian chờ là số phút chờ, trước mọi lần sửa chưa qua duyệt. Lần được duyệt gần nhất đặt lại giá trị gốc. So ngưỡng bằng chênh giữa giá trị mới và giá trị gốc.
+2. Hai trường của cùng một đại lượng (km đầu và km cuối; giờ đến và giờ bắt đầu làm hàng) dùng chung giá trị gốc.
+3. Sửa giờ đến hoặc giờ xong làm đổi ngày nghiệp vụ [business_day.cutoff_time] thì luôn chờ duyệt, dù lệch ít phút. Giờ cũ trống cũng chờ duyệt.
+4. Người duyệt thấy giá trị gốc và chênh cộng dồn. Hai số này tính lại lúc xem, không lưu.
+5. Danh sách chuyến lọc ngày theo giờ dự kiến, thiếu thì theo giờ chạy, thiếu nữa thì theo giờ lập, và tìm được theo mã.
+
+## Đ-70. Bảng kê không để người đọc đoán (2026-12-25)
+
+**Vênh:** cột "Tổng km" lặp km của cả chuyến ở từng đơn; điểm không ai ghi người bốc xếp hiện là "Kho"; đổi tham số thì mọi kỳ đang mở đổi theo mà không có lời nào báo (ENG-412, ENG-116, ENG-413; EP-015).
+
+**Chốt:**
+
+1. Cột đổi tên thành "Km chuyến (chung)", cạnh cột "Số đơn trên chuyến" (số đơn có dữ kiện của chuyến đó). Không có dòng tổng nào cộng km qua các đơn. Kỳ chốt trước đó không có số đơn: ô để trống, và so phiên bản hay sai lệch (Đ-68) không coi đó là thay đổi.
+2. Không ghi được người bốc xếp thì không có dữ kiện `HANDLED_BY`. Điểm có hàng được bốc dỡ thì dữ kiện thời gian bốc dỡ mang cờ `handled_by_missing`; bảng kê ghi "Không ghi nhận". Điểm chỉ giao thất bại hoặc bỏ qua không có cờ. Thay ý cuối Đ-48 mục 3.
+3. Dữ kiện đã ghi giữ nguyên; chuyến được tính lại sau khi sửa số liệu thì theo quy tắc mới.
+4. `GET /settings` trả `affectsBilling` cho các khoá mà kỳ đang mở phụ thuộc: `business_day.cutoff_time`, `settlement.default_period_type`, `settlement.default_assignment_rule`, `edit.approval_threshold_pct`, `odometer.deviation_pct`. Trang tham số hỏi lại trước khi đổi. Tham số vẫn chưa có ngày hiệu lực.
