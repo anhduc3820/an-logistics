@@ -21,7 +21,8 @@ export default defineConfig({
       // Các trang dùng `useForm` và lược đồ của chúng (ENG-606); thêm trang có biểu mẫu thì thêm vào đây
       include: [
         'src/features/auth/{ChangePasswordPage,LoginPage}.tsx',
-        'src/features/fleet/{DriversPage,VehiclesPage}.tsx',
+        'src/features/fleet/{CreateDriverDialog,DocumentTypesDrawer,DriverDocumentsDrawer,DriverLeavesDrawer,DriversPage,EditDriverDialog,VehicleAvailabilityDialog,VehicleDocumentsDrawer,VehicleFormDialog,VehiclesPage}.tsx',
+        'src/features/fleet/vehicleForm.ts',
         'src/features/masterdata/{CarriersPage,ContractsPage,CustomersPage,LocationsPage,VehicleTypesPage}.tsx',
         'src/features/orders/{OrderFormFields.tsx,OrderFormPage.tsx,OrderPointsEditor.tsx,orderForm.ts}',
         'src/features/platform/{ReasonCodesPage,UsersPage}.tsx',
