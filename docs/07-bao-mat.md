@@ -54,7 +54,7 @@ Bảng dưới là gán mặc định, chuyển từ ma trận phân quyền tro
 | `paperwork.office` | Xác nhận đã nhận, đã trả khách | | | ✔ | | |
 | `statement.read` | Xem bảng kê | ✔ | ✔ | ✔ | ✔ | |
 | `statement.export` | Xuất bảng kê | | | ✔ | ✔ | |
-| `statement.manage` | Ghi nhận khách xác nhận | | | ✔ | | |
+| `statement.manage` | Ghi nhận khách xác nhận; bỏ qua sai lệch của kỳ đã chốt (Đ-68) | | | ✔ | | |
 | `period.close` | Chốt kỳ | | | ✔ | | |
 | `period.reopen.request` | Đề nghị mở lại kỳ | | | ✔ | | |
 | `period.reopen.approve` | Duyệt mở lại kỳ | | | | ✔ | |

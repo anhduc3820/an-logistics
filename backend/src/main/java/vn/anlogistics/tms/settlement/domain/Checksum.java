@@ -16,6 +16,10 @@ public final class Checksum {
 
     private Checksum() {}
 
+    public static String sha256(Object value) {
+        return sha256CanonicalJson(MAPPER.writeValueAsString(value));
+    }
+
     public static String sha256CanonicalJson(String rawJson) {
         String canonical = canonicalizeJson(rawJson);
         try {

@@ -5,6 +5,7 @@ import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Button, Select, Space, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { ChangeList } from './ChangeList';
 import { SETTLEMENT_VI } from './vi';
 
 type Version = components['schemas']['VersionSummaryView'];
@@ -118,12 +119,7 @@ export function VersionsPanel({ periodId }: { readonly periodId: string }) {
             },
             {
               title: SETTLEMENT_VI.field,
-              render: (_, row) =>
-                (row.changes ?? []).map((c) => (
-                  <div key={c.field}>
-                    {c.field}: {c.before ?? '—'} → {c.after ?? '—'}
-                  </div>
-                )),
+              render: (_, row) => <ChangeList changes={row.changes ?? []} />,
             },
           ]}
         />

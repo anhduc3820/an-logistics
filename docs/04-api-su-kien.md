@@ -147,6 +147,8 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/settlement/periods/{id}/close` | Chốt kỳ, tạo phiên bản | `period.close` | RPT-02 |
 | POST | `/settlement/periods/{id}/reopen-requests` · `/reopen-requests/{id}/approve` · `/reject` | Đề nghị mở lại; duyệt hoặc từ chối (Đ-43) | `period.reopen.request` / `period.reopen.approve` | RPT-02 |
 | GET | `/settlement/reopen-requests` | Danh sách đề nghị mở lại (Đ-43) | `statement.read` | RPT-02 |
+| GET | `/settlement/discrepancies?status=&periodId=` | Sai lệch của kỳ đã chốt, mới nhất trước, có phân trang (Đ-68) | `statement.read` | RPT-02, BR-24 |
+| POST | `/settlement/discrepancies/{id}/ignore` | Bỏ qua sai lệch `{version, note}`; ghi nhật ký. `409 VERSION_CONFLICT` khi sai lệch đã đổi, `409 INVALID_STATE_TRANSITION` khi không còn mở, `422 REASON_REQUIRED` khi thiếu ghi chú (Đ-68) | `statement.manage` | RPT-02, BR-24 |
 | GET | `/settlement/periods/{id}/versions`, `/versions/{a}/diff/{b}` | Xem và so sánh phiên bản | `statement.read` | RPT-02 |
 | GET | `/reports/operations?from=&to=&groupBy=` · `/reports/kpis?from=&to=` · `/reports/shift-hours?from=&to=` (giờ ca theo tài xế, Đ-48 điểm 6) | Báo cáo vận hành theo `groupBy` = `DAY` \| `VEHICLE` \| `DRIVER` \| `CUSTOMER`, bảng chỉ số cả kỳ. Thiếu ngày thì lấy từ đầu tháng tới hôm nay; kỳ tối đa 366 ngày (Đ-44) | `report.read` | RPT-03 |
 | POST | `/drivers/{id}/data-export` | Xuất ZIP dữ liệu một tài xế (hồ sơ, giấy tờ, chuyến, vị trí, đồng ý), tạo ngay trong yêu cầu, tải qua `GET /exports/{id}`; ghi `PERSONAL_DATA_EXPORTED` (Đ-45) | `user.manage` | tab 7 |
@@ -213,6 +215,7 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `DocumentExpiring`, `DocumentExpired` | fleet | Việc nhắc hạn hằng ngày; mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId` (chỉ với GPLX) (Đ-38) | notification |
 | `PaperworkStatusChanged` | documents | Chuyển trạng thái chứng từ gốc | settlement (cập nhật cột trạng thái chứng từ) |
 | `PeriodClosed`, `PeriodReopenRequested`, `PeriodReopened` | settlement | Chốt, đề nghị mở, mở lại kỳ. `PeriodClosed` và `PeriodReopened` mang `periodId`, `orderIds`, `tripIds` (Đ-43); `PeriodClosed` thêm `customerId` (Đ-47) | order, dispatch (khoá/mở sửa dữ liệu thuộc kỳ), notification (báo Ban giám đốc; báo khách bảng kê sẵn sàng) |
+| `PeriodDiscrepancyDetected` | settlement | Có sai lệch mới, hoặc sai lệch đang mở đổi nội dung; mang kỳ và đơn, không mang giá trị (Đ-68) | notification (báo người có `period.close`, một lần cho mỗi kỳ trong một ngày nghiệp vụ) |
 | `CustomerNotificationSettingsChanged` | masterdata | Đổi cấu hình thông báo của khách (Đ-47) | notification (giữ bản sao) |
 | `ConsentGranted`, `ConsentWithdrawn` | identity | Tài xế đồng ý hoặc rút đồng ý (Đ-24) | execution và tracking (mỗi bên giữ bảng tra cứu đồng ý; bỏ toạ độ, ngừng nhận vị trí điện thoại khi không còn đồng ý) |
 

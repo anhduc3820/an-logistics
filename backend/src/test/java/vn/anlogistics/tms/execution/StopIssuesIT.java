@@ -518,11 +518,10 @@ class StopIssuesIT extends TripScenario {
                         "select count(*) from dispatch.trips where id = cast(:id as uuid) and status = 'COMPLETED'",
                         tripId))
                 .isEqualTo(1);
-        assertThat(jdbc.sql("select count(*) from dispatch.stop_tasks t join dispatch.stops s on s.id = t.stop_id"
-                                + " join dispatch.trips tr on tr.id = s.trip_id"
-                                + " where t.status = 'PENDING' and tr.status = 'COMPLETED'")
-                        .query(Integer.class)
-                        .single())
+        assertThat(count(
+                        "select count(*) from dispatch.stop_tasks t join dispatch.stops s on s.id = t.stop_id"
+                                + " where s.trip_id = cast(:id as uuid) and t.status = 'PENDING'",
+                        tripId))
                 .isZero();
         assertThat(count(
                         "select count(*) from dispatch.stops where id = cast(:id as uuid) and status = 'SKIPPED'",

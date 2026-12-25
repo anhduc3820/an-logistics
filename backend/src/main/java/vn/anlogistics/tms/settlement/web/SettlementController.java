@@ -28,11 +28,14 @@ import vn.anlogistics.tms.settlement.application.GetAwaitingPaperworkLinesUseCas
 import vn.anlogistics.tms.settlement.application.GetPeriodLinesUseCase;
 import vn.anlogistics.tms.settlement.application.GetPeriodsUseCase;
 import vn.anlogistics.tms.settlement.application.GetVersionsUseCase;
+import vn.anlogistics.tms.settlement.application.IgnoreDiscrepancyUseCase;
+import vn.anlogistics.tms.settlement.application.ListDiscrepanciesUseCase;
 import vn.anlogistics.tms.settlement.application.ListReopenRequestsUseCase;
 import vn.anlogistics.tms.settlement.application.RecordCustomerConfirmationUseCase;
 import vn.anlogistics.tms.settlement.application.RejectReopenUseCase;
 import vn.anlogistics.tms.settlement.application.RequestReopenUseCase;
 import vn.anlogistics.tms.settlement.application.SettlementViews;
+import vn.anlogistics.tms.settlement.domain.DiscrepancyStatus;
 import vn.anlogistics.tms.settlement.domain.ReopenRequestStatus;
 import vn.anlogistics.tms.settlement.domain.SettlementPeriodStatus;
 import vn.anlogistics.tms.settlement.domain.VersionDiff;
@@ -61,6 +64,10 @@ class SettlementController {
             @NotNull Long version,
             @Nullable @Size(max = 500) String decisionNote) {}
 
+    record IgnoreDiscrepancyBody(
+            @NotNull Long version,
+            @Nullable @Size(max = 500) String note) {}
+
     private final GetPeriodsUseCase getPeriods;
     private final GetPeriodLinesUseCase getPeriodLines;
     private final GetAwaitingPaperworkLinesUseCase getAwaitingPaperwork;
@@ -73,6 +80,8 @@ class SettlementController {
     private final DiffVersionsUseCase diffVersions;
     private final ExportStatementUseCase exportStatement;
     private final RecordCustomerConfirmationUseCase recordConfirmation;
+    private final ListDiscrepanciesUseCase listDiscrepancies;
+    private final IgnoreDiscrepancyUseCase ignoreDiscrepancy;
 
     SettlementController(
             GetPeriodsUseCase getPeriods,
@@ -86,7 +95,9 @@ class SettlementController {
             GetVersionsUseCase getVersions,
             DiffVersionsUseCase diffVersions,
             ExportStatementUseCase exportStatement,
-            RecordCustomerConfirmationUseCase recordConfirmation) {
+            RecordCustomerConfirmationUseCase recordConfirmation,
+            ListDiscrepanciesUseCase listDiscrepancies,
+            IgnoreDiscrepancyUseCase ignoreDiscrepancy) {
         this.getPeriods = getPeriods;
         this.getPeriodLines = getPeriodLines;
         this.getAwaitingPaperwork = getAwaitingPaperwork;
@@ -99,6 +110,8 @@ class SettlementController {
         this.diffVersions = diffVersions;
         this.exportStatement = exportStatement;
         this.recordConfirmation = recordConfirmation;
+        this.listDiscrepancies = listDiscrepancies;
+        this.ignoreDiscrepancy = ignoreDiscrepancy;
     }
 
     @GetMapping("/periods")
@@ -175,6 +188,23 @@ class SettlementController {
     @UseCaseEndpoint(RejectReopenUseCase.class)
     SettlementViews.ReopenRequestView rejectReopen(@PathVariable UUID id, @Valid @RequestBody DecideReopenBody body) {
         return rejectReopen.handle(new RejectReopenUseCase.Command(id, body.version(), body.decisionNote()));
+    }
+
+    @GetMapping("/discrepancies")
+    @UseCaseEndpoint(ListDiscrepanciesUseCase.class)
+    PageResult<SettlementViews.DiscrepancyView> listDiscrepancies(
+            @RequestParam(required = false) @Nullable DiscrepancyStatus status,
+            @RequestParam(required = false) @Nullable UUID periodId,
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+        return listDiscrepancies.handle(status, periodId, page, size);
+    }
+
+    @PostMapping("/discrepancies/{id}/ignore")
+    @UseCaseEndpoint(IgnoreDiscrepancyUseCase.class)
+    SettlementViews.DiscrepancyView ignoreDiscrepancy(
+            @PathVariable UUID id, @Valid @RequestBody IgnoreDiscrepancyBody body) {
+        return ignoreDiscrepancy.handle(new IgnoreDiscrepancyUseCase.Command(id, body.version(), body.note()));
     }
 
     @GetMapping("/periods/{id}/versions")

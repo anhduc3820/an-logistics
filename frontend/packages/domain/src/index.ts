@@ -41,10 +41,13 @@ export {
   CORRECTION_FIELD,
   CORRECTION_STATUS,
   HANDLED_BY,
+  DISCREPANCY_STATUS,
+  FACT_FLAG,
   REOPEN_REQUEST_STATUS,
   SETTLEMENT_PERIOD_STATUS,
   STATEMENT_FLAG,
   type CorrectionField,
+  type DiscrepancyStatus,
   type SettlementPeriodStatus,
 } from './statuses.js';
 export {

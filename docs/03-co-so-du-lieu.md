@@ -318,6 +318,22 @@ create table settlement.statement_versions (     -- bất biến sau khi ghi
   unique (period_id, version_no)
 );
 
+create table settlement.period_discrepancies (   -- thay đổi đến sau khi chốt (BR-24, Đ-68)
+  <cột chung>,
+  period_id uuid not null references settlement.settlement_periods(id),
+  period_version int not null,                  -- phiên bản đã chốt mà dòng này so với
+  order_id uuid not null,
+  source_event_id uuid not null, source_event_type text not null,  -- sự kiện gần nhất làm đổi
+  changed_fields jsonb not null,                -- [{field, before, after}]; không chứa tên người nhận
+  line_checksum text not null,                  -- băm của dòng dựng lại, phân biệt hai thay đổi nêu giống nhau
+  detected_at timestamptz not null,
+  status text not null default 'OPEN' check (status in ('OPEN','RESOLVED','IGNORED')),
+  resolved_by uuid, resolved_at timestamptz, note text,
+  check ((status = 'OPEN') = (resolved_at is null))
+);
+create index on settlement.period_discrepancies (company_id, status, detected_at);
+create unique index on settlement.period_discrepancies (period_id, order_id) where status = 'OPEN';
+
 -- Khoá kỳ đã chốt (BR-24, Đ-43): order và dispatch ghi theo PeriodClosed, PeriodReopened.
 alter table ordering.orders add column locked_period_ids uuid[] not null default '{}';
 alter table dispatch.trips add column locked_period_ids uuid[] not null default '{}';

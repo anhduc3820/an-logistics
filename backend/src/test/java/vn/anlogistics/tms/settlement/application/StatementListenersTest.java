@@ -52,6 +52,7 @@ class StatementListenersTest {
     private SettingsApi settings;
     private IdGenerator ids;
     private ApplicationEventPublisher publisher;
+    private PeriodDiscrepancyRecorder discrepancies;
     private OrderLineListener orderListener;
     private TripLineListener tripListener;
     private FactsListener factsListener;
@@ -69,6 +70,7 @@ class StatementListenersTest {
         settings = mock(SettingsApi.class);
         ids = UUID::randomUUID;
         publisher = mock(ApplicationEventPublisher.class);
+        discrepancies = mock(PeriodDiscrepancyRecorder.class);
 
         when(settings.get(any(), eq(SettingKey.SETTLEMENT_DEFAULT_PERIOD_TYPE))).thenReturn("MONTH");
         when(settings.get(any(), eq(SettingKey.BUSINESS_DAY_CUTOFF_TIME))).thenReturn("04:00");
@@ -318,7 +320,8 @@ class StatementListenersTest {
                 .when(store)
                 .upsertLine(any(), any(), any(), any(), any(), any(), any(), any(), any(), any());
 
-        var materializer = new SettlementLineMaterializer(store, masterdata, settings, ids, clock, publisher);
+        var materializer =
+                new SettlementLineMaterializer(store, masterdata, settings, ids, clock, publisher, discrepancies);
         orderListener = new OrderLineListener(registry, store, materializer, clock);
         tripListener = new TripLineListener(registry, store, materializer, clock);
         factsListener = new FactsListener(registry, store, materializer, clock);

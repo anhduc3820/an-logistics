@@ -786,6 +786,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settlement/discrepancies/{id}/ignore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ignoreDiscrepancy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/roles/{id}/archive": {
         parameters: {
             query?: never;
@@ -1594,6 +1610,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["exportPeriod"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settlement/discrepancies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listDiscrepancies"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3163,6 +3195,44 @@ export interface components {
             lineCount?: number;
             checksum?: string;
         };
+        IgnoreDiscrepancyBody: {
+            /** Format: int64 */
+            version: number;
+            note?: string;
+        };
+        DiscrepancyView: {
+            /** Format: uuid */
+            id?: string;
+            /** Format: uuid */
+            periodId?: string;
+            customerName?: string;
+            /** Format: date */
+            periodStart?: string;
+            /** Format: date */
+            periodEnd?: string;
+            /** Format: int32 */
+            periodVersion?: number;
+            /** Format: uuid */
+            orderId?: string;
+            orderCode?: string;
+            changes?: components["schemas"]["FieldChange"][];
+            /** Format: date-time */
+            detectedAt?: string;
+            /** @enum {string} */
+            status?: "OPEN" | "RESOLVED" | "IGNORED";
+            /** Format: uuid */
+            resolvedBy?: string;
+            /** Format: date-time */
+            resolvedAt?: string;
+            note?: string;
+            /** Format: int64 */
+            version?: number;
+        };
+        FieldChange: {
+            field?: string;
+            before?: string;
+            after?: string;
+        };
         ArchiveRoleRequest: {
             /** Format: int64 */
             version: number;
@@ -3703,11 +3773,6 @@ export interface components {
             /** Format: int64 */
             total?: number;
         };
-        FieldChange: {
-            field?: string;
-            before?: string;
-            after?: string;
-        };
         OrderDiff: {
             /** Format: uuid */
             orderId?: string;
@@ -3873,6 +3938,15 @@ export interface components {
             /** Format: uuid */
             jobId?: string;
             status?: string;
+        };
+        PageResultDiscrepancyView: {
+            items?: components["schemas"]["DiscrepancyView"][];
+            /** Format: int32 */
+            page?: number;
+            /** Format: int32 */
+            size?: number;
+            /** Format: int64 */
+            total?: number;
         };
         RoleView: {
             /** Format: uuid */
@@ -6120,6 +6194,32 @@ export interface operations {
             };
         };
     };
+    ignoreDiscrepancy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IgnoreDiscrepancyBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DiscrepancyView"];
+                };
+            };
+        };
+    };
     archive: {
         parameters: {
             query?: never;
@@ -7692,6 +7792,31 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StatementExportJob"];
+                };
+            };
+        };
+    };
+    listDiscrepancies: {
+        parameters: {
+            query?: {
+                status?: "OPEN" | "RESOLVED" | "IGNORED";
+                periodId?: string;
+                page?: number;
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PageResultDiscrepancyView"];
                 };
             };
         };

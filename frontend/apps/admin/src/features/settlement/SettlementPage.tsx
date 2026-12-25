@@ -12,6 +12,7 @@ import { Button, Card, Select, Space, Table, Tabs, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
+import { DiscrepanciesPanel, useDiscrepancies } from './DiscrepanciesPanel';
 import { LinesTable } from './LinesTable';
 import { PeriodDrawer } from './PeriodDrawer';
 import { ReopenRequestsPanel } from './ReopenRequestsPanel';
@@ -55,6 +56,7 @@ export function SettlementPage() {
         }),
       ),
   });
+  const openDiscrepancies = useDiscrepancies('OPEN').data?.total ?? 0;
   const failed = periods.error ?? awaiting.error;
 
   return (
@@ -148,6 +150,13 @@ export function SettlementPage() {
             key: 'reopen',
             label: SETTLEMENT_VI.reopenTab,
             children: <ReopenRequestsPanel onOpen={setOpened} />,
+          },
+          {
+            key: 'discrepancies',
+            label: openDiscrepancies
+              ? `${SETTLEMENT_VI.discrepancyTab} (${String(openDiscrepancies)})`
+              : SETTLEMENT_VI.discrepancyTab,
+            children: <DiscrepanciesPanel onOpen={setOpened} />,
           },
         ]}
       />

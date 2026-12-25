@@ -1,4 +1,20 @@
 import { expect, type Page, test } from '@playwright/test';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  ADMIN_PHONE,
+  dispatchedTrip,
+  dispatchTrip,
+  driverPhone,
+  evt,
+  get,
+  login as apiLogin,
+  post,
+  sendEvents,
+  stopEvents,
+  uploadPhoto,
+  type Session,
+  type TripView,
+} from './support/api';
 
 /**
  * Luồng 8 (tab 9): chuyến thuê ngoài và nhập bù hiện trên bảng kê với cờ. Luồng 9: chốt kỳ, sửa số liệu bị chặn, đề nghị
@@ -172,4 +188,184 @@ test('chốt kỳ, sửa bị chặn, mở lại được duyệt, chốt lại 
   await page.getByRole('button', { name: 'Chốt kỳ' }).click();
   await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
   await expect(page.getByText('Phiên bản 2').first()).toBeVisible();
+});
+
+/** Nhập bù cả chuyến thuê ngoài đang `DRAFT`: gửi đi rồi ghi đủ mốc cho mọi điểm (BR-18). */
+async function backfillTrip(dispatcher: Session, tripId: string) {
+  await dispatchTrip(dispatcher, tripId);
+  const now = new Date();
+  const key = `proofs/${dispatcher.companyId}/${String(now.getUTCFullYear())}/${String(now.getUTCMonth() + 1).padStart(2, '0')}/${randomUUID()}.jpg`;
+  const upload = await post(dispatcher, `/api/v1/trips/${tripId}/backfill-uploads`, {
+    key,
+    contentType: 'image/jpeg',
+    contentLength: PHOTO.length,
+    sha256: createHash('sha256').update(PHOTO).digest('hex'),
+  });
+  const put = await fetch(upload.url as string, {
+    method: 'PUT',
+    headers: upload.headers as Record<string, string>,
+    body: PHOTO,
+  });
+  expect(put.ok).toBe(true);
+  const { stops } = await get<TripView>(dispatcher, `/api/v1/trips/${tripId}`);
+  // giờ sát hiện tại, cách nhau 1 ms: không trước lúc xuất phát, không ở tương lai
+  const t0 = Date.now() - 1000;
+  const events = stops.flatMap((stop) => [
+    evt('STOP_ARRIVED', tripId, now, {}, { stopId: stop.id }),
+    evt('STOP_WORK_STARTED', tripId, now, { handledBy: 'WAREHOUSE' }, { stopId: stop.id }),
+    evt(
+      'TASK_COMPLETED',
+      tripId,
+      now,
+      { recipientName: 'Người nhận thử', paperworkCollected: true },
+      { stopId: stop.id, stopTaskId: stop.tasks[0]?.id ?? '' },
+    ),
+    evt('STOP_DEPARTED', tripId, now, {}, { stopId: stop.id }),
+  ]);
+  events.push(evt('TRIP_COMPLETED', tripId, now));
+  const { results } = await post(dispatcher, `/api/v1/trips/${tripId}/backfill-events`, {
+    reasonCode: 'OUTSOURCED',
+    documentPhotoKeys: [key],
+    events: events.map(({ eventId, type, stopId, stopTaskId, payload }, index) => ({
+      eventId,
+      type,
+      stopId,
+      stopTaskId,
+      payload,
+      deviceTime: new Date(t0 + index).toISOString(),
+    })),
+  });
+  expect(
+    (results as { result: string }[]).every((r) => r.result.startsWith('APPLIED')),
+    JSON.stringify(results),
+  ).toBe(true);
+}
+
+/** TC-402-E1 (ENG-402): giao thất bại, chốt kỳ, giao lại xong; Kế toán thấy sai lệch và mở lại kỳ (BR-24, Đ-68). */
+test('giao lại xong sau khi chốt kỳ hiện thành sai lệch, mở lại kỳ thì hết (BR-24)', async ({
+  page,
+}) => {
+  const [admin, dispatcher, accountant, driver] = await Promise.all([
+    apiLogin(ADMIN_PHONE),
+    apiLogin(DISPATCHER),
+    apiLogin(ACCOUNTANT),
+    apiLogin(driverPhone(13), 'DRIVER_PWA'),
+  ]);
+  const { tripId, orderId } = await dispatchedTrip(
+    dispatcher,
+    admin,
+    '51C-900.04',
+    driverPhone(13),
+  );
+  const [pickup, delivery] = (await get<TripView>(driver, `/api/v1/driver/trips/${tripId}`)).stops;
+  if (!pickup || !delivery) {
+    throw new Error('chuyến phải có điểm lấy và điểm giao');
+  }
+  const t0 = Date.now() - 120_000;
+  const at = (s: number) => new Date(t0 + s * 1000);
+  const results = await sendEvents(
+    driver,
+    [
+      evt('TRIP_ACCEPTED', tripId, at(0)),
+      evt('TRIP_STARTED', tripId, at(5), {
+        odometerKm: 1000,
+        odometerPhotoKey: await uploadPhoto(driver),
+      }),
+      ...stopEvents(tripId, pickup, at(10)),
+      evt('STOP_ARRIVED', tripId, at(30), {}, { stopId: delivery.id }),
+      evt(
+        'TASK_FAILED',
+        tripId,
+        at(35),
+        {
+          reasonCode: 'WRONG_ADDRESS',
+          failureParty: 'CUSTOMER',
+          note: 'Sai địa chỉ',
+          photoKeys: [await uploadPhoto(driver)],
+        },
+        { stopId: delivery.id, stopTaskId: delivery.tasks[0]?.id ?? '' },
+      ),
+    ],
+    randomUUID(),
+  );
+  expect(
+    results.every((r) => r.startsWith('APPLIED')),
+    JSON.stringify(results),
+  ).toBe(true);
+
+  // Dòng bảng kê tạo từ sự kiện; khách mới nên chỉ có một kỳ
+  type Period = { id: string; version: number; lineCount: number };
+  let order = await get(dispatcher, `/api/v1/orders/${orderId}`);
+  let period: Period | undefined;
+  await expect(async () => {
+    order = await get(dispatcher, `/api/v1/orders/${orderId}`);
+    const periods = await get(
+      accountant,
+      `/api/v1/settlement/periods?customerId=${order.order.customerId as string}`,
+    );
+    period = (periods.items as Period[])[0];
+    expect(period?.lineCount).toBe(1);
+  }).toPass({ timeout: 20_000 });
+  const failedPoint = (order.points as { id: string; type: string }[]).find(
+    (p) => p.type === 'DELIVERY',
+  );
+  await post(dispatcher, `/api/v1/orders/${orderId}/reschedule`, {
+    pointId: failedPoint?.id,
+    reasonCode: 'RECEIVER_CLOSED',
+    version: order.order.version,
+  });
+  const carriers = await get(dispatcher, '/api/v1/carriers');
+  const start = Date.now() + 86_400_000;
+  const second = await post(
+    dispatcher,
+    '/api/v1/trips',
+    {
+      orderIds: [orderId],
+      plannedStartAt: new Date(start).toISOString(),
+      plannedEndAt: new Date(start + 8 * 3_600_000).toISOString(),
+      kind: 'OUTSOURCED',
+      outsource: {
+        carrierId: (carriers as { id: string }[])[0]?.id,
+        carrierPlate: '51C-999.97',
+        driverName: 'Bác Bảy',
+        driverPhone: '0902000002',
+      },
+    },
+    201,
+  );
+  await post(accountant, `/api/v1/settlement/periods/${period?.id ?? ''}/close`, {
+    version: period?.version,
+  });
+  await backfillTrip(dispatcher, second.id as string);
+
+  const code = order.order.code as string;
+  await login(page, ACCOUNTANT);
+  await page.getByRole('menuitem', { name: 'Đối soát' }).click();
+  await page.getByRole('tab', { name: /Sai lệch sau chốt/ }).click();
+  const row = page.getByRole('row', { name: new RegExp(code) });
+  // AC1: danh sách tự tải lại, không cần tải lại trang
+  await expect(row).toContainText(second.code as string, { timeout: 60_000 });
+  await row.getByRole('button').first().click();
+  await page.getByRole('button', { name: 'Đề nghị mở lại' }).click();
+  const reopen = page.getByRole('dialog', { name: 'Đề nghị mở lại' });
+  await reopen.getByLabel('Lý do').click();
+  await page.locator('.ant-select-item-option:visible').first().click();
+  await reopen.getByLabel('Ghi chú').fill('Giao lại xong sau khi chốt');
+  await reopen.getByRole('button', { name: 'Xác nhận' }).click();
+  await expect(reopen).toBeHidden();
+
+  const director = await apiLogin(DIRECTOR);
+  const requests = await get(
+    director,
+    `/api/v1/settlement/reopen-requests?status=PENDING&periodId=${period?.id ?? ''}`,
+  );
+  const request = (requests.items as { id: string; version: number }[])[0];
+  await post(director, `/api/v1/settlement/reopen-requests/${request?.id ?? ''}/approve`, {
+    version: request?.version,
+  });
+  const open = await get(
+    accountant,
+    `/api/v1/settlement/discrepancies?status=OPEN&periodId=${period?.id ?? ''}`,
+  );
+  expect(open.total).toBe(0);
 });

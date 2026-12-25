@@ -13,6 +13,7 @@ import vn.anlogistics.tms.settlement.domain.ReopenRequestStatus;
 import vn.anlogistics.tms.settlement.domain.SettlementPeriodPolicy;
 import vn.anlogistics.tms.settlement.domain.SettlementPeriodStatus;
 import vn.anlogistics.tms.settlement.domain.StatementVersionLine;
+import vn.anlogistics.tms.settlement.infrastructure.PeriodDiscrepancyStore;
 import vn.anlogistics.tms.settlement.infrastructure.StatementStore;
 import vn.anlogistics.tms.settlement.infrastructure.StatementVersionStore;
 import vn.anlogistics.tms.shared.Actor;
@@ -36,6 +37,7 @@ public class ApproveReopenUseCase {
     private final StatementStore store;
     private final StatementVersionStore versions;
     private final SettlementLineMaterializer materializer;
+    private final PeriodDiscrepancyStore discrepancies;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
@@ -45,6 +47,7 @@ public class ApproveReopenUseCase {
             StatementStore store,
             StatementVersionStore versions,
             SettlementLineMaterializer materializer,
+            PeriodDiscrepancyStore discrepancies,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events) {
@@ -52,6 +55,7 @@ public class ApproveReopenUseCase {
         this.store = store;
         this.versions = versions;
         this.materializer = materializer;
+        this.discrepancies = discrepancies;
         this.ids = ids;
         this.clock = clock;
         this.events = events;
@@ -79,7 +83,8 @@ public class ApproveReopenUseCase {
 
         // Dữ liệu đến trong lúc kỳ đã chốt nằm sẵn ở bảng chiếu: dựng lại để phiên bản sau không thiếu.
         store.listLinesByPeriod(companyId, period.id())
-                .forEach(line -> materializer.materializeOrder(companyId, line.orderId()));
+                .forEach(line -> materializer.materializeOrder(companyId, line.orderId(), null));
+        discrepancies.resolveOpenOfPeriod(companyId, period.id(), actorId, now);
 
         var lines = store.listLinesByPeriod(companyId, period.id()).stream()
                 .map(l -> new StatementVersionLine(l.orderId(), l.tripId(), l.flags(), l.data()))

@@ -135,6 +135,8 @@ describe('Buộc đổi mật khẩu trước khi dùng ứng dụng (ENG-201)',
 
     batchStatus = 200;
     await act(async () => {
+      // `sent` có trước khi lượt gửi đầu nhả khoá; hẹn giờ chạy lúc đó thì lượt sau bị bỏ qua
+      await Promise.allSettled(syncRuns());
       await vitest.advanceTimersByTimeAsync(SYNC_INTERVAL_MS);
     });
     await vitest.waitFor(() => {

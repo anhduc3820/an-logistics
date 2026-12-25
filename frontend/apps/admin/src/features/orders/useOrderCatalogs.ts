@@ -16,13 +16,22 @@ export function useCustomerOptions() {
   }));
 }
 
-export function useReasonOptions(group: string) {
+function useReasons(group: string) {
   const query = useQuery({
     queryKey: ['reason-codes', group],
     queryFn: async () =>
       unwrapResponse(await api.GET('/api/v1/reason-codes', { params: { query: { group } } })),
   });
-  return (query.data ?? [])
+  return query.data ?? [];
+}
+
+/** Tên của một mã lý do đã ghi, kể cả lý do đã lưu trữ. */
+export function useReasonLabel(group: string, code: string): string {
+  return useReasons(group).find((r) => r.code === code)?.label ?? code;
+}
+
+export function useReasonOptions(group: string) {
+  return useReasons(group)
     .filter((r) => !r.archivedAt)
     .map((r) => ({
       value: r.code ?? '',

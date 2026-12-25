@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.settlement.domain;
 
+import java.lang.reflect.RecordComponent;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -7,7 +8,10 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
@@ -20,6 +24,7 @@ public final class VersionDiff {
         CHANGED
     }
 
+    /** Hai giá trị cùng trống nghĩa là trường có đổi nhưng không ghi giá trị. */
     public record FieldChange(
             String field, @Nullable String before, @Nullable String after) {}
 
@@ -49,6 +54,47 @@ public final class VersionDiff {
             diffs = diffs == null ? List.of() : List.copyOf(diffs);
         }
     }
+
+    /**
+     * Khác biệt của một dòng dựng lại so với dòng đã chốt. {@code lineChecksum} băm dòng dựng lại (trừ chứng từ gốc và
+     * tên đọc từ danh mục), để hai thay đổi khác nhau vẫn phân biệt được khi {@code changes} chỉ nêu tên trường (Đ-68).
+     */
+    public record LateChanges(List<FieldChange> changes, String lineChecksum) {
+
+        public LateChanges {
+            changes = List.copyOf(changes);
+        }
+    }
+
+    /** Trường có quy tắc so riêng ở {@link #diffFields}; tên địa điểm nằm trong {@code stops}. */
+    private static final Set<String> COMPARED = Set.of(
+            "orderStatus",
+            "completedAt",
+            "lateCancel",
+            "cancelReasonCode",
+            "returnOrderIds",
+            "tripCode",
+            "vehiclePlate",
+            "vehicleTypeName",
+            "trips",
+            "pickupPlaces",
+            "deliveryPlaces",
+            "stopCount",
+            "totalKm",
+            "loadedKm",
+            "emptyKm",
+            "overnightCount",
+            "weightKg",
+            "volumeM3",
+            "packages",
+            "pallets",
+            "redeliveryCustomer",
+            "redeliveryCompany",
+            "factFlags",
+            "customerRef",
+            "paperworkStatus",
+            "paperworkReceivedAt",
+            "stops");
 
     private VersionDiff() {}
 
@@ -92,12 +138,178 @@ public final class VersionDiff {
         return new StatementVersionDiff(fromVersion, toVersion, added, removed, changed, unchanged, diffs);
     }
 
+    /**
+     * Khác biệt của dòng dựng lại so với dòng đã chốt (BR-24, Đ-68). Không tính trạng thái chứng từ gốc và tên đọc lại từ
+     * danh mục. Trường chưa có quy tắc so vẫn được nêu tên; tên người nhận không bao giờ được ghi ra.
+     */
+    public static LateChanges lateChanges(StatementVersionLine closed, StatementVersionLine rebuilt) {
+        var before = closed.data();
+        var after = withNamesOf(before, rebuilt.data());
+        var changes = new ArrayList<FieldChange>();
+
+        var sameRecipients = after.stops().stream()
+                .map(s -> stopIn(before, s.orderPointId())
+                        .map(old -> withNames(s, s.placeName(), old.recipientName()))
+                        .orElse(s))
+                .toList();
+        if (!sameRecipients.equals(after.stops())) {
+            changes.add(new FieldChange("recipientName", null, null));
+        }
+        var comparable = with(after, after.vehicleTypeName(), after.trips(), sameRecipients, before);
+        changes.addAll(diffFields(
+                closed, new StatementVersionLine(rebuilt.orderId(), rebuilt.tripId(), rebuilt.flags(), comparable)));
+
+        for (RecordComponent field : StatementLineData.class.getRecordComponents()) {
+            if (!COMPARED.contains(field.getName())
+                    && !Objects.equals(valueOf(field, before), valueOf(field, comparable))) {
+                changes.add(new FieldChange(field.getName(), null, null));
+            }
+        }
+        return new LateChanges(
+                changes,
+                Checksum.sha256(new StatementVersionLine(
+                        rebuilt.orderId(),
+                        rebuilt.tripId(),
+                        rebuilt.flags().stream().sorted().toList(),
+                        withoutNames(after, before))));
+    }
+
+    /**
+     * Bỏ tên địa điểm và loại xe trước khi băm: điểm và chuyến đến sau khi chốt cũng đọc lại tên từ danh mục, mà ID của
+     * chúng đã có trong dòng.
+     */
+    private static StatementLineData withoutNames(StatementLineData line, StatementLineData closed) {
+        var trips = line.trips().stream().map(t -> withVehicleType(t, null)).toList();
+        var stops = line.stops().stream()
+                .map(s -> withNames(s, "", s.recipientName()))
+                .toList();
+        return with(line, null, trips, stops, closed);
+    }
+
+    private static StatementLineData.TripSummary withVehicleType(
+            StatementLineData.TripSummary t, @Nullable String vehicleTypeName) {
+        return new StatementLineData.TripSummary(
+                t.tripId(), t.tripCode(), t.kind(), t.vehiclePlate(), vehicleTypeName, t.completedAt());
+    }
+
+    /** Lấy lại tên địa điểm (cùng điểm của đơn) và tên loại xe (cùng chuyến) của dòng đã chốt. */
+    private static StatementLineData withNamesOf(StatementLineData closed, StatementLineData rebuilt) {
+        String vehicleTypeName = Objects.equals(closed.tripId(), rebuilt.tripId())
+                ? closed.vehicleTypeName()
+                : rebuilt.vehicleTypeName();
+        var trips = rebuilt.trips().stream()
+                .map(t -> closed.trips().stream()
+                        .filter(old -> old.tripId().equals(t.tripId()))
+                        .findFirst()
+                        .map(old -> withVehicleType(t, old.vehicleTypeName()))
+                        .orElse(t))
+                .toList();
+        var stops = rebuilt.stops().stream()
+                .map(s -> stopIn(closed, s.orderPointId())
+                        .map(old -> withNames(s, old.placeName(), s.recipientName()))
+                        .orElse(s))
+                .toList();
+        return with(rebuilt, vehicleTypeName, trips, stops, closed);
+    }
+
+    private static Optional<StatementLineData.StopDetail> stopIn(StatementLineData line, UUID orderPointId) {
+        return line.stops().stream()
+                .filter(s -> s.orderPointId().equals(orderPointId))
+                .findFirst();
+    }
+
+    private static StatementLineData.StopDetail withNames(
+            StatementLineData.StopDetail s, String placeName, @Nullable String recipientName) {
+        return new StatementLineData.StopDetail(
+                s.orderPointId(),
+                s.stopId(),
+                s.tripId(),
+                s.tripCode(),
+                s.vehiclePlate(),
+                s.pointType(),
+                s.seq(),
+                s.attemptNo(),
+                placeName,
+                s.arrivedAt(),
+                s.workStartedAt(),
+                s.completedAt(),
+                s.departedAt(),
+                s.waitMin(),
+                s.handlingMin(),
+                s.handledBy(),
+                recipientName,
+                s.result(),
+                s.backfilled(),
+                s.proofs(),
+                s.palletsDelivered(),
+                s.palletsReturned());
+    }
+
+    /** Danh sách không có thứ tự được sắp lại; chứng từ và nơi lấy, giao (theo tên điểm dừng) lấy của dòng đã chốt. */
+    private static StatementLineData with(
+            StatementLineData d,
+            @Nullable String vehicleTypeName,
+            List<StatementLineData.TripSummary> trips,
+            List<StatementLineData.StopDetail> stops,
+            StatementLineData closed) {
+        return new StatementLineData(
+                d.orderId(),
+                d.orderCode(),
+                d.customerRef(),
+                d.orderType(),
+                d.orderStatus(),
+                d.completedAt(),
+                d.lateCancel(),
+                d.cancelReasonCode(),
+                d.parentOrderId(),
+                d.returnOfOrderId(),
+                d.returnOrderIds().stream().sorted().toList(),
+                d.tripId(),
+                d.tripCode(),
+                d.tripKind(),
+                d.outsourced(),
+                d.vehiclePlate(),
+                vehicleTypeName,
+                trips,
+                closed.pickupPlaces(),
+                closed.deliveryPlaces(),
+                d.stopCount(),
+                d.totalKm(),
+                d.loadedKm(),
+                d.emptyKm(),
+                d.overnightCount(),
+                d.weightKg(),
+                d.volumeM3(),
+                d.packages(),
+                d.pallets(),
+                d.redeliveryCustomer(),
+                d.redeliveryCompany(),
+                d.factFlags().stream().sorted().toList(),
+                closed.paperworkStatus(),
+                closed.paperworkReceivedAt(),
+                stops);
+    }
+
+    private static @Nullable Object valueOf(RecordComponent field, StatementLineData line) {
+        try {
+            return field.getAccessor().invoke(line);
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException("Không đọc được trường " + field.getName(), e);
+        }
+    }
+
     private static List<FieldChange> diffFields(StatementVersionLine a, StatementVersionLine b) {
         var changes = new ArrayList<FieldChange>();
         var da = a.data();
         var db = b.data();
 
         checkStr(changes, "orderStatus", da.orderStatus(), db.orderStatus());
+        checkStr(
+                changes,
+                "completedAt",
+                Objects.toString(da.completedAt(), null),
+                Objects.toString(db.completedAt(), null));
+        checkStr(changes, "cancelReasonCode", da.cancelReasonCode(), db.cancelReasonCode());
         checkStr(changes, "tripCode", da.tripCode(), db.tripCode());
         checkStr(changes, "vehiclePlate", da.vehiclePlate(), db.vehiclePlate());
         checkStr(changes, "vehicleTypeName", da.vehicleTypeName(), db.vehicleTypeName());
@@ -121,17 +333,31 @@ public final class VersionDiff {
                 Objects.toString(da.paperworkReceivedAt(), null),
                 Objects.toString(db.paperworkReceivedAt(), null));
 
-        String flagsA = a.flags().stream().sorted().collect(Collectors.joining(","));
-        String flagsB = b.flags().stream().sorted().collect(Collectors.joining(","));
-        checkStr(changes, "flags", flagsA, flagsB);
+        checkStr(changes, "flags", sorted(a.flags()), sorted(b.flags()));
 
-        if (!Objects.equals(da.stops(), db.stops())) {
-            changes.add(new FieldChange(
-                    "stops",
-                    da.stops().size() + " điểm (" + summarizeStops(da.stops()) + ")",
-                    db.stops().size() + " điểm (" + summarizeStops(db.stops()) + ")"));
-        }
+        checkStr(changes, "factFlags", sorted(da.factFlags()), sorted(db.factFlags()));
+        checkList(
+                changes,
+                "returnOrderIds",
+                da.returnOrderIds().stream().sorted().toList(),
+                db.returnOrderIds().stream().sorted().toList(),
+                ids -> ids.size() + " đơn");
+        checkList(changes, "trips", da.trips(), db.trips(), VersionDiff::tripCodes);
+        checkList(
+                changes,
+                "stops",
+                da.stops(),
+                db.stops(),
+                stops -> stops.size() + " điểm (" + summarizeStops(stops) + ")");
         return changes;
+    }
+
+    private static String sorted(List<String> values) {
+        return values.stream().sorted().collect(Collectors.joining(","));
+    }
+
+    private static String tripCodes(List<StatementLineData.TripSummary> trips) {
+        return trips.stream().map(StatementLineData.TripSummary::tripCode).collect(Collectors.joining(", "));
     }
 
     private static String summarizeStops(List<StatementLineData.StopDetail> stops) {
@@ -143,13 +369,28 @@ public final class VersionDiff {
                         + ",departed=" + s.departedAt()
                         + ",wait=" + s.waitMin()
                         + ",handle=" + s.handlingMin()
-                        + ",by=" + s.handledBy())
+                        + ",by=" + s.handledBy()
+                        + ",trip=" + s.tripCode()
+                        + ",result=" + s.result()
+                        + ",palletsOut=" + s.palletsDelivered()
+                        + ",palletsBack=" + s.palletsReturned()
+                        + ",proofs=" + s.proofs().size())
                 .collect(Collectors.joining("; "));
     }
 
     private static void checkStr(List<FieldChange> out, String field, @Nullable String before, @Nullable String after) {
         if (!Objects.equals(before, after)) {
             out.add(new FieldChange(field, before, after));
+        }
+    }
+
+    /** Hai danh sách khác nhau mà phần mô tả giống nhau thì chỉ nêu tên trường. */
+    private static <T> void checkList(
+            List<FieldChange> out, String field, List<T> before, List<T> after, Function<List<T>, String> describe) {
+        if (!before.equals(after)) {
+            String a = describe.apply(before);
+            String b = describe.apply(after);
+            out.add(a.equals(b) ? new FieldChange(field, null, null) : new FieldChange(field, a, b));
         }
     }
 

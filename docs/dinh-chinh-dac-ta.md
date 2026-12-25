@@ -61,6 +61,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-65 | Chuyển chuyến khi đơn vừa huỷ: khoá đơn, `409` (2026-12-24) | 1, 4 | Chốt · đã gộp |
 | Đ-66 | SOS ngoài ca: cờ `outside_shift`, tên và số điện thoại tài xế ở danh sách việc, lời báo thật trên ứng dụng (2026-12-24) | 3, 4, 5 | Chốt · đã gộp |
 | Đ-67 | Buộc đổi mật khẩu ở máy chủ: đường được phép, mã `PASSWORD_CHANGE_REQUIRED`, thu hồi phiên khác, thời gian trả lời đăng nhập (2026-12-24) | 4, 5, 7 | Chốt · đã gộp |
+| Đ-68 | Thay đổi đến sau khi chốt kỳ: bảng `period_discrepancies`, danh sách, thông báo, bỏ qua (2026-12-25) | 2, 3, 4, 7 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1861,7 +1862,7 @@ Chủ dự án chốt (plan chi tiết `docs/plan/chi-tiet/P15-doi-soat-chot-ky.
 1. **Khoá kỳ (BR-24):** `PeriodClosed`, `PeriodReopened` mang `periodId`, `orderIds`, `tripIds`; `ordering.orders` và `dispatch.trips` thêm `locked_period_ids`. Mở lại một kỳ chỉ bỏ đúng kỳ đó.
 2. **Hợp đồng `PAPERWORK_RECEIVED` (BR-23):** dòng chưa có kỳ (`period_id` trống, mục "Chờ chứng từ"); khi văn phòng nhận chứng từ thì xếp kỳ theo ngày nhận, giờ Việt Nam.
 3. **Mẫu bảng kê:** có cả `STANDARD` (theo đơn) và `BY_STOP` (theo điểm, thêm cột "Ghi chú dữ liệu"), Excel và PDF; PDF dùng openhtmltopdf (ADR-17).
-4. Duyệt các mục bổ sung: `vehiclePlate` trên `TripCompleted`; `unique nulls not distinct` cho kỳ; `MasterdataApi.findPeriodRule`; `GET /corrections?status=`; `POST /reopen-requests/{id}/reject`; `trip_id` của dòng là chuyến cuối; sự kiện đến muộn cho đơn thuộc kỳ đã chốt chỉ ghi cảnh báo, không sửa dòng.
+4. Duyệt các mục bổ sung: `vehiclePlate` trên `TripCompleted`; `unique nulls not distinct` cho kỳ; `MasterdataApi.findPeriodRule`; `GET /corrections?status=`; `POST /reopen-requests/{id}/reject`; `trip_id` của dòng là chuyến cuối; sự kiện đến muộn cho đơn thuộc kỳ đã chốt chỉ ghi cảnh báo, không sửa dòng (từ Đ-68: ghi thành sai lệch thay cho cảnh báo).
 
 Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại):
 
@@ -2315,3 +2316,17 @@ create index ix_undelivered_events_resolution
 4. `POST /auth/login` không xét cookie của phiên cũ. Trước đây máy còn giữ cookie của phiên đã thu hồi nhận `401 SESSION_REVOKED` ngay ở bước đăng nhập và không vào lại được.
 5. Mọi lần đăng nhập bị từ chối đều tính băm đúng một lần. Vẫn còn chênh lệch nhỏ: chỉ sai mật khẩu của tài khoản đang dùng mới ghi bộ đếm.
 6. **Phát hành:** bản ứng dụng tài xế cũ không hiểu mã mới và coi `403` lúc mở là hết phiên, nên không đổi được mật khẩu. Phải phát hành phần máy chủ cùng hoặc sau ứng dụng có màn hình đổi mật khẩu, trước khi chạy thử với tài xế. Nâng `driver.min_app_version` không thay được điều này.
+
+## Đ-68. Thay đổi đến sau khi chốt kỳ (2026-12-25)
+
+**Vênh:** Đ-43 mục 4 cho sự kiện đến muộn chỉ để lại một dòng log. Lần giao lại xong sau khi chốt vì thế mất khỏi bảng kê mà không ai biết (ENG-401, ENG-402; EP-013).
+
+**Chốt:**
+
+1. Dòng của kỳ đã chốt vẫn không bị sửa. `settlement` dựng dòng mới trong bộ nhớ, so với dòng đã chốt; có khác thì ghi vào `settlement.period_discrepancies`.
+2. Mỗi đơn trong một kỳ có nhiều nhất một sai lệch đang mở, vì một thay đổi tới bằng nhiều sự kiện. Sự kiện sau cập nhật chính dòng đó; hết khác biệt thì dòng thành `RESOLVED`.
+3. **Chứng từ gốc về sau khi chốt không phải sai lệch** (chủ dự án, 2026-12-25). Trạng thái mới vẫn được giữ và vào dòng khi kỳ mở lại. Địa điểm hay loại xe đổi tên trong danh mục cũng không phải sai lệch.
+4. Tên người nhận là dữ liệu cá nhân: chỉ ghi là có đổi, không ghi giá trị. Để hai lần đổi khác nhau vẫn phân biệt được, dòng sai lệch giữ thêm `line_checksum`, băm của dòng dựng lại, không tính chứng từ gốc và các tên ở mục 3; so trùng (mục 2 và 6) theo giá trị này.
+5. Kế toán xử lý bằng một trong hai cách: đề nghị mở lại kỳ (duyệt xong thì dòng được dựng lại, sai lệch thành `RESOLVED`), hoặc bỏ qua kèm ghi chú (`statement.manage`, có nhật ký). Bỏ qua không xoá thay đổi: lần mở lại sau vẫn đưa nó vào bảng kê.
+6. Đã bỏ qua thì cùng khác biệt đó không mở lại, trừ khi kỳ được chốt lần nữa (`period_version`).
+7. Web văn phòng chưa có màn hình thông báo, nên màn "Đối soát" hiện số sai lệch đang mở và tải lại mỗi 30 giây.

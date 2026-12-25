@@ -38,6 +38,7 @@ export function PeriodDrawer({
       ['settlement-periods'],
       ['settlement-versions', periodId],
       ['reopen-requests'],
+      ['settlement-discrepancies'],
     ]) {
       void queryClient.invalidateQueries({ queryKey: key });
     }

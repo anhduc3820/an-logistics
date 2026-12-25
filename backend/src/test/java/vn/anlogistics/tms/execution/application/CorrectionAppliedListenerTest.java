@@ -73,8 +73,8 @@ class CorrectionAppliedListenerTest {
                         List.of(new DispatchApi.BillableOrder(
                                 orderId, new BigDecimal("3000"), null, 100, null, false, false, java.util.Map.of())))));
 
-        var listener =
-                new CorrectionAppliedListener(registry, dispatch, settings, store, UUID::randomUUID, clock, publisher);
+        var listener = new CorrectionAppliedListener(
+                registry, new BillableFactsRecorder(dispatch, settings, store, UUID::randomUUID, clock, publisher));
         var event = new CorrectionApplied(
                 UUID.randomUUID(),
                 Instant.parse("2026-11-12T09:59:00Z"),

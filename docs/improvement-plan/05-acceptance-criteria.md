@@ -136,11 +136,11 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 | `AC-105-2` | Driver and office both see which stop lacks its photo | TC-105-U1…U3, TC-105-E1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704582), [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704471) |
 | `AC-106-1` | 20 consecutive CI runs of the new tests give the same result | TC-106-I1…I2 | – |
 | `AC-106-2` | The helper is described in `docs/09-quy-chuan-phat-trien.md` with one example | TC-106-I1…I2 | – |
-| `AC-107-1` | Each test fails when the related lock or unique key is removed (shown once in the PR) | TC-107-I1…I2 | – |
+| `AC-107-1` | Each test fails when the related lock or unique key is removed (shown once in the PR) | TC-107-I1…I2 | [PR 120](https://github.com/anhduc3820/an-logistics/pull/120), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326037), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326019), [EP-013 review](../engineering/reviews/EP-013-review.md) |
 | `AC-108-1` | Of two parallel overlapping assignments, exactly one succeeds without a warning | TC-108-I1…I2 | – |
 | `AC-109-1` | The query "CANCELLED orders with an active task" returns 0 after all race tests | TC-109-I1…I2 | – |
-| `AC-110-1` | The logic for revision numbers exists in one class only | TC-110-U1, TC-110-I1 | – |
-| `AC-110-2` | Km in the open statement equals km in `execution` after every test | TC-110-U1, TC-110-I1 | – |
+| `AC-110-1` | The logic for revision numbers exists in one class only | TC-110-U1, TC-110-I1 | [PR 120](https://github.com/anhduc3820/an-logistics/pull/120), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326037), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326019), [EP-013 review](../engineering/reviews/EP-013-review.md) |
+| `AC-110-2` | Km in the open statement equals km in `execution` after every test | TC-110-U1, TC-110-I1 | [PR 120](https://github.com/anhduc3820/an-logistics/pull/120), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326037), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326019), [EP-013 review](../engineering/reviews/EP-013-review.md) |
 | `AC-111-1` | All five counts are 0 on the data left behind by the end-to-end suite | TC-111-I1…I2 | – |
 | `AC-111-2` | The metrics are visible, and an alarm exists for a count above 0 | TC-111-I1…I2 | – |
 | `AC-112-1` | Every violation leads to exactly one open work item with a link to the order or trip | TC-112-I1 | – |
@@ -154,7 +154,7 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 
 | ID | Criterion | Shown by | Evidence |
 | --- | --- | --- | --- |
-| `AC-201-1` | A driver with the flag cannot reach the trip list in the app before changing the password | TC-201-U1, TC-201-E1 | – |
+| `AC-201-1` | A driver with the flag cannot reach the trip list in the app before changing the password | TC-201-U1, TC-201-E1 | [PR 119](https://github.com/anhduc3820/an-logistics/pull/119), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109556), [EP-008 review](../engineering/reviews/EP-008-review.md). TC-201-E1 not run yet |
 | `AC-202-1` | Every loaded order of a cancelled trip has an open work item or an open trip | TC-202-U1, TC-202-I1, TC-202-E1 | – |
 | `AC-203-1` | An order whose goods were not ready is never shown as being on a truck | TC-203-U1…U2, TC-203-I1, TC-203-E1 | – |
 | `AC-204-1` | Goods on board after a late cancellation always have a work item | TC-204-U1, TC-204-I1 | – |
@@ -189,9 +189,9 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 
 | ID | Criterion | Shown by | Evidence |
 | --- | --- | --- | --- |
-| `AC-401-1` | No event for a closed period disappears without a row or a proof that nothing changed | TC-401-U1, TC-401-I1…I2 | – |
-| `AC-401-2` | Closed versions keep their checksum in all tests | TC-401-U1, TC-401-I1…I2 | – |
-| `AC-402-1` | The accountant sees a late change at the latest one minute after it happened | TC-402-U1, TC-402-I1, TC-402-E1 | – |
+| `AC-401-1` | No event for a closed period disappears without a row or a proof that nothing changed | TC-401-U1, TC-401-I1…I2 | [PR 120](https://github.com/anhduc3820/an-logistics/pull/120), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326037), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326019), [EP-013 review](../engineering/reviews/EP-013-review.md) |
+| `AC-401-2` | Closed versions keep their checksum in all tests | TC-401-U1, TC-401-I1…I2 | [PR 120](https://github.com/anhduc3820/an-logistics/pull/120), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326037), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326019), [EP-013 review](../engineering/reviews/EP-013-review.md) |
+| `AC-402-1` | The accountant sees a late change at the latest one minute after it happened | TC-402-U1, TC-402-I1, TC-402-E1 | [PR 120](https://github.com/anhduc3820/an-logistics/pull/120), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326019), [e2e](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326047), [EP-013 review](../engineering/reviews/EP-013-review.md) |
 | `AC-403-1` | No correction can stay pending for ever | TC-403-U1, TC-403-I1…I2 | – |
 | `AC-404-1` | A clean period gives an empty list | TC-404-U1, TC-404-I1 | – |
 | `AC-404-2` | Each finding names at least one order that the user can open | TC-404-U1, TC-404-I1 | – |
@@ -215,8 +215,8 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 
 | ID | Criterion | Shown by | Evidence |
 | --- | --- | --- | --- |
-| `AC-501-1` | A user with the flag cannot read any order, trip or statement through the API | TC-501-U1, TC-501-I1, TC-501-E1 | – |
-| `AC-502-1` | Every refused login runs one hash calculation | TC-502-U1 | – |
+| `AC-501-1` | A user with the flag cannot read any order, trip or statement through the API | TC-501-U1, TC-501-I1, TC-501-E1 | [PR 119](https://github.com/anhduc3820/an-logistics/pull/119), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109605), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109655), [EP-008 review](../engineering/reviews/EP-008-review.md). TC-501-E1 not run yet |
+| `AC-502-1` | Every refused login runs one hash calculation | TC-502-U1 | [PR 119](https://github.com/anhduc3820/an-logistics/pull/119), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109605), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109655), [EP-008 review](../engineering/reviews/EP-008-review.md) |
 | `AC-503-1` | Wrong attempts from one address do not stop the user from logging in elsewhere | TC-503-U1, TC-503-I1 | – |
 | `AC-504-1` | A production server does not start while the state of an integration is unknown | TC-504-U1, TC-504-I1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704477), [containers](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704397), [terraform](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704437) |
 | `AC-505-1` | An administrator sees within the application that push is off | TC-505-U1, TC-505-I1 | – |
