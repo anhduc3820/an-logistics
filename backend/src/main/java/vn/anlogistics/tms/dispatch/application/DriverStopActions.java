@@ -28,6 +28,7 @@ import vn.anlogistics.tms.dispatch.domain.TaskProofPolicy;
 import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -45,6 +46,7 @@ import vn.anlogistics.tms.shared.events.dispatch.TripStarted;
 class DriverStopActions {
 
     private final TripStore store;
+    private final TripAssignmentStore assignments;
     private final FleetApi fleet;
     private final OrderApi orders;
     private final TripOrderChanges changes;
@@ -54,6 +56,7 @@ class DriverStopActions {
 
     DriverStopActions(
             TripStore store,
+            TripAssignmentStore assignments,
             FleetApi fleet,
             OrderApi orders,
             TripOrderChanges changes,
@@ -63,6 +66,7 @@ class DriverStopActions {
         this.orders = orders;
         this.changes = changes;
         this.store = store;
+        this.assignments = assignments;
         this.fleet = fleet;
         this.ids = ids;
         this.clock = clock;
@@ -638,7 +642,7 @@ class DriverStopActions {
     }
 
     private boolean wasAssigned(UUID companyId, UUID tripId, UUID driverUserId) {
-        return store.assignedDriverIds(companyId, tripId).stream()
+        return assignments.assignedDriverIds(companyId, tripId).stream()
                 .anyMatch(id -> fleet.findDriver(companyId, id)
                         .map(d -> d.userId().equals(driverUserId))
                         .orElse(false));

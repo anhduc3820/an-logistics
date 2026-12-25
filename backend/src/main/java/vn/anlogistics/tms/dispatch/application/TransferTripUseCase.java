@@ -17,6 +17,7 @@ import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.domain.TripTransferPlanner;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -56,6 +57,7 @@ public class TransferTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripAssignmentStore assignments;
     private final TripPlanning planning;
     private final SettingsApi settings;
     private final CodeGenerator codes;
@@ -66,6 +68,7 @@ public class TransferTripUseCase {
     TransferTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripAssignmentStore assignments,
             TripPlanning planning,
             SettingsApi settings,
             CodeGenerator codes,
@@ -74,6 +77,7 @@ public class TransferTripUseCase {
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.assignments = assignments;
         this.planning = planning;
         this.settings = settings;
         this.codes = codes;
@@ -203,7 +207,7 @@ public class TransferTripUseCase {
         recomputeOldStops(companyId, trip.id(), now);
         store.markTransferred(companyId, trip.id(), now, actorId);
         var transferredTrip = store.findById(companyId, trip.id()).orElseThrow();
-        store.insertAssignment(
+        assignments.insertAssignment(
                 companyId, trip.id(), "TRANSFERRED", transferredTrip, reasonCode, cmd.reasonNote(), now, actorId);
 
         var oldView = TripViews.detail(store, transferredTrip);

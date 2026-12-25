@@ -12,6 +12,7 @@ import vn.anlogistics.tms.dispatch.domain.DriverActionPolicy;
 import vn.anlogistics.tms.dispatch.domain.DriverActionPolicy.Action;
 import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -24,13 +25,21 @@ import vn.anlogistics.tms.shared.events.dispatch.TripRejected;
 class DriverTripActions {
 
     private final TripStore store;
+    private final TripAssignmentStore assignments;
     private final FleetApi fleet;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
-    DriverTripActions(TripStore store, FleetApi fleet, IdGenerator ids, Clock clock, ApplicationEventPublisher events) {
+    DriverTripActions(
+            TripStore store,
+            TripAssignmentStore assignments,
+            FleetApi fleet,
+            IdGenerator ids,
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.store = store;
+        this.assignments = assignments;
         this.fleet = fleet;
         this.ids = ids;
         this.clock = clock;
@@ -46,7 +55,7 @@ class DriverTripActions {
             Trip.apply(trip.status(), trip.kind(), new TripTransition.Accept());
             Instant now = now();
             store.markAccepted(companyId, tripId, at, now, driverUserId);
-            store.insertAssignment(companyId, tripId, "ACCEPTED", trip, null, null, at, driverUserId);
+            assignments.insertAssignment(companyId, tripId, "ACCEPTED", trip, null, null, at, driverUserId);
             events.publishEvent(new TripAccepted(ids.newId(), now, companyId, tripId, trip.code(), driverUserId));
             audit(companyId, "TRIP_ACCEPTED", trip, null, null);
         });
@@ -60,7 +69,7 @@ class DriverTripActions {
             Instant now = now();
             var before = TripViews.detail(store, trip);
             store.markRejected(companyId, tripId, now, driverUserId);
-            store.insertAssignment(companyId, tripId, "REJECTED", trip, reasonCode, note, at, driverUserId);
+            assignments.insertAssignment(companyId, tripId, "REJECTED", trip, reasonCode, note, at, driverUserId);
             events.publishEvent(
                     new TripRejected(ids.newId(), now, companyId, tripId, trip.code(), driverUserId, reasonCode));
             events.publishEvent(new AuditRecord(
@@ -102,7 +111,7 @@ class DriverTripActions {
     }
 
     private boolean wasAssigned(UUID companyId, UUID tripId, UUID driverUserId) {
-        return store.assignedDriverIds(companyId, tripId).stream()
+        return assignments.assignedDriverIds(companyId, tripId).stream()
                 .anyMatch(id -> fleet.findDriver(companyId, id)
                         .map(d -> d.userId().equals(driverUserId))
                         .orElse(false));

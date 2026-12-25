@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-028
-- Status: VERIFIED
+- Status: IN_PROGRESS
 - Created: 2026-12-22
-- Updated: 2026-12-25
+- Updated: 2026-12-26
 - Source: import of docs/improvement-plan (ENG-603, ENG-604, ENG-605, ENG-607)
 - Base commit: c066c00
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 89600a4881b1
-- Implementation: NOT_STARTED
+- Implementation: IN_PROGRESS
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -106,7 +106,7 @@ None.
 
 ### EP-028-T02 · Split the largest backend classes
 
-- Status: READY
+- Status: IN_PROGRESS
 - Source: [ENG-604](../../improvement-plan/03-engineering-backlog.md#eng-604--split-the-largest-backend-classes) · Dispatch, order · size M · gate G4
 - Priority: P3
 - Depends on: EP-006-T02, EP-006-T03
@@ -120,7 +120,7 @@ None.
 
 ### EP-028-T03 · Split the largest admin pages
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-605](../../improvement-plan/03-engineering-backlog.md#eng-605--split-the-largest-admin-pages) · Fleet, admin · size M · gate G4
 - Priority: P3
 - Depends on: EP-003-T06
@@ -133,7 +133,7 @@ None.
 
 ### EP-028-T04 · Measure the first load and split routes if needed
 
-- Status: READY
+- Status: BLOCKED
 - Source: [ENG-607](../../improvement-plan/03-engineering-backlog.md#eng-607--measure-the-first-load-and-split-routes-if-needed) · Frontend · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -167,15 +167,22 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
-- Blockers: -
-- Next action: Run `/impl-plan EP-028`, starting with EP-028-T04 (print the size); meet the conditions of the open findings in section 12
+- Branch: `refactor/EP-028-split-large-files`, on top of `refactor/EP-021-order-point-editor`
+- Changed files: see the report
+- Blockers: T01 waits for EP-009-T04; T04 (second half) waits for the size limit of the owner
+- Next action: CI of the PR. Before the next change of stops or tasks in `TripStore`: run `/impl-plan EP-028` with the second group of EP-028-T02
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | EP-028-T04 | `node infra/ci/first-load-size.mjs` after `pnpm -r build` | PASS | admin 843 KB, driver 145 KB, gzip, 2 files each |
+| 2026-12-26 | EP-028-T04 | PR CI: step that prints the size (AC1) | CI_PENDING | the PR of this branch |
+| 2026-12-26 | EP-028-T03 | `npx vitest run src/features/fleet` before the split | PASS | 13 tests, 10 of them new in `fleetDialogs.test.tsx`, on the old pages |
+| 2026-12-26 | EP-028-T03 | `pnpm verify` | PASS | after the split, `fleetDialogs.test.tsx` unchanged: admin 157, driver 295 (TC-605-U1) |
+| 2026-12-26 | EP-028-T02 | `./mvnw verify -DskipITs` | PASS | 1234 tests, 0 failures |
+| 2026-12-26 | EP-028-T02 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | 34 tests: `PlanningRaceIT` 10, `TripDispatchIT` 6, `TripTransferIT` 6, `DispatchBoardIT` 6, `TripAlertsIT` 5, `OpenApiExportIT` 1 |
+| 2026-12-26 | EP-028-T02 | PR CI: full `./mvnw -B verify`, Playwright (TC-604-I1) | CI_PENDING | the PR of this branch |
 
 ## 12. Review Findings
 

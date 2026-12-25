@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -55,6 +56,7 @@ public class UpdateTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripAssignmentStore assignments;
     private final TripPlanning planning;
     private final TripOrderChanges changes;
     private final AssignmentCheck check;
@@ -66,6 +68,7 @@ public class UpdateTripUseCase {
     UpdateTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripAssignmentStore assignments,
             TripPlanning planning,
             TripOrderChanges changes,
             AssignmentCheck check,
@@ -76,6 +79,7 @@ public class UpdateTripUseCase {
         this.outsourceCheck = outsourceCheck;
         this.context = context;
         this.store = store;
+        this.assignments = assignments;
         this.planning = planning;
         this.changes = changes;
         this.check = check;
@@ -223,7 +227,7 @@ public class UpdateTripUseCase {
         if (codes.isEmpty()) {
             return;
         }
-        store.insertAssignment(trip.companyId(), trip.id(), "ASSIGNED", trip, null, null, codes, now, actorId);
+        assignments.insertAssignment(trip.companyId(), trip.id(), "ASSIGNED", trip, null, null, codes, now, actorId);
     }
 
     private List<TripStore.TaskRow> activeTasks(TripStore.TripRow trip) {

@@ -21,6 +21,7 @@ import vn.anlogistics.tms.dispatch.domain.Eligibility;
 import vn.anlogistics.tms.dispatch.domain.EligibilityPolicy;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripLoad;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
@@ -82,15 +83,23 @@ class AssignmentCheck {
             Map.entry("DRIVER_ON_LEAVE", "Tài xế có ngày nghỉ trong thời gian chuyến"));
 
     private final TripStore store;
+    private final TripAssignmentStore assignments;
     private final OrderApi orders;
     private final FleetApi fleet;
     private final MasterdataApi masterdata;
 
     private final SettingsApi settings;
 
-    AssignmentCheck(TripStore store, OrderApi orders, FleetApi fleet, MasterdataApi masterdata, SettingsApi settings) {
+    AssignmentCheck(
+            TripStore store,
+            TripAssignmentStore assignments,
+            OrderApi orders,
+            FleetApi fleet,
+            MasterdataApi masterdata,
+            SettingsApi settings) {
         this.settings = settings;
         this.store = store;
+        this.assignments = assignments;
         this.orders = orders;
         this.fleet = fleet;
         this.masterdata = masterdata;
@@ -117,7 +126,7 @@ class AssignmentCheck {
                 trip.companyId(),
                 window,
                 facts(trip.companyId(), trip.id()),
-                store.busyResources(trip.companyId(), trip.id(), window.start(), window.end()));
+                assignments.busyResources(trip.companyId(), trip.id(), window.start(), window.end()));
     }
 
     private EligibilityPolicy.TripFacts facts(UUID companyId, UUID tripId) {
@@ -260,7 +269,7 @@ class AssignmentCheck {
 
     /** Khoá xe, rơ-moóc, tài xế trước khi đọc lịch của chúng, để hai lần gán song song không bỏ sót nhau (BR-09). */
     void lockResources(UUID companyId, @Nullable UUID vehicleId, @Nullable UUID trailerId, @Nullable UUID driverId) {
-        store.lockResources(
+        assignments.lockResources(
                 companyId,
                 Stream.of(Optional.ofNullable(vehicleId), Optional.ofNullable(trailerId), Optional.ofNullable(driverId))
                         .flatMap(Optional::stream)
@@ -293,7 +302,7 @@ class AssignmentCheck {
      */
     List<String> requireAcknowledged(TripStore.TripRow trip, List<String> acknowledged) {
         return acknowledge(
-                requireAssigned(trip), store.acknowledgedWarnings(trip.companyId(), trip.id()), acknowledged);
+                requireAssigned(trip), assignments.acknowledgedWarnings(trip.companyId(), trip.id()), acknowledged);
     }
 
     /** @param known mã đã xác nhận trước đây cho lần gán này */
