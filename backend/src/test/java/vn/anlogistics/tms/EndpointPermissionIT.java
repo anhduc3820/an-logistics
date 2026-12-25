@@ -232,6 +232,9 @@ class EndpointPermissionIT extends IntegrationTestBase {
                     "{\"version\":0,\"reasonCode\":\"DATA_ERROR\"}"),
             Map.entry("POST /api/v1/settlement/reopen-requests/{id}/approve", "{\"version\":0}"),
             Map.entry(
+                    "POST /api/v1/settlement/discrepancies/{id}/ignore",
+                    "{\"version\":0,\"note\":\"Khách đã đồng ý\"}"),
+            Map.entry(
                     "POST /api/v1/settlement/reopen-requests/{id}/reject",
                     "{\"version\":0,\"decisionNote\":\"Chưa đủ căn cứ\"}"));
 

@@ -155,6 +155,15 @@ export const REOPEN_REQUEST_STATUS = {
   REJECTED: { label: 'Từ chối', color: 'error' },
 } as const satisfies Record<string, StatusMeta>;
 
+/** Thay đổi đến sau khi chốt kỳ (BR-24, Đ-68). */
+export const DISCREPANCY_STATUS = {
+  OPEN: { label: 'Đang mở', color: 'warning' },
+  RESOLVED: { label: 'Đã xử lý', color: 'success' },
+  IGNORED: { label: 'Đã bỏ qua', color: 'default' },
+} as const satisfies Record<string, StatusMeta>;
+
+export type DiscrepancyStatus = keyof typeof DISCREPANCY_STATUS;
+
 export const CORRECTION_STATUS = {
   PENDING_APPROVAL: { label: 'Chờ Kế toán duyệt', color: 'warning' },
   APPLIED: { label: 'Đã áp dụng', color: 'success' },
@@ -166,6 +175,13 @@ export const STATEMENT_FLAG = {
   edited: { label: 'Đã sửa số liệu', color: 'warning' },
   backfilled: { label: 'Nhập bù', color: 'purple' },
   late_entry: { label: 'Vào kỳ muộn', color: 'orange' },
+} as const satisfies Record<string, StatusMeta>;
+
+/** Cờ của dữ kiện phát sinh (BR-14); `edited` và `backfilled` dùng nhãn của {@link STATEMENT_FLAG}. */
+export const FACT_FLAG = {
+  distance_unavailable: { label: 'Không đo được quãng đường', color: 'warning' },
+  odometer_from_device: { label: 'Km theo thiết bị', color: 'default' },
+  odometer_anomaly: { label: 'Km đồng hồ lệch thiết bị', color: 'warning' },
 } as const satisfies Record<string, StatusMeta>;
 
 export const CORRECTION_FIELD = {

@@ -47,6 +47,6 @@ class FactsListener {
                 .filter(id -> id != null)
                 .distinct()
                 .forEach(orderId -> store.linkOrderToTrip(event.companyId(), orderId, event.tripId(), now));
-        materializer.materializeOrdersOfTrip(event.companyId(), event.tripId());
+        materializer.materializeOrdersOfTrip(event.companyId(), event.tripId(), event);
     }
 }

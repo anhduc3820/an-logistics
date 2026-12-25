@@ -1849,6 +1849,34 @@ paths:
       x-permission:
         allOf:
         - period.close
+  /api/v1/settlement/discrepancies/{id}/ignore:
+    post:
+      tags:
+      - settlement-controller
+      operationId: ignoreDiscrepancy
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IgnoreDiscrepancyBody"
+        required: true
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/DiscrepancyView"
+      x-permission:
+        allOf:
+        - statement.manage
   /api/v1/roles/{id}/archive:
     post:
       tags:
@@ -3615,6 +3643,54 @@ paths:
       x-permission:
         allOf:
         - statement.export
+  /api/v1/settlement/discrepancies:
+    get:
+      tags:
+      - settlement-controller
+      operationId: listDiscrepancies
+      parameters:
+      - name: status
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - OPEN
+          - RESOLVED
+          - IGNORED
+      - name: periodId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+          minimum: 0
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 50
+          maximum: 200
+          minimum: 1
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PageResultDiscrepancyView"
+      x-permission:
+        allOf:
+        - statement.read
   /api/v1/settlement/awaiting-paperwork:
     get:
       tags:
@@ -6884,6 +6960,76 @@ components:
           format: int32
         checksum:
           type: string
+    IgnoreDiscrepancyBody:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int64
+        note:
+          type: string
+          maxLength: 500
+          minLength: 0
+      required:
+      - version
+    DiscrepancyView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        periodId:
+          type: string
+          format: uuid
+        customerName:
+          type: string
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        periodVersion:
+          type: integer
+          format: int32
+        orderId:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+        changes:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldChange"
+        detectedAt:
+          type: string
+          format: date-time
+        status:
+          type: string
+          enum:
+          - OPEN
+          - RESOLVED
+          - IGNORED
+        resolvedBy:
+          type: string
+          format: uuid
+        resolvedAt:
+          type: string
+          format: date-time
+        note:
+          type: string
+        version:
+          type: integer
+          format: int64
+    FieldChange:
+      type: object
+      properties:
+        field:
+          type: string
+        before:
+          type: string
+        after:
+          type: string
     ArchiveRoleRequest:
       type: object
       properties:
@@ -8050,15 +8196,6 @@ components:
         total:
           type: integer
           format: int64
-    FieldChange:
-      type: object
-      properties:
-        field:
-          type: string
-        before:
-          type: string
-        after:
-          type: string
     OrderDiff:
       type: object
       properties:
@@ -8362,6 +8499,22 @@ components:
           format: uuid
         status:
           type: string
+    PageResultDiscrepancyView:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/DiscrepancyView"
+        page:
+          type: integer
+          format: int32
+        size:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int64
     RoleView:
       type: object
       properties:

@@ -1,6 +1,7 @@
 package vn.anlogistics.tms.settlement.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.math.BigDecimal;
@@ -94,6 +95,24 @@ class SettlementPeriodDomainTest {
         assertThat(changedDiff.changes())
                 .extracting(VersionDiff.FieldChange::field)
                 .contains("totalKm", "flags");
+    }
+
+    @Test
+    void BR24_onlyAnOpenDiscrepancyIsIgnoredAndNeedsANote() {
+        assertThatCode(() -> SettlementPeriodPolicy.assertCanIgnoreDiscrepancy(DiscrepancyStatus.OPEN, "Khách đồng ý"))
+                .doesNotThrowAnyException();
+        for (String note : new String[] {null, "  "}) {
+            assertThatThrownBy(() -> SettlementPeriodPolicy.assertCanIgnoreDiscrepancy(DiscrepancyStatus.OPEN, note))
+                    .isInstanceOfSatisfying(
+                            BusinessRuleViolation.class,
+                            e -> assertThat(e.code()).isEqualTo(ErrorCode.REASON_REQUIRED));
+        }
+        for (var status : List.of(DiscrepancyStatus.RESOLVED, DiscrepancyStatus.IGNORED)) {
+            assertThatThrownBy(() -> SettlementPeriodPolicy.assertCanIgnoreDiscrepancy(status, "Khách đồng ý"))
+                    .isInstanceOfSatisfying(
+                            BusinessRuleViolation.class,
+                            e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_STATE_TRANSITION));
+        }
     }
 
     private static StatementVersionLine sampleLine(UUID orderId, String code, BigDecimal totalKm, List<String> flags) {

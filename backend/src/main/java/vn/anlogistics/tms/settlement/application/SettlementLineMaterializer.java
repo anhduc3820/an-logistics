@@ -8,8 +8,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
@@ -20,9 +19,12 @@ import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.settlement.domain.LineFlags;
 import vn.anlogistics.tms.settlement.domain.PeriodAssigner;
 import vn.anlogistics.tms.settlement.domain.StatementLineAssembler;
+import vn.anlogistics.tms.settlement.domain.StatementVersionLine;
+import vn.anlogistics.tms.settlement.domain.VersionDiff;
 import vn.anlogistics.tms.settlement.infrastructure.StatementStore;
 import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.IdGenerator;
+import vn.anlogistics.tms.shared.events.DomainEvent;
 
 /**
  * Dựng hoặc cập nhật dòng bảng kê của một đơn từ bảng chiếu sự kiện nội bộ và xếp kỳ theo BR-23 (ADR-13, Đ-43).
@@ -30,14 +32,13 @@ import vn.anlogistics.tms.shared.IdGenerator;
 @Component
 class SettlementLineMaterializer {
 
-    private static final Logger log = LoggerFactory.getLogger(SettlementLineMaterializer.class);
-
     private final StatementStore store;
     private final MasterdataApi masterdata;
     private final SettingsApi settings;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
+    private final PeriodDiscrepancyRecorder discrepancies;
 
     SettlementLineMaterializer(
             StatementStore store,
@@ -45,17 +46,23 @@ class SettlementLineMaterializer {
             SettingsApi settings,
             IdGenerator ids,
             Clock clock,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            PeriodDiscrepancyRecorder discrepancies) {
         this.store = store;
         this.masterdata = masterdata;
         this.settings = settings;
         this.ids = ids;
         this.clock = clock;
         this.events = events;
+        this.discrepancies = discrepancies;
     }
 
+    /**
+     * Dựng lại dòng của một đơn. Kỳ đã chốt thì dòng giữ nguyên, khác biệt được ghi kèm {@code source} (BR-24, Đ-68);
+     * {@code source} chỉ trống khi dựng lại lúc mở kỳ.
+     */
     @Transactional(propagation = Propagation.MANDATORY)
-    void materializeOrder(UUID companyId, UUID orderId) {
+    void materializeOrder(UUID companyId, UUID orderId, @Nullable DomainEvent source) {
         var snapOpt = store.findOrderSnapshot(companyId, orderId);
         if (snapOpt.isEmpty() || snapOpt.get().order() == null) {
             return;
@@ -70,18 +77,13 @@ class SettlementLineMaterializer {
 
         // Kỳ giữ nguyên khi dòng đã vào kỳ muộn hoặc kỳ từng được chốt; còn lại thì xếp lại theo mốc mới nhất (BR-23).
         UUID pinnedPeriodId = null;
+        StatementStore.PeriodRow closedPeriod = null;
         if (existingOpt.isPresent() && existingOpt.get().periodId() != null) {
             UUID assignedPeriodId = existingOpt.get().periodId();
             var existingPeriod = store.findPeriodById(companyId, assignedPeriodId);
             if (existingPeriod.isPresent() && existingPeriod.get().status().isClosed()) {
-                // Đ-43g: sự kiện đến muộn sau khi chốt kỳ không được sửa dòng của kỳ đã chốt
-                log.warn(
-                        "Bỏ qua cập nhật dòng bảng kê vì kỳ đã chốt: periodId={}, orderId={}",
-                        assignedPeriodId,
-                        orderId);
-                return;
-            }
-            if (existingOpt.get().flags().contains(LineFlags.LATE_ENTRY)
+                closedPeriod = existingPeriod.get();
+            } else if (existingOpt.get().flags().contains(LineFlags.LATE_ENTRY)
                     || existingPeriod.map(p -> p.currentVersion() > 0).orElse(false)) {
                 pinnedPeriodId = assignedPeriodId;
             }
@@ -118,6 +120,18 @@ class SettlementLineMaterializer {
                 snap.paperworkStatus(),
                 snap.paperworkReceivedAt(),
                 locationNames);
+
+        if (closedPeriod != null) {
+            // Dòng của kỳ đã chốt không được sửa (Đ-43): chỉ ghi khác biệt để Kế toán quyết
+            var stored = existingOpt.get();
+            var rebuilt = StatementLineAssembler.assemble(
+                    orderInput, tripInputs, stored.flags().contains(LineFlags.LATE_ENTRY));
+            var changes = VersionDiff.lateChanges(
+                    new StatementVersionLine(orderId, stored.tripId(), stored.flags(), stored.data()),
+                    new StatementVersionLine(orderId, rebuilt.latestTripId(), rebuilt.flags(), rebuilt.data()));
+            discrepancies.record(closedPeriod, orderId, changes, Objects.requireNonNull(source));
+            return;
+        }
 
         var preliminary = StatementLineAssembler.assemble(orderInput, tripInputs, false);
         Instant now = Instant.now(clock);
@@ -183,10 +197,10 @@ class SettlementLineMaterializer {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    void materializeOrdersOfTrip(UUID companyId, UUID tripId) {
+    void materializeOrdersOfTrip(UUID companyId, UUID tripId, DomainEvent source) {
         List<UUID> orderIds = store.findOrderIdsByTrip(companyId, tripId);
         for (UUID orderId : orderIds) {
-            materializeOrder(companyId, orderId);
+            materializeOrder(companyId, orderId, source);
         }
     }
 

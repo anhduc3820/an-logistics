@@ -36,6 +36,7 @@ export function ReopenRequestsPanel({ onOpen }: { readonly onOpen: (periodId: st
     onSettled: () => {
       void list.refetch();
       void queryClient.invalidateQueries({ queryKey: ['settlement-periods'] });
+      void queryClient.invalidateQueries({ queryKey: ['settlement-discrepancies'] });
     },
   });
   const failed = decide.error ?? list.error;

@@ -6,9 +6,12 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
+import vn.anlogistics.tms.settlement.domain.DiscrepancyStatus;
 import vn.anlogistics.tms.settlement.domain.ReopenRequestStatus;
 import vn.anlogistics.tms.settlement.domain.SettlementPeriodStatus;
 import vn.anlogistics.tms.settlement.domain.StatementLineData;
+import vn.anlogistics.tms.settlement.domain.VersionDiff;
+import vn.anlogistics.tms.settlement.infrastructure.PeriodDiscrepancyStore;
 import vn.anlogistics.tms.settlement.infrastructure.StatementStore;
 import vn.anlogistics.tms.settlement.infrastructure.StatementVersionStore;
 
@@ -92,7 +95,45 @@ public final class SettlementViews {
         }
     }
 
+    /** Thay đổi đến sau khi kỳ đã chốt (BR-24, Đ-68). */
+    public record DiscrepancyView(
+            UUID id,
+            UUID periodId,
+            @Nullable String customerName,
+            LocalDate periodStart,
+            LocalDate periodEnd,
+            int periodVersion,
+            UUID orderId,
+            String orderCode,
+            List<VersionDiff.FieldChange> changes,
+            Instant detectedAt,
+            DiscrepancyStatus status,
+            @Nullable UUID resolvedBy,
+            @Nullable Instant resolvedAt,
+            @Nullable String note,
+            long version) {}
+
     private SettlementViews() {}
+
+    static DiscrepancyView toDiscrepancyView(
+            UUID companyId, PeriodDiscrepancyStore.DiscrepancyRow row, MasterdataApi masterdata) {
+        return new DiscrepancyView(
+                row.id(),
+                row.periodId(),
+                masterdata.findCustomerName(companyId, row.customerId()).orElse(null),
+                row.periodStart(),
+                row.periodEnd(),
+                row.periodVersion(),
+                row.orderId(),
+                row.orderCode(),
+                row.changes(),
+                row.detectedAt(),
+                row.status(),
+                row.resolvedBy(),
+                row.resolvedAt(),
+                row.note(),
+                row.version());
+    }
 
     static PeriodView toPeriodView(StatementStore.PeriodRow row, MasterdataApi masterdata) {
         String customerName =

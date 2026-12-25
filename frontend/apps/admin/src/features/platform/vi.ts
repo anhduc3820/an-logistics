@@ -417,6 +417,7 @@ export const PLATFORM_VI = {
       PERIOD_REOPEN_APPROVED: 'Duyệt mở lại kỳ',
       PERIOD_REOPEN_REJECTED: 'Từ chối mở lại kỳ',
       PERIOD_REOPENED: 'Mở lại kỳ đối soát',
+      PERIOD_DISCREPANCY_IGNORED: 'Bỏ qua sai lệch sau chốt kỳ',
     } as Record<string, string>,
   },
 } as const;

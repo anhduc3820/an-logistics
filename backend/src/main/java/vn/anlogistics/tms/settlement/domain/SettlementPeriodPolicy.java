@@ -40,6 +40,18 @@ public final class SettlementPeriodPolicy {
         }
     }
 
+    /** Bỏ qua sai lệch của kỳ đã chốt cần ghi chú, và chỉ khi sai lệch còn mở (BR-24, Đ-68). */
+    public static void assertCanIgnoreDiscrepancy(DiscrepancyStatus status, @Nullable String note) {
+        if (status != DiscrepancyStatus.OPEN) {
+            throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
+        }
+        if (note == null || note.isBlank()) {
+            throw new BusinessRuleViolation(
+                    ErrorCode.REASON_REQUIRED,
+                    List.of(new FieldViolation("note", "NOTE_REQUIRED", "Bắt buộc ghi lý do bỏ qua sai lệch")));
+        }
+    }
+
     public static void assertCanDecideReopen(
             SettlementPeriodStatus periodStatus,
             ReopenRequestStatus requestStatus,

@@ -43,7 +43,7 @@ class TripLineListener {
         }
         store.lockCompany(event.companyId());
         store.addStopTaskCompleted(event, Instant.now(clock));
-        materializer.materializeOrder(event.companyId(), event.orderId());
+        materializer.materializeOrder(event.companyId(), event.orderId(), event);
     }
 
     @SystemOnly
@@ -54,7 +54,7 @@ class TripLineListener {
         }
         store.lockCompany(event.companyId());
         store.saveTripCompleted(event, Instant.now(clock));
-        materializer.materializeOrdersOfTrip(event.companyId(), event.tripId());
+        materializer.materializeOrdersOfTrip(event.companyId(), event.tripId(), event);
     }
 
     @SystemOnly
@@ -73,6 +73,6 @@ class TripLineListener {
                         event.companyId(), orderId, event.stopId(), event.field(), correctedInstant, now);
             }
         }
-        materializer.materializeOrdersOfTrip(event.companyId(), event.tripId());
+        materializer.materializeOrdersOfTrip(event.companyId(), event.tripId(), event);
     }
 }

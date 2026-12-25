@@ -5,21 +5,28 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataAccessException;
-import vn.anlogistics.tms.TripScenario;
-import vn.anlogistics.tms.shared.FileStorage;
+import vn.anlogistics.tms.ConcurrentTransactions;
+import vn.anlogistics.tms.dispatch.application.ApproveCorrectionUseCase;
+import vn.anlogistics.tms.settlement.application.ClosePeriodUseCase;
+import vn.anlogistics.tms.shared.Actor;
 
 /** P15-T03: chốt kỳ có phiên bản bất biến, khoá đơn/chuyến, mở lại kỳ và so sánh phiên bản (RPT-02, BR-24, BR-25). */
-class SettlementCloseReopenIT extends TripScenario {
+class SettlementCloseReopenIT extends LateChangeScenario {
 
     @Autowired
-    FileStorage storage;
+    ClosePeriodUseCase closePeriod;
+
+    @Autowired
+    ApproveCorrectionUseCase approveCorrection;
 
     @Test
     void BR24_BR25_closeBlocksOrderAndTripEdits_versionIsImmutable_reopenByDirectorCreatesVersion2AndDiffWorks() {
@@ -239,13 +246,179 @@ class SettlementCloseReopenIT extends TripScenario {
                 .body("changedCount", equalTo(1));
     }
 
-    private String uploadPhoto() {
-        String key = "proofs/" + company() + "/2026/12/" + UUID.randomUUID() + ".jpg";
-        storage.putObject(
-                FileStorage.Bucket.PROOFS,
-                key,
-                new byte[] {(byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xD9},
-                "image/jpeg");
-        return key;
+    /** T-07, chốt trước: listener của settlement phải đợi khoá công ty nên lần duyệt không lọt vào phiên bản đang chốt. */
+    @Test
+    void BR24_T07_correctionApprovedWhileThePeriodClosesDoesNotChangeTheClosedLine() {
+        var accountant = login("ACCOUNTANT");
+        var pending = tripWithPendingCorrection();
+
+        try (var parallel = new ConcurrentTransactions(jdbc, transactionManager)) {
+            var closing = parallel.start(
+                    actor(accountant), () -> closePeriod.handle(new ClosePeriodUseCase.Command(pending.periodId(), 0)));
+            closing.awaitWorked();
+            as(accountant)
+                    .body(Map.of("version", 0))
+                    .post("/api/v1/corrections/" + pending.correctionId() + "/approve")
+                    .then()
+                    .statusCode(200);
+            // CorrectionApplied và BillableFactsRecorded
+            awaitSettlementListenersWaiting(2);
+            closing.commit();
+        }
+
+        awaitListeners(pending.tripId());
+        assertLateCorrection(pending);
+    }
+
+    /** T-07, duyệt trước: lần duyệt đã qua kiểm tra khoá kỳ rồi kỳ mới chốt; số liệu mới tới sau phiên bản 1. */
+    @Test
+    void BR24_T07_periodClosedWhileACorrectionIsApprovedKeepsTheClosedLine() {
+        var accountant = login("ACCOUNTANT");
+        var pending = tripWithPendingCorrection();
+
+        try (var parallel = new ConcurrentTransactions(jdbc, transactionManager)) {
+            var approving = parallel.start(
+                    actor(accountant),
+                    () -> approveCorrection.handle(
+                            new ApproveCorrectionUseCase.Command(pending.correctionId(), 0, null)));
+            approving.awaitWorked();
+            as(accountant)
+                    .body(Map.of("version", 0))
+                    .post("/api/v1/settlement/periods/" + pending.periodId() + "/close")
+                    .then()
+                    .statusCode(200);
+            approving.commit();
+        }
+
+        awaitListeners(pending.tripId());
+        assertLateCorrection(pending);
+    }
+
+    private record PendingCorrection(String orderId, UUID tripId, UUID periodId, UUID correctionId, long lineVersion) {}
+
+    /** Chuyến 100 → 200 km đã lên bảng kê; đề nghị sửa thành 250 vượt ngưỡng nên chờ Kế toán duyệt (BR-22). */
+    private PendingCorrection tripWithPendingCorrection() {
+        var dispatcher = login("DISPATCHER");
+        var billed = billedTrip(dispatcher);
+        UUID tripId = billed.tripId();
+        jdbc.sql("update dispatch.trips set odometer_start_km = 100.0, odometer_end_km = 200.0 where id = :id")
+                .param("id", tripId)
+                .update();
+        String correctionId = as(dispatcher)
+                .body(Map.of(
+                        "field",
+                        "ODOMETER_END",
+                        "newValue",
+                        "250.0",
+                        "reasonCode",
+                        "ODOMETER_MISREAD",
+                        "reasonText",
+                        "Đọc nhầm đồng hồ"))
+                .post("/api/v1/trips/" + tripId + "/corrections")
+                .then()
+                .statusCode(201)
+                .body("status", equalTo("PENDING_APPROVAL"))
+                .extract()
+                .path("id");
+        return new PendingCorrection(
+                billed.orderId(),
+                tripId,
+                billed.periodId(),
+                UUID.fromString(correctionId),
+                lineVersion(billed.orderId()));
+    }
+
+    /**
+     * TC-401-I1: thay đổi sau khi chốt chỉ có một sai lệch đang mở dù tới nhiều lần; đã bỏ qua thì không mở lại, trừ khi kỳ
+     * được chốt lần nữa (BR-24, Đ-68).
+     */
+    @Test
+    void BR24_lateChangeOpensOneDiscrepancyUntilThePeriodIsClosedAgain() {
+        var accountant = login("ACCOUNTANT");
+        var director = login("DIRECTOR");
+        var trip = tripWithPendingCorrection();
+        closePeriod(accountant, trip.periodId());
+        var facts = lastFacts(trip.tripId());
+
+        var late = withKm(facts, 2, "150");
+        publish(late);
+        publish(late);
+        publish(withKm(facts, 3, "150"));
+        assertThat(discrepancies(trip)).containsExactly("OPEN v0 1 totalKm");
+        publish(withKm(facts, 4, "160"));
+        assertThat(discrepancies(trip)).containsExactly("OPEN v1 1 totalKm");
+
+        // số liệu trở lại như lúc chốt: hết sai lệch
+        publish(withKm(facts, 5, null));
+        assertThat(discrepancies(trip)).containsExactly("RESOLVED v2 1 totalKm");
+
+        publish(withKm(facts, 6, "150"));
+        jdbc.sql("""
+                        update settlement.period_discrepancies set status = 'IGNORED', resolved_at = now()
+                        where period_id = :period and status = 'OPEN'""").param("period", trip.periodId()).update();
+        publish(withKm(facts, 7, "150"));
+        assertThat(discrepancies(trip)).containsExactly("RESOLVED v2 1 totalKm", "IGNORED v0 1 totalKm");
+
+        publish(withKm(facts, 8, null));
+        reopenPeriod(accountant, director, trip.periodId());
+        closePeriod(accountant, trip.periodId());
+        publish(withKm(facts, 9, "150"));
+        assertThat(discrepancies(trip))
+                .containsExactly("RESOLVED v2 1 totalKm", "IGNORED v0 1 totalKm", "OPEN v0 2 totalKm");
+    }
+
+    /** Trạng thái, version, phiên bản kỳ và các trường của từng sai lệch, theo thứ tự phát hiện. */
+    private List<String> discrepancies(PendingCorrection trip) {
+        return jdbc.sql("""
+                        select status || ' v' || version || ' ' || period_version || ' '
+                               || (select string_agg(c->>'field', ',') from jsonb_array_elements(changed_fields) c)
+                        from settlement.period_discrepancies where order_id = :order order by detected_at, id""")
+                .param("order", UUID.fromString(trip.orderId()))
+                .query(String.class)
+                .list();
+    }
+
+    /** Số liệu mới có ở chuyến và dữ kiện; dòng đang làm việc và phiên bản 1 giữ nguyên và bằng nhau. */
+    private void assertLateCorrection(PendingCorrection pending) {
+        assertThat(jdbc.sql("""
+                                select value_numeric from execution.billable_facts
+                                where trip_id = :trip and fact_type = 'TOTAL_KM' and order_id is null""")
+                        .param("trip", pending.tripId())
+                        .query(BigDecimal.class)
+                        .single())
+                .isEqualByComparingTo("150");
+        assertThat(lineVersion(pending.orderId())).isEqualTo(pending.lineVersion());
+        assertThat(jdbc.sql("""
+                                select l.data = v.line->'data'
+                                from settlement.statement_lines l
+                                join (select period_id, jsonb_array_elements(lines) line
+                                      from settlement.statement_versions where version_no = 1) v
+                                  on v.period_id = l.period_id and v.line->>'orderId' = l.order_id::text
+                                where l.order_id = :order""")
+                        .param("order", UUID.fromString(pending.orderId()))
+                        .query(Boolean.class)
+                        .single())
+                .isTrue();
+        assertThat(discrepancies(pending))
+                .singleElement()
+                .asString()
+                .startsWith("OPEN v")
+                .contains("totalKm");
+    }
+
+    private Actor actor(Session accountant) {
+        return new Actor(accountant.userId(), company(), Set.of("ACCOUNTANT"));
+    }
+
+    private void awaitSettlementListenersWaiting(int count) {
+        await().atMost(Duration.ofSeconds(8))
+                .until(() -> jdbc.sql("""
+                                select count(*) from pg_locks
+                                where locktype = 'advisory' and not granted
+                                  and ((classid::bigint << 32) | objid::bigint) = hashtextextended(:key, 0)""")
+                                .param("key", "settlement:" + company())
+                                .query(Integer.class)
+                                .single()
+                        == count);
     }
 }
