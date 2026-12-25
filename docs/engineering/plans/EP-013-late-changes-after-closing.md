@@ -3,7 +3,7 @@
 ## Metadata
 
 - ID: EP-013
-- Status: IMPLEMENTED
+- Status: ACCEPTED
 - Created: 2026-12-22
 - Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-107, ENG-110, ENG-401, ENG-402)
@@ -11,7 +11,7 @@
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 8df014d539a8
 - Implementation: DONE
-- Review: APPROVED_WITH_CONDITIONS
+- Review: APPROVED
 
 ## 1. Objective
 
@@ -106,7 +106,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-013-T01 · Concurrency tests for closing, correction and duplicate batches
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-107](../../improvement-plan/03-engineering-backlog.md#eng-107--concurrency-tests-for-closing-correction-and-duplicate-batches) · Settlement, execution · size M · gate G2
 - Priority: P1
 - Depends on: EP-006-T01
@@ -123,7 +123,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-013-T02 · One component for recalculating billable facts, under a lock
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-110](../../improvement-plan/03-engineering-backlog.md#eng-110--one-component-for-recalculating-billable-facts-under-a-lock) · Execution, settlement · size M · gate G2
 - Priority: P2
 - Depends on: EP-006-T01
@@ -140,7 +140,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-013-T03 · Record data that arrives after a period was closed
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-401](../../improvement-plan/03-engineering-backlog.md#eng-401--record-data-that-arrives-after-a-period-was-closed) · Settlement · size M · gate G2
 - Priority: P1
 - Depends on: EP-013-T01
@@ -160,7 +160,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-013-T04 · List, notify and resolve discrepancies
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-402](../../improvement-plan/03-engineering-backlog.md#eng-402--list-notify-and-resolve-discrepancies) · Settlement · size M · gate G2
 - Priority: P1
 - Depends on: EP-013-T03
@@ -174,7 +174,7 @@ Tasks that the text mentions without a declared dependency:
   - Show changed fields with Vietnamese labels from `settlement/vi.ts`. The comparison of versions prints the raw field name today (`VersionsPanel.tsx:124`): use the same labels there (corrected: EP-013-V16).
 - Tests: TC-402-U1, TC-402-I1, TC-402-E1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-013-T04-AC1: The accountant sees a late change at the latest one minute after it happened
+  - [x] EP-013-T04-AC1: The accountant sees a late change at the latest one minute after it happened
 
 ## 8. Testing Strategy
 
@@ -206,7 +206,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: feat/ENG-107-late-changes-after-closing
 - Changed files: see [EP-013-implementation.md](../reports/EP-013-implementation.md)
 - Blockers: -
-- Next action: commit and open a PR into `master` (without the changes of EP-008, EP-009 and `docs/improvement-plan`). When CI is green, `/review-plan EP-013` checks the correction of R06, adds the CI rows and ticks EP-013-T04-AC1. Nothing is committed yet
+- Next action: none in this plan. Merge https://github.com/anhduc3820/an-logistics/pull/120
 
 ## 11. Test Evidence
 
@@ -245,6 +245,8 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-25 | EP-013-T03 | `-Dit.test='RedeliveryAfterClosingIT,StatementLineIT' failsafe:integration-test failsafe:verify` (JDK 25 container in WSL) | PASS | Tests run: 3, Failures: 0, Errors: 0, Skipped: 0 (after R06) |
 | 2026-12-25 | EP-013-T01, EP-013-T02, EP-013-T03, EP-013-T04 | `./mvnw -o verify -DskipITs` | FAIL | Tests run: 1171, Failures: 1: `VietmapGeocodingProviderTest`, outside this plan, 500 ms timeout while two integration runs loaded the machine |
 | 2026-12-25 | EP-013-T01, EP-013-T02, EP-013-T03, EP-013-T04 | `./mvnw -o verify -DskipITs` | PASS | Tests run: 1171, Failures: 0, Errors: 0, Skipped: 0, BUILD SUCCESS (run alone, after R06) |
+| 2026-12-25 | EP-013-T04 | Playwright `e2e/settlement.spec.ts` (TC-402-E1) | PASS | 23 passed, no retry: https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326047 (78fd665) |
+| 2026-12-25 | EP-013-T01, EP-013-T02, EP-013-T03, EP-013-T04 | `./mvnw -B verify` with all `*IT` | PASS | Unit 1171, integration 168 (a) and 1127 (b), 0 failures: https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326037, https://github.com/anhduc3820/an-logistics/actions/runs/51805822654/job/160159326019 (78fd665) |
 
 ## 12. Review Findings
 
@@ -272,13 +274,13 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-013-R03 | MINOR | CLOSED | Raw codes for handler, fact flags and cancel reason on the screen |
 | EP-013-R04 | MINOR | CLOSED | The guide for the accountant does not describe discrepancies |
 | EP-013-R05 | INFO | OPEN | One lookup of the customer name per row |
-| EP-013-R06 | MINOR | FIXED | An ignored redelivery comes back when its place or vehicle type is renamed, against Đ-68 point 3 |
+| EP-013-R06 | MINOR | CLOSED | An ignored redelivery comes back when its place or vehicle type is renamed, against Đ-68 point 3 |
 
 ## 13. Final Acceptance
 
-- [ ] All tasks are ACCEPTED or dropped with agreement
-- [ ] Every acceptance criterion is VERIFIED
-- [ ] CI is green: <link>
+- [x] All tasks are ACCEPTED or dropped with agreement
+- [x] Every acceptance criterion is VERIFIED
+- [x] CI is green: https://github.com/anhduc3820/an-logistics/actions/runs/51805822654 (78fd665)
 - [x] No BLOCKER, CRITICAL or MAJOR finding is open
-- [ ] Specification and `api/openapi.yaml` match the code
-- Accepted by: -
+- [x] Specification and `api/openapi.yaml` match the code
+- Accepted by: project owner, 2026-12-25

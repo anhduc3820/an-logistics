@@ -582,7 +582,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | M | G2 | IMP-017, AUD-08, T-07, T-08, TD-06, TD-11 | [ENG-106](#eng-106--concurrency-test-helper-assignment-and-cancellation-races) |
+| DONE | P1 | M | G2 | IMP-017, AUD-08, T-07, T-08, TD-06, TD-11 | [ENG-106](#eng-106--concurrency-test-helper-assignment-and-cancellation-races) |
 
 - **Business domain:** Settlement, execution
 - **Problem:** The protections for closing and for duplicate events were only read, not proven.
@@ -657,7 +657,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P2 | M | G2 | DR-09, DR-21 | [ENG-106](#eng-106--concurrency-test-helper-assignment-and-cancellation-races) |
+| DONE | P2 | M | G2 | DR-09, DR-21 | [ENG-106](#eng-106--concurrency-test-helper-assignment-and-cancellation-races) |
 
 - **Business domain:** Execution, settlement
 - **Problem:** Two listeners recalculate the facts of a trip in parallel, take the same revision number, and settlement ignores the second result. Reproduced in SQL.
@@ -1414,7 +1414,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | M | G2 | IMP-012, AUD-05, DR-03, GAP-08, TD-11 | None |
+| DONE | P1 | M | G2 | IMP-012, AUD-05, DR-03, GAP-08, TD-11 | None |
 
 - **Business domain:** Settlement
 - **Problem:** Changes for a closed period are dropped with one log line. A redelivery finished after closing is lost for billing in this way.
@@ -1441,7 +1441,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | M | G2 | IMP-012, AUD-05, GAP-08 | [ENG-401](#eng-401--record-data-that-arrives-after-a-period-was-closed) |
+| DONE | P1 | M | G2 | IMP-012, AUD-05, GAP-08 | [ENG-401](#eng-401--record-data-that-arrives-after-a-period-was-closed) |
 
 - **Business domain:** Settlement
 - **Problem:** The accountant must see late changes and decide about them.

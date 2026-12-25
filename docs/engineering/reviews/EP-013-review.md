@@ -114,3 +114,35 @@ The logs of the last full runs are newer than the last change of the code they c
 - TC-402-E1 has never run. EP-013-T04-AC1 stays open until then: the reload every 30 seconds is confirmed in the code only (`DiscrepanciesPanel.tsx:21`), and it works only while the settlement page is open.
 - The complete `*IT` suite in one run.
 - "Specification matches the code" in section 13 of the plan stays open because of R06.
+
+## Round 3 · 2026-12-25 · APPROVED · commit 78fd665, PR https://github.com/anhduc3820/an-logistics/pull/120
+
+Subject: the correction of R06 (batch 4 of the implementation report) and the CI results. The review ran in the session that made the correction, so it is not independent for R06. Changes of others in the working tree are the same as in round 2; none of them is in the PR. No application code changed after 78fd665.
+
+### Findings
+
+| Finding | State | Evidence |
+| --- | --- | --- |
+| R06 | CLOSED | The checksum is calculated without names of places and vehicle types (`VersionDiff.java`, `withoutNames`); the IDs of points and trips stay in it, so a redelivery on another trip is still a new change. `BR24_checksumIgnoresRenamedPlaceAndVehicleTypeOfARedelivery` failed before the correction and passes now. Đ-68 point 4 describes it |
+| R05 | OPEN (INFO) | Unchanged, no action needed |
+
+No new finding.
+
+### CI, [run 51805822654](https://github.com/anhduc3820/an-logistics/actions/runs/51805822654)
+
+| Job | Result |
+| --- | --- |
+| backend (a), (b) | 1171 unit tests, 168 and 1127 integration tests, 0 failures; coverage of `domain/` met; `openapi.yaml` equals the repository; oasdiff passed |
+| frontend | admin 130, driver 293, other packages 17 passed |
+| e2e | 23 passed without a retry, including TC-402-E1 |
+| security, containers | Passed |
+| terraform, postgres-image | Skipped: nothing in their area changed |
+
+The logs show that the new test classes ran, not only that the jobs are green.
+
+EP-013-T04-AC1 is confirmed: in TC-402-E1 the accountant sees the late redelivery in the browser within seconds. The page is opened after the change there, so the reload every 30 seconds itself is confirmed by code only (`DiscrepanciesPanel.tsx:21`).
+
+### Not reviewed
+
+- Behaviour with a large number of discrepancies.
+- A trial by the accountant on staging; no staging exists yet.
