@@ -119,7 +119,7 @@ class StopMilestoneEventHandler implements DriverEventHandler {
                 // BR-27: tự mở ca nếu chưa có và gắn chuyến vào ca (shift_trips)
                 var shift = shiftStore.ensureOpenShift(
                         ctx.companyId(), driverUserId, ctx.event().deviceTime());
-                shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), driverUserId);
+                shiftStore.touchLastActivity(shift, ctx.event().deviceTime(), ctx.serverTime(), driverUserId);
                 shiftStore.linkTripToShift(shift.id(), tripId, ctx.companyId());
 
                 List<String> flags = outcome.outOfOrder() ? List.of(FLAG_OUT_OF_ORDER) : List.of();
@@ -204,7 +204,8 @@ class StopMilestoneEventHandler implements DriverEventHandler {
         if (backfill == null && driverUserId != null) {
             shiftStore
                     .findOpenShift(ctx.companyId(), driverUserId)
-                    .ifPresent(shift -> shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), driverUserId));
+                    .ifPresent(shift -> shiftStore.touchLastActivity(
+                            shift, ctx.event().deviceTime(), ctx.serverTime(), driverUserId));
         }
         if (photo == null) {
             return HandlerDecision.applied();

@@ -6,7 +6,7 @@ import vn.anlogistics.tms.execution.domain.DriverEventBatchEngine;
 import vn.anlogistics.tms.execution.domain.ShiftPolicy;
 import vn.anlogistics.tms.execution.infrastructure.ShiftStore;
 
-/** Xử lý sự kiện {@code SHIFT_ENDED}: đóng ca làm việc hiện tại của tài xế theo BR-27. */
+/** Xử lý sự kiện {@code SHIFT_ENDED}: đóng ca làm việc hiện tại của tài xế theo BR-27, giờ kết thúc là lúc bấm trên máy (Đ-73). */
 @Component
 class ShiftEndedEventHandler implements DriverEventHandler {
 
@@ -33,7 +33,13 @@ class ShiftEndedEventHandler implements DriverEventHandler {
         if (!ShiftPolicy.canCloseManually(hasTripInProgress)) {
             return DriverEventBatchEngine.HandlerDecision.rejected("SHIFT_HAS_TRIP_IN_PROGRESS");
         }
-        shiftStore.closeShift(openShift.get().id(), ctx.serverTime(), "DRIVER", ctx.driverUserId());
+        var shift = openShift.get();
+        shiftStore.closeShift(
+                shift.id(),
+                ShiftPolicy.manualEnd(ctx.event().deviceTime(), ctx.serverTime(), shift.lastActivityAt()),
+                ctx.serverTime(),
+                "DRIVER",
+                ctx.driverUserId());
         return DriverEventBatchEngine.HandlerDecision.applied();
     }
 }

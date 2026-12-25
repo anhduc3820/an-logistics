@@ -94,8 +94,22 @@ class IncidentEventHandlerTest {
         assertThat(stored().lon()).isNull();
     }
 
-    /** Đi qua bộ xử lý lô thật, vì BR-28 bỏ toạ độ ở đó, trước handler. Điện thoại luôn gửi toạ độ, đồng ý còn hiệu lực. */
+    /** TC-114-I1 (phần đơn vị): bản gửi trùng cùng lúc, bị bảng sự kiện từ chối, không báo động lần nữa. */
+    @Test
+    void SOS_refusedByTheEventTablePublishesNothing() {
+        var outcome = process("SOS_RAISED", Optional.empty(), false);
+
+        assertThat(outcome.result()).isEqualTo(DriverEventBatchResult.DUPLICATE);
+        verifyNoInteractions(incidents, events);
+    }
+
     private DriverEventBatchEngine.EventOutcome process(String type, Optional<ShiftStore.ShiftRow> shift) {
+        return process(type, shift, true);
+    }
+
+    /** Đi qua bộ xử lý lô thật, vì BR-28 bỏ toạ độ ở đó, trước handler. Điện thoại luôn gửi toạ độ, đồng ý còn hiệu lực. */
+    private DriverEventBatchEngine.EventOutcome process(
+            String type, Optional<ShiftStore.ShiftRow> shift, boolean inserted) {
         var incoming = new DriverEventBatchEngine.IncomingEvent(
                 UUID.randomUUID(),
                 type,
@@ -107,7 +121,7 @@ class IncidentEventHandlerTest {
                 "1.0.0",
                 Map.of());
         var store = mock(DriverEventBatchEngine.EventStorePort.class);
-        when(store.insertIfAbsent(any(), any(), any(), any())).thenReturn(true);
+        when(store.insertIfAbsent(any(), any(), any(), any())).thenReturn(inserted);
         return DriverEventBatchEngine.processSingle(
                 incoming,
                 NOW,

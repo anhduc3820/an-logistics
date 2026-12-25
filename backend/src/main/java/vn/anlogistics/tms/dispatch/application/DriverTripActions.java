@@ -10,6 +10,8 @@ import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverActionResult;
 import vn.anlogistics.tms.dispatch.domain.DriverActionPolicy;
 import vn.anlogistics.tms.dispatch.domain.DriverActionPolicy.Action;
+import vn.anlogistics.tms.dispatch.domain.Trip;
+import vn.anlogistics.tms.dispatch.domain.TripTransition;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -41,6 +43,7 @@ class DriverTripActions {
 
     DriverActionResult accept(UUID companyId, UUID driverUserId, UUID tripId, Instant at) {
         return act(companyId, driverUserId, tripId, Action.ACCEPT, trip -> {
+            Trip.apply(trip.status(), trip.kind(), new TripTransition.Accept());
             Instant now = now();
             store.markAccepted(companyId, tripId, at, now, driverUserId);
             store.insertAssignment(companyId, tripId, "ACCEPTED", trip, null, null, at, driverUserId);
@@ -53,6 +56,7 @@ class DriverTripActions {
     DriverActionResult reject(
             UUID companyId, UUID driverUserId, UUID tripId, String reasonCode, @Nullable String note, Instant at) {
         return act(companyId, driverUserId, tripId, Action.REJECT, trip -> {
+            Trip.apply(trip.status(), trip.kind(), new TripTransition.Reject());
             Instant now = now();
             var before = TripViews.detail(store, trip);
             store.markRejected(companyId, tripId, now, driverUserId);

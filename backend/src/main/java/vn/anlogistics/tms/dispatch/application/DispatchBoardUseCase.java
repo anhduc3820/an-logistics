@@ -59,10 +59,12 @@ public class DispatchBoardUseCase {
 
     public record BoardVehicleView(UUID id, String plate, String kind, String availability) {}
 
+    /** @param waitingTotal tổng số đơn chờ, có thể nhiều hơn số đơn trong {@code waitingOrders} */
     public record DispatchBoardView(
             LocalDate date,
             List<BoardTripView> trips,
             List<WaitingOrderView> waitingOrders,
+            long waitingTotal,
             List<BoardVehicleView> vehicles) {}
 
     /** Đơn chờ hiện tối đa chừng này, cũ trước. */
@@ -143,7 +145,7 @@ public class DispatchBoardUseCase {
         var vehicles = fleet.listVehicles(companyId).stream()
                 .map(v -> new BoardVehicleView(v.id(), v.plate(), v.kind(), v.availability()))
                 .toList();
-        return new DispatchBoardView(date, trips, waiting, vehicles);
+        return new DispatchBoardView(date, trips, waiting, orders.countWaitingOrders(companyId), vehicles);
     }
 
     private @Nullable String address(UUID companyId, @Nullable String text, @Nullable UUID locationId) {

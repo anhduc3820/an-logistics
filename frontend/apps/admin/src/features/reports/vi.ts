@@ -66,7 +66,7 @@ export const REPORTS_VI = {
 
 export const SHIFT_HOURS_VI = {
   title: 'Giờ ca theo tài xế',
-  hint: 'Giờ làm = giờ đóng ca − giờ mở ca − giờ nghỉ của kiểu ca; vượt chuẩn là phần giờ làm hơn chuẩn của kiểu ca. Chỉ để đối chiếu chấm công, không tính lương.',
+  hint: 'Giờ làm = giờ đóng ca − giờ mở ca − giờ nghỉ của kiểu ca; vượt chuẩn là phần giờ làm hơn chuẩn của kiểu ca. Chỉ để đối chiếu chấm công, không tính lương. Ca đóng trước khi hệ thống ghi theo giờ bấm trên điện thoại giữ giờ đóng cũ, có thể dài hơn thực tế.',
   from: 'Từ ngày',
   to: 'Đến ngày',
   driver: 'Tài xế',

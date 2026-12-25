@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import vn.anlogistics.tms.execution.domain.ShiftPolicy;
 import vn.anlogistics.tms.shared.IdGenerator;
 
 /** Kho dữ liệu bảng {@code execution.shifts} (BR-27, Đ-29). */
@@ -73,31 +74,38 @@ public class ShiftStore {
                 .update();
     }
 
-    public void touchLastActivity(UUID shiftId, Instant at, @Nullable UUID actorId) {
+    public void touchLastActivity(ShiftRow shift, Instant deviceTime, Instant serverTime, @Nullable UUID actorId) {
         jdbc.sql("""
                         update execution.shifts
                         set last_activity_at = greatest(last_activity_at, :at),
-                            updated_at = :at,
+                            updated_at = :now,
                             updated_by = :actorId,
                             version = version + 1
                         where id = :shiftId and ended_at is null""")
-                .param("shiftId", shiftId)
-                .param("at", Timestamp.from(at))
+                .param("shiftId", shift.id())
+                .param("at", Timestamp.from(ShiftPolicy.activityAt(deviceTime, serverTime, shift.startedAt())))
+                .param("now", Timestamp.from(serverTime))
                 .param("actorId", actorId)
                 .update();
     }
 
-    public boolean closeShift(UUID shiftId, Instant endedAt, String endReason, @Nullable UUID actorId) {
+    /**
+     * @param endedAt giờ kết thúc ca để tính giờ làm
+     * @param closedAt lúc thực sự đóng, ghi ở {@code updated_at}
+     */
+    public boolean closeShift(
+            UUID shiftId, Instant endedAt, Instant closedAt, String endReason, @Nullable UUID actorId) {
         int updated = jdbc.sql("""
                         update execution.shifts
                         set ended_at = :endedAt,
                             end_reason = :endReason,
-                            updated_at = :endedAt,
+                            updated_at = :closedAt,
                             updated_by = :actorId,
                             version = version + 1
                         where id = :shiftId and ended_at is null""")
                 .param("shiftId", shiftId)
                 .param("endedAt", Timestamp.from(endedAt))
+                .param("closedAt", Timestamp.from(closedAt))
                 .param("endReason", endReason)
                 .param("actorId", actorId)
                 .update();

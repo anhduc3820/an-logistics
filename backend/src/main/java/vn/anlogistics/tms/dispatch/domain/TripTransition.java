@@ -13,6 +13,9 @@ public sealed interface TripTransition {
 
     record Start() implements TripTransition {}
 
+    /** Tài xế chạy khi chưa bấm nhận: vẫn áp dụng nhưng gắn cờ sai thứ tự (BR-16). */
+    record StartWithoutAccept() implements TripTransition {}
+
     record Transfer() implements TripTransition {}
 
     record Complete() implements TripTransition {}

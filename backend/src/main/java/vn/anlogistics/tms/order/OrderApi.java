@@ -102,6 +102,9 @@ public interface OrderApi {
      */
     List<WaitingOrder> waitingOrders(UUID companyId, int limit);
 
+    /** Số đơn khớp {@link #waitingOrders}, không giới hạn. */
+    long countWaitingOrders(UUID companyId);
+
     record WaitingOrder(
             UUID id,
             String code,

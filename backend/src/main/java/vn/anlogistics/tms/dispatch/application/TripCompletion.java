@@ -25,7 +25,9 @@ import vn.anlogistics.tms.dispatch.domain.CargoOnBoard;
 import vn.anlogistics.tms.dispatch.domain.StopMilestonePolicy;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
+import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.domain.TripTransition;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -80,6 +82,7 @@ class TripCompletion {
             if (!StopMilestonePolicy.isValidEndOdometer(startKm, odometerEndKm)) {
                 return DriverMilestoneOutcome.rejected("ODOMETER_BELOW_START");
             }
+            Trip.apply(trip.status(), trip.kind(), new TripTransition.Complete());
             Instant now = Instant.now(clock);
             var before = TripViews.detail(store, trip);
             store.markCompleted(companyId, tripId, odometerEndKm, at, now, performer.userId());

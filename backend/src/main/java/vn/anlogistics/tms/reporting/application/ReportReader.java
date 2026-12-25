@@ -21,12 +21,6 @@ import vn.anlogistics.tms.settings.SettingsApi;
 @Component
 class ReportReader {
 
-    // mục tiêu tháng đầu ở tab 2 § Chỉ số vận hành; chỉ để hiển thị, không đổi hành vi nào
-    private static final int TARGET_EVIDENCE = 98;
-    private static final int TARGET_KM_VALID = 95;
-    private static final int TARGET_BACKFILL_AT_MOST = 5;
-    private static final int TARGET_DEVICE_POSITION = 90;
-
     private final ReportQueries queries;
     private final SettingsApi settings;
 
@@ -81,9 +75,13 @@ class ReportReader {
                 period.from(),
                 period.to(),
                 all.trips(),
-                kpi(Ratio.of(evidence.matched(), evidence.total()), TARGET_EVIDENCE),
-                kpi(Ratio.of(all.kmValid(), all.trips()), TARGET_KM_VALID),
-                kpi(Ratio.of(all.backfilled(), all.ownTrips()), TARGET_BACKFILL_AT_MOST),
+                kpi(
+                        Ratio.of(evidence.matched(), evidence.total()),
+                        settings.get(companyId, SettingKey.KPI_TARGET_EVIDENCE_PCT)),
+                kpi(Ratio.of(all.kmValid(), all.trips()), settings.get(companyId, SettingKey.KPI_TARGET_KM_VALID_PCT)),
+                kpi(
+                        Ratio.of(all.backfilled(), all.ownTrips()),
+                        settings.get(companyId, SettingKey.KPI_TARGET_BACKFILL_MAX_PCT)),
                 kpi(Ratio.of(onTime.matched(), onTime.total()), null),
                 kpi(Ratio.of(orders.firstAttempt(), orders.ended()), null),
                 orders.customerRescheduled(),
@@ -91,7 +89,9 @@ class ReportReader {
                 kpi(Ratio.of(all.withException(), all.trips()), null),
                 kpi(Ratio.of(usedDays, queries.fleetSize(companyId) * period.days()), null),
                 kpi(Ratio.of(zeroIfNull(all.emptyKm()), zeroIfNull(all.totalKmWithEmpty())), null),
-                kpi(Ratio.of(reliability.positionMinutes(), reliability.runningMinutes()), TARGET_DEVICE_POSITION),
+                kpi(
+                        Ratio.of(reliability.positionMinutes(), reliability.runningMinutes()),
+                        settings.get(companyId, SettingKey.KPI_TARGET_DEVICE_POSITION_PCT)),
                 kpi(Ratio.of(reliability.syncedEvents(), reliability.events()), null),
                 queries.dispatchMedian(companyId, period),
                 queries.durations(companyId, period).stream()

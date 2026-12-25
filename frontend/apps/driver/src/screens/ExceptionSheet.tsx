@@ -1,3 +1,4 @@
+import { FAILURE_PARTIES, type FailureParty, ISSUE_TYPES, type IssueType } from '@tms/domain';
 import { useState } from 'react';
 import { type DriverEventLocationInput, type DriverTripItem } from '../api/driverApi.js';
 import {
@@ -11,10 +12,7 @@ import { SignatureCanvas } from '../media/SignatureCanvas.js';
 import {
   failTask,
   parseQuantity,
-  type FailureParty,
   issueRequirements,
-  ISSUE_TYPES,
-  type IssueType,
   reportTaskIssue,
 } from '../trips/exceptionActions.js';
 import { missingProofs, newEventId, parsePalletCount } from '../trips/stopActions.js';
@@ -200,7 +198,7 @@ export function ExceptionSheet({
             }}
           >
             <option value="">{vi.exception.choose}</option>
-            {(Object.keys(vi.exception.parties) as FailureParty[]).map((key) => (
+            {FAILURE_PARTIES.map((key) => (
               <option key={key} value={key}>
                 {vi.exception.parties[key]}
               </option>

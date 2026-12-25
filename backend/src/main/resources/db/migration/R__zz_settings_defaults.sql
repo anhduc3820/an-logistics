@@ -1,4 +1,4 @@
--- Dữ liệu khởi tạo 26 khoá cài đặt và 11 nhóm lý do theo Đ-12 (chỉ thêm khi chưa có, không ghi đè sửa đổi của quản trị).
+-- Dữ liệu khởi tạo các khoá cài đặt và 11 nhóm lý do theo Đ-12 (chỉ thêm khi chưa có, không ghi đè sửa đổi của quản trị).
 -- Tiền tố R__zz_ để chạy sau R__shared_seed_company.sql (Đ-32).
 
 with company as (
@@ -17,6 +17,10 @@ default_settings(key, value) as (
     ('shift.auto_close_idle_h', '2'::jsonb),
     ('dispatch.unseen_alert_min', '15'::jsonb),
     ('kpi.on_time_tolerance_min', '15'::jsonb),
+    ('kpi.target_evidence_pct', '98'::jsonb),
+    ('kpi.target_km_valid_pct', '95'::jsonb),
+    ('kpi.target_backfill_max_pct', '5'::jsonb),
+    ('kpi.target_device_position_pct', '90'::jsonb),
     ('tracking.poll_interval_s', '30'::jsonb),
     ('tracking.stale_alert_min', '10'::jsonb),
     ('statement.photo_link_days', '90'::jsonb),

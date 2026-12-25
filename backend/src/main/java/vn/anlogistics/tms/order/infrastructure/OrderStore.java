@@ -369,6 +369,32 @@ public class OrderStore {
                 .list();
     }
 
+    /** Điều kiện chung của danh sách và số đơn chờ, để hai con số không lệch nhau. */
+    private static final String WAITING = """
+                        where o.company_id = :companyId
+                          and (o.status in ('UNASSIGNED','RESCHEDULED')
+                               or (o.status in ('PICKING_UP','IN_TRANSIT','PARTIALLY_DONE')
+                                   and exists (select 1 from ordering.order_points w
+                                               where w.order_id = o.id and w.status = 'UNPLANNED')
+                                   and (exists (select 1 from ordering.order_points g
+                                                where g.order_id = o.id and g.type = 'PICKUP'
+                                                  and g.status in ('DONE','DONE_WITH_ISSUES'))
+                                        or not exists (select 1 from ordering.order_points f
+                                                       where f.order_id = o.id and f.type = 'PICKUP'
+                                                         and f.status = 'FAILED'
+                                                         and not exists (select 1 from ordering.order_points n
+                                                                         where n.previous_point_id = f.id
+                                                                           and n.status <> 'CANCELLED')))))
+                          and not exists (select 1 from ordering.orders c where c.parent_order_id = o.id)
+                        """;
+
+    public long countWaiting(UUID companyId) {
+        return jdbc.sql("select count(*) from ordering.orders o\n" + WAITING)
+                .param("companyId", companyId)
+                .query(Long.class)
+                .single();
+    }
+
     /**
      * Đơn chờ điều phối, kèm địa chỉ điểm lấy đầu và điểm giao cuối; điểm đang chờ xếp được ưu tiên hiện. Gồm cả đơn đã
      * chạy dở mà còn điểm chưa thuộc chuyến (Đ-60), trừ khi mới lấy hàng thất bại và chưa hẹn lại.
@@ -388,21 +414,7 @@ public class OrderStore {
                             select address_text, location_id from ordering.order_points
                             where order_id = o.id and type = 'DELIVERY' and status <> 'CANCELLED'
                             order by status = 'UNPLANNED' desc, seq desc, attempt_no desc limit 1) d on true
-                        where o.company_id = :companyId
-                          and (o.status in ('UNASSIGNED','RESCHEDULED')
-                               or (o.status in ('PICKING_UP','IN_TRANSIT','PARTIALLY_DONE')
-                                   and exists (select 1 from ordering.order_points w
-                                               where w.order_id = o.id and w.status = 'UNPLANNED')
-                                   and (exists (select 1 from ordering.order_points g
-                                                where g.order_id = o.id and g.type = 'PICKUP'
-                                                  and g.status in ('DONE','DONE_WITH_ISSUES'))
-                                        or not exists (select 1 from ordering.order_points f
-                                                       where f.order_id = o.id and f.type = 'PICKUP'
-                                                         and f.status = 'FAILED'
-                                                         and not exists (select 1 from ordering.order_points n
-                                                                         where n.previous_point_id = f.id
-                                                                           and n.status <> 'CANCELLED')))))
-                          and not exists (select 1 from ordering.orders c where c.parent_order_id = o.id)
+                        """ + WAITING + """
                         order by o.created_at, o.id
                         limit :limit""")
                 .param("companyId", companyId)

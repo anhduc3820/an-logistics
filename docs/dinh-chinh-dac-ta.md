@@ -66,6 +66,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-70 | Bảng kê nói rõ km chung của chuyến, người bốc xếp không ghi nhận, tham số ảnh hưởng kỳ đang mở (2026-12-25) | 2, 4 | Chốt · đã gộp |
 | Đ-71 | Việc còn dở trước khi chốt kỳ: báo cáo, xác nhận từng loại, từ chối lần sửa sau khi chốt (2026-12-26) | 2, 3, 4 | Chốt · đã gộp, kế toán chưa xác nhận |
 | Đ-72 | Siết đăng nhập, mã phiên, khoá chống gửi trùng và cỡ yêu cầu (2026-12-26) | 4, 7 | Chốt · đã gộp |
+| Đ-73 | Giờ kết thúc ca, chạy khi chưa nhận chuyến, mục tiêu chỉ số vào cài đặt (2026-12-26) | 2, 4 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -517,6 +518,7 @@ Danh sách khoá được khai báo trong mã (kiểu dữ liệu, giới hạn,
 | `shift.auto_close_idle_h` | 2 | BR-27 |
 | `dispatch.unseen_alert_min` | 15 | BR-29 |
 | `kpi.on_time_tolerance_min` | 15 | Chỉ số đúng khung giờ |
+| `kpi.target_evidence_pct`, `kpi.target_km_valid_pct`, `kpi.target_backfill_max_pct`, `kpi.target_device_position_pct` | 98, 95, 5, 90 | Mục tiêu trên báo cáo RPT-03 (Đ-73) |
 | `tracking.poll_interval_s` | 30 | TRK-02 |
 | `tracking.stale_alert_min` | 10 | TRK-02 |
 | `statement.photo_link_days` | 90 | RPT-01 |
@@ -2381,3 +2383,14 @@ create index ix_undelivered_events_resolution
 2. **Mã phiên.** `identity.user_sessions` khoá theo SHA-256 của mã phiên. Migration băm các dòng đang có trong một bước vì chưa có bản production. Nhật ký cũ không sửa được; mã trong đó đã bị thu hồi. **Còn lại:** `shared.spring_session` là bảng của thư viện và vẫn giữ mã thật, nên bản sao lưu chỉ được bảo vệ bằng mã hoá.
 3. **Khoá chống gửi trùng.** Khoá chưa có phản hồi quá 5 phút thì yêu cầu gửi lại cùng thân được lấy lại khoá, đúng một lần. Yêu cầu đầu nếu chỉ chạy chậm thì không ghi đè được phản hồi. **Rủi ro chấp nhận:** yêu cầu đầu đã ghi xong rồi máy chủ mới dừng thì lần gửi lại có thể tạo thêm một bản ghi.
 4. **Cỡ yêu cầu.** Caddy trả `413` cho thân quá 2 MB ở `/api/*`. Ứng dụng tài xế coi `413` là bị từ chối và chia nhỏ lô. Thân gửi theo từng khúc, không khai độ dài, có thể tới ứng dụng một phần rồi bị cắt ở 2 MB.
+
+## Đ-73. Giờ kết thúc ca, chạy khi chưa nhận chuyến, mục tiêu chỉ số vào cài đặt (2026-12-26)
+
+**Vênh:** ca kết thúc ở giờ máy chủ nhận sự kiện, hoặc ở lúc việc nền chạy, nên giờ ca dài hơn thực tế. Sơ đồ chuyến không có mũi tên cho trường hợp tài xế chạy mà chưa bấm nhận, dù mã vẫn cho phép. Mục tiêu của bốn chỉ số nằm cứng trong mã (ENG-113, ENG-115, ENG-311; EP-026).
+
+**Chốt:**
+
+1. Thao tác cuối của ca ghi theo giờ điện thoại, không sau giờ máy chủ và không trước lúc mở ca. Tài xế tự đóng: ca kết thúc lúc bấm, không trước thao tác cuối. Ca tự đóng: kết thúc ở thao tác cuối (DEC-19); lúc đóng thật nằm ở `updated_at` và nhật ký `SHIFT_AUTO_CLOSED`.
+2. Ca đã đóng trước bản này giữ nguyên giờ cũ.
+3. `DISPATCHED → IN_PROGRESS` là một mũi tên của sơ đồ, chỉ cho chuyến xe công ty; sự kiện vẫn gắn cờ `out_of_order`. Mọi lần đổi trạng thái chuyến đi qua `Trip.apply`.
+4. Bốn khoá `kpi.target_*` giữ mục tiêu, mặc định bằng giá trị cũ. Mốc 750 kg của rơ-moóc chờ DEC-16.

@@ -23,6 +23,8 @@ public final class Trip {
             case TripTransition.Accept t -> move(own && from == TripStatus.DISPATCHED, TripStatus.ACCEPTED);
             case TripTransition.Start t ->
                 move(from == (own ? TripStatus.ACCEPTED : TripStatus.DRAFT), TripStatus.IN_PROGRESS);
+            case TripTransition.StartWithoutAccept t ->
+                move(own && from == TripStatus.DISPATCHED, TripStatus.IN_PROGRESS);
             case TripTransition.Transfer t -> move(from == TripStatus.IN_PROGRESS, TripStatus.TRANSFERRED);
             case TripTransition.Complete t ->
                 move(from == TripStatus.IN_PROGRESS || from == TripStatus.TRANSFERRED, TripStatus.COMPLETED);

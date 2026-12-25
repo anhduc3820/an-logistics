@@ -25,7 +25,9 @@ import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopStatusCalculator;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TaskProofPolicy;
+import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.domain.TripTransition;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -74,6 +76,10 @@ class DriverStopActions {
             return switch (decision) {
                 case StopMilestonePolicy.StartDecision.Conflict c -> DriverMilestoneOutcome.conflict();
                 case StopMilestonePolicy.StartDecision.Apply apply -> {
+                    Trip.apply(
+                            trip.status(),
+                            trip.kind(),
+                            apply.outOfOrder() ? new TripTransition.StartWithoutAccept() : new TripTransition.Start());
                     Instant now = now();
                     var before = TripViews.detail(store, trip);
                     store.markStarted(companyId, tripId, odometerStartKm, at, now, performer.userId());

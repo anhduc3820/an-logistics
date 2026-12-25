@@ -91,6 +91,11 @@ class OrderFacade implements OrderApi {
     }
 
     @Override
+    public long countWaitingOrders(UUID companyId) {
+        return store.countWaiting(companyId);
+    }
+
+    @Override
     public List<WaitingOrder> waitingOrders(UUID companyId, int limit) {
         return store.findWaiting(companyId, limit).stream()
                 .map(w -> new WaitingOrder(

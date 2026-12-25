@@ -41,6 +41,7 @@ class TripStateMachineTest {
             arrows.add(new Arrow(DISPATCHED, DRAFT));
             arrows.add(new Arrow(DISPATCHED, ACCEPTED));
             arrows.add(new Arrow(ACCEPTED, IN_PROGRESS));
+            arrows.add(new Arrow(DISPATCHED, IN_PROGRESS));
             arrows.add(new Arrow(DISPATCHED, CANCELLED));
             arrows.add(new Arrow(ACCEPTED, CANCELLED));
         } else {
@@ -55,6 +56,7 @@ class TripStateMachineTest {
             new TripTransition.Accept(),
             new TripTransition.Reject(),
             new TripTransition.Start(),
+            new TripTransition.StartWithoutAccept(),
             new TripTransition.Transfer(),
             new TripTransition.Complete(),
             new TripTransition.Cancel());
@@ -95,6 +97,18 @@ class TripStateMachineTest {
     @Test
     void ownTripCannotStartFromDraft() {
         assertRejected(DRAFT, TripKind.OWN, new TripTransition.Start());
+    }
+
+    /** TC-113-U1: chạy khi chưa nhận là một mũi tên riêng, chỉ từ "Đã gửi" của chuyến xe công ty. */
+    @Test
+    void startWithoutAcceptIsOnlyPossibleForADispatchedOwnTrip() {
+        assertThat(Trip.apply(DISPATCHED, TripKind.OWN, new TripTransition.StartWithoutAccept()))
+                .isEqualTo(IN_PROGRESS);
+        for (var from : List.of(DRAFT, ACCEPTED, IN_PROGRESS, TRANSFERRED, COMPLETED, CANCELLED)) {
+            assertRejected(from, TripKind.OWN, new TripTransition.StartWithoutAccept());
+        }
+        assertRejected(DISPATCHED, TripKind.OWN, new TripTransition.Start());
+        assertRejected(DRAFT, TripKind.OUTSOURCED, new TripTransition.StartWithoutAccept());
     }
 
     @Test

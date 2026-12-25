@@ -113,31 +113,33 @@ class IncidentEventHandler implements DriverEventHandler {
                 location == null ? null : location.lon(),
                 ctx.event().deviceTime());
 
-        if (type == null) {
-            events.publishEvent(new SosRaised(
-                    ids.newId(),
-                    ctx.serverTime(),
-                    ctx.companyId(),
-                    ctx.driverUserId(),
-                    tripId,
-                    incidentId,
-                    ctx.event().eventId(),
-                    outsideShift,
-                    ctx.event().deviceTime()));
-        } else {
-            events.publishEvent(new IncidentReported(
-                    ids.newId(),
-                    ctx.serverTime(),
-                    ctx.companyId(),
-                    ctx.driverUserId(),
-                    tripId,
-                    incidentId,
-                    ctx.event().eventId(),
-                    type));
-        }
         var fallback = keys(ctx, "captureFallbackKeys");
+        String incidentType = type;
+        // phát sau khi sự kiện đã vào bảng: bản gửi trùng cùng lúc bị từ chối ở đó nên không báo động lần hai
         Runnable persist = () -> {
             incidents.insert(row);
+            if (incidentType == null) {
+                events.publishEvent(new SosRaised(
+                        ids.newId(),
+                        ctx.serverTime(),
+                        ctx.companyId(),
+                        ctx.driverUserId(),
+                        tripId,
+                        incidentId,
+                        ctx.event().eventId(),
+                        outsideShift,
+                        ctx.event().deviceTime()));
+            } else {
+                events.publishEvent(new IncidentReported(
+                        ids.newId(),
+                        ctx.serverTime(),
+                        ctx.companyId(),
+                        ctx.driverUserId(),
+                        tripId,
+                        incidentId,
+                        ctx.event().eventId(),
+                        incidentType));
+            }
             photos.forEach(p -> {
                 var object = p.object();
                 proofStore.insert(new ProofStore.ProofRow(

@@ -50,6 +50,7 @@ export {
   type DiscrepancyStatus,
   type SettlementPeriodStatus,
 } from './statuses.js';
+export { FAILURE_PARTIES, ISSUE_TYPES, type FailureParty, type IssueType } from './stopIssues.js';
 export {
   buildWaybill,
   type Waybill,

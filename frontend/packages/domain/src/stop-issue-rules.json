@@ -1,0 +1,7 @@
+{
+  "issueTypes": {
+    "PICKUP": ["NOT_READY", "SHORT", "OVER", "WRONG_GOODS"],
+    "DELIVERY": ["SHORT", "OVER", "DAMAGED", "PARTIAL_REJECT"]
+  },
+  "failureParties": ["CUSTOMER", "COMPANY", "OTHER"]
+}

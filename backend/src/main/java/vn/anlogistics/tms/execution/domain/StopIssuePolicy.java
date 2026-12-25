@@ -12,9 +12,10 @@ import org.jspecify.annotations.Nullable;
 /** Quy tắc ngoại lệ tại điểm (DRV-06, BR-13, Đ-12). Hàm thuần. */
 public final class StopIssuePolicy {
 
-    private static final Set<String> PICKUP_TYPES = Set.of("NOT_READY", "SHORT", "OVER", "WRONG_GOODS");
-    private static final Set<String> DELIVERY_TYPES = Set.of("SHORT", "OVER", "DAMAGED", "PARTIAL_REJECT");
-    private static final Set<String> FAILURE_PARTIES = Set.of("COMPANY", "CUSTOMER", "OTHER");
+    // cùng danh sách với frontend/packages/domain/src/stop-issue-rules.json (TC-117-U1)
+    static final Set<String> PICKUP_TYPES = Set.of("NOT_READY", "SHORT", "OVER", "WRONG_GOODS");
+    static final Set<String> DELIVERY_TYPES = Set.of("SHORT", "OVER", "DAMAGED", "PARTIAL_REJECT");
+    static final Set<String> FAILURE_PARTIES = Set.of("COMPANY", "CUSTOMER", "OTHER");
     private static final BigDecimal MAX_QTY = new BigDecimal("999999999.999");
     private static final int MAX_ITEMS = 100;
 

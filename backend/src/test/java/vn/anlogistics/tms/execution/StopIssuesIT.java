@@ -11,6 +11,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -288,6 +291,52 @@ class StopIssuesIT extends TripScenario {
                     .isEqualTo(1);
         });
     }
+
+    /** TC-114-I1: cùng một SOS tới hai lần cùng lúc chỉ mở một việc và báo một lần (ENG-114). */
+    @Test
+    void SOS_twoSimultaneousCopiesRaiseOneAlarm() throws Exception {
+        login("DISPATCHER");
+        for (int round = 0; round < 5; round++) {
+            var driver = driver();
+            var body = Map.of(
+                    "deviceId",
+                    UUID.randomUUID(),
+                    "events",
+                    List.of(event("SOS_RAISED", null, null, null, Instant.now(), Map.of())));
+            var gate = new CountDownLatch(1);
+            Callable<String> send = () -> {
+                gate.await();
+                return as(driver.session())
+                        .body(body)
+                        .post("/api/v1/driver/events:batch")
+                        .then()
+                        .statusCode(200)
+                        .extract()
+                        .path("results[0].result");
+            };
+            try (var pool = Executors.newFixedThreadPool(2)) {
+                var first = pool.submit(send);
+                var second = pool.submit(send);
+                gate.countDown();
+                assertThat(List.of(first.get(), second.get()))
+                        .containsExactlyInAnyOrder("APPLIED_WITH_FLAGS", "DUPLICATE");
+            }
+            String userId = driver.session().userId().toString();
+            await().atMost(Duration.ofSeconds(10))
+                    .untilAsserted(() ->
+                            assertThat(count(WORK_ITEMS_OF_DRIVER, userId)).isEqualTo(1));
+            // mọi SosRaised của tài xế này, đã xử lý hay chưa, đều nằm trong bảng outbox
+            assertThat(count(
+                            "select count(distinct serialized_event::json ->> 'eventId') from shared.event_publication"
+                                    + " where event_type like '%SosRaised' and serialized_event like '%' || :id || '%'",
+                            userId))
+                    .isLessThanOrEqualTo(1);
+            assertThat(count(WORK_ITEMS_OF_DRIVER, userId)).isEqualTo(1);
+        }
+    }
+
+    private static final String WORK_ITEMS_OF_DRIVER =
+            "select count(*) from dispatch.work_items where driver_user_id = cast(:id as uuid) and type = 'SOS'";
 
     /** TC-007-I1 (Đ-66): không có chuyến vẫn biết gọi ai; nhật ký và thông báo không có tên, số điện thoại. */
     @Test

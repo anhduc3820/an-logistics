@@ -1,3 +1,4 @@
+import type { FailureParty, IssueType } from '@tms/domain';
 import { type DriverEventLocationInput, type DriverTripTask } from '../api/driverApi.js';
 import { type LocalBlob, readOwner, recordDriverAction, type TmsDriverDb } from '../db/driverDb.js';
 import { applyLocalEffect } from './localEffects.js';
@@ -6,13 +7,6 @@ import { missingProofs, palletPayload } from './stopActions.js';
 
 type Location = DriverEventLocationInput | null;
 
-/** Loại ngoại lệ theo loại điểm (Đ-12, cùng quy tắc ở máy chủ). */
-export const ISSUE_TYPES = {
-  PICKUP: ['NOT_READY', 'SHORT', 'OVER', 'WRONG_GOODS'],
-  DELIVERY: ['SHORT', 'OVER', 'DAMAGED', 'PARTIAL_REJECT'],
-} as const;
-
-export type IssueType = (typeof ISSUE_TYPES)[keyof typeof ISSUE_TYPES][number];
 /** Đ-63: hàng chưa sẵn sàng là lấy hàng thất bại, không có gì để ký nhận nên chỉ cần ảnh. */
 export function issueRequirements(task: DriverTripTask, issueType: string): DriverTripTask {
   return issueType === 'NOT_READY'
@@ -26,8 +20,6 @@ export function issueRequirements(task: DriverTripTask, issueType: string): Driv
       }
     : task;
 }
-
-export type FailureParty = 'CUSTOMER' | 'COMPANY' | 'OTHER';
 
 export interface IssueItem {
   orderItemId: string;

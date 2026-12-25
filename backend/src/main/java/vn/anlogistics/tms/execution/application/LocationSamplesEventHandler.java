@@ -80,7 +80,7 @@ class LocationSamplesEventHandler implements DriverEventHandler {
                     active.map(DispatchApi.ActiveVehicle::vehicleId).orElse(null),
                     active.map(DispatchApi.ActiveVehicle::tripId).orElse(null),
                     parsedPoints));
-            shiftStore.touchLastActivity(shift.id(), ctx.serverTime(), ctx.driverUserId());
+            shiftStore.touchLastActivity(shift, ctx.event().deviceTime(), ctx.serverTime(), ctx.driverUserId());
         }
 
         return DriverEventBatchEngine.HandlerDecision.transientApplied(List.of());

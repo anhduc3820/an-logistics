@@ -201,6 +201,19 @@ export const PLATFORM_VI = {
         label: 'Dung sai tính chỉ số đến đúng khung giờ (±)',
         unit: 'phút',
       },
+      'kpi.target_evidence_pct': {
+        label: 'Mục tiêu: giao hàng đủ bằng chứng (ít nhất)',
+        unit: '%',
+      },
+      'kpi.target_km_valid_pct': { label: 'Mục tiêu: chuyến có số km hợp lệ (ít nhất)', unit: '%' },
+      'kpi.target_backfill_max_pct': {
+        label: 'Mục tiêu: chuyến phải nhập bù (nhiều nhất)',
+        unit: '%',
+      },
+      'kpi.target_device_position_pct': {
+        label: 'Mục tiêu: thời gian chạy có vị trí thiết bị (ít nhất)',
+        unit: '%',
+      },
       'tracking.poll_interval_s': {
         label: 'Chu kỳ lấy vị trí từ thiết bị giám sát hành trình',
         unit: 'giây',
@@ -348,6 +361,7 @@ export const PLATFORM_VI = {
       PASSWORD_CHANGED: 'Đổi mật khẩu',
       PASSWORD_RESET: 'Đặt lại mật khẩu',
       SESSION_REVOKED: 'Thu hồi phiên đăng nhập',
+      SHIFT_AUTO_CLOSED: 'Tự đóng ca không hoạt động',
       ACCOUNT_LOCKED: 'Khoá tạm tài khoản vì sai mật khẩu',
       SESSIONS_REVOKED: 'Thu hồi mọi phiên đăng nhập',
       ROLE_CREATED: 'Tạo vai trò',
