@@ -39,6 +39,17 @@ public final class SettingKey<T> {
     public static final SettingKey<Integer> SHIFT_AUTO_CLOSE_IDLE_H = integer("shift.auto_close_idle_h", 2, 1, 24);
     public static final SettingKey<Integer> DISPATCH_UNSEEN_ALERT_MIN =
             integer("dispatch.unseen_alert_min", 15, 1, 240);
+    /** Số phút trước giờ đi dự kiến mà tài xế chưa nhận chuyến thì báo điều phối (BR-29). */
+    public static final SettingKey<Integer> DISPATCH_NOT_ACCEPTED_ALERT_MIN =
+            integer("dispatch.not_accepted_alert_min", 60, 0, 1440);
+
+    /** Số phút sau giờ đi dự kiến mà chuyến đã nhận chưa chạy thì báo điều phối (BR-29). */
+    public static final SettingKey<Integer> DISPATCH_NOT_STARTED_ALERT_MIN =
+            integer("dispatch.not_started_alert_min", 15, 0, 1440);
+
+    /** Khung giờ của điểm còn chừng này phút mà xe chưa đến thì báo điều phối; 0 là tắt (BR-29). */
+    public static final SettingKey<Integer> DISPATCH_LATE_ALERT_MIN = integer("dispatch.late_alert_min", 30, 0, 1440);
+
     public static final SettingKey<Integer> KPI_ON_TIME_TOLERANCE_MIN =
             integer("kpi.on_time_tolerance_min", 15, 0, 240);
     /** Mục tiêu của các chỉ số vận hành (tab 2 § Chỉ số vận hành); chỉ để hiển thị. */
@@ -114,6 +125,9 @@ public final class SettingKey<T> {
             EDIT_APPROVAL_THRESHOLD_PCT,
             SHIFT_AUTO_CLOSE_IDLE_H,
             DISPATCH_UNSEEN_ALERT_MIN,
+            DISPATCH_NOT_ACCEPTED_ALERT_MIN,
+            DISPATCH_NOT_STARTED_ALERT_MIN,
+            DISPATCH_LATE_ALERT_MIN,
             KPI_ON_TIME_TOLERANCE_MIN,
             KPI_TARGET_EVIDENCE_PCT,
             KPI_TARGET_KM_VALID_PCT,

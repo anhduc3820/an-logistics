@@ -183,7 +183,8 @@ create unique index uq_stop_tasks_active on dispatch.stop_tasks (order_point_id)
 create table dispatch.work_items (
   <cột chung>,
   type text not null check (type in ('STOP_ISSUE','INCIDENT','SOS','SYNC_CONFLICT',
-        'DATA_ANOMALY','TRIP_UNSEEN','EDIT_APPROVAL')),
+        'DATA_ANOMALY','TRIP_UNSEEN','EDIT_APPROVAL',
+        'TRIP_NOT_ACCEPTED','TRIP_NOT_STARTED','STOP_LATE','DRIVER_UNAVAILABLE')),  -- bốn loại cuối: Đ-74
   severity text not null check (severity in ('LOW','NORMAL','HIGH','CRITICAL')),
   status text not null default 'OPEN' check (status in ('OPEN','IN_PROGRESS','CLOSED')),
   title text not null,
@@ -419,6 +420,7 @@ Ngoài khoá chính, khoá duy nhất và các chỉ mục đã ghi trong DDL:
 - `ordering.orders (company_id, status, created_at desc)` cho danh sách đơn; `(company_id, customer_id, created_at)` cho tra cứu theo khách; GIN `pg_trgm` trên `code`, `customer_ref` cho ô tìm kiếm.
 - `dispatch.trips (company_id, status, planned_start_at)` cho màn hình điều phối trong ngày; `(driver_id, status)` cho ứng dụng tài xế; `(vehicle_id, planned_start_at)` cho kiểm tra trùng lịch.
 - `dispatch.work_items (company_id, status, opened_at)` một phần `where status <> 'CLOSED'`.
+- `dispatch.work_items`: ba chỉ mục duy nhất một phần trên việc chưa đóng, theo `(trip_id, type)` cho cảnh báo của chuyến, theo `stop_id` cho `STOP_LATE`, theo `(source_ref_type, source_ref_id)` cho bản ghi lệch (Đ-74).
 - `masterdata.locations` GiST trên `geo`.
 - `audit.audit_log (company_id, occurred_at desc, id desc)`, `(company_id, entity_type, entity_id)`, `(company_id, actor_user_id, occurred_at desc)` cho tra cứu nhật ký (Đ-32).
 - `fleet.compliance_documents (expires_on)` cho việc nhắc hạn.
@@ -427,7 +429,7 @@ Kiểm tra bằng `EXPLAIN ANALYZE` cho mọi truy vấn màn hình chính trên
 
 ## View kiểm tra nhất quán
 
-Năm view `reporting.v_check_*` tìm bản ghi lệch nhau giữa các phân hệ (ENG-111). Mỗi dòng là một vi phạm: `company_id`, `item_id`, `related_id`, `changed_at`; không có dữ liệu cá nhân. View không lọc tuổi. Việc nền 04:30 bỏ dòng mới đổi trong 15 phút và, trừ `lost_orders`, dòng cũ hơn 60 ngày.
+Năm view `reporting.v_check_*` tìm bản ghi lệch nhau giữa các phân hệ (ENG-111). Mỗi dòng là một vi phạm: `company_id`, `item_id`, `related_id`, `changed_at`; không có dữ liệu cá nhân. View không lọc tuổi. Việc nền 04:30 bỏ dòng mới đổi trong 15 phút và, trừ `lost_orders`, dòng cũ hơn 60 ngày; mỗi bản ghi lệch có một việc cần xử lý `DATA_ANOMALY` (Đ-74). Vì `v_check_lost_orders` bỏ đơn đang có việc chưa đóng, số đo của nó giảm từ đêm sau dù đơn vẫn chưa được sửa.
 
 | View | Một dòng là |
 | --- | --- |

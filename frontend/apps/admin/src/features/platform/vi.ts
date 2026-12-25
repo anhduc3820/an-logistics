@@ -18,6 +18,8 @@ export const PLATFORM_VI = {
     no: 'Không',
   },
   users: {
+    openTripsWarning:
+      'Nếu tài xế còn chuyến mở, mỗi chuyến có một việc cần xử lý ở màn hình điều phối. Hãy chuyển hoặc thu hồi các chuyến đó.',
     title: 'Quản lý tài khoản',
     searchPlaceholder: 'Tìm theo họ tên hoặc số điện thoại...',
     allStatuses: 'Mọi trạng thái',
@@ -195,6 +197,18 @@ export const PLATFORM_VI = {
       },
       'dispatch.unseen_alert_min': {
         label: 'Thời gian cảnh báo khi tài xế chưa mở xem chuyến đã gửi',
+        unit: 'phút',
+      },
+      'dispatch.not_accepted_alert_min': {
+        label: 'Cảnh báo chuyến chưa được nhận, tính trước giờ đi dự kiến',
+        unit: 'phút',
+      },
+      'dispatch.not_started_alert_min': {
+        label: 'Cảnh báo chuyến chưa chạy, tính sau giờ đi dự kiến',
+        unit: 'phút',
+      },
+      'dispatch.late_alert_min': {
+        label: 'Cảnh báo xe chưa đến điểm khi khung giờ còn lại (0 là tắt)',
         unit: 'phút',
       },
       'kpi.on_time_tolerance_min': {

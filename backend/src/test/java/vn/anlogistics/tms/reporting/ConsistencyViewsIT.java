@@ -85,6 +85,7 @@ class ConsistencyViewsIT extends IntegrationTestBase {
         assertThat(items(ConsistencyCheck.LOST_ORDERS)).containsExactly(lost);
         var now = Instant.now();
         assertThat(queries.find(ConsistencyCheck.LOST_ORDERS, now.minus(Duration.ofDays(60)), now))
+                .extracting(ConsistencyQueries.Violation::itemId)
                 .contains(lost);
     }
 
@@ -164,8 +165,10 @@ class ConsistencyViewsIT extends IntegrationTestBase {
         var from = now.minus(Duration.ofDays(60));
 
         assertThat(queries.find(ConsistencyCheck.CANCELLED_ORDERS, from, now.minus(Duration.ofMinutes(15))))
+                .extracting(ConsistencyQueries.Violation::itemId)
                 .doesNotContain(order);
         assertThat(queries.find(ConsistencyCheck.CANCELLED_ORDERS, from, now.plusSeconds(60)))
+                .extracting(ConsistencyQueries.Violation::itemId)
                 .contains(order);
     }
 

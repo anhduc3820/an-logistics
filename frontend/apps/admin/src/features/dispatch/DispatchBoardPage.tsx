@@ -344,7 +344,7 @@ export function DispatchBoardPage() {
           />
         </Card>
 
-        <WorkItemsPanel />
+        <WorkItemsPanel onOpenTrip={setOpenTrip} />
       </div>
 
       {openTrip ? (

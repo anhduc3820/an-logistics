@@ -7,6 +7,15 @@ const get = vi.fn();
 const post = vi.fn();
 const put = vi.fn();
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({
+    children,
+    params,
+  }: {
+    readonly children: string;
+    readonly params: { orderId: string };
+  }) => <a href={`/orders/${params.orderId}`}>{children}</a>,
+}));
 vi.mock('../../lib/api', () => ({
   api: {
     GET: (...args: unknown[]) => get(...args) as unknown,
@@ -364,6 +373,7 @@ describe('ngăn kéo chuyến nháp', () => {
 
 describe('TC-007-U1 việc SOS nêu tài xế (Đ-66)', () => {
   const sos = { type: 'SOS', severity: 'CRITICAL', status: 'OPEN', title: 'Tài xế bấm SOS' };
+  const openTrip = vi.fn();
   const renderItems = (items: readonly object[]) => {
     get.mockImplementation((path: string) =>
       Promise.resolve(ok(path === '/api/v1/work-items' ? { items } : { id: 'u1' })),
@@ -371,11 +381,30 @@ describe('TC-007-U1 việc SOS nêu tài xế (Đ-66)', () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
         <PermissionsProvider permissions={[]}>
-          <WorkItemsPanel />
+          <WorkItemsPanel onOpenTrip={openTrip} />
         </PermissionsProvider>
       </QueryClientProvider>,
     );
   };
+
+  it('việc lệch dữ liệu mở được đơn và chuyến; loại chưa biết vẫn hiện tiêu đề (Đ-74)', async () => {
+    renderItems([
+      {
+        id: 'w3',
+        type: 'LOAI_MOI',
+        severity: 'NORMAL',
+        status: 'OPEN',
+        title: 'Đơn đã huỷ mà còn việc trên chuyến',
+        tripId: 't9',
+        orderId: 'o9',
+      },
+    ]);
+
+    expect(await screen.findByText('Đơn đã huỷ mà còn việc trên chuyến')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mở đơn' })).toHaveAttribute('href', '/orders/o9');
+    fireEvent.click(screen.getByRole('button', { name: 'Mở chuyến' }));
+    expect(openTrip).toHaveBeenCalledWith('t9');
+  });
 
   it('có tên và số gọi được', async () => {
     renderItems([{ ...sos, id: 'w1', driverName: 'Tài xế Thử', driverPhone: '+84900000000' }]);

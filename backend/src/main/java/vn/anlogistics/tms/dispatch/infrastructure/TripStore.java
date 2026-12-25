@@ -313,6 +313,19 @@ public class TripStore {
                 .optional();
     }
 
+    /** Chuyến chưa kết thúc của tài xế, kể cả chuyến đã chuyển xe còn chờ km cuối. */
+    public List<TripRow> findOpenOfDriver(UUID companyId, UUID driverUserId) {
+        return jdbc.sql("select " + TRIP_COLUMNS + """
+                         from dispatch.trips
+                        where company_id = :companyId and driver_user_id = :userId
+                          and status not in ('COMPLETED','CANCELLED')
+                        order by code""")
+                .param("companyId", companyId)
+                .param("userId", driverUserId)
+                .query(TripStore::mapTrip)
+                .list();
+    }
+
     /** BR-19: lọc theo {@code driver_user_id} (Đ-27); cùng tập trạng thái với {@code TripStatus.isWithDriver}. */
     public List<TripRow> findVisibleToDriver(UUID companyId, UUID driverUserId, Instant historyFrom) {
         return jdbc.sql("select " + TRIP_COLUMNS + """

@@ -130,8 +130,11 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
           body: { ...values, version: editing?.version ?? 0 },
         }),
       ),
-    onSuccess: async () => {
+    onSuccess: async (_, values) => {
       void message.success(PLATFORM_VI.common.savedSuccess);
+      if (values.status === 'DISABLED' && editing?.status !== 'DISABLED') {
+        void message.warning(PLATFORM_VI.users.openTripsWarning, 8);
+      }
       setEditing(null);
       await qc.invalidateQueries({ queryKey: ['users'] });
     },

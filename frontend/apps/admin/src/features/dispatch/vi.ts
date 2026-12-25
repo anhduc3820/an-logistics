@@ -15,6 +15,8 @@ export const DISPATCH_VI = {
     text: 'Đóng việc và huỷ đơn trả tạo tự động (nếu có)?',
   },
   workItemsTitle: 'Việc cần xử lý',
+  openTrip: 'Mở chuyến',
+  openOrder: 'Mở đơn',
   plannedStart: 'Giờ đi dự kiến',
   plannedEnd: 'Giờ về dự kiến',
   createTrip: 'Tạo chuyến',

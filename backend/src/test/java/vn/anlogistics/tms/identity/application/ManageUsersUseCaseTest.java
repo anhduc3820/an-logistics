@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -26,6 +27,7 @@ import vn.anlogistics.tms.identity.infrastructure.UserSessionStore;
 import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
+import vn.anlogistics.tms.shared.events.identity.UserDisabled;
 import vn.anlogistics.tms.shared.security.Permission;
 
 class ManageUsersUseCaseTest {
@@ -93,7 +95,8 @@ class ManageUsersUseCaseTest {
         when(store.countActiveUsersWithPermission(COMPANY_ID, Permission.USER_MANAGE.code(), TARGET_ID, null))
                 .thenReturn(0L);
 
-        var useCase = new UpdateUserUseCase(write, store, directory, rules, publisher, sessionStore, events, clock);
+        var useCase = new UpdateUserUseCase(
+                write, store, directory, rules, publisher, sessionStore, events, clock, UUID::randomUUID);
 
         assertThatThrownBy(() -> useCase.handle(
                         new UpdateUserUseCase.Command(TARGET_ID, "0901234567", "Admin", "DISABLED", null, null, 1)))
@@ -115,13 +118,32 @@ class ManageUsersUseCaseTest {
                 .thenReturn(1);
         when(store.branchesOfUser(COMPANY_ID, TARGET_ID)).thenReturn(Set.of());
 
-        var useCase = new UpdateUserUseCase(write, store, directory, rules, publisher, sessionStore, events, clock);
+        var useCase = new UpdateUserUseCase(
+                write, store, directory, rules, publisher, sessionStore, events, clock, UUID::randomUUID);
         var updated =
                 useCase.handle(new UpdateUserUseCase.Command(TARGET_ID, "0901234567", "NV", "DISABLED", null, null, 1));
 
         assertThat(updated.status()).isEqualTo("DISABLED");
         verify(sessionStore).revokeAllForUser(COMPANY_ID, TARGET_ID, ADMIN_ID);
         verify(events).publishEvent(any(AuditRecord.class));
+        verify(events).publishEvent(any(UserDisabled.class));
+    }
+
+    /** TC-304-U1: lưu lại người dùng đã khoá từ trước thì không báo điều phối lần nữa. */
+    @Test
+    void BR08_savingAnAlreadyDisabledUserPublishesNoUserDisabled() {
+        when(store.findById(COMPANY_ID, TARGET_ID))
+                .thenReturn(Optional.of(new UserAdminStore.UserRecord(
+                        TARGET_ID, COMPANY_ID, "+84901234567", "NV", "DISABLED", false, null, NOW, 1)));
+        when(rules.rolesOfUser(COMPANY_ID, TARGET_ID)).thenReturn(Set.of("DRIVER"));
+        when(store.update(COMPANY_ID, TARGET_ID, "+84901234567", "NV", "DISABLED", 1, NOW, ADMIN_ID))
+                .thenReturn(1);
+        when(store.branchesOfUser(COMPANY_ID, TARGET_ID)).thenReturn(Set.of());
+
+        new UpdateUserUseCase(write, store, directory, rules, publisher, sessionStore, events, clock, UUID::randomUUID)
+                .handle(new UpdateUserUseCase.Command(TARGET_ID, "0901234567", "NV", "DISABLED", null, null, 1));
+
+        verify(events, never()).publishEvent(any(UserDisabled.class));
     }
 
     @Test
