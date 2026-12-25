@@ -25,7 +25,7 @@ public class EventRepublisher {
 
     public static final int MAX_RETRIES = 10;
     // completion_attempts của Modulith tính cả lần chạy đầu: bắt đầu từ 1, mỗi lần phát lại cộng 1
-    private static final int MAX_COMPLETION_ATTEMPTS = 1 + MAX_RETRIES;
+    static final int MAX_COMPLETION_ATTEMPTS = 1 + MAX_RETRIES;
     static final Duration FAILED_ALERT_AFTER = Duration.ofMinutes(10);
     private static final int RESUBMIT_BATCH = 100; // bằng cỡ lô mặc định của Modulith
 

@@ -74,6 +74,8 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/users/{id}/reset-password` · `/users/{id}/revoke-sessions` · `GET /users/{id}/sessions` · `POST /users/{id}/sessions/{sessionId}/revoke` | Đặt lại mật khẩu; xem và thu hồi từng phiên hoặc mọi thiết bị | `user.manage` | PLT-01 |
 | GET, PUT, POST | `/roles`, `/roles/{id}/permissions`, `/roles/{id}/archive` | Vai trò, tập quyền (ghi vào `identity.casbin_rule`, Đ-23) và lưu trữ vai trò tuỳ chỉnh | `user.manage` | PLT-02 |
 | GET, PUT | `/settings` | Tham số vận hành | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
+| GET | `/integrations` | Trạng thái tích hợp ngoài: `PUSH`, `EMAIL`, `GEOCODING`, `VEHICLE_TRACKING`, `FILE_STORAGE`, mỗi cái `ON` hoặc `OFF` (bản giả lập tính là `OFF`); lần gửi được và lần lỗi gần nhất chỉ có cho `EMAIL`. Không trả khoá, địa chỉ hay nội dung lỗi | `settings.manage` | PLT-05 |
+| GET, POST | `/system/failed-events`, `/system/failed-events/{id}/replay` | Sự kiện đã hết lượt phát lại: danh sách không kèm nội dung; phát lại một sự kiện, mỗi lần gọi một lượt, trả 202 và ghi `EVENT_REPLAYED`. 409 `INVALID_STATE_TRANSITION` với `EVENT_NOT_EXHAUSTED` hoặc `EVENT_HANDLER_MISSING` trong `errors[]` | `settings.manage` | PLT-05 |
 | GET, POST, PUT | `/reason-codes` | Danh mục lý do theo nhóm | đọc: đã đăng nhập; ghi: `settings.manage` | PLT-05 |
 | GET, POST | `/notifications`, `/notifications/{id}/read` | Thông báo trong ứng dụng của chính mình (`unreadOnly`, phân trang); của người khác trả 404 | đã đăng nhập | PLT-03 |
 | GET | `/audit-log` | Tra cứu nhật ký (lọc theo đối tượng, người, thời gian). Chỉ có `audit.read.settlement` thì chỉ thấy dòng thuộc phần đối soát (lọc bằng `AccessScope`, tab 7). Tham số: `entityType`, `entityId`, `actorUserId`, `action` (khớp đúng mã, Đ-59), `from` (gồm), `to` (không gồm), `page`, `size`, `sort=occurredAt,asc\|desc`. Trả `id, occurredAt, actorUserId, actorRoles, action, entityType, entityId, before, after, reasonCode, reasonText, requestId`; `id` của dòng nhật ký là số nguyên theo DDL tab 3, ngoại lệ của quy ước ID; không trả `ip`, `userAgent` (Đ-32) | `audit.read` hoặc `audit.read.settlement` (`anyOf`, Đ-29) | PLT-04 |
@@ -183,7 +185,7 @@ Cách phát và nhận:
 1. Use case gọi `ApplicationEventPublisher.publishEvent(...)` bên trong giao dịch.
 2. Spring Modulith ghi một dòng vào `event_publication` cho từng nơi nhận, cùng giao dịch với dữ liệu.
 3. Sau khi giao dịch thành công, nơi nhận (`@ApplicationModuleListener`, chạy bất đồng bộ trong giao dịch riêng) xử lý và đánh dấu hoàn tất.
-4. Nơi nhận lỗi thì bản ghi ở trạng thái `FAILED`; việc nền phát lại mỗi phút, tối đa 10 lần, sau đó cảnh báo qua CloudWatch.
+4. Nơi nhận lỗi thì bản ghi ở trạng thái `FAILED`; việc nền phát lại mỗi phút, tối đa 10 lần, sau đó cảnh báo qua CloudWatch. Hết lượt thì người có `settings.manage` phát lại qua `/system/failed-events` sau khi đã sửa nguyên nhân (`docs/runbooks/deploy.md`).
 
 Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cùng một `eventId` hai lần cho kết quả như một lần. Cách làm chung: ghi dấu vào `shared.processed_events` trong giao dịch của nơi nhận (Đ-31).
 

@@ -19,10 +19,16 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.modulith.events.ApplicationModuleListener;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.support.TransactionTemplate;
 import vn.anlogistics.tms.IntegrationTestBase;
+import vn.anlogistics.tms.identity.TestAccounts;
+import vn.anlogistics.tms.identity.infrastructure.PolicyReloader;
 import vn.anlogistics.tms.shared.application.EventRepublisher;
+import vn.anlogistics.tms.shared.application.ListFailedEventsUseCase;
 import vn.anlogistics.tms.shared.application.ProcessedEvents;
+import vn.anlogistics.tms.shared.application.ReplayFailedEventUseCase;
 import vn.anlogistics.tms.shared.events.DomainEvent;
 import vn.anlogistics.tms.shared.security.SystemOnly;
 
@@ -98,6 +104,15 @@ class EventOutboxIT extends IntegrationTestBase {
 
     @Autowired
     MeterRegistry meters;
+
+    @Autowired
+    PolicyReloader reloader;
+
+    @Autowired
+    ListFailedEventsUseCase listFailed;
+
+    @Autowired
+    ReplayFailedEventUseCase replay;
 
     private OutboxProbe probe(String mode) {
         return new OutboxProbe(UUID.randomUUID(), Instant.parse("2026-12-01T00:00:00Z"), UUID.randomUUID(), mode);
@@ -228,6 +243,112 @@ class EventOutboxIT extends IntegrationTestBase {
             // không để lại 100 bản hết lượt cho kiểm thử khác dùng chung cơ sở dữ liệu
             jdbc.sql("delete from shared.event_publication").update();
         }
+    }
+
+    /**
+     * TC-506-I1: hết lượt thì chỉ người có quyền phát lại được. Bản cần phát lại là bản mới nhất trong hơn 100 bản
+     * FAILED: Modulith đọc lô cũ nhất trước rồi mới lọc.
+     */
+    @Test
+    void replaysNewestExhaustedEventOnceItsCauseIsRemoved() {
+        jdbc.sql("delete from shared.event_publication").update();
+        var event = probe("flaky"); // lần chạy thứ hai thành công: nguyên nhân đã hết
+        tx.executeWithoutResult(status -> events.publishEvent(event));
+        await().atMost(Duration.ofSeconds(10))
+                .until(() ->
+                        listener.attempts(event.eventId()) == 1 && status(event).equals("FAILED"));
+        insertOlderExhaustedCopies(event, 101);
+        exhaust(event);
+        var publicationId = publicationId(event);
+        var companyId = companyId();
+        try {
+            TestAccounts.login(TestAccounts.create(jdbc, reloader, companyId, "DISPATCHER"), companyId, "DISPATCHER");
+            assertThatThrownBy(() -> replay.handle(publicationId)).isInstanceOf(AccessDeniedException.class);
+            assertThatThrownBy(() -> listFailed.handle()).isInstanceOf(AccessDeniedException.class);
+
+            TestAccounts.login(TestAccounts.create(jdbc, reloader, companyId, "ADMIN"), companyId, "ADMIN");
+            var listed = listFailed.handle();
+            assertThat(listed.total()).isEqualTo(102);
+            assertThat(listed.items())
+                    .filteredOn(e -> e.id().equals(publicationId))
+                    .singleElement()
+                    .satisfies(e -> {
+                        assertThat(e.listener()).endsWith("ProbeListener.on");
+                        assertThat(e.eventType()).endsWith("OutboxProbe");
+                        assertThat(e.attempts()).isEqualTo(1 + EventRepublisher.MAX_RETRIES);
+                        assertThat(e.replayable()).isTrue();
+                    });
+
+            replay.handle(publicationId);
+            await().atMost(Duration.ofSeconds(10)).until(() -> handled(event.eventId()) == 1);
+            await().atMost(Duration.ofSeconds(10)).until(() -> status(event).equals("COMPLETED"));
+
+            assertThatThrownBy(() -> replay.handle(publicationId))
+                    .isInstanceOfSatisfying(
+                            BusinessRuleViolation.class,
+                            e -> assertThat(e.code()).isEqualTo(ErrorCode.INVALID_STATE_TRANSITION));
+            assertThat(handled(event.eventId())).isEqualTo(1);
+            assertThat(listFailed.handle().total()).isEqualTo(101);
+            assertThat(jdbc.sql("""
+                                    select count(*) from audit.audit_log
+                                    where action = 'EVENT_REPLAYED' and entity_id = :id and company_id = :companyId""")
+                            .param("id", publicationId)
+                            .param("companyId", companyId)
+                            .query(Long.class)
+                            .single())
+                    .isEqualTo(1);
+        } finally {
+            SecurityContextHolder.clearContext();
+            jdbc.sql("delete from shared.event_publication").update();
+        }
+    }
+
+    /** TC-506-I1: phát lại mà vẫn lỗi thì bản ghi về FAILED và phát lại được lần nữa; mỗi lần là một lượt. */
+    @Test
+    void replayThatFailsAgainStaysReplayable() {
+        jdbc.sql("delete from shared.event_publication").update();
+        var event = probe("broken");
+        tx.executeWithoutResult(status -> events.publishEvent(event));
+        await().atMost(Duration.ofSeconds(10))
+                .until(() ->
+                        listener.attempts(event.eventId()) == 1 && status(event).equals("FAILED"));
+        exhaust(event);
+        try {
+            var companyId = companyId();
+            TestAccounts.login(TestAccounts.create(jdbc, reloader, companyId, "ADMIN"), companyId, "ADMIN");
+            for (int attempt = 2; attempt <= 3; attempt++) {
+                int expected = attempt;
+                replay.handle(publicationId(event));
+                await().atMost(Duration.ofSeconds(10))
+                        .until(() -> listener.attempts(event.eventId()) == expected
+                                && status(event).equals("FAILED"));
+            }
+        } finally {
+            SecurityContextHolder.clearContext();
+            jdbc.sql("delete from shared.event_publication").update();
+        }
+    }
+
+    private UUID companyId() {
+        return jdbc.sql("select id from shared.companies where code = 'ANL'")
+                .query(UUID.class)
+                .single();
+    }
+
+    private void exhaust(OutboxProbe event) {
+        jdbc.sql("""
+                        update shared.event_publication set completion_attempts = :attempts
+                        where serialized_event like :id""")
+                .param("attempts", 1 + EventRepublisher.MAX_RETRIES)
+                .param("id", "%" + event.eventId() + "%")
+                .update();
+    }
+
+    private UUID publicationId(OutboxProbe event) {
+        return jdbc.sql("select id from shared.event_publication where serialized_event like :id")
+                .param("id", "%" + event.eventId() + "%")
+                .query(UUID.class)
+                .single();
     }
 
     /** Chép bản ghi của {@code event} thành {@code count} sự kiện khác, cũ hơn một ngày và đã hết lượt phát lại. */

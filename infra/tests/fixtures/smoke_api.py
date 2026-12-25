@@ -1,7 +1,7 @@
 """API và S3 giả cho smoke.test.sh: python3 smoke_api.py <file ghi cổng> <file nhật ký> <tình huống>.
 
 Tình huống: ok, upload-refused (S3 trả 403), export-failed, export-slow (việc xuất không bao giờ xong),
-download-refused.
+download-refused, no-settings-permission (tài khoản văn phòng không có settings.manage).
 """
 
 import hashlib
@@ -52,6 +52,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.reply(200, {"companyId": COMPANY})
         if path == "/api/v1/settings":
             return self.reply(200, [])
+        if path == "/api/v1/integrations":
+            if mode == "no-settings-permission":
+                return self.reply(403, {"code": "FORBIDDEN"})
+            return self.reply(200, [{"name": "PUSH", "state": "OFF"}, {"name": "EMAIL", "state": "ON"}])
         if path == "/api/v1/orders/export":
             return self.reply(200, self.job())
         if path == f"/api/v1/exports/{JOB}":

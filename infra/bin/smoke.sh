@@ -48,6 +48,16 @@ if [[ -n "${SMOKE_PHONE:-}" && -n "${SMOKE_PASSWORD:-}" ]]; then
     echo "ok   sos.hotline đã cấu hình"
   fi
 
+  # Chỉ tên và ON/OFF (ENG-505). Tài khoản thiếu quyền tham số thì bỏ qua, không làm hỏng lần triển khai.
+  code=$(request --output "$work/integrations.json" --write-out '%{http_code}' -b "$office" "$url/api/v1/integrations")
+  if [[ "$code" == 200 ]]; then
+    python3 -c 'import json, sys
+for item in json.load(sys.stdin):
+    print("     tích hợp", item["name"], item["state"])' <"$work/integrations.json"
+  else
+    echo "bỏ qua: trạng thái tích hợp (HTTP $code, tài khoản cần settings.manage)"
+  fi
+
   # Khoảng ngày không có đơn nào: file chỉ có dòng tiêu đề. Tiền tố exports/ tự xoá sau 7 ngày (Đ-35).
   job=$(request --fail -b "$office" \
     "$url/api/v1/orders/export?fromDate=2000-01-01T00:00:00Z&toDate=2000-01-02T00:00:00Z")

@@ -103,6 +103,27 @@ public class OutboundMessageStore {
                 .list();
     }
 
+    /** Lần gửi được và lần lỗi gần nhất của một kênh, chưa có thì {@code null}. */
+    public record LastOutcomes(
+            @Nullable Instant lastSentAt, @Nullable Instant lastFailedAt) {}
+
+    public LastOutcomes lastOutcomes(UUID companyId, String channel) {
+        return jdbc.sql("""
+                        select max(sent_at) filter (where status = 'SENT') as last_sent,
+                               max(updated_at) filter (where status = 'FAILED') as last_failed
+                        from notification.outbound_messages
+                        where company_id = :companyId and channel = :channel""")
+                .param("companyId", companyId)
+                .param("channel", channel)
+                .query((rs, n) -> {
+                    var sent = rs.getTimestamp("last_sent");
+                    var failed = rs.getTimestamp("last_failed");
+                    return new LastOutcomes(
+                            sent == null ? null : sent.toInstant(), failed == null ? null : failed.toInstant());
+                })
+                .single();
+    }
+
     /** Xoá tin cũ hơn mốc (giữ 12 tháng, Đ-47). */
     public int deleteCreatedBefore(Instant cutoff) {
         return jdbc.sql("delete from notification.outbound_messages where created_at < :cutoff")

@@ -52,6 +52,12 @@ check "xuất với khoảng ngày không có đơn nào" grep -qF \
   "GET /api/v1/orders/export?fromDate=2000-01-01T00:00:00Z&toDate=2000-01-02T00:00:00Z" "$work/log"
 check "không in bí mật" silent
 
+check "in trạng thái tích hợp" says "tích hợp PUSH OFF"
+
+run no-settings-permission "${office[@]}" "${driver[@]}"
+check "thiếu quyền tham số thì vẫn xanh" test "$status" = 0
+check "nói rõ bỏ qua trạng thái tích hợp" says "bỏ qua: trạng thái tích hợp (HTTP 403"
+
 run upload-refused "${office[@]}" "${driver[@]}"
 check "S3 từ chối ảnh thì đỏ" test "$status" != 0
 check "nói rõ S3 từ chối" says "S3 từ chối ảnh thử: HTTP 403"
