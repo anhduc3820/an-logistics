@@ -23,7 +23,7 @@ export default defineConfig({
         'src/features/auth/{ChangePasswordPage,LoginPage}.tsx',
         'src/features/fleet/{DriversPage,VehiclesPage}.tsx',
         'src/features/masterdata/{CarriersPage,ContractsPage,CustomersPage,LocationsPage,VehicleTypesPage}.tsx',
-        'src/features/orders/{OrderFormPage.tsx,orderForm.ts}',
+        'src/features/orders/{OrderFormFields.tsx,OrderFormPage.tsx,OrderPointsEditor.tsx,orderForm.ts}',
         'src/features/platform/{ReasonCodesPage,UsersPage}.tsx',
         'src/features/recurring-orders/{RecurringOrderFormPage.tsx,recurringForm.ts}',
       ],

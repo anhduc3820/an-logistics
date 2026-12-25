@@ -13,152 +13,31 @@ import {
   Col,
   Form,
   Input,
-  InputNumber,
   Row,
   Select,
   Space,
   Spin,
 } from 'antd';
 import { useState } from 'react';
-import {
-  type Control,
-  Controller,
-  type FieldPath,
-  useFieldArray,
-  useForm,
-  useWatch,
-} from 'react-hook-form';
+import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { api } from '../../lib/api';
 import {
   copyFormValues,
-  emptyPoint,
   headerRequest,
   itemRequests,
   type OrderDetail,
   orderFormDefaults,
   orderFormSchema,
   type OrderFormValues,
-  parseVietnamNumber,
   pointRequests,
   storedItemRequests,
   storedPointRequests,
   toFormValues,
 } from './orderForm';
+import { NumberField, options, SelectField, TextField } from './OrderFormFields';
+import { OrderPointsEditor } from './OrderPointsEditor';
 import { useCustomerOptions, useReasonOptions } from './useOrderCatalogs';
 import { ORDERS_VI } from './vi';
-
-const options = (labels: Readonly<Record<string, string>>) =>
-  Object.entries(labels).map(([value, label]) => ({ value, label }));
-
-interface FieldProps {
-  readonly control: Control<OrderFormValues>;
-  readonly name: FieldPath<OrderFormValues>;
-  readonly label: string;
-  readonly disabled?: boolean;
-}
-
-function TextField({
-  control,
-  name,
-  label,
-  disabled = false,
-  type = 'text',
-}: FieldProps & { readonly type?: string }) {
-  return (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field, fieldState }) => (
-        <Form.Item
-          label={label}
-          htmlFor={name}
-          validateStatus={fieldState.error ? 'error' : ''}
-          help={fieldState.error?.message}
-        >
-          <Input
-            id={name}
-            type={type}
-            disabled={disabled}
-            value={typeof field.value === 'string' ? field.value : ''}
-            onChange={field.onChange}
-            onBlur={field.onBlur}
-          />
-        </Form.Item>
-      )}
-    />
-  );
-}
-
-function NumberField({ control, name, label, disabled = false }: FieldProps) {
-  return (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field, fieldState }) => (
-        <Form.Item
-          label={label}
-          htmlFor={name}
-          validateStatus={fieldState.error ? 'error' : ''}
-          help={fieldState.error?.message}
-        >
-          <InputNumber<number>
-            id={name}
-            disabled={disabled}
-            decimalSeparator=","
-            parser={parseVietnamNumber}
-            style={{ width: '100%' }}
-            value={typeof field.value === 'number' ? field.value : null}
-            onChange={(v) => {
-              field.onChange(v);
-            }}
-          />
-        </Form.Item>
-      )}
-    />
-  );
-}
-
-function SelectField({
-  control,
-  name,
-  label,
-  disabled = false,
-  choices,
-  onPick,
-  required = false,
-}: FieldProps & {
-  readonly required?: boolean;
-  readonly choices: readonly { value: string; label: string }[];
-  readonly onPick?: (value: string) => void;
-}) {
-  return (
-    <Controller
-      control={control}
-      name={name}
-      render={({ field, fieldState }) => (
-        <Form.Item
-          label={label}
-          htmlFor={name}
-          validateStatus={fieldState.error ? 'error' : ''}
-          help={fieldState.error?.message}
-        >
-          <Select
-            id={name}
-            allowClear={!required}
-            showSearch={{ optionFilterProp: 'label' }}
-            disabled={disabled}
-            options={[...choices]}
-            value={typeof field.value === 'string' && field.value ? field.value : null}
-            onChange={(v: string | null | undefined) => {
-              field.onChange(v ?? '');
-              onPick?.(v ?? '');
-            }}
-          />
-        </Form.Item>
-      )}
-    />
-  );
-}
 
 function OrderForm({
   detail,
@@ -186,7 +65,6 @@ function OrderForm({
     defaultValues: detail ? toFormValues(detail) : (initial ?? orderFormDefaults()),
   });
   const { control } = form;
-  const points = useFieldArray({ control, name: 'points' });
   const items = useFieldArray({ control, name: 'items' });
   const customerId = useWatch({ control, name: 'customerId' });
 
@@ -199,38 +77,10 @@ function OrderForm({
     queryFn: async () =>
       unwrapResponse(await api.GET('/api/v1/contracts', { params: { query: { customerId } } })),
   });
-  const partiesQuery = useQuery({
-    queryKey: ['customer-parties', customerId],
-    enabled: Boolean(customerId),
-    queryFn: async () =>
-      unwrapResponse(
-        await api.GET('/api/v1/customers/{id}/parties', { params: { path: { id: customerId } } }),
-      ),
-  });
-  const locationsQuery = useQuery({
-    queryKey: ['locations', 'options'],
-    queryFn: async () =>
-      unwrapResponse(
-        await api.GET('/api/v1/locations', { params: { query: { page: 0, size: 200 } } }),
-      ),
-  });
   const vehicleTypesQuery = useQuery({
     queryKey: ['vehicle-types', 'options'],
     queryFn: async () => unwrapResponse(await api.GET('/api/v1/vehicle-types')),
   });
-
-  const locations = locationsQuery.data?.items ?? [];
-
-  const fillFromLocation = (index: number, locationId: string) => {
-    const location = locations.find((l) => l.id === locationId);
-    form.setValue(`points.${index}.lat`, location?.lat ?? null);
-    form.setValue(`points.${index}.lng`, location?.lng ?? null);
-    if (location) {
-      form.setValue(`points.${index}.addressText`, location.addressText ?? '');
-      form.setValue(`points.${index}.contactName`, location.contactName ?? '');
-      form.setValue(`points.${index}.contactPhone`, location.contactPhone ?? '');
-    }
-  };
 
   const save = useMutation({
     mutationFn: async (values: OrderFormValues) => {
@@ -399,119 +249,12 @@ function OrderForm({
           />
         ) : null}
 
-        <Card size="small" title={ORDERS_VI.points} style={{ marginBottom: 16 }}>
-          {pointsError ? (
-            <Alert type="error" title={pointsError} style={{ marginBottom: 12 }} />
-          ) : null}
-          {points.fields.map((point, index) => (
-            <Card
-              size="small"
-              type="inner"
-              key={point.id}
-              title={`${ORDERS_VI.points} ${index + 1}`}
-              data-testid={`point-${index}`}
-              style={{ marginBottom: 12 }}
-              extra={
-                <Button
-                  size="small"
-                  disabled={contentLocked}
-                  onClick={() => {
-                    points.remove(index);
-                  }}
-                >
-                  {ORDERS_VI.remove}
-                </Button>
-              }
-            >
-              <Row gutter={12}>
-                <Col span={4}>
-                  <SelectField
-                    control={control}
-                    required
-                    name={`points.${index}.type`}
-                    label={ORDERS_VI.pointType}
-                    choices={options(ORDERS_VI.pointTypes)}
-                    disabled={contentLocked}
-                  />
-                </Col>
-                <Col span={8}>
-                  <SelectField
-                    control={control}
-                    name={`points.${index}.partyId`}
-                    label={ORDERS_VI.party}
-                    disabled={contentLocked}
-                    choices={(partiesQuery.data ?? []).map((p) => ({
-                      value: p.id ?? '',
-                      label: p.name ?? '',
-                    }))}
-                  />
-                </Col>
-                <Col span={12}>
-                  <SelectField
-                    control={control}
-                    name={`points.${index}.locationId`}
-                    label={ORDERS_VI.location}
-                    disabled={contentLocked}
-                    choices={locations.map((l) => ({ value: l.id ?? '', label: l.name ?? '' }))}
-                    onPick={(id) => {
-                      fillFromLocation(index, id);
-                    }}
-                  />
-                </Col>
-                <Col span={24}>
-                  <TextField
-                    control={control}
-                    name={`points.${index}.addressText`}
-                    label={ORDERS_VI.address}
-                    disabled={contentLocked}
-                  />
-                </Col>
-                <Col span={6}>
-                  <TextField
-                    control={control}
-                    name={`points.${index}.contactName`}
-                    label={ORDERS_VI.contactName}
-                    disabled={contentLocked}
-                  />
-                </Col>
-                <Col span={6}>
-                  <TextField
-                    control={control}
-                    name={`points.${index}.contactPhone`}
-                    label={ORDERS_VI.contactPhone}
-                    disabled={contentLocked}
-                  />
-                </Col>
-                <Col span={6}>
-                  <TextField
-                    control={control}
-                    name={`points.${index}.windowFrom`}
-                    label={ORDERS_VI.windowFrom}
-                    type="datetime-local"
-                    disabled={contentLocked}
-                  />
-                </Col>
-                <Col span={6}>
-                  <TextField
-                    control={control}
-                    name={`points.${index}.windowTo`}
-                    label={ORDERS_VI.windowTo}
-                    type="datetime-local"
-                    disabled={contentLocked}
-                  />
-                </Col>
-              </Row>
-            </Card>
-          ))}
-          <Button
-            disabled={contentLocked}
-            onClick={() => {
-              points.append(emptyPoint('DELIVERY'));
-            }}
-          >
-            {ORDERS_VI.addPoint}
-          </Button>
-        </Card>
+        <OrderPointsEditor
+          form={form}
+          customerId={customerId}
+          locked={contentLocked}
+          error={pointsError}
+        />
 
         <Card size="small" title={ORDERS_VI.items} style={{ marginBottom: 16 }}>
           {items.fields.map((item, index) => (
