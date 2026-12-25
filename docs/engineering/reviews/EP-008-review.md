@@ -172,3 +172,23 @@ CI is green for the reviewed commit: [CI run](https://github.com/anhduc3820/an-l
 
 - The behaviour on real phones, and of an old app version against the new server (V07).
 - The two manual trials above.
+
+## Round 5 · 2026-12-25 · APPROVED_WITH_CONDITIONS · 2fae69a on `feat/ENG-201-password-change` against 3b6a044 (PR https://github.com/anhduc3820/an-logistics/pull/119)
+
+Reviewed: the changes since round 4 (`git diff 3a6d894..2fae69a`: only the plan and this report) and the state of the PR. No code changed, so the code was not reviewed again. Same session as the correction of R09, so not independent.
+
+- CI is green for 2fae69a: [CI run](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354).
+- **EP-008-V07 · MAJOR · OPEN** – the PR is not merged yet (state OPEN, no conflict with `master`). T02 stays REVIEW_REQUIRED.
+- R03 to R07, R10 and V12 (INFO) are unchanged. No new finding.
+
+Conditions and the list of what was not reviewed are those of round 4.
+
+## Round 6 · 2026-12-25 · APPROVED · merge commit 53c367c on `master` (PR https://github.com/anhduc3820/an-logistics/pull/119)
+
+Reviewed: the merge. `git diff 2fae69a origin/master` is empty, so `master` has exactly the content that CI checked. Same session as the correction of R09, so not independent.
+
+- **EP-008-V07 · CLOSED** – T01 and T02 came to `master` in one merge, and nothing was deployed (the staging workflow is switched off), so every release from `master` has both. An old app version against the new server was not tried; the condition for the pilot stays: install the app from this release or a later one.
+- **EP-008-T02** is ACCEPTED: all criteria confirmed, no `CI_PENDING` row, no open finding above INFO.
+- Open, all INFO: V12, R03 to R07, R10.
+
+Not run: the manual trials TC-201-E1 and TC-501-E1, and any trial on real phones.

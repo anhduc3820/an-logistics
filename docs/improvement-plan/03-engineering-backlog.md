@@ -858,7 +858,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | S | G1 | IMP-016, AUD-07, GAP-09 | None |
+| DONE | P1 | S | G1 | IMP-016, AUD-07, GAP-09 | None |
 
 - **Business domain:** Driver, identity
 - **Problem:** Drivers get a temporary password and cannot change it.
@@ -1894,7 +1894,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P1 | S | G1 | IMP-015, AUD-07, GAP-09, T-10 | [ENG-201](#eng-201--password-screen-in-the-driver-app) |
+| DONE | P1 | S | G1 | IMP-015, AUD-07, GAP-09, T-10 | [ENG-201](#eng-201--password-screen-in-the-driver-app) |
 
 - **Business domain:** Identity
 - **Problem:** A user with a temporary password can use the whole API; the flag is only a hint for the screen.
@@ -1920,7 +1920,7 @@
 
 | Status | Priority | Size | Gate | Findings | Depends on |
 | --- | --- | --- | --- | --- | --- |
-| TODO | P2 | S | G1 | IMP-029, AUD-19 | None |
+| DONE | P2 | S | G1 | IMP-029, AUD-19 | None |
 
 - **Business domain:** Identity
 - **Problem:** The answer is faster for unknown, inactive or locked accounts, so an attacker can find valid phone numbers.

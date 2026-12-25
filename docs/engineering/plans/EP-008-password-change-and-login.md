@@ -3,7 +3,7 @@
 ## Metadata
 
 - ID: EP-008
-- Status: REVIEWED
+- Status: ACCEPTED
 - Created: 2026-12-22
 - Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-201, ENG-501, ENG-502)
@@ -11,7 +11,7 @@
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 564f9e264913
 - Implementation: DONE
-- Review: APPROVED_WITH_CONDITIONS
+- Review: APPROVED
 
 ## 1. Objective
 
@@ -120,7 +120,7 @@ None.
 
 ### EP-008-T02 · Enforce the password change on the server
 
-- Status: REVIEW_REQUIRED
+- Status: ACCEPTED
 - Source: [ENG-501](../../improvement-plan/03-engineering-backlog.md#eng-501--enforce-the-password-change-on-the-server) · Identity · size S · gate G1
 - Priority: P1
 - Depends on: EP-008-T01
@@ -185,7 +185,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: feat/ENG-201-password-change
 - Changed files: `git diff --stat 3b6a044` plus new files; list per task in the [implementation report](../reports/EP-008-implementation.md)
 - Blockers: -
-- Next action: Merge PR https://github.com/anhduc3820/an-logistics/pull/119 (T01 and T02 together). Then run `/review-plan EP-008`: close V07, set T02 to ACCEPTED, run `check --for accept` and ask the owner for acceptance. Not run yet: TC-201-E1 and TC-501-E1 (manual trial on a running stack)
+- Next action: none in this plan. Before the pilot, run the manual trials TC-201-E1 and TC-501-E1 on a running stack, and install the driver app from this release or a later one (V07)
 
 ## 11. Test Evidence
 
@@ -234,7 +234,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | EP-008-V04 | MAJOR | CLOSED | Other sessions are not ended today, against the text of the plan |
 | EP-008-V05 | MAJOR | CLOSED | The temporary password can be chosen again |
 | EP-008-V06 | MAJOR | CLOSED | No live updates in the admin app after the forced change |
-| EP-008-V07 | MAJOR | OPEN | `driver.min_app_version` does not protect old apps. Condition: release T02 with or after T01, before the pilot (EP-008-T02) |
+| EP-008-V07 | MAJOR | CLOSED | `driver.min_app_version` does not protect old apps. Condition: release T02 with or after T01, before the pilot (EP-008-T02) |
 | EP-008-V08 | MAJOR | CLOSED | Files and handling of the new code missing in both apps |
 | EP-008-V09 | MINOR | CLOSED | Reset and own change at the same time |
 | EP-008-V10 | MINOR | CLOSED | Connection lost after success: behaviour not defined |
@@ -257,9 +257,9 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 13. Final Acceptance
 
-- [ ] All tasks are ACCEPTED or dropped with agreement
+- [x] All tasks are ACCEPTED or dropped with agreement
 - [x] Every acceptance criterion is VERIFIED
-- [x] CI is green: https://github.com/anhduc3820/an-logistics/actions/runs/51636240154 (3a6d894)
-- [ ] No BLOCKER, CRITICAL or MAJOR finding is open
+- [x] CI is green: https://github.com/anhduc3820/an-logistics/actions/runs/51638184354 (2fae69a, same content as the merge 53c367c)
+- [x] No BLOCKER, CRITICAL or MAJOR finding is open
 - [x] Specification and `api/openapi.yaml` match the code
-- Accepted by: -
+- Accepted by: project owner, 2026-12-25 (TC-201-E1 and TC-501-E1 not run yet)

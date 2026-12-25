@@ -154,7 +154,7 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 
 | ID | Criterion | Shown by | Evidence |
 | --- | --- | --- | --- |
-| `AC-201-1` | A driver with the flag cannot reach the trip list in the app before changing the password | TC-201-U1, TC-201-E1 | – |
+| `AC-201-1` | A driver with the flag cannot reach the trip list in the app before changing the password | TC-201-U1, TC-201-E1 | [PR 119](https://github.com/anhduc3820/an-logistics/pull/119), [frontend](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109556), [EP-008 review](../engineering/reviews/EP-008-review.md). TC-201-E1 not run yet |
 | `AC-202-1` | Every loaded order of a cancelled trip has an open work item or an open trip | TC-202-U1, TC-202-I1, TC-202-E1 | – |
 | `AC-203-1` | An order whose goods were not ready is never shown as being on a truck | TC-203-U1…U2, TC-203-I1, TC-203-E1 | – |
 | `AC-204-1` | Goods on board after a late cancellation always have a work item | TC-204-U1, TC-204-I1 | – |
@@ -215,8 +215,8 @@ A gate is passed when the owner has seen the proof for each line. An exception n
 
 | ID | Criterion | Shown by | Evidence |
 | --- | --- | --- | --- |
-| `AC-501-1` | A user with the flag cannot read any order, trip or statement through the API | TC-501-U1, TC-501-I1, TC-501-E1 | – |
-| `AC-502-1` | Every refused login runs one hash calculation | TC-502-U1 | – |
+| `AC-501-1` | A user with the flag cannot read any order, trip or statement through the API | TC-501-U1, TC-501-I1, TC-501-E1 | [PR 119](https://github.com/anhduc3820/an-logistics/pull/119), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109605), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109655), [EP-008 review](../engineering/reviews/EP-008-review.md). TC-501-E1 not run yet |
+| `AC-502-1` | Every refused login runs one hash calculation | TC-502-U1 | [PR 119](https://github.com/anhduc3820/an-logistics/pull/119), [backend (a)](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109605), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51638184354/job/159614109655), [EP-008 review](../engineering/reviews/EP-008-review.md) |
 | `AC-503-1` | Wrong attempts from one address do not stop the user from logging in elsewhere | TC-503-U1, TC-503-I1 | – |
 | `AC-504-1` | A production server does not start while the state of an integration is unknown | TC-504-U1, TC-504-I1 | [PR 115](https://github.com/anhduc3820/an-logistics/pull/115), [backend (b)](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704477), [containers](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704397), [terraform](https://github.com/anhduc3820/an-logistics/actions/runs/51355696489/job/158662704437) |
 | `AC-505-1` | An administrator sees within the application that push is off | TC-505-U1, TC-505-I1 | – |
