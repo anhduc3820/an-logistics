@@ -3,13 +3,13 @@
 ## Metadata
 
 - ID: EP-026
-- Status: DRAFT
+- Status: VERIFIED
 - Created: 2026-12-22
-- Updated: 2026-12-22
+- Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-113, ENG-114, ENG-115, ENG-117, ENG-310, ENG-311)
-- Base commit: b7704bb
-- Verification: NOT_VERIFIED
-- Verified design: -
+- Base commit: c066c00
+- Verification: APPROVED_WITH_CONDITIONS
+- Verified design: cb8d042529a7
 - Implementation: NOT_STARTED
 - Review: NOT_REVIEWED
 
@@ -32,16 +32,16 @@ Out of scope: new functions.
 
 ## 3. Existing Implementation
 
-Taken from the source, not checked again during the import.
+Checked against the code of commit c066c00 on 2026-12-25.
 
 | Fact | Evidence | Label |
 | --- | --- | --- |
-| `Trip.apply` allows `Start` only from `ACCEPTED`. `StopMilestonePolicy.decideStart` allows `DISPATCHED` with an out-of-order flag. | ENG-113 | OBSERVED |
-| `IncidentEventHandler.java:101-136` publishes before the event row is inserted; the unique key then refuses only the row. | ENG-114 | OBSERVED |
-| `ShiftEndedEventHandler.java:36` uses `ctx.serverTime()`. `AutoCloseIdleShiftsJob.java:43-50` uses the current time. | ENG-115 | OBSERVED |
-| `execution/domain/StopIssuePolicy.java:15-17` and `frontend/apps/driver/src/trips/exceptionActions.ts`. | ENG-117 | OBSERVED |
-| `DispatchBoardUseCase.java:69` has a fixed limit, oldest first. | ENG-310 | OBSERVED |
-| `ReportReader.java:24-28` holds four targets. `LicenseClassMatcher.java:23` holds the 750 kg default. | ENG-311 | OBSERVED |
+| `Trip.apply` allows `Start` only from `ACCEPTED`. `StopMilestonePolicy.decideStart` allows `DISPATCHED` with an out-of-order flag. | ENG-113; `Trip.java:24`, `StopMilestonePolicy.java:114` | VERIFIED |
+| `IncidentEventHandler.java:101-136` publishes before the event row is inserted; the unique key then refuses only the row. | ENG-114; the events are published before `persist` runs | VERIFIED |
+| `ShiftEndedEventHandler.java:36` uses `ctx.serverTime()`. `AutoCloseIdleShiftsJob.java:43-50` uses the current time. | ENG-115; `ShiftStore.java:90` | VERIFIED |
+| `execution/domain/StopIssuePolicy.java:15-17` and `frontend/apps/driver/src/trips/exceptionActions.ts`. | ENG-117; both files read | VERIFIED |
+| `DispatchBoardUseCase.java:69` has a fixed limit, oldest first. | ENG-310; `WAITING_LIMIT`, `OrderStore.java:376` | VERIFIED |
+| `ReportReader.java:24-28` holds four targets. `LicenseClassMatcher.java:23` holds the 750 kg default. | ENG-311; lines 25-28 and 23 | VERIFIED |
 
 ## 4. Gap Analysis
 
@@ -71,7 +71,7 @@ Tasks that the text mentions without a declared dependency:
 
 | Task | Mentions | Planned as |
 | --- | --- | --- |
-| EP-026-T06 | ENG-512 | EP-010-T01 |
+| EP-026-T07 | ENG-512 | EP-010-T01 |
 
 ## 6. Technical Design
 
@@ -87,7 +87,7 @@ Tasks that the text mentions without a declared dependency:
 ### Database changes
 
 - **EP-026-T03:** None. Old rows stay as they are; say so in the report's help text.
-- **EP-026-T06:** Repeatable migration for the licence rules only if ENG-512 confirms the value.
+- **EP-026-T07:** Repeatable migration for the licence rules only if ENG-512 confirms the value.
 
 ### API changes
 
@@ -118,20 +118,20 @@ None.
 
 ### EP-026-T01 · Put "start without accepting" into the trip state machine
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-113](../../improvement-plan/03-engineering-backlog.md#eng-113--put-start-without-accepting-into-the-trip-state-machine) · Dispatch · size S · gate G4
 - Priority: P3
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/Trip.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/StopMilestonePolicy.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/domain/TripStateMachineTest.java`, `docs/02-nghiep-vu.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/Trip.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/StopMilestonePolicy.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/domain/TripStateMachineTest.java`, `docs/02-nghiep-vu.md`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/DriverStopActions.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/TripCompletion.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`
 - Description: The driver may start a dispatched trip that was never accepted, but the state machine does not know this transition. The rule lives in another class.
-- Implementation: Add `TripTransition.StartWithoutAccept` (from `DISPATCHED`, own trips) and call `Trip.apply` from the start path in both cases.
+- Implementation: Add `TripTransition.StartWithoutAccept` (from `DISPATCHED`, own trips) and call `Trip.apply` from the start path in both cases. Accept, reject and complete also call `Trip.apply` before `TripStore` writes the state (corrected: EP-026-V01).
 - Tests: TC-113-U1 (section 8)
 - Acceptance criteria:
   - [ ] EP-026-T01-AC1: Every status change of a trip goes through `Trip.apply`
 
 ### EP-026-T02 · One work item for two simultaneous SOS copies
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-114](../../improvement-plan/03-engineering-backlog.md#eng-114--one-work-item-for-two-simultaneous-sos-copies) · Safety · size S · gate G4
 - Priority: P3
 - Depends on: EP-007-T01, EP-006-T01
@@ -144,24 +144,24 @@ None.
 
 ### EP-026-T03 · Record the real end of a shift
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-115](../../improvement-plan/03-engineering-backlog.md#eng-115--record-the-real-end-of-a-shift) · Driver, reporting · size S · gate G3
 - Priority: P3
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/execution/application/ShiftEndedEventHandler.java`, `backend/src/main/java/vn/anlogistics/tms/execution/application/AutoCloseIdleShiftsJob.java`, `backend/src/test/java/vn/anlogistics/tms/execution/application/AutoCloseIdleShiftsJobTest.java`, `backend/src/test/java/vn/anlogistics/tms/reporting/application/ShiftHoursReportAssemblyTest.java`, `docs/02-nghiep-vu.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/execution/application/ShiftEndedEventHandler.java`, `backend/src/main/java/vn/anlogistics/tms/execution/application/AutoCloseIdleShiftsJob.java`, `backend/src/test/java/vn/anlogistics/tms/execution/application/AutoCloseIdleShiftsJobTest.java`, `backend/src/test/java/vn/anlogistics/tms/reporting/application/ShiftHoursReportAssemblyTest.java`, `docs/02-nghiep-vu.md`, `backend/src/main/java/vn/anlogistics/tms/execution/infrastructure/ShiftStore.java`, `backend/src/main/java/vn/anlogistics/tms/execution/application/ProcessDriverEventsBatchUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/execution/application/StopMilestoneEventHandler.java`, `backend/src/main/java/vn/anlogistics/tms/execution/application/LocationSamplesEventHandler.java`, `docs/dinh-chinh-dac-ta.md`
 - Description: Shift hours are too long: the end is the server time, or the time of the idle job.
-- Implementation: Manual end: device time, limited to between `last_activity_at` and server time. Idle end: `last_activity_at`; the closing moment stays in `updated_at` and the audit log.
+- Implementation: Manual end: device time, limited to between `last_activity_at` and server time. Idle end: `last_activity_at`; the closing moment stays in `updated_at` and the audit log. `touchLastActivity` records the device time, limited to the server time and not before the start of the shift (corrected: EP-026-V02). `closeShift` gets the end and the closing moment separately; the automatic end writes an audit entry (corrected: EP-026-V03).
 - Tests: TC-115-U1, TC-115-U2 (section 8)
 - Acceptance criteria:
   - [ ] EP-026-T03-AC1: The shift report for the examples in the spec shows the real hours
 
 ### EP-026-T04 · One tested source for issue types on phone and server
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-117](../../improvement-plan/03-engineering-backlog.md#eng-117--one-tested-source-for-issue-types-on-phone-and-server) · Driver, execution · size S · gate G4
 - Priority: P3
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/execution/domain/StopIssuePolicy.java`, `backend/src/test/java/vn/anlogistics/tms/execution/domain/StopIssuePolicyTest.java`, `frontend/apps/driver/src/trips/exceptionActions.ts`, `frontend/packages/domain/src/waybill-fields.json`
+- Files: `backend/src/main/java/vn/anlogistics/tms/execution/domain/StopIssuePolicy.java`, `backend/src/test/java/vn/anlogistics/tms/execution/domain/StopIssuePolicyTest.java`, `frontend/apps/driver/src/trips/exceptionActions.ts`, `frontend/packages/domain/src/waybill-fields.json`, `frontend/packages/domain/src/index.ts`
 - Description: Issue types and failure parties are written twice and can drift, which would cause refused events.
 - Implementation: Put the allowed types per point type and the failure parties into one JSON file in `frontend/packages/domain/src`, like `waybill-fields.json`. The app imports it, and a backend unit test compares it with `StopIssuePolicy`.
 - Tests: TC-117-U1, TC-117-U2 (section 8)
@@ -170,29 +170,43 @@ None.
 
 ### EP-026-T05 · Show when the waiting list is cut off
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-310](../../improvement-plan/03-engineering-backlog.md#eng-310--show-when-the-waiting-list-is-cut-off) · Dispatch · size S · gate G4
 - Priority: P3
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/DispatchBoardUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/order/OrderApi.java`, `frontend/apps/admin/src/features/dispatch/DispatchBoardPage.tsx`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/DispatchBoardIT.java`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/DispatchBoardUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/order/OrderApi.java`, `frontend/apps/admin/src/features/dispatch/DispatchBoardPage.tsx`, `backend/src/test/java/vn/anlogistics/tms/dispatch/application/DispatchBoardIT.java`, `backend/src/main/java/vn/anlogistics/tms/order/infrastructure/OrderStore.java`, `frontend/apps/admin/src/features/dispatch/vi.ts`, `api/openapi.yaml`, `frontend/packages/api-client/src/generated/schema.d.ts`, `docs/04-api-su-kien.md`
 - Description: The board shows at most 200 waiting orders and says nothing about the rest.
-- Implementation: Return `waitingTotal` and show "200 of N" with a link to the filtered order list.
+- Implementation: Return `waitingTotal` and show "200 of N" with a link to the filtered order list. Count and list share one condition. The link opens the list of `UNASSIGNED` orders and says so (corrected: EP-026-V05).
 - Tests: TC-310-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-026-T05-AC1: The dispatcher can see that more orders exist
 
 ### EP-026-T06 · Move fixed targets and the 750 kg limit to settings
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-311](../../improvement-plan/03-engineering-backlog.md#eng-311--move-fixed-targets-and-the-750-kg-limit-to-settings) · Reporting, fleet · size S · gate G4
 - Priority: P3
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/reporting/application/ReportReader.java`, `backend/src/main/java/vn/anlogistics/tms/settings/SettingKey.java`, `backend/src/main/java/vn/anlogistics/tms/fleet/domain/LicenseClassMatcher.java`, `docs/dinh-chinh-dac-ta.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/reporting/application/ReportReader.java`, `backend/src/main/java/vn/anlogistics/tms/settings/SettingKey.java`, `docs/dinh-chinh-dac-ta.md`, `backend/src/main/resources/db/migration/R__zz_settings_defaults.sql`
 - Description: Business values are fixed in the code, against the project rule.
-- Implementation: Four setting keys `kpi.target_*` with the present values as defaults. The 750 kg value is a legal limit: move it to the licence rule table with its source, after ENG-512.
+- Implementation: Four setting keys `kpi.target_*` with the present values as defaults. The 750 kg limit is EP-026-T07 (corrected: EP-026-V04).
 - Tests: TC-311-U1 (section 8)
 - Acceptance criteria:
-  - [ ] EP-026-T06-AC1: No percentage or weight limit stays in these two classes
+  - [ ] EP-026-T06-AC1: No target percentage stays in `ReportReader`
+
+### EP-026-T07 · Move the 750 kg limit to the licence rules
+
+- Status: BLOCKED
+- Source: [ENG-311](../../improvement-plan/03-engineering-backlog.md#eng-311--move-fixed-targets-and-the-750-kg-limit-to-settings) · Reporting, fleet · size S · gate G4
+- Priority: P3
+- Depends on: EP-010-T01
+- Blocked by: DEC-16, see section 9
+- Files: `backend/src/main/java/vn/anlogistics/tms/fleet/domain/LicenseClassMatcher.java`, `backend/src/main/resources/db/migration/R__fleet_license_class_rules.sql`, `docs/03-co-so-du-lieu.md`, `docs/dinh-chinh-dac-ta.md`
+- Description: The limit for a trailer without an own licence class is fixed in the code.
+- Implementation: Split from EP-026-T06 (corrected: EP-026-V04). Move the value to the licence rule table with its legal source, after ENG-512.
+- Tests: TC-311-U2 (section 8)
+- Acceptance criteria:
+  - [ ] EP-026-T07-AC1: No weight limit stays in `LicenseClassMatcher`
 
 ## 8. Testing Strategy
 
@@ -202,25 +216,27 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | --- | --- | --- | --- |
 | `TC-113-U1` Full table of states and transitions, including the new one | unit | EP-026-T01 | here |
 | `TC-114-I1` The same SOS in two parallel requests gives one work item and one notification | integration | EP-026-T02 | CI |
-| `TC-115-U1` End offline at 20:00, sync at 23:00 gives 20:00; clock ahead gives server time | unit | EP-026-T03 | here |
+| `TC-115-U1` End offline at 20:00, sync at 23:00 together with earlier events of the same shift, gives 20:00; clock ahead gives server time | unit | EP-026-T03 | here |
 | `TC-115-U2` Idle closing stores the last activity | unit | EP-026-T03 | here |
 | `TC-117-U1` Backend test compares both directions | unit | EP-026-T04 | here |
 | `TC-117-U2` App test reads the lists from the file | unit | EP-026-T04 | here |
 | `TC-310-I1` 201 waiting orders give 200 rows and the total 201 | integration | EP-026-T05 | CI |
-| `TC-311-U1` Report uses the setting; matcher uses the rule value | unit | EP-026-T06 | here |
+| `TC-311-U1` Report uses the setting | unit | EP-026-T06 | here |
+| `TC-311-U2` Matcher uses the rule value | unit | EP-026-T07 | here |
 
 ## 9. Risks & Assumptions
 
 | Item | Label | Effect if wrong | Answer needed from |
 | --- | --- | --- | --- |
-| The facts in section 3 are still true in the current code | NEEDS_VERIFICATION | The design may not fit | `/verify-plan` |
+| The facts in section 3 are true for commit c066c00 | VERIFIED | - | - |
+| EP-026-T07 waits for DEC-16: legal review of the licence rules | NEEDS_VERIFICATION | Task stays BLOCKED; the code keeps 750 kg | Legal adviser |
 
 ## 10. Implementation Progress
 
 - Branch: -
 - Changed files: -
-- Blockers: -
-- Next action: Run `/verify-plan EP-026`
+- Blockers: EP-026-T07 (DEC-16)
+- Next action: Run `/impl-plan EP-026`, starting with EP-026-T03; meet the conditions of the open findings in section 12; EP-026-T07 stays BLOCKED
 
 ## 11. Test Evidence
 
@@ -231,6 +247,12 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
+| EP-026-V01 | MAJOR | FIXED | T01-AC1 covers every status change, but accept, reject, start and complete write the status without `Trip.apply`; files and work extended |
+| EP-026-V02 | MAJOR | FIXED | T03: `last_activity_at` holds server times, so an offline shift end at 20:00 synced at 23:00 would still give 23:00 |
+| EP-026-V03 | MAJOR | FIXED | T03: `closeShift` writes the end also into `updated_at`, and no audit entry exists for the closing moment |
+| EP-026-V04 | MAJOR | FIXED | T06: the 750 kg half waits for the legal review (DEC-16); split off as T07, BLOCKED |
+| EP-026-V05 | MINOR | CLOSED | T05: the order list filters by one status only, so a link cannot show the same waiting orders |
+| EP-026-V06 | MINOR | CLOSED | Files lists missed migrations, `api/openapi.yaml`, the generated client or specification tabs; added |
 
 ## 13. Final Acceptance
 
