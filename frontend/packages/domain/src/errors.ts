@@ -4,6 +4,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   UNAUTHENTICATED: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
   SESSION_REVOKED: 'Phiên đăng nhập đã bị thu hồi từ thiết bị khác. Vui lòng đăng nhập lại.',
   FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
+  PASSWORD_CHANGE_REQUIRED: 'Bạn cần đổi mật khẩu trước khi tiếp tục.',
   NOT_FOUND: 'Không tìm thấy dữ liệu yêu cầu.',
   VERSION_CONFLICT: 'Dữ liệu vừa được người khác cập nhật. Vui lòng tải lại trước khi lưu.',
   INVALID_STATE_TRANSITION: 'Trạng thái hiện tại không cho phép thực hiện thao tác này.',

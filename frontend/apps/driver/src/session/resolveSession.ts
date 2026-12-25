@@ -1,14 +1,20 @@
 import { ApiError } from '@tms/api-client';
 import { type DriverBootstrapData, fetchBootstrap, fetchMe } from '../api/driverApi.js';
 import { eventsOf, type TmsDriverDb } from '../db/driverDb.js';
+import { PASSWORD_CHANGE_REQUIRED } from '../sync/syncRetry.js';
 import { LOCAL_SHIFT_KEY, TRIPS_OUTDATED_KEY } from '../trips/localEffects.js';
-import { claimLocalTrips, forgetSession, loadCachedSession } from './sessionCache.js';
+import {
+  claimLocalTrips,
+  clearCachedSession,
+  forgetSession,
+  loadCachedSession,
+} from './sessionCache.js';
 
 export const COMPANY_ID_KEY = 'companyId';
 
 export type SessionOutcome =
   | { screen: 'home' | 'consent'; driverName: string; bootstrap: DriverBootstrapData }
-  | { screen: 'login' | 'upgrade-required' };
+  | { screen: 'login' | 'upgrade-required' | 'change-password' };
 
 function screenFor(bootstrap: DriverBootstrapData): 'home' | 'consent' {
   const { active, grantedAt, withdrawnAt } = bootstrap.consent;
@@ -27,6 +33,12 @@ async function dropClosedShift(db: TmsDriverDb, userId: string): Promise<void> {
   }
 }
 
+/** Bỏ phiên đã lưu để mở lại lúc mất sóng không vào được chuyến; chuyến và hàng chờ trên máy giữ nguyên. */
+async function requirePasswordChange(db: TmsDriverDb): Promise<SessionOutcome> {
+  await clearCachedSession(db);
+  return { screen: 'change-password' };
+}
+
 export async function resolveSession(db: TmsDriverDb): Promise<SessionOutcome> {
   try {
     // Chưa đăng nhập thì dừng ở /me, khỏi gọi thêm bootstrap để nhận 401 nữa
@@ -34,6 +46,10 @@ export async function resolveSession(db: TmsDriverDb): Promise<SessionOutcome> {
     // Trước bootstrap: bản cũ nhận 426 ở đó, mà SOS vẫn phải gửi được dưới đúng tên (EP-004-V26)
     await claimLocalTrips(db, me.id);
     await db.meta.put({ key: COMPANY_ID_KEY, value: me.companyId });
+    // Trước bootstrap: máy chủ từ chối bootstrap khi còn cờ này
+    if (me.mustChangePassword) {
+      return await requirePasswordChange(db);
+    }
     const bootstrap = await fetchBootstrap();
     if (!bootstrap.openShift) {
       await dropClosedShift(db, me.id);
@@ -42,6 +58,9 @@ export async function resolveSession(db: TmsDriverDb): Promise<SessionOutcome> {
   } catch (err) {
     if (err instanceof ApiError && err.status === 426) {
       return { screen: 'upgrade-required' };
+    }
+    if (err instanceof ApiError && err.code === PASSWORD_CHANGE_REQUIRED) {
+      return requirePasswordChange(db);
     }
     if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
       await forgetSession(db);

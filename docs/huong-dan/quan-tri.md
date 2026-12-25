@@ -1,7 +1,7 @@
 # Hướng dẫn cho Quản trị
 
 ## Đăng nhập
-Nhập số điện thoại và mật khẩu. Đăng nhập sai nhiều lần sẽ bị khoá tạm; tài khoản mới phải đổi mật khẩu ở lần đầu.
+Nhập số điện thoại và mật khẩu. Đăng nhập sai nhiều lần sẽ bị khoá tạm; tài khoản mới phải đổi mật khẩu ở lần đầu. Mỗi khi một người đổi mật khẩu của mình, các thiết bị và trình duyệt khác của người đó bị đăng xuất; hãy lưu việc đang làm ở đó trước.
 
 ## Tài khoản và quyền (menu **Tài khoản**, **Vai trò & Quyền**)
 - Tạo tài khoản: nhập họ tên, số điện thoại, vai trò. Mỗi người có thể giữ nhiều vai trò.

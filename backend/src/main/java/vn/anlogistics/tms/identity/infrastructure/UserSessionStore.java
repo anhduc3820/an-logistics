@@ -76,6 +76,25 @@ public class UserSessionStore {
                 .orElse(false);
     }
 
+    /** Trạng thái phải kiểm ở mỗi yêu cầu của người đã đăng nhập. */
+    public record SessionState(boolean revoked, boolean mustChangePassword) {}
+
+    /** Một câu lệnh cho cả hai điều; phiên không có dòng trong {@code user_sessions} vẫn phải theo cờ của tài khoản. */
+    public SessionState stateOf(UUID userId, @Nullable String sessionPrimaryId) {
+        return jdbc.sql("""
+                        select u.must_change_password,
+                               exists (select 1 from identity.user_sessions s
+                                       where s.session_primary_id = :sessionId and s.revoked_at is not null) as revoked
+                        from identity.users u
+                        where u.id = :userId""")
+                .param("sessionId", sessionPrimaryId == null ? "" : sessionPrimaryId)
+                .param("userId", userId)
+                .query((rs, rowNum) ->
+                        new SessionState(rs.getBoolean("revoked"), rs.getBoolean("must_change_password")))
+                .optional()
+                .orElse(new SessionState(true, true));
+    }
+
     /** Cập nhật {@code last_seen_at} tối đa một lần mỗi {@code minInterval} (Đ-13). */
     public void touchIfStale(String sessionPrimaryId, Instant threshold) {
         jdbc.sql("""
@@ -117,16 +136,27 @@ public class UserSessionStore {
     }
 
     public int revokeAllForUser(UUID companyId, UUID userId, @Nullable UUID revokedBy) {
+        return revokeExcept(companyId, userId, "", revokedBy);
+    }
+
+    /** Thu hồi mọi phiên của người dùng, trừ phiên đang dùng. */
+    public int revokeOthersForUser(UUID companyId, UUID userId, String currentSessionId) {
+        return revokeExcept(companyId, userId, currentSessionId, userId);
+    }
+
+    private int revokeExcept(UUID companyId, UUID userId, String keptSessionId, @Nullable UUID revokedBy) {
         var now = Timestamp.from(clock.instant());
         var ids = jdbc.sql("""
                         update identity.user_sessions
                         set revoked_at = :now, revoked_by = :revokedBy
                         where company_id = :companyId and user_id = :userId and revoked_at is null
+                          and session_primary_id <> :kept
                         returning session_primary_id""")
                 .param("now", now)
                 .param("revokedBy", revokedBy)
                 .param("companyId", companyId)
                 .param("userId", userId)
+                .param("kept", keptSessionId)
                 .query(String.class)
                 .list();
         if (!ids.isEmpty()) {

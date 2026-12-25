@@ -79,6 +79,8 @@ export interface SyncCallbacks {
   onUpgradeRequired?: () => void;
   onConflict?: (eventId: string) => void;
   onUnauthorized?: () => void;
+  /** Tài khoản phải đổi mật khẩu trước (Đ-67). */
+  onPasswordChangeRequired?: () => void;
   onSyncStateChange?: (syncing: boolean) => void;
   /** Văn phòng vừa giữ bấy nhiêu việc máy chủ không nhận. */
   onHandedOver?: (count: number) => void;
@@ -921,6 +923,8 @@ export class DriverSyncEngine {
     } else if (kind === 'UNAUTHORIZED' && !run.unauthorized) {
       run.unauthorized = true;
       this.callbacks.onUnauthorized?.();
+    } else if (kind === 'PASSWORD_CHANGE') {
+      this.callbacks.onPasswordChangeRequired?.();
     }
   }
 

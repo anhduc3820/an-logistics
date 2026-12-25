@@ -23,11 +23,14 @@ export const changePasswordSchema = z
 
 export type ChangePasswordValues = z.infer<typeof changePasswordSchema>;
 
+/** Mất kết nối, hoặc proxy hay máy chủ lỗi (5xx): có thể máy chủ đã đổi xong (EP-008-R08). */
+const isUnclear = (error: unknown) => !(error instanceof ApiError) || error.status >= 500;
+
 export function ChangePasswordPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { message } = AntdApp.useApp();
-  const { data: me } = useMe();
+  const { data: me, refetch: refetchMe } = useMe();
 
   const {
     control,
@@ -40,13 +43,24 @@ export function ChangePasswordPage() {
 
   const mutation = useMutation({
     mutationFn: async (values: ChangePasswordValues) => {
-      const res = await api.POST('/api/v1/me/password', {
-        body: {
-          currentPassword: values.currentPassword,
-          newPassword: values.newPassword,
-        },
-      });
-      unwrapResponse(res);
+      try {
+        const res = await api.POST('/api/v1/me/password', {
+          body: {
+            currentPassword: values.currentPassword,
+            newPassword: values.newPassword,
+          },
+        });
+        unwrapResponse(res);
+      } catch (error) {
+        // Chỉ khi buộc đổi thì cờ ở `me` mới cho biết đã đổi xong chưa
+        const changed =
+          isUnclear(error) &&
+          me?.mustChangePassword === true &&
+          (await refetchMe()).data?.mustChangePassword === false;
+        if (!changed) {
+          throw error;
+        }
+      }
     },
     onSuccess: async () => {
       void message.success(AUTH_VI.passwordChangedSuccess);
@@ -55,7 +69,8 @@ export function ChangePasswordPage() {
     },
   });
 
-  const problem = mutation.error instanceof ApiError ? mutation.error.problem : null;
+  const unclear = mutation.isError && isUnclear(mutation.error);
+  const problem = !unclear && mutation.error instanceof ApiError ? mutation.error.problem : null;
 
   return (
     <div style={{ maxWidth: 460, margin: '32px auto', padding: 16 }}>
@@ -70,6 +85,14 @@ export function ChangePasswordPage() {
           />
         )}
         <FieldErrorsAlert problem={problem} />
+        {unclear && (
+          <Alert
+            type="error"
+            showIcon
+            title={AUTH_VI.passwordChangeUnclear}
+            style={{ marginBottom: 16 }}
+          />
+        )}
         <Form
           layout="vertical"
           onFinish={() => {
@@ -120,6 +143,7 @@ export function ChangePasswordPage() {
               )}
             />
           </Form.Item>
+          <Typography.Paragraph type="secondary">{AUTH_VI.otherDevicesNotice}</Typography.Paragraph>
           <Button type="primary" htmlType="submit" block loading={mutation.isPending}>
             {AUTH_VI.savePasswordButton}
           </Button>

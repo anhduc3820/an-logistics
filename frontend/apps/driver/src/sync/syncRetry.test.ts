@@ -28,6 +28,11 @@ describe('TC-008-U1 phân loại lỗi đồng bộ (EP-003-T01)', () => {
     expect(classifySyncError(http(status))).toBe(kind);
   });
 
+  it('TC-501-U3 mã PASSWORD_CHANGE_REQUIRED có loại riêng', () => {
+    const err = new ApiError({ status: 403, code: 'PASSWORD_CHANGE_REQUIRED' });
+    expect(classifySyncError(err)).toBe('PASSWORD_CHANGE');
+  });
+
   it('lỗi mạng và quá thời hạn là tạm thời', () => {
     expect(classifySyncError(new TypeError('Failed to fetch'))).toBe('TRANSIENT');
     expect(classifySyncError(new DOMException('hết hạn', 'TimeoutError'))).toBe('TRANSIENT');

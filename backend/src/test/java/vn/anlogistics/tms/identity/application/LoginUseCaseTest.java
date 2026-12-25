@@ -2,11 +2,14 @@ package vn.anlogistics.tms.identity.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -17,8 +20,12 @@ import java.time.ZoneOffset;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.anlogistics.tms.identity.domain.ClientType;
 import vn.anlogistics.tms.identity.infrastructure.CasbinRuleStore;
@@ -103,7 +110,39 @@ class LoginUseCaseTest {
                 .extracting(ex -> ((BusinessRuleViolation) ex).code())
                 .isEqualTo(ErrorCode.UNAUTHENTICATED);
 
-        verify(passwordEncoder, never()).matches(any(), any());
+        verify(passwordEncoder, times(1)).matches(any(), any());
+    }
+
+    static Stream<Arguments> refusedLogins() {
+        var locked = NOW.plus(Duration.ofMinutes(10));
+        return Stream.of(
+                arguments("sai định dạng số", "12", null, "x"),
+                arguments("không có tài khoản", "0901234567", null, "x"),
+                arguments("ngừng hoạt động", "0901234568", user("INACTIVE", 0, null), "good"),
+                arguments("đang khoá", "0901234568", user("ACTIVE", 5, locked), "good"),
+                arguments("sai mật khẩu", "0901234568", user("ACTIVE", 0, null), "bad"),
+                arguments("không có mật khẩu", "0901234567", null, null),
+                arguments("tài khoản có thật, không có mật khẩu", "0901234568", user("ACTIVE", 0, null), null));
+    }
+
+    /** Thời gian trả lời không được cho biết số điện thoại nào có tài khoản (ENG-502). */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("refusedLogins")
+    void tc502u1_everyRefusedLoginRunsExactlyOneHash(
+            String name, String phone, UserAuthStore.AuthUserRow user, String password) {
+        when(authStore.findByPhoneForUpdate("+84901234568")).thenReturn(Optional.ofNullable(user));
+        when(passwordEncoder.matches("good", "hash")).thenReturn(true);
+
+        assertThatThrownBy(() -> useCase.handle(command(phone, password)))
+                .isInstanceOf(BusinessRuleViolation.class)
+                .extracting(ex -> ((BusinessRuleViolation) ex).code())
+                .isEqualTo(ErrorCode.UNAUTHENTICATED);
+
+        verify(passwordEncoder, times(1)).matches(any(), any());
+        verify(authStore, never()).recordSuccessfulLogin(any(), any());
+        // Chỉ sai mật khẩu của tài khoản dùng được mới tăng bộ đếm
+        var counted = user != null && user.isActive() && user.lockedUntil() == null;
+        verify(authStore, times(counted ? 1 : 0)).recordFailedLogin(any(), anyInt(), any(), any());
     }
 
     @Test
@@ -134,6 +173,11 @@ class LoginUseCaseTest {
 
     private static LoginUseCase.Command command(String phone, String password) {
         return new LoginUseCase.Command(phone, password, ClientType.WEB, null, null, "127.0.0.1", null, "sess-1");
+    }
+
+    private static UserAuthStore.AuthUserRow user(String status, int failedCount, Instant lockedUntil) {
+        return new UserAuthStore.AuthUserRow(
+                USER_ID, COMPANY_ID, "+84901234568", "Tài xế A", "hash", false, status, failedCount, lockedUntil, 0);
     }
 
     private static UserAuthStore.AuthUserRow activeUser(int failedCount, Instant lockedUntil) {

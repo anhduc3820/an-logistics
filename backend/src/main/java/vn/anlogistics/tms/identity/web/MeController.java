@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -40,7 +41,11 @@ class MeController {
     @PostMapping("/password")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @UseCaseEndpoint(ChangeOwnPasswordUseCase.class)
-    void changePassword(@Valid @RequestBody ChangePasswordRequest body) {
-        changeOwnPassword.handle(new ChangeOwnPasswordUseCase.Command(body.currentPassword(), body.newPassword()));
+    void changePassword(
+            @Valid @RequestBody ChangePasswordRequest body,
+            // Không dùng HttpSession.getId(): một lần đăng nhập sai đổi mã đó, còn user_sessions giữ mã cũ (EP-008-R09)
+            @AuthenticationPrincipal(expression = "sessionPrimaryId()") String sessionPrimaryId) {
+        changeOwnPassword.handle(
+                new ChangeOwnPasswordUseCase.Command(body.currentPassword(), body.newPassword(), sessionPrimaryId));
     }
 }

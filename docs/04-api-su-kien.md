@@ -25,6 +25,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 | 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu. Riêng `events:batch`: sự kiện sai chỉ bị từ chối riêng nó; cả yêu cầu bị từ chối khi có sự kiện không đọc được `eventId` (Đ-61) |
 | 401 | `UNAUTHENTICATED`, `SESSION_REVOKED` | Chưa đăng nhập; phiên bị thu hồi (đăng xuất từ xa) |
 | 403 | `FORBIDDEN` | Thiếu quyền; tự duyệt đề nghị của mình (BR-25) hoặc lần sửa của mình (BR-22, Đ-15) |
+| 403 | `PASSWORD_CHANGE_REQUIRED` | Tài khoản còn mật khẩu do quản trị đặt gọi đường ngoài danh sách cho phép ở tab 7 (Đ-67) |
 | 404 | `NOT_FOUND` | Không tồn tại hoặc không được xem |
 | 409 | `VERSION_CONFLICT`, `INVALID_STATE_TRANSITION`, `DUPLICATE`, `WARNINGS_NOT_ACKNOWLEDGED` | Sửa đồng thời; chuyển trạng thái sai; trùng mã; gán, sửa hoặc gửi chuyến có cảnh báo BR-09 chưa xác nhận, kèm `warnings[]` (Đ-27, Đ-64) |
 | 422 | `VALIDATION_FAILED`, `VEHICLE_NOT_ELIGIBLE`, `DRIVER_NOT_ELIGIBLE`, `PROOF_REQUIRED`, `PERIOD_CLOSED`, `SPLIT_EXCEEDS_PARENT`, `REASON_REQUIRED`, `LAST_USER_MANAGER` | Vi phạm quy tắc nghiệp vụ (tab 2); lý do cụ thể nằm trong `errors[]`. Khi đổi quyền hoặc gán vai trò: `UNKNOWN_PERMISSION`, `UNKNOWN_ROLE` trong `errors[]`; chặn gỡ quyền `user.manage` hoặc khoá quản trị viên cuối cùng: `LAST_USER_MANAGER` (Đ-34); tra cứu nhật ký: `INVALID_RANGE`, `OUT_OF_RANGE` (Đ-32) |
@@ -68,7 +69,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | --- | --- | --- | --- | --- |
 | POST | `/auth/login` · `/auth/logout` | Đăng nhập bằng số điện thoại + mật khẩu; đăng xuất | công khai / đã đăng nhập | PLT-01 |
 | GET | `/me` | Người dùng hiện tại, vai trò, quyền (Casbin tính), cài đặt hiển thị | đã đăng nhập | PLT-02 |
-| POST | `/me/password` | Đổi mật khẩu | đã đăng nhập | PLT-01 |
+| POST | `/me/password` | Đổi mật khẩu; thu hồi mọi phiên khác, giữ phiên đang dùng. Mã trong `errors[]`: `INVALID_CURRENT_PASSWORD`, `PASSWORD_UNCHANGED`, `PASSWORD_TOO_SHORT`, `COMMON_PASSWORD` (Đ-67) | đã đăng nhập | PLT-01 |
 | GET, POST, PUT | `/users` | Quản lý tài khoản, gán vai trò, khoá/mở | `user.manage` | PLT-01 |
 | POST | `/users/{id}/reset-password` · `/users/{id}/revoke-sessions` · `GET /users/{id}/sessions` · `POST /users/{id}/sessions/{sessionId}/revoke` | Đặt lại mật khẩu; xem và thu hồi từng phiên hoặc mọi thiết bị | `user.manage` | PLT-01 |
 | GET, PUT, POST | `/roles`, `/roles/{id}/permissions`, `/roles/{id}/archive` | Vai trò, tập quyền (ghi vào `identity.casbin_rule`, Đ-23) và lưu trữ vai trò tuỳ chỉnh | `user.manage` | PLT-02 |

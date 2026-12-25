@@ -60,6 +60,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-64 | Gửi chuyến hỏi lại cảnh báo mới BR-09 (2026-12-24) | 2, 4 | Chốt · đã gộp |
 | Đ-65 | Chuyển chuyến khi đơn vừa huỷ: khoá đơn, `409` (2026-12-24) | 1, 4 | Chốt · đã gộp |
 | Đ-66 | SOS ngoài ca: cờ `outside_shift`, tên và số điện thoại tài xế ở danh sách việc, lời báo thật trên ứng dụng (2026-12-24) | 3, 4, 5 | Chốt · đã gộp |
+| Đ-67 | Buộc đổi mật khẩu ở máy chủ: đường được phép, mã `PASSWORD_CHANGE_REQUIRED`, thu hồi phiên khác, thời gian trả lời đăng nhập (2026-12-24) | 4, 5, 7 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2301,3 +2302,16 @@ create index ix_undelivered_events_resolution
 3. Ứng dụng chỉ báo "đã tới văn phòng" khi máy chủ nhận SOS, hoặc văn phòng xác nhận qua `events/undeliverable` (chủ dự án, 2026-12-24): văn phòng khi đó có cùng một việc `CRITICAL`. Nút gọi luôn đi kèm. Bị từ chối mà chưa được xác nhận, một lần gửi không thành, mất mạng hoặc quá 30 giây thì báo "chưa gửi được, hãy gọi". Các trạng thái và câu chữ ở tab 5.
 4. Việc `SOS`, `INCIDENT` và việc của thao tác chưa gửi được lưu mã tài khoản tài xế (`work_items.driver_user_id`). `GET /work-items` đọc tên và số điện thoại lúc xem, qua `FleetApi.findDriverContact`. Hai trường này không nằm trong tiêu đề, thông báo, nhật ký hay log: nhận và đóng việc ghi cả bản ghi vào `audit_log`, nơi không xoá được, nên ở đó chúng luôn trống.
 5. Quay lui về phiên bản trước Đ-66: phiên bản đó từ chối trường lạ, nên `SosRaised` đang chờ trong outbox lúc quay lui sẽ kẹt tới khi triển khai lại. Sau khi quay lui phải xem `event_publication` còn `SosRaised` chưa xong không và báo điều phối.
+
+## Đ-67. Buộc đổi mật khẩu ở máy chủ (2026-12-24)
+
+**Vênh:** tab 7 đòi đổi mật khẩu do quản trị đặt ở lần đăng nhập đầu, nhưng cờ `must_change_password` chỉ là gợi ý cho giao diện: máy chủ vẫn mở toàn bộ API, còn ứng dụng tài xế không có màn hình đổi (ENG-201, ENG-501, ENG-502; EP-008).
+
+**Chốt:**
+
+1. Máy chủ chặn bằng `403 PASSWORD_CHANGE_REQUIRED` ở một chỗ, cạnh bước kiểm phiên. Danh sách đường được phép ở tab 7. Trang công khai `/p/**`, `/t/**` không bị chặn, dù trình duyệt còn cookie của phiên đó.
+2. Sự kiện, bàn giao và ảnh của tài xế vẫn được nhận khi chưa đổi mật khẩu: mất việc đã làm hoặc SOS nặng hơn rủi ro của mật khẩu tạm.
+3. Đổi mật khẩu thu hồi mọi phiên khác và giữ phiên đang dùng. Mật khẩu mới phải khác mật khẩu hiện tại, nếu không mật khẩu tạm sẽ ở lại.
+4. `POST /auth/login` không xét cookie của phiên cũ. Trước đây máy còn giữ cookie của phiên đã thu hồi nhận `401 SESSION_REVOKED` ngay ở bước đăng nhập và không vào lại được.
+5. Mọi lần đăng nhập bị từ chối đều tính băm đúng một lần. Vẫn còn chênh lệch nhỏ: chỉ sai mật khẩu của tài khoản đang dùng mới ghi bộ đếm.
+6. **Phát hành:** bản ứng dụng tài xế cũ không hiểu mã mới và coi `403` lúc mở là hết phiên, nên không đổi được mật khẩu. Phải phát hành phần máy chủ cùng hoặc sau ứng dụng có màn hình đổi mật khẩu, trước khi chạy thử với tài xế. Nâng `driver.min_app_version` không thay được điều này.

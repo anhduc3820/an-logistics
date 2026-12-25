@@ -7,23 +7,17 @@ import {
 } from '../api/driverApi.js';
 import { driverDb } from '../db/driverDb.js';
 import { type SwUpdateHandle } from '../pwa/registerSw.js';
-import { type LogoutCheck } from '../sync/handover.js';
 import { vi } from '../vi.js';
+import { ChangePasswordForm } from './ChangePasswordScreen.js';
 import { CONSENT_POLICY_VERSION } from './ConsentScreen.js';
 import { applyTextSize, isLargeText } from '../textSize.js';
 import { type DriverTab, EmergencyBar, IncidentReport } from './EmergencyBar.js';
 import { PushOptIn } from './PushOptIn.js';
+import { LogoutControl, type LogoutHandler } from './LogoutControl.js';
 import { LostPhotos } from './LostPhotos.js';
 import { SyncStatusBar } from './SyncStatusBar.js';
 import { TripList } from './TripList.js';
 import { Icon } from '../icons.js';
-
-/** Điều tài xế đã đồng ý trước khi đăng xuất. */
-export interface LogoutConsent {
-  giveUpPhotos: boolean;
-  /** Số việc được phép nằm lại trên máy. */
-  left: number;
-}
 
 export interface DriverHomeScreenProps {
   driverName: string;
@@ -44,7 +38,9 @@ export interface DriverHomeScreenProps {
   onEndShift: () => Promise<boolean>;
   onConsentChanged: (active: boolean) => void;
   /** Gửi nốt rồi đăng xuất nếu được; trả về điều còn cản hoặc cần hỏi. */
-  onLogout: (consent: LogoutConsent) => Promise<LogoutCheck>;
+  onLogout: LogoutHandler;
+  /** Máy chủ báo phiên không còn. */
+  onSessionLost?: () => void;
   handedOverCount?: number;
   onDismissHandedOver?: () => void;
   onOpenTrip: (tripId: string) => void;
@@ -75,6 +71,7 @@ export function DriverHomeScreen({
   onEndShift,
   onConsentChanged,
   onLogout,
+  onSessionLost = () => undefined,
   handedOverCount = 0,
   onDismissHandedOver,
   onOpenTrip,
@@ -93,9 +90,7 @@ export function DriverHomeScreen({
   const [notice, setNotice] = useState<string | null>(initialNotice);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [consent, setConsent] = useState<LogoutConsent>({ giveUpPhotos: false, left: 0 });
-  const [question, setQuestion] = useState<LogoutCheck | null>(null);
-  const [loggingOut, setLoggingOut] = useState(false);
+  const [changingPassword, setChangingPassword] = useState(false);
 
   // Máy chủ từ chối kết ca khi còn chuyến đang chạy (BR-27), nên chặn ngay trên máy
   const hasRunningTrip =
@@ -125,30 +120,6 @@ export function DriverHomeScreen({
       else setError(vi.home.endShiftRejected);
     } finally {
       setBusy(false);
-    }
-  };
-
-  const handleLogout = async (agreed: LogoutConsent) => {
-    setConsent(agreed);
-    setQuestion(null);
-    setBusy(true);
-    setLoggingOut(true);
-    setError(null);
-    try {
-      const check = await onLogout(agreed);
-      if (check.state === 'WAITING') {
-        setError(vi.home.logoutBlockedPending);
-      } else if (check.state === 'BLOCKED') {
-        setError(vi.home.logoutBlockedRejected);
-      } else if (
-        check.state === 'PHOTOS' ||
-        (check.state === 'READY' && check.left > agreed.left)
-      ) {
-        setQuestion(check);
-      }
-    } finally {
-      setBusy(false);
-      setLoggingOut(false);
     }
   };
 
@@ -273,36 +244,34 @@ export function DriverHomeScreen({
                   {vi.home.callHotline(hotline)}
                 </a>
               )}
-              <button
-                type="button"
-                className="btn-secondary"
+              {changingPassword ? (
+                <ChangePasswordForm
+                  forced={false}
+                  isOnline={isOnline}
+                  onChanged={() => {
+                    setChangingPassword(false);
+                    setNotice(vi.password.changed);
+                  }}
+                  onSessionLost={onSessionLost}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => {
+                    setNotice(null);
+                    setChangingPassword(true);
+                  }}
+                >
+                  {vi.password.open}
+                </button>
+              )}
+              <LogoutControl
+                onLogout={onLogout}
+                hotline={hotline}
                 disabled={busy}
-                onClick={() => void handleLogout({ giveUpPhotos: false, left: 0 })}
-              >
-                <Icon name="logout" />
-                {loggingOut ? vi.home.loggingOut : vi.home.logout}
-              </button>
-              {question?.state === 'PHOTOS' && (
-                <LogoutQuestion
-                  text={vi.home.logoutPhotos(question.count)}
-                  confirm={vi.home.logoutDropPhotos}
-                  onConfirm={() => void handleLogout({ ...consent, giveUpPhotos: true })}
-                  onBack={() => {
-                    setQuestion(null);
-                  }}
-                />
-              )}
-              {question?.state === 'READY' && (
-                <LogoutQuestion
-                  text={vi.home.logoutLeft(question.left)}
-                  hotline={question.sos ? hotline : ''}
-                  confirm={vi.home.logoutAnyway}
-                  onConfirm={() => void handleLogout({ ...consent, left: question.left })}
-                  onBack={() => {
-                    setQuestion(null);
-                  }}
-                />
-              )}
+                onBusyChange={setBusy}
+              />
             </section>
           </>
         )}
@@ -317,38 +286,6 @@ export function DriverHomeScreen({
         tab={tab}
         onTab={changeTab}
       />
-    </div>
-  );
-}
-
-interface LogoutQuestionProps {
-  text: string;
-  /** Có SOS nằm lại trên máy: nhắc gọi số trực. */
-  hotline?: string;
-  confirm: string;
-  onConfirm: () => void;
-  onBack: () => void;
-}
-
-function LogoutQuestion({ text, hotline, confirm, onConfirm, onBack }: LogoutQuestionProps) {
-  return (
-    <div className="error-box" role="alert">
-      <p>{text}</p>
-      {hotline && (
-        <>
-          <p>{vi.home.logoutLeftSos}</p>
-          <a className="btn-primary" href={`tel:${hotline}`}>
-            <Icon name="phone" />
-            {vi.emergency.call}
-          </a>
-        </>
-      )}
-      <button type="button" className="btn-danger" onClick={onConfirm}>
-        {confirm}
-      </button>
-      <button type="button" className="btn-secondary" onClick={onBack}>
-        {vi.home.logoutBack}
-      </button>
     </div>
   );
 }

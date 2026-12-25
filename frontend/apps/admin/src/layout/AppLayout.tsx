@@ -232,7 +232,11 @@ export function AppLayout() {
 
   const permissions = useMemo(() => me?.permissions ?? [], [me?.permissions]);
   // một kết nối SSE cho cả ứng dụng (ADR-12); người không có quyền xem thì không mở, tránh nối lại liên tục
-  useLiveStream(permissions.includes('map.view') || permissions.includes('trip.read'));
+  // Còn phải đổi mật khẩu thì máy chủ trả 403 và trình duyệt không tự nối lại (EP-008-V06)
+  useLiveStream(
+    me?.mustChangePassword === false &&
+      (permissions.includes('map.view') || permissions.includes('trip.read')),
+  );
 
   const menuItems = useMemo<NonNullable<MenuProps['items']>>(() => {
     const permSet = new Set(permissions);

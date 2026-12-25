@@ -47,6 +47,7 @@ class ProblemDetailsFactoryTest {
         assertThat(ErrorCode.MALFORMED_REQUEST.status()).isEqualTo(400);
         assertThat(ErrorCode.SESSION_REVOKED.status()).isEqualTo(401);
         assertThat(ErrorCode.FORBIDDEN.status()).isEqualTo(403);
+        assertThat(ErrorCode.PASSWORD_CHANGE_REQUIRED.status()).isEqualTo(403);
         assertThat(ErrorCode.NOT_FOUND.status()).isEqualTo(404);
         assertThat(ErrorCode.WARNINGS_NOT_ACKNOWLEDGED.status()).isEqualTo(409);
         assertThat(ErrorCode.REASON_REQUIRED.status()).isEqualTo(422);
@@ -55,6 +56,6 @@ class ProblemDetailsFactoryTest {
         assertThat(ErrorCode.RATE_LIMITED.status()).isEqualTo(429);
         assertThat(ErrorCode.INTERNAL_ERROR.status()).isEqualTo(500);
         assertThat(ErrorCode.SERVICE_UNAVAILABLE.status()).isEqualTo(503);
-        assertThat(ErrorCode.values()).hasSize(21);
+        assertThat(ErrorCode.values()).hasSize(22);
     }
 }

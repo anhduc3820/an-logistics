@@ -7,7 +7,7 @@ import { applyLocalEffect, LOCAL_SHIFT_KEY } from '../trips/localEffects.js';
 import { applyTripsPage } from '../trips/tripStore.js';
 import { useInShift } from '../trips/useInShift.js';
 import { resolveSession } from './resolveSession.js';
-import { claimLocalTrips } from './sessionCache.js';
+import { claimLocalTrips, loadCachedSession, saveCachedSession } from './sessionCache.js';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -167,5 +167,52 @@ describe('TC-014-U3 dấu trong ca trên máy (DR-02, BR-28)', () => {
         expect(await mark()).toBeDefined();
       });
     });
+  });
+});
+
+describe('TC-201-U2 phải đổi mật khẩu trước (ENG-201, EP-008-V02, V03)', () => {
+  let db: TmsDriverDb;
+  let calls: string[];
+  let me: () => Response;
+  let boot: () => Response;
+
+  beforeEach(async () => {
+    db = new TmsDriverDb(`tms-password-${String(Math.random())}`);
+    calls = [];
+    boot = () => json({ openShift: null, consent: { active: true } });
+    vitest.spyOn(globalThis, 'fetch').mockImplementation((input) => {
+      const url = input instanceof Request ? input.url : String(input);
+      calls.push(url);
+      return Promise.resolve(url.includes('/driver/bootstrap') ? boot() : me());
+    });
+    await claimLocalTrips(db, 'driver-1');
+    await saveCachedSession(db, {
+      driverName: 'Tài xế Thử',
+      bootstrap: { settings: { sosHotline: '19001000' } },
+    } as never);
+    await db.trips.put({ id: 't1', status: 'IN_PROGRESS' } as never);
+    await recordDriverAction(db, { eventId: 'ev-1', type: 'STOP_ARRIVED' });
+  });
+  afterEach(async () => {
+    vitest.restoreAllMocks();
+    await db.delete();
+  });
+  const expectForced = async () => {
+    expect(await resolveSession(db)).toEqual({ screen: 'change-password' });
+    expect(await loadCachedSession(db)).toBeNull();
+    expect(await db.trips.count()).toBe(1);
+    expect(await db.outbox.get('ev-1')).toMatchObject({ status: 'PENDING' });
+  };
+
+  it('có cờ: không gọi bootstrap, bỏ phiên đã lưu, giữ chuyến và hàng chờ', async () => {
+    me = () => json({ id: 'driver-1', companyId: 'c', mustChangePassword: true });
+    await expectForced();
+    expect(calls.some((url) => url.includes('bootstrap'))).toBe(false);
+  });
+
+  it('máy chủ trả PASSWORD_CHANGE_REQUIRED: không coi là hết phiên', async () => {
+    me = () => json({ id: 'driver-1', companyId: 'c', mustChangePassword: false });
+    boot = () => json({ status: 403, code: 'PASSWORD_CHANGE_REQUIRED' }, 403);
+    await expectForced();
   });
 });

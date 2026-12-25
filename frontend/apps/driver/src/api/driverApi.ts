@@ -72,7 +72,7 @@ export interface DriverBootstrapData {
 
 /** Lấy từ hợp đồng, không viết tay: sai tên trường thì máy không biết ai đang đăng nhập và không đồng bộ gì. */
 export type DriverMeData = Filled<
-  Pick<Schema['CurrentUser'], 'id' | 'companyId' | 'fullName' | 'phone'>
+  Pick<Schema['CurrentUser'], 'id' | 'companyId' | 'fullName' | 'phone' | 'mustChangePassword'>
 >;
 
 export interface DriverClientLogEntry {
@@ -166,6 +166,10 @@ export async function logoutDriver(): Promise<void> {
 
 export async function fetchMe(): Promise<DriverMeData> {
   return requestJson<DriverMeData>('/api/v1/me', 'GET');
+}
+
+export async function changePassword(currentPassword: string, newPassword: string): Promise<void> {
+  await requestJson<unknown>('/api/v1/me/password', 'POST', { currentPassword, newPassword });
 }
 
 export async function fetchBootstrap(): Promise<DriverBootstrapData> {

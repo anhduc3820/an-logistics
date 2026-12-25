@@ -76,6 +76,7 @@ describe('Bàn giao và đăng xuất trong ứng dụng (EP-004-T03)', () => {
           companyId: 'c',
           fullName: 'Tài xế Thử',
           phone: '',
+          mustChangePassword: false,
         } satisfies DriverMeData;
         return Promise.resolve(json(me));
       }

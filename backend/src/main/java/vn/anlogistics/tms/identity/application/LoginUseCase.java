@@ -61,6 +61,8 @@ public class LoginUseCase {
     private final PasswordEncoder passwordEncoder;
     private final SecurityProperties properties;
     private final Clock clock;
+    /** Băm bằng chính encoder đang dùng, để lần tính giả tốn đúng bằng lần tính thật. */
+    private final String dummyHash;
 
     LoginUseCase(
             LoginRateLimiter rateLimiter,
@@ -77,6 +79,7 @@ public class LoginUseCase {
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
         this.clock = clock;
+        this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
 
     @PublicEndpoint
@@ -88,25 +91,25 @@ public class LoginUseCase {
         try {
             normalizedPhone = PhoneNormalizer.normalize(command.phone());
         } catch (BusinessRuleViolation ignored) {
-            throw invalidCredentials();
+            throw refuseAfterOneHash(command.password());
         }
 
         var userOpt = authStore.findByPhoneForUpdate(normalizedPhone);
         if (userOpt.isEmpty()) {
-            throw invalidCredentials();
+            throw refuseAfterOneHash(command.password());
         }
 
         var user = userOpt.get();
         var now = clock.instant();
         if (!user.isActive()) {
-            throw invalidCredentials();
+            throw refuseAfterOneHash(command.password());
         }
         if (user.lockedUntil() != null && user.lockedUntil().isAfter(now)) {
             log.warn("Blocked login for locked user {}", user.id());
-            throw invalidCredentials();
+            throw refuseAfterOneHash(command.password());
         }
 
-        if (command.password() == null || !passwordEncoder.matches(command.password(), user.passwordHash())) {
+        if (!passwordEncoder.matches(orEmpty(command.password()), user.passwordHash())) {
             int nextFailed = user.failedLoginCount() + 1;
             var lockedUntil = nextFailed >= properties.maxFailedLogins() ? now.plus(properties.lockDuration()) : null;
             authStore.recordFailedLogin(user.id(), nextFailed, lockedUntil, now);
@@ -140,6 +143,16 @@ public class LoginUseCase {
                 permissions,
                 timeout,
                 new TmsUserPrincipal(user.id(), user.companyId(), roles, command.sessionPrimaryId()));
+    }
+
+    /** Vẫn tính băm một lần: trả lời nhanh hơn sẽ cho biết số điện thoại nào có tài khoản dùng được (Đ-67). */
+    private BusinessRuleViolation refuseAfterOneHash(@Nullable String password) {
+        passwordEncoder.matches(orEmpty(password), dummyHash);
+        return invalidCredentials();
+    }
+
+    private static String orEmpty(@Nullable String password) {
+        return password == null ? "" : password;
     }
 
     private static BusinessRuleViolation invalidCredentials() {
