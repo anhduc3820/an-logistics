@@ -10,9 +10,11 @@
 Đơn của khách yêu cầu chứng từ: **Đã nhận** khi văn phòng nhận từ tài xế, **Đã trả khách** khi gửi lại. Không nhảy bước.
 
 ## Sửa số liệu (menu **Sửa số liệu**)
-Điều phối đề nghị sửa số liệu sau khi chuyến hoàn thành. Thay đổi vượt ngưỡng cần Kế toán **Duyệt** hoặc **Từ chối**; không tự duyệt lần sửa của chính mình. Nếu giá trị đã đổi kể từ lúc đề nghị, hệ thống báo xung đột; tải lại và xem xét.
+Điều phối đề nghị sửa số liệu sau khi chuyến hoàn thành. Thay đổi vượt ngưỡng cần Kế toán **Duyệt** hoặc **Từ chối**; không tự duyệt lần sửa của chính mình. Kỳ đã chốt thì không duyệt được nữa, chỉ **Từ chối** được. Nếu giá trị đã đổi kể từ lúc đề nghị, hệ thống báo xung đột; tải lại và xem xét.
 
 ## Chốt kỳ
+Bấm **Chốt kỳ** thì hệ thống liệt kê việc còn dở, ví dụ lần sửa số liệu chờ duyệt, chuyến chưa xong, chứng từ gốc chưa về. Bấm mã đơn để mở và xử lý. Muốn chốt luôn thì đánh dấu từng mục rồi **Xác nhận**; lần xác nhận được ghi nhật ký. Nếu báo còn sự kiện chưa xử lý xong thì chưa chốt được: đợi vài phút, vẫn còn thì báo quản trị.
+
 **Chốt kỳ** tạo một phiên bản bất biến (có dấu vân tay để đối chiếu). Sau khi chốt, đơn và chuyến của kỳ không sửa được. Cần sửa: **Đề nghị mở lại** kèm lý do; Ban giám đốc duyệt, kỳ chốt lại thành phiên bản 2; xem **khác biệt** giữa các phiên bản.
 
 ### Thay đổi đến sau khi chốt

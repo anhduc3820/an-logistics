@@ -29,13 +29,15 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 @Component
 public class ClosePeriodUseCase {
 
-    public record Command(UUID periodId, long version) {}
+    /** @param acknowledgedWarnings mã các việc còn dở mà Kế toán đã xem và chấp nhận (Đ-71) */
+    public record Command(UUID periodId, long version, List<String> acknowledgedWarnings) {}
 
     public record CloseResult(SettlementViews.PeriodView period, SettlementViews.VersionSummaryView version) {}
 
     private final CompanyContext context;
     private final StatementStore store;
     private final StatementVersionStore versions;
+    private final PeriodReadinessReader readiness;
     private final MasterdataApi masterdata;
     private final IdGenerator ids;
     private final Clock clock;
@@ -45,6 +47,7 @@ public class ClosePeriodUseCase {
             CompanyContext context,
             StatementStore store,
             StatementVersionStore versions,
+            PeriodReadinessReader readiness,
             MasterdataApi masterdata,
             IdGenerator ids,
             Clock clock,
@@ -52,6 +55,7 @@ public class ClosePeriodUseCase {
         this.context = context;
         this.store = store;
         this.versions = versions;
+        this.readiness = readiness;
         this.masterdata = masterdata;
         this.ids = ids;
         this.clock = clock;
@@ -71,6 +75,8 @@ public class ClosePeriodUseCase {
         }
 
         int nextVersionNo = SettlementPeriodPolicy.nextVersionOnClose(period.status(), period.currentVersion());
+        // trong khoá công ty: không dòng nào đổi giữa lúc tính và lúc chốt
+        var acknowledged = readiness.read(period).assertCanClose(cmd.acknowledgedWarnings());
         var lines = store.listLinesByPeriod(companyId, period.id());
         var snapshotLines = lines.stream()
                 .map(l -> new StatementVersionLine(l.orderId(), l.tripId(), l.flags(), l.data()))
@@ -110,6 +116,17 @@ public class ClosePeriodUseCase {
 
         events.publishEvent(new AuditRecord(
                 companyId, "PERIOD_CLOSED", "SettlementPeriod", period.id(), beforeView, afterView, null, null));
+        if (!acknowledged.isEmpty()) {
+            events.publishEvent(new AuditRecord(
+                    companyId,
+                    "PERIOD_WARNINGS_ACKNOWLEDGED",
+                    "SettlementPeriod",
+                    period.id(),
+                    null,
+                    acknowledged,
+                    null,
+                    null));
+        }
         events.publishEvent(new AuditRecord(
                 companyId,
                 "STATEMENT_VERSION_CREATED",

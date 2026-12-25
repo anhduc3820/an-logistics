@@ -1618,6 +1618,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settlement/periods/{id}/readiness": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["readiness"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settlement/periods/{id}/lines": {
         parameters: {
             query?: never;
@@ -3226,6 +3242,7 @@ export interface components {
         ClosePeriodBody: {
             /** Format: int64 */
             version: number;
+            acknowledgedWarnings?: string[];
         };
         CloseResult: {
             period?: components["schemas"]["PeriodView"];
@@ -3978,6 +3995,25 @@ export interface components {
             completedAt?: string;
             /** Format: int32 */
             orderCount?: number;
+        };
+        Finding: {
+            /** @enum {string} */
+            code?: "EVENTS_UNPROCESSED" | "PERIOD_NOT_ENDED" | "CORRECTION_PENDING" | "DISCREPANCY_OPEN" | "TRIP_NOT_COMPLETED" | "ORDER_NOT_FINAL" | "TRIP_DATA_ANOMALY" | "PAPERWORK_MISSING" | "HANDLED_BY_MISSING";
+            /** @enum {string} */
+            severity?: "BLOCKER" | "WARNING";
+            /** Format: int64 */
+            count?: number;
+            /** Format: date */
+            periodEnd?: string;
+            orders?: components["schemas"]["OrderRef"][];
+        };
+        OrderRef: {
+            /** Format: uuid */
+            orderId?: string;
+            orderCode?: string;
+        };
+        PeriodReadiness: {
+            findings?: components["schemas"]["Finding"][];
         };
         LineView: {
             /** Format: uuid */
@@ -7867,6 +7903,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["StatementVersionDiff"];
+                };
+            };
+        };
+    };
+    readiness: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PeriodReadiness"];
                 };
             };
         };

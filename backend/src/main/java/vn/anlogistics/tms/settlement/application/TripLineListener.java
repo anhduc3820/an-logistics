@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Instant;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.settlement.infrastructure.PeriodReadinessStore;
 import vn.anlogistics.tms.settlement.infrastructure.StatementStore;
 import vn.anlogistics.tms.shared.ProcessedEventRegistry;
 import vn.anlogistics.tms.shared.events.dispatch.CorrectionApplied;
@@ -21,16 +22,19 @@ class TripLineListener {
 
     private final ProcessedEventRegistry processedEvents;
     private final StatementStore store;
+    private final PeriodReadinessStore readiness;
     private final SettlementLineMaterializer materializer;
     private final Clock clock;
 
     TripLineListener(
             ProcessedEventRegistry processedEvents,
             StatementStore store,
+            PeriodReadinessStore readiness,
             SettlementLineMaterializer materializer,
             Clock clock) {
         this.processedEvents = processedEvents;
         this.store = store;
+        this.readiness = readiness;
         this.materializer = materializer;
         this.clock = clock;
     }
@@ -65,6 +69,8 @@ class TripLineListener {
         }
         store.lockCompany(event.companyId());
         Instant now = Instant.now(clock);
+        readiness.saveCorrectionState(
+                event.companyId(), event.correctionId(), event.tripId(), event.field(), null, "APPLIED", now);
         store.markTripEdited(event.companyId(), event.tripId(), now);
         if (event.stopId() != null && !"HANDLED_BY".equals(event.field())) {
             Instant correctedInstant = Instant.parse(event.newValue());

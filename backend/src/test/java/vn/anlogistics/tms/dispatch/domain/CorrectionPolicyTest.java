@@ -245,13 +245,14 @@ class CorrectionPolicyTest {
     @Test
     void BR22_selfApprovalForbidden() {
         UUID user = UUID.randomUUID();
-        assertThatThrownBy(() -> CorrectionPolicy.assertCanDecide(CorrectionStatus.PENDING_APPROVAL, user, user, false))
+        assertThatThrownBy(
+                        () -> CorrectionPolicy.assertCanApprove(CorrectionStatus.PENDING_APPROVAL, user, user, false))
                 .isInstanceOf(BusinessRuleViolation.class)
                 .extracting(e -> ((BusinessRuleViolation) e).code())
                 .isEqualTo(ErrorCode.FORBIDDEN);
 
         // Người khác duyệt thì hợp lệ
-        CorrectionPolicy.assertCanDecide(CorrectionStatus.PENDING_APPROVAL, user, UUID.randomUUID(), false);
+        CorrectionPolicy.assertCanApprove(CorrectionStatus.PENDING_APPROVAL, user, UUID.randomUUID(), false);
     }
 
     @Test
@@ -264,11 +265,29 @@ class CorrectionPolicyTest {
                 .extracting(e -> ((BusinessRuleViolation) e).code())
                 .isEqualTo(ErrorCode.PERIOD_CLOSED);
 
-        assertThatThrownBy(() -> CorrectionPolicy.assertCanDecide(
+        assertThatThrownBy(() -> CorrectionPolicy.assertCanApprove(
                         CorrectionStatus.PENDING_APPROVAL, UUID.randomUUID(), UUID.randomUUID(), true))
                 .isInstanceOf(BusinessRuleViolation.class)
                 .extracting(e -> ((BusinessRuleViolation) e).code())
                 .isEqualTo(ErrorCode.PERIOD_CLOSED);
+    }
+
+    /** TC-403-U1: kỳ đã chốt vẫn từ chối được, nhưng vẫn phải là người khác và lần sửa còn chờ duyệt (Đ-71). */
+    @Test
+    void BR22_rejectionIsAllowedInAClosedPeriodButNotByTheRequester() {
+        UUID requester = UUID.randomUUID();
+        CorrectionPolicy.assertCanReject(CorrectionStatus.PENDING_APPROVAL, requester, UUID.randomUUID());
+
+        assertThatThrownBy(
+                        () -> CorrectionPolicy.assertCanReject(CorrectionStatus.PENDING_APPROVAL, requester, requester))
+                .isInstanceOf(BusinessRuleViolation.class)
+                .extracting(e -> ((BusinessRuleViolation) e).code())
+                .isEqualTo(ErrorCode.FORBIDDEN);
+        assertThatThrownBy(
+                        () -> CorrectionPolicy.assertCanReject(CorrectionStatus.APPLIED, requester, UUID.randomUUID()))
+                .isInstanceOf(BusinessRuleViolation.class)
+                .extracting(e -> ((BusinessRuleViolation) e).code())
+                .isEqualTo(ErrorCode.INVALID_STATE_TRANSITION);
     }
 
     @Test
@@ -305,7 +324,7 @@ class CorrectionPolicyTest {
                 .isEqualTo(ErrorCode.VALIDATION_FAILED);
 
         // Quyết định lại bản đã xử lý -> 409 INVALID_STATE_TRANSITION
-        assertThatThrownBy(() -> CorrectionPolicy.assertCanDecide(
+        assertThatThrownBy(() -> CorrectionPolicy.assertCanApprove(
                         CorrectionStatus.APPLIED, UUID.randomUUID(), UUID.randomUUID(), false))
                 .isInstanceOf(BusinessRuleViolation.class)
                 .extracting(e -> ((BusinessRuleViolation) e).code())

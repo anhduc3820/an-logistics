@@ -26,6 +26,7 @@ import vn.anlogistics.tms.settlement.application.DiffVersionsUseCase;
 import vn.anlogistics.tms.settlement.application.ExportStatementUseCase;
 import vn.anlogistics.tms.settlement.application.GetAwaitingPaperworkLinesUseCase;
 import vn.anlogistics.tms.settlement.application.GetPeriodLinesUseCase;
+import vn.anlogistics.tms.settlement.application.GetPeriodReadinessUseCase;
 import vn.anlogistics.tms.settlement.application.GetPeriodsUseCase;
 import vn.anlogistics.tms.settlement.application.GetVersionsUseCase;
 import vn.anlogistics.tms.settlement.application.IgnoreDiscrepancyUseCase;
@@ -36,6 +37,7 @@ import vn.anlogistics.tms.settlement.application.RejectReopenUseCase;
 import vn.anlogistics.tms.settlement.application.RequestReopenUseCase;
 import vn.anlogistics.tms.settlement.application.SettlementViews;
 import vn.anlogistics.tms.settlement.domain.DiscrepancyStatus;
+import vn.anlogistics.tms.settlement.domain.PeriodReadiness;
 import vn.anlogistics.tms.settlement.domain.ReopenRequestStatus;
 import vn.anlogistics.tms.settlement.domain.SettlementPeriodStatus;
 import vn.anlogistics.tms.settlement.domain.VersionDiff;
@@ -53,7 +55,9 @@ class SettlementController {
             @Nullable @Size(max = 200) String confirmedBy,
             @Nullable @Size(max = 500) String note) {}
 
-    record ClosePeriodBody(@NotNull Long version) {}
+    record ClosePeriodBody(
+            @NotNull Long version,
+            @Nullable @Size(max = 20) List<@NotNull @Size(max = 64) String> acknowledgedWarnings) {}
 
     record RequestReopenBody(
             @NotNull Long version,
@@ -71,6 +75,7 @@ class SettlementController {
     private final GetPeriodsUseCase getPeriods;
     private final GetPeriodLinesUseCase getPeriodLines;
     private final GetAwaitingPaperworkLinesUseCase getAwaitingPaperwork;
+    private final GetPeriodReadinessUseCase getReadiness;
     private final ClosePeriodUseCase closePeriod;
     private final RequestReopenUseCase requestReopen;
     private final ApproveReopenUseCase approveReopen;
@@ -87,6 +92,7 @@ class SettlementController {
             GetPeriodsUseCase getPeriods,
             GetPeriodLinesUseCase getPeriodLines,
             GetAwaitingPaperworkLinesUseCase getAwaitingPaperwork,
+            GetPeriodReadinessUseCase getReadiness,
             ClosePeriodUseCase closePeriod,
             RequestReopenUseCase requestReopen,
             ApproveReopenUseCase approveReopen,
@@ -101,6 +107,7 @@ class SettlementController {
         this.getPeriods = getPeriods;
         this.getPeriodLines = getPeriodLines;
         this.getAwaitingPaperwork = getAwaitingPaperwork;
+        this.getReadiness = getReadiness;
         this.closePeriod = closePeriod;
         this.requestReopen = requestReopen;
         this.approveReopen = approveReopen;
@@ -154,10 +161,18 @@ class SettlementController {
         return getAwaitingPaperwork.handle(customerId);
     }
 
+    @GetMapping("/periods/{id}/readiness")
+    @UseCaseEndpoint(GetPeriodReadinessUseCase.class)
+    PeriodReadiness readiness(@PathVariable UUID id) {
+        return getReadiness.handle(id);
+    }
+
     @PostMapping("/periods/{id}/close")
     @UseCaseEndpoint(ClosePeriodUseCase.class)
     ClosePeriodUseCase.CloseResult closePeriod(@PathVariable UUID id, @Valid @RequestBody ClosePeriodBody body) {
-        return closePeriod.handle(new ClosePeriodUseCase.Command(id, body.version()));
+        var acknowledged = body.acknowledgedWarnings();
+        return closePeriod.handle(
+                new ClosePeriodUseCase.Command(id, body.version(), acknowledged == null ? List.of() : acknowledged));
     }
 
     @PostMapping("/periods/{id}/reopen-requests")

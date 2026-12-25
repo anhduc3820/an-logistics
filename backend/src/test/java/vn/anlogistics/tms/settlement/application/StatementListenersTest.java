@@ -31,6 +31,7 @@ import vn.anlogistics.tms.settings.SettingKey;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.settlement.domain.LineFlags;
 import vn.anlogistics.tms.settlement.domain.SettlementPeriodStatus;
+import vn.anlogistics.tms.settlement.infrastructure.PeriodReadinessStore;
 import vn.anlogistics.tms.settlement.infrastructure.StatementStore;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.ProcessedEventRegistry;
@@ -323,7 +324,7 @@ class StatementListenersTest {
         var materializer =
                 new SettlementLineMaterializer(store, masterdata, settings, ids, clock, publisher, discrepancies);
         orderListener = new OrderLineListener(registry, store, materializer, clock);
-        tripListener = new TripLineListener(registry, store, materializer, clock);
+        tripListener = new TripLineListener(registry, store, mock(PeriodReadinessStore.class), materializer, clock);
         factsListener = new FactsListener(registry, store, materializer, clock);
         paperworkListener = new PaperworkStatusListener(registry, store, materializer, clock);
     }

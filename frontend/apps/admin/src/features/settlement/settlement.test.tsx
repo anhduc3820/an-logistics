@@ -1,11 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { PermissionsProvider } from '@tms/ui';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const get = vi.fn();
 const post = vi.fn();
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children }: { readonly children: ReactNode }) => <a href="#don">{children}</a>,
+}));
 vi.mock('../../lib/api', () => ({
   api: {
     GET: (...args: unknown[]) => get(...args) as unknown,
@@ -14,6 +18,7 @@ vi.mock('../../lib/api', () => ({
 }));
 
 import { ChangeList } from './ChangeList';
+import { ClosePeriodDialog } from './ClosePeriodDialog';
 import { DiscrepanciesPanel } from './DiscrepanciesPanel';
 import { PeriodDrawer } from './PeriodDrawer';
 import { LinesTable } from './LinesTable';
@@ -219,5 +224,105 @@ describe('dòng bảng kê (EP-015)', () => {
     expect(screen.getByText('2; ?')).toBeTruthy();
     expect(screen.getByText('Không ghi nhận người bốc xếp')).toBeTruthy();
     expect(screen.queryByText('Km theo thiết bị')).toBeNull();
+  });
+});
+
+describe('hộp chốt kỳ (TC-406-U1, BR-24, Đ-71)', () => {
+  const pending = {
+    code: 'CORRECTION_PENDING',
+    severity: 'WARNING',
+    count: 3,
+    orders: [{ orderId: 'o1', orderCode: 'DH-7' }],
+  };
+  const notEnded = {
+    code: 'PERIOD_NOT_ENDED',
+    severity: 'WARNING',
+    count: 1,
+    periodEnd: '2026-11-30',
+    orders: [],
+  };
+  const failure = (status: number, code: string) => ({
+    error: { status, code },
+    response: new Response(null, { status }),
+  });
+
+  function show(...answers: unknown[]) {
+    for (const answer of answers) {
+      get.mockResolvedValueOnce(answer);
+    }
+    const onDone = vi.fn();
+    render(
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
+        <ClosePeriodDialog
+          periodId="p1"
+          version={4}
+          onClose={vi.fn()}
+          onDone={onDone}
+          onConflict={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+    return onDone;
+  }
+  const confirm = () => screen.getByRole('button', { name: SETTLEMENT_VI.confirm });
+  const enabled = async () => {
+    await waitFor(() => {
+      expect(confirm()).toHaveProperty('disabled', false);
+    });
+  };
+  const sent = (acknowledgedWarnings: string[]) => [
+    '/api/v1/settlement/periods/{id}/close',
+    { params: { path: { id: 'p1' } }, body: { version: 4, acknowledgedWarnings } },
+  ];
+
+  it('kỳ sạch: bấm xác nhận là chốt', async () => {
+    post.mockResolvedValue(ok({}));
+    const onDone = show(ok({ findings: [] }));
+    await enabled();
+    fireEvent.click(confirm());
+    await waitFor(() => {
+      expect(onDone).toHaveBeenCalled();
+    });
+    expect(post).toHaveBeenCalledWith(...sent([]));
+  });
+
+  it('phải đánh dấu từng loại cảnh báo', async () => {
+    post.mockResolvedValue(ok({}));
+    show(ok({ findings: [notEnded, pending] }));
+    expect(await screen.findByText('Kỳ chưa kết thúc (30/11/2026)')).toBeTruthy();
+    expect(screen.getByText('DH-7')).toBeTruthy();
+    expect(screen.getByText('và 2 đơn khác')).toBeTruthy();
+    const [first, second] = screen.getAllByRole('checkbox');
+    fireEvent.click(first as HTMLElement);
+    expect(confirm()).toHaveProperty('disabled', true);
+    fireEvent.click(second as HTMLElement);
+    await enabled();
+    fireEvent.click(confirm());
+    await waitFor(() => {
+      expect(post).toHaveBeenCalledWith(...sent(['PERIOD_NOT_ENDED', 'CORRECTION_PENDING']));
+    });
+  });
+
+  it('còn sự kiện chưa xử lý thì không chốt được', async () => {
+    show(ok({ findings: [{ code: 'EVENTS_UNPROCESSED', severity: 'BLOCKER', count: 2 }] }));
+    expect(await screen.findByText('Sự kiện chưa xử lý xong: 2')).toBeTruthy();
+    expect(confirm()).toHaveProperty('disabled', true);
+  });
+
+  it('cảnh báo mới xuất hiện lúc gửi thì tải lại danh sách', async () => {
+    post.mockResolvedValue(failure(409, 'WARNINGS_NOT_ACKNOWLEDGED'));
+    show(ok({ findings: [] }), ok({ findings: [pending] }));
+    await enabled();
+    fireEvent.click(confirm());
+    expect(await screen.findByText(SETTLEMENT_VI.readinessChanged)).toBeTruthy();
+    expect(await screen.findByText('DH-7')).toBeTruthy();
+    expect(confirm()).toHaveProperty('disabled', true);
+  });
+
+  it('máy chủ bản cũ không có báo cáo thì chốt như trước', async () => {
+    show(failure(404, 'NOT_FOUND'));
+    await enabled();
   });
 });

@@ -67,7 +67,7 @@ public class ApproveCorrectionUseCase {
         var trip = trips.findByIdForUpdate(companyId, row.tripId())
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
 
-        CorrectionPolicy.assertCanDecide(
+        CorrectionPolicy.assertCanApprove(
                 row.status(), row.createdBy(), actorId, trips.isPeriodLocked(companyId, row.tripId()));
 
         assertStillCurrent(companyId, row, trip);

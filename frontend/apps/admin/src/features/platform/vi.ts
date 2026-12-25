@@ -437,6 +437,7 @@ export const PLATFORM_VI = {
       STATEMENT_VERSION_CREATED: 'Tạo phiên bản bảng kê',
       STATEMENT_CUSTOMER_CONFIRMED: 'Ghi nhận khách xác nhận bảng kê',
       PERIOD_CLOSED: 'Chốt kỳ đối soát',
+      PERIOD_WARNINGS_ACKNOWLEDGED: 'Xác nhận việc còn dở khi chốt kỳ',
       PERIOD_REOPEN_REQUESTED: 'Đề nghị mở lại kỳ',
       PERIOD_REOPEN_APPROVED: 'Duyệt mở lại kỳ',
       PERIOD_REOPEN_REJECTED: 'Từ chối mở lại kỳ',

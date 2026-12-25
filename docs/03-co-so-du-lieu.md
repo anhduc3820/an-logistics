@@ -334,12 +334,20 @@ create table settlement.period_discrepancies (   -- thay đổi đến sau khi c
 create index on settlement.period_discrepancies (company_id, status, detected_at);
 create unique index on settlement.period_discrepancies (period_id, order_id) where status = 'OPEN';
 
+create table settlement.pending_corrections (    -- lần sửa số liệu theo sự kiện của dispatch (Đ-71)
+  correction_id uuid primary key, company_id uuid not null, trip_id uuid not null,
+  field text, requested_at timestamptz,         -- trống khi lần sửa có hiệu lực ngay, không qua chờ duyệt
+  state text not null check (state in ('PENDING','APPLIED','REJECTED')),
+  updated_at timestamptz not null default now()
+);
+create index on settlement.pending_corrections (company_id, trip_id) where state = 'PENDING';
+
 -- Khoá kỳ đã chốt (BR-24, Đ-43): order và dispatch ghi theo PeriodClosed, PeriodReopened.
 alter table ordering.orders add column locked_period_ids uuid[] not null default '{}';
 alter table dispatch.trips add column locked_period_ids uuid[] not null default '{}';
 ```
 
-`settlement.trip_snapshots` và `settlement.order_snapshots` là bảng chiếu sự kiện, giữ dữ liệu đến trước `OrderCompleted` để dòng bảng kê ghép đúng dù sự kiện tới theo thứ tự nào (Đ-43; DDL trong migration `V202612111100`).
+`settlement.trip_snapshots` và `settlement.order_snapshots` là bảng chiếu sự kiện, giữ dữ liệu đến trước `OrderCompleted` để dòng bảng kê ghép đúng dù sự kiện tới theo thứ tự nào (Đ-43; DDL trong migration `V202612111100`). `order_snapshots.current_status`, `current_status_at` giữ trạng thái đơn mới nhất; `trip_snapshots.anomaly_codes` giữ mã bất thường của chuyến, không giữ mô tả vì có thể chứa toạ độ (Đ-71).
 
 ### Nhật ký thao tác (`audit`)
 

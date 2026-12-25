@@ -3627,6 +3627,28 @@ paths:
       x-permission:
         allOf:
         - statement.read
+  /api/v1/settlement/periods/{id}/readiness:
+    get:
+      tags:
+      - settlement-controller
+      operationId: readiness
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/PeriodReadiness"
+      x-permission:
+        allOf:
+        - statement.read
   /api/v1/settlement/periods/{id}/lines:
     get:
       tags:
@@ -6991,6 +7013,14 @@ components:
         version:
           type: integer
           format: int64
+        acknowledgedWarnings:
+          type: array
+          items:
+            type: string
+            maxLength: 64
+            minLength: 0
+          maxItems: 20
+          minItems: 0
       required:
       - version
     CloseResult:
@@ -8542,6 +8572,51 @@ components:
         orderCount:
           type: integer
           format: int32
+    Finding:
+      type: object
+      properties:
+        code:
+          type: string
+          enum:
+          - EVENTS_UNPROCESSED
+          - PERIOD_NOT_ENDED
+          - CORRECTION_PENDING
+          - DISCREPANCY_OPEN
+          - TRIP_NOT_COMPLETED
+          - ORDER_NOT_FINAL
+          - TRIP_DATA_ANOMALY
+          - PAPERWORK_MISSING
+          - HANDLED_BY_MISSING
+        severity:
+          type: string
+          enum:
+          - BLOCKER
+          - WARNING
+        count:
+          type: integer
+          format: int64
+        periodEnd:
+          type: string
+          format: date
+        orders:
+          type: array
+          items:
+            $ref: "#/components/schemas/OrderRef"
+    OrderRef:
+      type: object
+      properties:
+        orderId:
+          type: string
+          format: uuid
+        orderCode:
+          type: string
+    PeriodReadiness:
+      type: object
+      properties:
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/Finding"
     LineView:
       type: object
       properties:

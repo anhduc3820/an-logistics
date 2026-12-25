@@ -53,9 +53,21 @@ abstract class LateChangeScenario extends TripScenario {
         return new BilledTrip(orderId, tripId, periodId);
     }
 
+    /** Mã các việc còn dở của kỳ (Đ-71), để xác nhận khi chốt. */
+    protected List<String> findings(Session accountant, UUID periodId) {
+        return as(accountant)
+                .get("/api/v1/settlement/periods/" + periodId + "/readiness")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("findings.code");
+    }
+
+    /** Chốt kỳ, xác nhận mọi việc còn dở. */
     protected void closePeriod(Session accountant, UUID periodId) {
         as(accountant)
-                .body(Map.of("version", periodRowVersion(periodId)))
+                .body(Map.of(
+                        "version", periodRowVersion(periodId), "acknowledgedWarnings", findings(accountant, periodId)))
                 .post("/api/v1/settlement/periods/" + periodId + "/close")
                 .then()
                 .statusCode(200);

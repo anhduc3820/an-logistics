@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-014
-- Status: VERIFIED
+- Status: IMPLEMENTED
 - Created: 2026-12-22
-- Updated: 2026-12-25
+- Updated: 2026-12-26
 - Source: import of docs/improvement-plan (ENG-403, ENG-404, ENG-405, ENG-406, ENG-407)
 - Base commit: c066c00
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: df94bbdc304c
-- Implementation: NOT_STARTED
+- Implementation: DONE
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -121,7 +121,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-014-T01 · Track pending corrections in settlement; allow rejection after closing
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-403](../../improvement-plan/03-engineering-backlog.md#eng-403--track-pending-corrections-in-settlement-allow-rejection-after-closing) · Settlement, dispatch · size M · gate G2
 - Priority: P1
 - Depends on: -
@@ -134,7 +134,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-014-T02 · Readiness report for a period
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-404](../../improvement-plan/03-engineering-backlog.md#eng-404--readiness-report-for-a-period) · Settlement · size M · gate G2
 - Priority: P1
 - Depends on: EP-013-T04, EP-014-T01
@@ -148,7 +148,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-014-T03 · Closing requires acknowledgement of the findings
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-405](../../improvement-plan/03-engineering-backlog.md#eng-405--closing-requires-acknowledgement-of-the-findings) · Settlement · size S · gate G2
 - Priority: P1
 - Depends on: EP-014-T02, EP-022-T02
@@ -161,7 +161,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-014-T04 · Closing dialog in the office
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-406](../../improvement-plan/03-engineering-backlog.md#eng-406--closing-dialog-in-the-office) · Settlement · size S · gate G2
 - Priority: P1
 - Depends on: EP-014-T02
@@ -174,7 +174,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-014-T05 · Readiness: unfinished redeliveries and data anomalies
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-407](../../improvement-plan/03-engineering-backlog.md#eng-407--readiness-unfinished-redeliveries-and-data-anomalies) · Settlement · size M · gate G2
 - Priority: P2
 - Depends on: EP-014-T02
@@ -213,15 +213,26 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
-- Blockers: -
-- Next action: Run `/impl-plan EP-014`, starting with EP-014-T01; meet the conditions of the open findings in section 12
+- Branch: `feat/EP-014-period-readiness`, on top of `feat/EP-015-corrections-clarity`
+- Changed files: see the report
+- Blockers: none; the accountant still has to confirm the rules (DEC-04, DEC-05)
+- Next action: CI of the PR, then `/review-plan EP-014`
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | EP-014-T01 | `./mvnw verify -DskipITs` | PASS | `CorrectionPolicyTest` 15 (TC-403-U1) |
+| 2026-12-26 | EP-014-T01 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `SettlementCloseReopenIT` 9 (TC-403-I1, TC-403-I2), `CorrectionIT` 3 |
+| 2026-12-26 | EP-014-T02 | `./mvnw verify -DskipITs` | PASS | `PeriodReadinessTest` 22 (TC-404-U1) |
+| 2026-12-26 | EP-014-T02 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | TC-404-I1: `BR24_everyKindOfUnfinishedWorkIsFoundInTheData`; `EndpointPermissionIT` |
+| 2026-12-26 | EP-014-T03 | `./mvnw verify -DskipITs` | PASS | `PeriodReadinessTest` (TC-405-U1) |
+| 2026-12-26 | EP-014-T03 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | TC-405-I1: `BR24_closingListsUnfinishedWorkAndRecordsTheAcknowledgement`, `BR24_unprocessedEventBlocksClosing` |
+| 2026-12-26 | EP-014-T04 | `pnpm verify` | PASS | 5 tests of TC-406-U1 in `settlement.test.tsx` |
+| 2026-12-26 | EP-014-T04 | Playwright (PR CI) | CI_PENDING | TC-406-E1 in `settlement.spec.ts` |
+| 2026-12-26 | EP-014-T05 | `./mvnw verify -DskipITs` | PASS | `PeriodReadinessTest` (TC-407-U1) |
+| 2026-12-26 | EP-014-T05 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | TC-407-I1 in `RedeliveryAfterClosingIT` |
+| 2026-12-26 | EP-014-T01 | PR CI: full `./mvnw -B verify` | CI_PENDING | the PR of this branch |
 
 ## 12. Review Findings
 

@@ -22,6 +22,11 @@ export const SETTLEMENT_VI = {
   flags: 'Cờ',
   draftNote: 'Kỳ đang mở: số liệu có thể còn thay đổi.',
   close: 'Chốt kỳ',
+  blockers:
+    'Chưa chốt được: còn dữ liệu đang chờ xử lý. Đợi vài phút rồi mở lại; nếu vẫn còn, báo quản trị.',
+  warnings: 'Còn việc dở. Đánh dấu từng mục để xác nhận vẫn chốt; lần xác nhận được ghi nhật ký.',
+  readinessChanged: 'Tình hình của kỳ vừa thay đổi. Hãy xem lại danh sách dưới đây.',
+  moreOrders: 'và {n} đơn khác',
   closeConfirm: 'Chốt kỳ này? Sau khi chốt, đơn và chuyến trong kỳ không sửa được nữa.',
   confirm: 'Xác nhận',
   cancel: 'Đóng',
@@ -65,6 +70,19 @@ export const SETTLEMENT_VI = {
   yes: 'Có',
   no: 'Không',
 } as const;
+
+/** Việc còn dở của kỳ trước khi chốt (Đ-71). */
+export const READINESS: Partial<Record<string, string>> = {
+  EVENTS_UNPROCESSED: 'Sự kiện chưa xử lý xong',
+  PERIOD_NOT_ENDED: 'Kỳ chưa kết thúc',
+  CORRECTION_PENDING: 'Đơn có lần sửa số liệu chờ duyệt',
+  DISCREPANCY_OPEN: 'Đơn có sai lệch chưa xử lý',
+  TRIP_NOT_COMPLETED: 'Đơn có chuyến chưa hoàn thành',
+  ORDER_NOT_FINAL: 'Đơn đang được giao lại',
+  TRIP_DATA_ANOMALY: 'Đơn có chuyến ghi số liệu bất thường',
+  PAPERWORK_MISSING: 'Đơn chưa có chứng từ gốc ở văn phòng',
+  HANDLED_BY_MISSING: 'Đơn không ghi nhận người bốc xếp',
+};
 
 /** Tên trường của dòng bảng kê khi so hai bản (RPT-02, Đ-68); khoá là tên trường ở máy chủ. */
 export const CHANGED_FIELD: Record<string, string> = {

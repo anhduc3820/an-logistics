@@ -62,6 +62,19 @@ async function openPeriod(page: Page, status: string) {
   await expect(page.getByRole('cell', { name: orderCode })).toBeVisible();
 }
 
+/** Chốt kỳ đang mở trên màn hình. Kỳ chứa hôm nay nên luôn có ít nhất cảnh báo "chưa kết thúc" (Đ-71, TC-406-E1). */
+async function closeOpenPeriod(page: Page) {
+  await page.getByRole('button', { name: 'Chốt kỳ' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Chốt kỳ' });
+  await expect(dialog.getByText(/Kỳ chưa kết thúc/)).toBeVisible();
+  const confirm = dialog.getByRole('button', { name: 'Xác nhận', exact: true });
+  await expect(confirm).toBeDisabled();
+  for (const box of await dialog.getByRole('checkbox').all()) {
+    await box.check();
+  }
+  await confirm.click();
+}
+
 test('chuyến thuê ngoài được nhập bù hiện trên bảng kê với cờ (DSP-05, BR-18)', async ({
   page,
 }) => {
@@ -148,8 +161,7 @@ test('chốt kỳ, sửa bị chặn, mở lại được duyệt, chốt lại 
 }) => {
   await login(page, ACCOUNTANT);
   await openPeriod(page, 'Đang mở');
-  await page.getByRole('button', { name: 'Chốt kỳ' }).click();
-  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await closeOpenPeriod(page);
   await expect(page.getByText('Phiên bản 1').first()).toBeVisible();
 
   await login(page, DISPATCHER);
@@ -185,8 +197,7 @@ test('chốt kỳ, sửa bị chặn, mở lại được duyệt, chốt lại 
 
   await login(page, ACCOUNTANT);
   await openPeriod(page, 'Đang mở');
-  await page.getByRole('button', { name: 'Chốt kỳ' }).click();
-  await page.getByRole('button', { name: 'Xác nhận', exact: true }).click();
+  await closeOpenPeriod(page);
   await expect(page.getByText('Phiên bản 2').first()).toBeVisible();
 });
 
@@ -333,8 +344,13 @@ test('giao lại xong sau khi chốt kỳ hiện thành sai lệch, mở lại k
     },
     201,
   );
+  const readiness = await get(
+    accountant,
+    `/api/v1/settlement/periods/${period?.id ?? ''}/readiness`,
+  );
   await post(accountant, `/api/v1/settlement/periods/${period?.id ?? ''}/close`, {
     version: period?.version,
+    acknowledgedWarnings: (readiness.findings as { code: string }[]).map((f) => f.code),
   });
   await backfillTrip(dispatcher, second.id as string);
 

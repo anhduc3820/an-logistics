@@ -1,10 +1,11 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import { formatDate, getStatusMeta, SETTLEMENT_PERIOD_STATUS } from '@tms/domain';
 import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
-import { Alert, Button, Drawer, Popconfirm, Space, Spin, Tag } from 'antd';
+import { Alert, Button, Drawer, Space, Spin, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { ClosePeriodDialog } from './ClosePeriodDialog';
 import { ExportBar } from './ExportBar';
 import { LinesTable } from './LinesTable';
 import { CustomerConfirmDialog, ReopenDialog } from './PeriodDialogs';
@@ -19,7 +20,8 @@ export function PeriodDrawer({
   readonly onClose: () => void;
 }) {
   const queryClient = useQueryClient();
-  const [dialog, setDialog] = useState<'reopen' | 'confirm'>();
+  const [conflict, setConflict] = useState(false);
+  const [dialog, setDialog] = useState<'close' | 'reopen' | 'confirm'>();
   const detail = useQuery({
     queryKey: ['settlement-period', periodId],
     queryFn: async () =>
@@ -44,18 +46,7 @@ export function PeriodDrawer({
     }
   };
 
-  const close = useMutation({
-    mutationFn: async () =>
-      unwrapResponse(
-        await api.POST('/api/v1/settlement/periods/{id}/close', {
-          params: { path: { id: periodId } },
-          body: { version: period?.version ?? 0 },
-        }),
-      ),
-    onSuccess: reload,
-  });
-  const failed = close.error ?? detail.error;
-  const problem = failed instanceof ApiError ? failed.problem : null;
+  const problem = detail.error instanceof ApiError ? detail.error.problem : null;
   const meta = getStatusMeta(SETTLEMENT_PERIOD_STATUS, period?.status);
 
   return (
@@ -91,18 +82,14 @@ export function PeriodDrawer({
           <Space wrap>
             {period.status === 'OPEN' ? (
               <Can permission="period.close">
-                <Popconfirm
-                  title={SETTLEMENT_VI.closeConfirm}
-                  okText={SETTLEMENT_VI.confirm}
-                  cancelText={SETTLEMENT_VI.cancel}
-                  onConfirm={() => {
-                    close.mutate();
+                <Button
+                  type="primary"
+                  onClick={() => {
+                    setDialog('close');
                   }}
                 >
-                  <Button type="primary" loading={close.isPending}>
-                    {SETTLEMENT_VI.close}
-                  </Button>
-                </Popconfirm>
+                  {SETTLEMENT_VI.close}
+                </Button>
               </Can>
             ) : null}
             {period.status === 'CLOSED' ? (
@@ -134,6 +121,20 @@ export function PeriodDrawer({
           </Can>
           <LinesTable lines={detail.data?.lines ?? []} loading={detail.isFetching} />
           <VersionsPanel periodId={periodId} />
+          {dialog === 'close' ? (
+            <ClosePeriodDialog
+              periodId={periodId}
+              version={period.version ?? 0}
+              onClose={() => {
+                setDialog(undefined);
+              }}
+              onDone={reload}
+              onConflict={() => {
+                setDialog(undefined);
+                setConflict(true);
+              }}
+            />
+          ) : null}
           {dialog === 'reopen' ? (
             <ReopenDialog
               period={period}
@@ -157,12 +158,12 @@ export function PeriodDrawer({
         <Spin />
       )}
       <VersionConflictModal
-        open={problem?.code === 'VERSION_CONFLICT'}
+        open={conflict}
         onCancel={() => {
-          close.reset();
+          setConflict(false);
         }}
         onReload={() => {
-          close.reset();
+          setConflict(false);
           reload();
         }}
       />

@@ -51,11 +51,12 @@ class ProblemDetailsFactoryTest {
         assertThat(ErrorCode.NOT_FOUND.status()).isEqualTo(404);
         assertThat(ErrorCode.WARNINGS_NOT_ACKNOWLEDGED.status()).isEqualTo(409);
         assertThat(ErrorCode.REASON_REQUIRED.status()).isEqualTo(422);
+        assertThat(ErrorCode.PERIOD_NOT_READY.status()).isEqualTo(422);
         assertThat(ErrorCode.LAST_USER_MANAGER.status()).isEqualTo(422);
         assertThat(ErrorCode.APP_VERSION_UNSUPPORTED.status()).isEqualTo(426);
         assertThat(ErrorCode.RATE_LIMITED.status()).isEqualTo(429);
         assertThat(ErrorCode.INTERNAL_ERROR.status()).isEqualTo(500);
         assertThat(ErrorCode.SERVICE_UNAVAILABLE.status()).isEqualTo(503);
-        assertThat(ErrorCode.values()).hasSize(22);
+        assertThat(ErrorCode.values()).hasSize(23);
     }
 }

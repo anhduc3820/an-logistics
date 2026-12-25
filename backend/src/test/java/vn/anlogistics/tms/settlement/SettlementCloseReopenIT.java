@@ -4,9 +4,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasItems;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,6 +20,7 @@ import org.springframework.dao.DataAccessException;
 import vn.anlogistics.tms.ConcurrentTransactions;
 import vn.anlogistics.tms.dispatch.application.ApproveCorrectionUseCase;
 import vn.anlogistics.tms.settlement.application.ClosePeriodUseCase;
+import vn.anlogistics.tms.settlement.infrastructure.PeriodReadinessStore;
 import vn.anlogistics.tms.shared.Actor;
 
 /** P15-T03: chốt kỳ có phiên bản bất biến, khoá đơn/chuyến, mở lại kỳ và so sánh phiên bản (RPT-02, BR-24, BR-25). */
@@ -24,6 +28,9 @@ class SettlementCloseReopenIT extends LateChangeScenario {
 
     @Autowired
     ClosePeriodUseCase closePeriod;
+
+    @Autowired
+    PeriodReadinessStore readiness;
 
     @Autowired
     ApproveCorrectionUseCase approveCorrection;
@@ -58,7 +65,7 @@ class SettlementCloseReopenIT extends LateChangeScenario {
 
         // Chốt kỳ lần 1 -> phiên bản 1
         String v1Checksum = as(accountant)
-                .body(Map.of("version", 0))
+                .body(Map.of("version", 0, "acknowledgedWarnings", findings(accountant, periodId)))
                 .post("/api/v1/settlement/periods/" + periodId + "/close")
                 .then()
                 .statusCode(200)
@@ -218,7 +225,7 @@ class SettlementCloseReopenIT extends LateChangeScenario {
                 .single();
 
         as(accountant)
-                .body(Map.of("version", openVersion))
+                .body(Map.of("version", openVersion, "acknowledgedWarnings", findings(accountant, periodId)))
                 .post("/api/v1/settlement/periods/" + periodId + "/close")
                 .then()
                 .statusCode(200)
@@ -251,10 +258,12 @@ class SettlementCloseReopenIT extends LateChangeScenario {
     void BR24_T07_correctionApprovedWhileThePeriodClosesDoesNotChangeTheClosedLine() {
         var accountant = login("ACCOUNTANT");
         var pending = tripWithPendingCorrection();
+        var acknowledged = findings(accountant, pending.periodId());
 
         try (var parallel = new ConcurrentTransactions(jdbc, transactionManager)) {
             var closing = parallel.start(
-                    actor(accountant), () -> closePeriod.handle(new ClosePeriodUseCase.Command(pending.periodId(), 0)));
+                    actor(accountant),
+                    () -> closePeriod.handle(new ClosePeriodUseCase.Command(pending.periodId(), 0, acknowledged)));
             closing.awaitWorked();
             as(accountant)
                     .body(Map.of("version", 0))
@@ -275,6 +284,7 @@ class SettlementCloseReopenIT extends LateChangeScenario {
     void BR24_T07_periodClosedWhileACorrectionIsApprovedKeepsTheClosedLine() {
         var accountant = login("ACCOUNTANT");
         var pending = tripWithPendingCorrection();
+        var acknowledged = findings(accountant, pending.periodId());
 
         try (var parallel = new ConcurrentTransactions(jdbc, transactionManager)) {
             var approving = parallel.start(
@@ -283,7 +293,7 @@ class SettlementCloseReopenIT extends LateChangeScenario {
                             new ApproveCorrectionUseCase.Command(pending.correctionId(), 0, null)));
             approving.awaitWorked();
             as(accountant)
-                    .body(Map.of("version", 0))
+                    .body(Map.of("version", 0, "acknowledgedWarnings", acknowledged))
                     .post("/api/v1/settlement/periods/" + pending.periodId() + "/close")
                     .then()
                     .statusCode(200);
@@ -320,6 +330,7 @@ class SettlementCloseReopenIT extends LateChangeScenario {
                 .body("status", equalTo("PENDING_APPROVAL"))
                 .extract()
                 .path("id");
+        awaitListeners(UUID.fromString(correctionId));
         return new PendingCorrection(
                 billed.orderId(),
                 tripId,
@@ -404,6 +415,184 @@ class SettlementCloseReopenIT extends LateChangeScenario {
                 .asString()
                 .startsWith("OPEN v")
                 .contains("totalKm");
+    }
+
+    /** TC-404-I1, TC-405-I1: lần sửa chờ duyệt hiện trong báo cáo; chốt phải xác nhận và có nhật ký (BR-24, Đ-71). */
+    @Test
+    void BR24_closingListsUnfinishedWorkAndRecordsTheAcknowledgement() {
+        var accountant = login("ACCOUNTANT");
+        var pending = tripWithPendingCorrection();
+        String close = "/api/v1/settlement/periods/" + pending.periodId() + "/close";
+
+        as(accountant)
+                .get("/api/v1/settlement/periods/" + pending.periodId() + "/readiness")
+                .then()
+                .statusCode(200)
+                .body("findings.code", hasItems("PERIOD_NOT_ENDED", "CORRECTION_PENDING"))
+                .body("findings.find { it.code == 'CORRECTION_PENDING' }.orders.orderId", hasItem(pending.orderId()));
+        as(accountant)
+                .body(Map.of("version", 0))
+                .post(close)
+                .then()
+                .statusCode(409)
+                .body("code", equalTo("WARNINGS_NOT_ACKNOWLEDGED"))
+                .body("warnings.code", hasItem("CORRECTION_PENDING"));
+        assertThat(periodRowVersion(pending.periodId())).isZero();
+
+        closePeriod(accountant, pending.periodId());
+
+        awaitListeners(pending.periodId());
+        assertThat(jdbc.sql("""
+                                select after::text from audit.audit_log
+                                where action = 'PERIOD_WARNINGS_ACKNOWLEDGED' and entity_id = :id""")
+                        .param("id", pending.periodId())
+                        .query(String.class)
+                        .single())
+                .contains("CORRECTION_PENDING", "PERIOD_NOT_ENDED");
+    }
+
+    /** TC-404-I1: mỗi loại việc còn dở đọc đúng từ bảng của settlement và nêu đúng đơn (BR-24, Đ-71). */
+    @Test
+    void BR24_everyKindOfUnfinishedWorkIsFoundInTheData() {
+        var accountant = login("ACCOUNTANT");
+        var pending = tripWithPendingCorrection();
+        UUID order = UUID.fromString(pending.orderId());
+        readiness.addTripAnomaly(company(), pending.tripId(), "CLOCK_SKEW", Instant.now());
+        readiness.saveOrderStatus(company(), order, "PLANNED", Instant.now().plusSeconds(60), Instant.now());
+        jdbc.sql("update settlement.order_snapshots set trip_ids = trip_ids || :other where order_id = :id")
+                .param("other", UUID.randomUUID())
+                .param("id", order)
+                .update();
+        jdbc.sql("""
+                        update settlement.statement_lines
+                        set data = data || '{"factFlags": ["handled_by_missing"], "paperworkStatus": "NOT_COLLECTED"}'
+                        where order_id = :id""").param("id", order).update();
+        jdbc.sql("""
+                        insert into settlement.period_discrepancies
+                          (company_id, period_id, period_version, order_id, source_event_id, source_event_type,
+                           changed_fields, line_checksum, detected_at)
+                        values (:company, :period, 1, :id, :id, 'x', '[]', 'x', now())""")
+                .param("company", company())
+                .param("period", pending.periodId())
+                .param("id", order)
+                .update();
+
+        var report = as(accountant)
+                .get("/api/v1/settlement/periods/" + pending.periodId() + "/readiness")
+                .then()
+                .statusCode(200)
+                .body(
+                        "findings.code",
+                        equalTo(List.of(
+                                "PERIOD_NOT_ENDED",
+                                "CORRECTION_PENDING",
+                                "DISCREPANCY_OPEN",
+                                "TRIP_NOT_COMPLETED",
+                                "ORDER_NOT_FINAL",
+                                "TRIP_DATA_ANOMALY",
+                                "PAPERWORK_MISSING",
+                                "HANDLED_BY_MISSING")));
+        // mỗi loại theo đơn phải nêu được đơn để mở (T02-AC2)
+        for (int i = 1; i < 8; i++) {
+            report.body("findings[" + i + "].orders.orderId", equalTo(List.of(pending.orderId())));
+        }
+    }
+
+    /** TC-405-I1: sự kiện của settlement còn kẹt thì không ai chốt được, kể cả khi xác nhận. */
+    @Test
+    void BR24_unprocessedEventBlocksClosing() {
+        var accountant = login("ACCOUNTANT");
+        var pending = tripWithPendingCorrection();
+        UUID stuck = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into shared.event_publication
+                          (id, listener_id, event_type, serialized_event, publication_date, status, completion_attempts)
+                        values (:id, 'vn.anlogistics.tms.settlement.application.KiemThu.on', 'x', '{}', now(), 'FAILED', 99)""").param("id", stuck).update();
+        try {
+            as(accountant)
+                    .body(Map.of("version", 0, "acknowledgedWarnings", findings(accountant, pending.periodId())))
+                    .post("/api/v1/settlement/periods/" + pending.periodId() + "/close")
+                    .then()
+                    .statusCode(422)
+                    .body("code", equalTo("PERIOD_NOT_READY"))
+                    .body("errors.code", hasItem("EVENTS_UNPROCESSED"));
+        } finally {
+            jdbc.sql("delete from shared.event_publication where id = :id")
+                    .param("id", stuck)
+                    .update();
+        }
+    }
+
+    /** TC-403-I2: sau khi chốt, duyệt vẫn bị chặn nhưng từ chối được, và kỳ hết lần sửa chờ (BR-22, Đ-71). */
+    @Test
+    void BR22_pendingCorrectionCanBeRejectedAfterClosing() {
+        var accountant = login("ACCOUNTANT");
+        var pending = tripWithPendingCorrection();
+        closePeriod(accountant, pending.periodId());
+        awaitListeners(pending.periodId());
+
+        as(accountant)
+                .body(Map.of("version", 0))
+                .post("/api/v1/corrections/" + pending.correctionId() + "/approve")
+                .then()
+                .statusCode(422)
+                .body("code", equalTo("PERIOD_CLOSED"));
+        as(accountant)
+                .body(Map.of("version", 0, "decisionNote", "Kỳ đã chốt"))
+                .post("/api/v1/corrections/" + pending.correctionId() + "/reject")
+                .then()
+                .statusCode(200)
+                .body("status", equalTo("REJECTED"));
+        awaitListeners(pending.correctionId());
+
+        assertThat(findings(accountant, pending.periodId())).doesNotContain("CORRECTION_PENDING");
+    }
+
+    /** TC-403-I1: thứ tự sự kiện nào cũng ra trạng thái cuối. TC-407-U1: trạng thái đơn cũ không đè trạng thái mới. */
+    @Test
+    void BR24_readinessStateDoesNotDependOnTheOrderOfEvents() {
+        for (String last : List.of("APPLIED", "REJECTED")) {
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            saveCorrection(first, "PENDING");
+            saveCorrection(first, last);
+            saveCorrection(second, last);
+            saveCorrection(second, "PENDING");
+            assertThat(List.of(correctionState(first), correctionState(second))).containsOnly(last);
+        }
+
+        UUID order = UUID.randomUUID();
+        var now = Instant.now();
+        readiness.saveOrderStatus(company(), order, "PLANNED", now, now);
+        readiness.saveOrderStatus(company(), order, "FAILED", now.minusSeconds(60), now);
+        assertThat(jdbc.sql("select current_status from settlement.order_snapshots where order_id = :id")
+                        .param("id", order)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("PLANNED");
+
+        UUID trip = UUID.randomUUID();
+        for (String code : List.of("CLOCK_SKEW", "CLOCK_SKEW", "OTHER")) {
+            readiness.addTripAnomaly(company(), trip, code, now);
+        }
+        assertThat(jdbc.sql(
+                                "select array_to_string(anomaly_codes, ',') from settlement.trip_snapshots where trip_id = :id")
+                        .param("id", trip)
+                        .query(String.class)
+                        .single())
+                .isEqualTo("CLOCK_SKEW,OTHER");
+    }
+
+    private void saveCorrection(UUID id, String state) {
+        readiness.saveCorrectionState(
+                company(), id, UUID.randomUUID(), "ODOMETER_END", Instant.now(), state, Instant.now());
+    }
+
+    private String correctionState(UUID id) {
+        return jdbc.sql("select state from settlement.pending_corrections where correction_id = :id")
+                .param("id", id)
+                .query(String.class)
+                .single();
     }
 
     private Actor actor(Session accountant) {

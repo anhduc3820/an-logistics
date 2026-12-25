@@ -174,11 +174,17 @@ public final class CorrectionPolicy {
         };
     }
 
-    public static void assertCanDecide(
+    /** Duyệt làm đổi số liệu nên bị chặn khi kỳ đã chốt. */
+    public static void assertCanApprove(
             CorrectionStatus currentStatus, UUID createdBy, UUID actorUserId, boolean periodLocked) {
         if (periodLocked) {
             throw new BusinessRuleViolation(ErrorCode.PERIOD_CLOSED);
         }
+        assertCanReject(currentStatus, createdBy, actorUserId);
+    }
+
+    /** Từ chối không đổi số liệu nào nên kỳ đã chốt vẫn làm được; nếu không, lần sửa treo mãi (Đ-71). */
+    public static void assertCanReject(CorrectionStatus currentStatus, UUID createdBy, UUID actorUserId) {
         if (currentStatus != CorrectionStatus.PENDING_APPROVAL) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
