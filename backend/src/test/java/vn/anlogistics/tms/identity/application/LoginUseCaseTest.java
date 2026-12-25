@@ -26,6 +26,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.mockito.ArgumentCaptor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.anlogistics.tms.identity.domain.ClientType;
 import vn.anlogistics.tms.identity.infrastructure.CasbinRuleStore;
@@ -33,8 +35,10 @@ import vn.anlogistics.tms.identity.infrastructure.LoginRateLimiter;
 import vn.anlogistics.tms.identity.infrastructure.SecurityProperties;
 import vn.anlogistics.tms.identity.infrastructure.UserAuthStore;
 import vn.anlogistics.tms.identity.infrastructure.UserSessionStore;
+import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
+import vn.anlogistics.tms.shared.events.identity.AccountLocked;
 
 class LoginUseCaseTest {
 
@@ -42,11 +46,14 @@ class LoginUseCaseTest {
     private static final UUID COMPANY_ID = UUID.fromString("00000000-0000-7000-8000-000000000001");
     private static final UUID USER_ID = UUID.fromString("00000000-0000-7000-8000-000000000010");
 
+    private static final LoginRateLimiter.Source SOURCE = new LoginRateLimiter.Source(USER_ID, "127.0.0.1", "hash");
+
     private LoginRateLimiter rateLimiter;
     private UserAuthStore authStore;
     private CasbinRuleStore rules;
     private UserSessionStore sessionStore;
     private PasswordEncoder passwordEncoder;
+    private ApplicationEventPublisher events;
     private LoginUseCase useCase;
 
     @BeforeEach
@@ -56,10 +63,19 @@ class LoginUseCaseTest {
         rules = mock(CasbinRuleStore.class);
         sessionStore = mock(UserSessionStore.class);
         passwordEncoder = mock(PasswordEncoder.class);
+        events = mock(ApplicationEventPublisher.class);
         var props = new SecurityProperties(
-                5, Duration.ofMinutes(15), 20, Duration.ofHours(8), Duration.ofDays(30), Duration.ofMinutes(5));
+                5, 50, Duration.ofMinutes(15), 20, Duration.ofHours(8), Duration.ofDays(30), Duration.ofMinutes(5));
         useCase = new LoginUseCase(
-                rateLimiter, authStore, rules, sessionStore, passwordEncoder, props, Clock.fixed(NOW, ZoneOffset.UTC));
+                rateLimiter,
+                authStore,
+                rules,
+                sessionStore,
+                passwordEncoder,
+                props,
+                events,
+                UUID::randomUUID,
+                Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -87,17 +103,49 @@ class LoginUseCaseTest {
         verify(authStore).recordFailedLogin(USER_ID, 1, null, NOW);
     }
 
+    /** TC-503-U1: hết lượt của một địa chỉ chỉ chặn địa chỉ đó, kể cả khi mật khẩu đúng; tài khoản không bị khoá. */
     @Test
-    void fifthFailedLoginLocksAccountFor15Minutes() {
+    void blockedAddressIsRefusedWithoutLockingTheAccount() {
         when(authStore.findByPhoneForUpdate("+84901234568")).thenReturn(Optional.of(activeUser(4, null)));
+        when(passwordEncoder.matches("good", "hash")).thenReturn(true);
+        when(rateLimiter.isBlocked(SOURCE)).thenReturn(true);
+
+        assertThatThrownBy(() -> useCase.handle(command("0901234568", "good")))
+                .isInstanceOf(BusinessRuleViolation.class)
+                .extracting(ex -> ((BusinessRuleViolation) ex).code())
+                .isEqualTo(ErrorCode.UNAUTHENTICATED);
+
+        verify(passwordEncoder, times(1)).matches(any(), any());
+        verify(rateLimiter, never()).recordFailure(any());
+        verify(authStore, never()).recordFailedLogin(any(), anyInt(), any(), any());
+        verify(events, never()).publishEvent(any(Object.class));
+    }
+
+    /** TC-503-U1: hết lượt chung của tài khoản thì khoá 15 phút, ghi nhật ký và báo quản trị (Đ-72). */
+    @Test
+    void exhaustedAccountIsLockedFor15MinutesAndAnnounced() {
+        when(authStore.findByPhoneForUpdate("+84901234568")).thenReturn(Optional.of(activeUser(49, null)));
         when(passwordEncoder.matches("bad", "hash")).thenReturn(false);
+        when(rateLimiter.recordFailure(SOURCE)).thenReturn(true);
+        var until = NOW.plus(Duration.ofMinutes(15));
 
         assertThatThrownBy(() -> useCase.handle(command("0901234568", "bad")))
                 .isInstanceOf(BusinessRuleViolation.class)
                 .extracting(ex -> ((BusinessRuleViolation) ex).code())
                 .isEqualTo(ErrorCode.UNAUTHENTICATED);
 
-        verify(authStore).recordFailedLogin(USER_ID, 5, NOW.plus(Duration.ofMinutes(15)), NOW);
+        verify(authStore).recordFailedLogin(USER_ID, 50, until, NOW);
+        var published = ArgumentCaptor.forClass(Object.class);
+        verify(events, times(2)).publishEvent(published.capture());
+        assertThat(published.getAllValues())
+                .anySatisfy(e -> assertThat(e).isInstanceOfSatisfying(AccountLocked.class, locked -> {
+                    assertThat(locked.userId()).isEqualTo(USER_ID);
+                    assertThat(locked.lockedUntil()).isEqualTo(until);
+                }))
+                .anySatisfy(e -> assertThat(e)
+                        .isInstanceOfSatisfying(
+                                AuditRecord.class,
+                                audit -> assertThat(audit.action()).isEqualTo("ACCOUNT_LOCKED")));
     }
 
     @Test
@@ -159,6 +207,7 @@ class LoginUseCaseTest {
         assertThat(result.roles()).containsExactly("DRIVER");
         assertThat(result.permissions()).containsExactly("driver.self");
         verify(authStore).recordSuccessfulLogin(USER_ID, NOW);
+        verify(rateLimiter).recordSuccess(SOURCE);
         verify(sessionStore)
                 .record(
                         eq("sess-1"),

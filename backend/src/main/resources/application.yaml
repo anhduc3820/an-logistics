@@ -58,6 +58,7 @@ tms:
   # Ngưỡng bảo mật là cấu hình môi trường, không nằm trong bảng settings (Đ-12, tab 7)
   security:
     max-failed-logins: ${TMS_SECURITY_MAX_FAILED_LOGINS:5}
+    max-failed-logins-per-account: ${TMS_SECURITY_MAX_FAILED_LOGINS_PER_ACCOUNT:50}
     lock-duration: ${TMS_SECURITY_LOCK_DURATION:PT15M}
     login-rate-limit-per-minute: ${TMS_SECURITY_LOGIN_RATE_LIMIT:20}
     web-session-timeout: ${TMS_SECURITY_WEB_SESSION_TIMEOUT:PT8H}

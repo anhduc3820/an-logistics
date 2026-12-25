@@ -65,6 +65,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-69 | Ngưỡng duyệt sửa số liệu tính cộng dồn; đổi ngày nghiệp vụ phải duyệt; tìm chuyến không có giờ dự kiến (2026-12-25) | 2, 4 | Chốt · đã gộp, kế toán chưa xác nhận |
 | Đ-70 | Bảng kê nói rõ km chung của chuyến, người bốc xếp không ghi nhận, tham số ảnh hưởng kỳ đang mở (2026-12-25) | 2, 4 | Chốt · đã gộp |
 | Đ-71 | Việc còn dở trước khi chốt kỳ: báo cáo, xác nhận từng loại, từ chối lần sửa sau khi chốt (2026-12-26) | 2, 3, 4 | Chốt · đã gộp, kế toán chưa xác nhận |
+| Đ-72 | Siết đăng nhập, mã phiên, khoá chống gửi trùng và cỡ yêu cầu (2026-12-26) | 4, 7 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -534,7 +535,7 @@ Danh sách khoá được khai báo trong mã (kiểu dữ liệu, giới hạn,
 | `order.recurring_lead_days` | 1 | ORD-06 (Đ-49) |
 | `tracking_link.expire_days` | 7 | TRK-04 (Đ-47) |
 
-Các ngưỡng bảo mật (khoá sau 5 lần sai trong 15 phút, 20 lần đăng nhập mỗi phút mỗi IP, phiên web 8 giờ, phiên tài xế 30 ngày) **không** nằm trong bảng này mà là cấu hình môi trường. Lý do: đây là kiểm soát bảo mật, không phải tham số nghiệp vụ, và không nên để ai hạ được qua giao diện quản trị.
+Các ngưỡng bảo mật (chặn một địa chỉ sau 5 lần sai và khoá tài khoản sau 50 lần sai trong 15 phút (Đ-72), 20 lần đăng nhập mỗi phút mỗi IP, phiên web 8 giờ, phiên tài xế 30 ngày) **không** nằm trong bảng này mà là cấu hình môi trường. Lý do: đây là kiểm soát bảo mật, không phải tham số nghiệp vụ, và không nên để ai hạ được qua giao diện quản trị.
 
 ## Đ-13. DDL `shared`, `identity`, `settings`, `notification`
 
@@ -582,7 +583,7 @@ create table identity.user_branches (    -- không có dòng nào = thấy mọi
 );
 -- phiên theo thiết bị để quản trị xem và thu hồi (tab 7). Bảng kỹ thuật, dọn sau 90 ngày
 create table identity.user_sessions (
-  session_primary_id text primary key,   -- khớp PRIMARY_ID của shared.spring_session; SESSION_ID đổi sau đăng nhập
+  session_hash text primary key,         -- SHA-256 (hex) của mã phiên; bản đầu tên session_primary_id và giữ mã thật (Đ-72)
                                          -- (chống session fixation), còn PRIMARY_ID thì giữ nguyên
   company_id uuid not null,
   user_id uuid not null references identity.users(id),
@@ -2369,3 +2370,14 @@ create index ix_undelivered_events_resolution
 4. Kỳ đã chốt: duyệt lần sửa vẫn bị chặn (`PERIOD_CLOSED`), từ chối thì được, vì từ chối không đổi số liệu nào.
 5. `settlement` không đọc `dispatch`, `order` hay `execution`: trạng thái lần sửa, trạng thái đơn và mã bất thường tới bằng sự kiện. Đơn và chuyến có trước bản này không có dữ liệu đó nên không sinh cảnh báo.
 6. **Phát hành:** máy chủ và web văn phòng triển khai cùng lúc. Web bản cũ không xác nhận được cảnh báo nên không chốt được kỳ còn việc dở.
+
+## Đ-72. Siết đăng nhập, mã phiên, khoá chống gửi trùng và cỡ yêu cầu (2026-12-26)
+
+**Vênh:** ai biết số điện thoại cũng khoá được tài xế bằng vài lần gõ sai. `user_sessions` và API danh sách phiên giữ mã phiên dùng được. Máy chủ dừng giữa chừng thì khoá chống gửi trùng bị giữ 24 giờ. Proxy không giới hạn thân yêu cầu (ENG-503, 509, 510, 511; EP-027).
+
+**Chốt (ngưỡng ở mục 1 và rủi ro ở mục 3: chủ dự án, 2026-12-25):**
+
+1. **Đăng nhập.** Đếm lần sai trong `shared.rate_limit_buckets`: 5 lần/15 phút cho mỗi cặp tài khoản và địa chỉ thì chặn cặp đó; 50 lần/15 phút cho mỗi tài khoản thì khoá tài khoản 15 phút, ghi nhật ký và báo quản trị. Trả lời khi bị chặn giống hệt khi sai mật khẩu. Đăng nhập đúng xoá bộ đếm của cặp; đặt mật khẩu mới thì mọi địa chỉ được đếm lại từ đầu. Ngưỡng là cấu hình môi trường: `TMS_SECURITY_MAX_FAILED_LOGINS`, `TMS_SECURITY_MAX_FAILED_LOGINS_PER_ACCOUNT`, `TMS_SECURITY_LOCK_DURATION`. `users.failed_login_count` chỉ còn để tham khảo.
+2. **Mã phiên.** `identity.user_sessions` khoá theo SHA-256 của mã phiên. Migration băm các dòng đang có trong một bước vì chưa có bản production. Nhật ký cũ không sửa được; mã trong đó đã bị thu hồi. **Còn lại:** `shared.spring_session` là bảng của thư viện và vẫn giữ mã thật, nên bản sao lưu chỉ được bảo vệ bằng mã hoá.
+3. **Khoá chống gửi trùng.** Khoá chưa có phản hồi quá 5 phút thì yêu cầu gửi lại cùng thân được lấy lại khoá, đúng một lần. Yêu cầu đầu nếu chỉ chạy chậm thì không ghi đè được phản hồi. **Rủi ro chấp nhận:** yêu cầu đầu đã ghi xong rồi máy chủ mới dừng thì lần gửi lại có thể tạo thêm một bản ghi.
+4. **Cỡ yêu cầu.** Caddy trả `413` cho thân quá 2 MB ở `/api/*`. Ứng dụng tài xế coi `413` là bị từ chối và chia nhỏ lô. Thân gửi theo từng khúc, không khai độ dài, có thể tới ứng dụng một phần rồi bị cắt ở 2 MB.

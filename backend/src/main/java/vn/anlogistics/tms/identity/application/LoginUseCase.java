@@ -2,12 +2,15 @@ package vn.anlogistics.tms.identity.application;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,13 +23,16 @@ import vn.anlogistics.tms.identity.infrastructure.TmsUserPrincipal;
 import vn.anlogistics.tms.identity.infrastructure.UserAuthStore;
 import vn.anlogistics.tms.identity.infrastructure.UserSessionStore;
 import vn.anlogistics.tms.shared.ActorPrincipal;
+import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
+import vn.anlogistics.tms.shared.IdGenerator;
+import vn.anlogistics.tms.shared.events.identity.AccountLocked;
 import vn.anlogistics.tms.shared.security.PublicEndpoint;
 
 /**
- * PLT-01: đăng nhập bằng số điện thoại ({@code +84...}) và mật khẩu Argon2id; chống dò mật khẩu 5 lần/15 phút và
- * Bucket4j 20 lần/phút/IP; cùng một thông báo cho mọi trường hợp sai (tab 7, ADR-07, Đ-12).
+ * PLT-01: đăng nhập bằng số điện thoại ({@code +84...}) và mật khẩu Argon2id; chống dò mật khẩu theo cặp tài khoản
+ * và địa chỉ, theo tài khoản và theo địa chỉ; cùng một thông báo cho mọi trường hợp sai (tab 7, ADR-07, Đ-72).
  */
 @Component
 public class LoginUseCase {
@@ -60,6 +66,8 @@ public class LoginUseCase {
     private final UserSessionStore sessionStore;
     private final PasswordEncoder passwordEncoder;
     private final SecurityProperties properties;
+    private final ApplicationEventPublisher events;
+    private final IdGenerator ids;
     private final Clock clock;
     /** Băm bằng chính encoder đang dùng, để lần tính giả tốn đúng bằng lần tính thật. */
     private final String dummyHash;
@@ -71,6 +79,8 @@ public class LoginUseCase {
             UserSessionStore sessionStore,
             PasswordEncoder passwordEncoder,
             SecurityProperties properties,
+            ApplicationEventPublisher events,
+            IdGenerator ids,
             Clock clock) {
         this.rateLimiter = rateLimiter;
         this.authStore = authStore;
@@ -78,6 +88,8 @@ public class LoginUseCase {
         this.sessionStore = sessionStore;
         this.passwordEncoder = passwordEncoder;
         this.properties = properties;
+        this.events = events;
+        this.ids = ids;
         this.clock = clock;
         this.dummyHash = passwordEncoder.encode(UUID.randomUUID().toString());
     }
@@ -109,13 +121,23 @@ public class LoginUseCase {
             throw refuseAfterOneHash(command.password());
         }
 
+        var source = new LoginRateLimiter.Source(user.id(), command.clientIp(), user.passwordHash());
+        if (rateLimiter.isBlocked(source)) {
+            log.warn("Blocked login for user {}: too many failures from one address", user.id());
+            throw refuseAfterOneHash(command.password());
+        }
+
         if (!passwordEncoder.matches(orEmpty(command.password()), user.passwordHash())) {
-            int nextFailed = user.failedLoginCount() + 1;
-            var lockedUntil = nextFailed >= properties.maxFailedLogins() ? now.plus(properties.lockDuration()) : null;
-            authStore.recordFailedLogin(user.id(), nextFailed, lockedUntil, now);
+            boolean exhausted = rateLimiter.recordFailure(source);
+            var lockedUntil = exhausted ? now.plus(properties.lockDuration()) : null;
+            authStore.recordFailedLogin(user.id(), user.failedLoginCount() + 1, lockedUntil, now);
+            if (lockedUntil != null) {
+                announceLock(user, lockedUntil, now);
+            }
             throw invalidCredentials();
         }
 
+        rateLimiter.recordSuccess(source);
         authStore.recordSuccessfulLogin(user.id(), now);
         var roles = rules.rolesOfUser(user.companyId(), user.id());
         var permissions = authStore.implicitPermissions(user.companyId(), user.id());
@@ -143,6 +165,19 @@ public class LoginUseCase {
                 permissions,
                 timeout,
                 new TmsUserPrincipal(user.id(), user.companyId(), roles, command.sessionPrimaryId()));
+    }
+
+    private void announceLock(UserAuthStore.AuthUserRow user, Instant lockedUntil, Instant now) {
+        events.publishEvent(new AccountLocked(ids.newId(), now, user.companyId(), user.id(), lockedUntil));
+        events.publishEvent(new AuditRecord(
+                user.companyId(),
+                "ACCOUNT_LOCKED",
+                "User",
+                user.id(),
+                null,
+                Map.of("lockedUntil", lockedUntil),
+                null,
+                null));
     }
 
     /** Vẫn tính băm một lần: trả lời nhanh hơn sẽ cho biết số điện thoại nào có tài khoản dùng được (Đ-67). */

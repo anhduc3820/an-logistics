@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-027
-- Status: VERIFIED
+- Status: IMPLEMENTED
 - Created: 2026-12-22
-- Updated: 2026-12-25
+- Updated: 2026-12-26
 - Source: import of docs/improvement-plan (ENG-503, ENG-509, ENG-510, ENG-511)
 - Base commit: c066c00
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 8b123c66fab3
-- Implementation: NOT_STARTED
+- Implementation: DONE
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -104,7 +104,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-027-T01 · Count failed logins per source before locking the account
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-503](../../improvement-plan/03-engineering-backlog.md#eng-503--count-failed-logins-per-source-before-locking-the-account) · Identity · size M · gate G4
 - Priority: P2
 - Depends on: -
@@ -117,7 +117,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-027-T02 · Store session identifiers as hashes
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-509](../../improvement-plan/03-engineering-backlog.md#eng-509--store-session-identifiers-as-hashes) · Identity · size M · gate G4
 - Priority: P3
 - Depends on: -
@@ -130,7 +130,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-027-T03 · Release idempotency keys after a crash
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-510](../../improvement-plan/03-engineering-backlog.md#eng-510--release-idempotency-keys-after-a-crash) · Platform · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -143,7 +143,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-027-T04 · Limit the request size at the proxy
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-511](../../improvement-plan/03-engineering-backlog.md#eng-511--limit-the-request-size-at-the-proxy) · Platform · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -178,15 +178,24 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
-- Blockers: -
-- Next action: Run `/impl-plan EP-027`, starting with EP-027-T02; meet the conditions of the open findings in section 12
+- Branch: `feat/EP-027-access-hardening`, on top of `feat/EP-014-period-readiness`
+- Changed files: see the report
+- Blockers: none; EP-027-V02 waits for the owner
+- Next action: CI of the PR, then `/review-plan EP-027`
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | EP-027-T01 | `./mvnw verify -DskipITs` | PASS | 1216 tests, 0 failures; `LoginUseCaseTest` 12 (TC-503-U1) |
+| 2026-12-26 | EP-027-T01 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `AuthFlowIT` 13, with both tests `tc503i1_…` |
+| 2026-12-26 | EP-027-T02 | `./mvnw verify -DskipITs` | PASS | `UserSessionStoreTest` (TC-509-U1) |
+| 2026-12-26 | EP-027-T02 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `AuthFlowIT.tc509i1_…`, `UserSessionCleanupIT` 1, `OpenApiExportIT` 1 |
+| 2026-12-26 | EP-027-T03 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `IdempotencyStoreIT` 6 (TC-510-I1), `IdempotencyIT` 7 |
+| 2026-12-26 | EP-027-T04 | `infra/tests/caddy.test.sh` in WSL | PASS | TC-511-I1: 1 MB passes, 3 MB gives 413 and does not reach the app |
+| 2026-12-26 | EP-027-T01 | `pnpm verify` | FAIL | ran beside the backend suite and the proxy test: 1 of 293 driver tests, `App.handover.test.tsx`; no driver code changed |
+| 2026-12-26 | EP-027-T01 | `pnpm verify` | PASS | same code, run alone: admin 142, driver 293, domain 9, ui 5, api-client 3 |
+| 2026-12-26 | EP-027-T01 | PR CI: full `./mvnw -B verify`, Playwright | CI_PENDING | the PR of this branch |
 
 ## 12. Review Findings
 

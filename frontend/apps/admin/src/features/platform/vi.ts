@@ -348,6 +348,7 @@ export const PLATFORM_VI = {
       PASSWORD_CHANGED: 'Đổi mật khẩu',
       PASSWORD_RESET: 'Đặt lại mật khẩu',
       SESSION_REVOKED: 'Thu hồi phiên đăng nhập',
+      ACCOUNT_LOCKED: 'Khoá tạm tài khoản vì sai mật khẩu',
       SESSIONS_REVOKED: 'Thu hồi mọi phiên đăng nhập',
       ROLE_CREATED: 'Tạo vai trò',
       ROLE_UPDATED: 'Cập nhật vai trò',

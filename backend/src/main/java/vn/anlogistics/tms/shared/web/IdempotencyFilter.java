@@ -14,6 +14,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.UUID;
@@ -32,7 +33,7 @@ import vn.anlogistics.tms.shared.application.IdempotencyStore;
 /**
  * Chống gửi trùng cho POST có header {@code Idempotency-Key} (UUID): cùng người, cùng khoá trong 24 giờ trả lại kết
  * quả cũ; khác thân yêu cầu → 409 DUPLICATE (tab 4 § Quy ước API, Đ-05). Không có header thì xử lý bình thường
- * (Đ-31). Chạy sau Spring Security (order 0 &gt; -100) để biết người gọi.
+ * (Đ-31). Yêu cầu chưa có phản hồi quá 5 phút thì gửi lại được (Đ-72). Chạy sau Spring Security (order 0 &gt; -100) để biết người gọi.
  *
  * <p>Giới hạn đã biết: khi trả lại kết quả cũ chỉ có mã trạng thái và thân JSON, không có header của phản hồi gốc (DDL
  * Đ-05 không có cột cho header; API trả {@code Location} thì phải bổ sung). Thân yêu cầu được đọc vào bộ nhớ để băm; chỉ
@@ -95,7 +96,8 @@ class IdempotencyFilter extends OncePerRequestFilter {
                 }
             }
             case IdempotencyStore.Conflict conflict -> writeProblem(response, ErrorCode.DUPLICATE);
-            case IdempotencyStore.Fresh fresh -> process(request, response, chain, body, actor.userId(), key);
+            case IdempotencyStore.Fresh fresh ->
+                process(request, response, chain, body, actor.userId(), key, fresh.claimedAt());
         }
     }
 
@@ -105,23 +107,25 @@ class IdempotencyFilter extends OncePerRequestFilter {
             FilterChain chain,
             byte[] body,
             UUID userId,
-            UUID key)
+            UUID key,
+            Instant claimedAt)
             throws ServletException, IOException {
         var cachedResponse = new ContentCachingResponseWrapper(response);
         try {
             chain.doFilter(new CachedBodyRequest(request, body), cachedResponse);
         } catch (IOException | ServletException | RuntimeException e) {
-            store.release(userId, key);
+            store.release(userId, key, claimedAt);
             throw e;
         }
         int status = cachedResponse.getStatus();
         if (status >= 500) {
-            store.release(userId, key);
+            store.release(userId, key, claimedAt);
         } else {
             var contentType = cachedResponse.getContentType();
             byte[] responseBody = cachedResponse.getContentAsByteArray();
             boolean json = contentType != null && contentType.contains("json") && responseBody.length > 0;
-            store.complete(userId, key, status, json ? new String(responseBody, StandardCharsets.UTF_8) : null);
+            store.complete(
+                    userId, key, claimedAt, status, json ? new String(responseBody, StandardCharsets.UTF_8) : null);
         }
         cachedResponse.copyBodyToResponse();
     }

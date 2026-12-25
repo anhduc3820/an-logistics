@@ -35,7 +35,7 @@ class PasswordChangeFilterTest {
     void setUp() {
         sessionStore = mock(UserSessionStore.class);
         var properties = new SecurityProperties(
-                5, Duration.ofMinutes(15), 20, Duration.ofHours(8), Duration.ofDays(30), Duration.ofMinutes(5));
+                5, 50, Duration.ofMinutes(15), 20, Duration.ofHours(8), Duration.ofDays(30), Duration.ofMinutes(5));
         filter = new SecurityConfig.SessionTrackingFilter(
                 sessionStore,
                 properties,

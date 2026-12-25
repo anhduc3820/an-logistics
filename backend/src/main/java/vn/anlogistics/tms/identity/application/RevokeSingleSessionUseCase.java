@@ -36,12 +36,12 @@ public class RevokeSingleSessionUseCase {
 
     @RequiresPermission(Permission.USER_MANAGE)
     @Transactional
-    public void handle(UUID userId, String sessionPrimaryId) {
+    public void handle(UUID userId, String sessionHash) {
         var caller = write.caller();
         userStore
                 .findById(caller.companyId(), userId)
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND, List.of()));
-        boolean revoked = sessionStore.revokeSingle(caller.companyId(), userId, sessionPrimaryId, caller.userId());
+        boolean revoked = sessionStore.revokeSingle(caller.companyId(), userId, sessionHash, caller.userId());
         if (!revoked) {
             throw new BusinessRuleViolation(ErrorCode.NOT_FOUND, List.of());
         }
@@ -51,7 +51,7 @@ public class RevokeSingleSessionUseCase {
                 "User",
                 userId,
                 null,
-                Map.of("sessionId", sessionPrimaryId),
+                Map.of("sessionId", sessionHash),
                 null,
                 null));
     }

@@ -2,11 +2,18 @@ package vn.anlogistics.tms;
 
 import static io.restassured.RestAssured.given;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
+import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.util.Base64;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -16,8 +23,11 @@ import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import vn.anlogistics.tms.identity.TestAccounts;
+import vn.anlogistics.tms.identity.application.LoginUseCase;
+import vn.anlogistics.tms.identity.domain.ClientType;
 import vn.anlogistics.tms.identity.infrastructure.PolicyReloader;
 import vn.anlogistics.tms.identity.infrastructure.UserSessionStore;
+import vn.anlogistics.tms.shared.BusinessRuleViolation;
 
 /**
  * Kiểm thử tích hợp luồng đăng nhập, khoá sau 5 lần sai, giới hạn 20 lần/phút/IP, thu hồi phiên và CSRF
@@ -41,6 +51,9 @@ class AuthFlowIT extends IntegrationTestBase {
 
     @Autowired
     UserSessionStore sessionStore;
+
+    @Autowired
+    LoginUseCase loginUseCase;
 
     @Test
     void loginMeCsrfAndRevokeSessionFlow() {
@@ -90,7 +103,7 @@ class AuthFlowIT extends IntegrationTestBase {
     }
 
     @Test
-    void fiveFailedAttemptsLockAccountAndSameErrorMessage() {
+    void tc503i1_fiveFailedAttemptsBlockOnlyThatAddressWithTheSameErrorMessage() {
         var company = jdbc.sql("select id from shared.companies where code = 'ANL'")
                 .query(UUID.class)
                 .single();
@@ -118,7 +131,7 @@ class AuthFlowIT extends IntegrationTestBase {
             assertThat(code).isEqualTo(unknownCode);
         }
 
-        // Lần thứ 6 dù đúng mật khẩu vẫn bị khoá 15 phút
+        // Lần thứ 6 từ địa chỉ này dù đúng mật khẩu vẫn bị chặn
         given().port(port)
                 .contentType(ContentType.JSON)
                 .body("{\"phone\":\"" + account.phone() + "\",\"password\":\"" + PASSWORD + "\",\"client\":\"WEB\"}")
@@ -126,6 +139,124 @@ class AuthFlowIT extends IntegrationTestBase {
                 .then()
                 .statusCode(401)
                 .body("code", equalTo("UNAUTHENTICATED"));
+
+        // Từ địa chỉ khác vẫn đăng nhập được: người ngoài không khoá được tài xế (Đ-72)
+        assertThat(loginFrom("198.51.100.7", account.phone(), PASSWORD).userId())
+                .isEqualTo(account.userId());
+
+        // Quản trị đặt lại mật khẩu thì địa chỉ đang bị chặn dùng được mật khẩu mới ngay
+        jdbc.sql("update identity.users set password_hash = :hash where id = :id")
+                .param("hash", passwordEncoder.encode("AnLog!2026#New"))
+                .param("id", account.userId())
+                .update();
+        assertThat(loginFrom("127.0.0.1", account.phone(), "AnLog!2026#New").userId())
+                .isEqualTo(account.userId());
+    }
+
+    /** TC-503-I1: dò từ nhiều địa chỉ thì khoá cả tài khoản, ghi nhật ký và báo quản trị (Đ-72). */
+    @Test
+    void tc503i1_fiftyFailuresFromManyAddressesLockTheAccount() {
+        var admin =
+                TestAccounts.createWithPassword(jdbc, reloader, company(), passwordEncoder.encode(PASSWORD), "ADMIN");
+        var account =
+                TestAccounts.createWithPassword(jdbc, reloader, company(), passwordEncoder.encode(PASSWORD), "DRIVER");
+        for (int i = 0; i < 50; i++) {
+            assertThat(lockedUntil(account.userId())).isEmpty();
+            String ip = "203.0.113." + (i / 5 + 1);
+            assertThatThrownBy(() -> loginFrom(ip, account.phone(), "wrong")).isInstanceOf(BusinessRuleViolation.class);
+        }
+
+        assertThat(lockedUntil(account.userId())).isPresent();
+        assertThatThrownBy(() -> loginFrom("198.51.100.7", account.phone(), PASSWORD))
+                .isInstanceOf(BusinessRuleViolation.class);
+        assertThat(count(
+                        "select count(*) from audit.audit_log where action = 'ACCOUNT_LOCKED' and entity_id = :id",
+                        account.userId()))
+                .isEqualTo(1);
+        await().atMost(Duration.ofSeconds(15))
+                .untilAsserted(() -> assertThat(count(
+                                "select count(*) from notification.notifications"
+                                        + " where type = 'ACCOUNT_LOCKED' and user_id = :id",
+                                admin.userId()))
+                        .isEqualTo(1));
+    }
+
+    private Optional<Timestamp> lockedUntil(UUID userId) {
+        return jdbc.sql("select locked_until from identity.users where id = :id and locked_until is not null")
+                .param("id", userId)
+                .query(Timestamp.class)
+                .optional();
+    }
+
+    private long count(String sql, UUID id) {
+        return jdbc.sql(sql).param("id", id).query(Long.class).single();
+    }
+
+    private LoginUseCase.Result loginFrom(String ip, String phone, String password) {
+        return loginUseCase.handle(new LoginUseCase.Command(
+                phone,
+                password,
+                ClientType.WEB,
+                null,
+                null,
+                ip,
+                null,
+                UUID.randomUUID().toString()));
+    }
+
+    /** TC-509-I1: bảng, API và nhật ký không giữ mã phiên dùng được; thu hồi một phiên vẫn xoá đúng phiên đó. */
+    @Test
+    void tc509i1_sessionListCarriesOnlyHashesAndOneSessionCanBeRevoked() {
+        var admin =
+                TestAccounts.createWithPassword(jdbc, reloader, company(), passwordEncoder.encode(PASSWORD), "ADMIN");
+        var account =
+                TestAccounts.createWithPassword(jdbc, reloader, company(), passwordEncoder.encode(PASSWORD), "DRIVER");
+        var adminSession = login(admin.phone(), PASSWORD, null).cookie("SESSION");
+        var kept = login(account.phone(), PASSWORD, null).cookie("SESSION");
+        var lost = login(account.phone(), PASSWORD, null).cookie("SESSION");
+        var lostId = new String(Base64.getDecoder().decode(lost), StandardCharsets.UTF_8);
+
+        List<String> ids = given().port(port)
+                .cookie("SESSION", adminSession)
+                .get("/api/v1/users/" + account.userId() + "/sessions")
+                .then()
+                .statusCode(200)
+                .extract()
+                .path("id");
+        assertThat(ids).hasSize(2).allMatch(id -> id.matches("[0-9a-f]{64}")).doesNotContain(lostId);
+        assertThat(count(
+                        "select count(*) from shared.spring_session where session_id = '" + lostId
+                                + "' and principal_name = :id::text",
+                        account.userId()))
+                .isEqualTo(1);
+
+        var csrf = given().port(port)
+                .cookie("SESSION", adminSession)
+                .get("/api/v1/me")
+                .cookie("XSRF-TOKEN");
+        given().port(port)
+                .cookie("SESSION", adminSession)
+                .cookie("XSRF-TOKEN", csrf)
+                .header("X-XSRF-TOKEN", csrf)
+                .post("/api/v1/users/" + account.userId() + "/sessions/" + ids.getFirst() + "/revoke")
+                .then()
+                .statusCode(204);
+
+        // danh sách xếp phiên mới nhất trước
+        given().port(port).cookie("SESSION", lost).get("/api/v1/me").then().statusCode(401);
+        given().port(port).cookie("SESSION", kept).get("/api/v1/me").then().statusCode(200);
+        assertThat(count(
+                        "select count(*) from shared.spring_session where session_id = '" + lostId
+                                + "' and principal_name = :id::text",
+                        account.userId()))
+                .isZero();
+        assertThat(jdbc.sql(
+                                "select after::text from audit.audit_log where action = 'SESSION_REVOKED' and entity_id = :id")
+                        .param("id", account.userId())
+                        .query(String.class)
+                        .single())
+                .contains(ids.getFirst())
+                .doesNotContain(lostId);
     }
 
     private UUID company() {
