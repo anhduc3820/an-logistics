@@ -106,6 +106,11 @@ abstract class DriverTripScenario extends TripScenario {
     }
 
     protected void reschedulePickup(Session dispatcher, String orderId) {
+        reschedule(dispatcher, orderId, "PICKUP");
+    }
+
+    /** Hẹn lại điểm đã thất bại; đơn có thêm một lượt mới (BR-05). */
+    protected void reschedule(Session dispatcher, String orderId, String pointType) {
         var detail = as(dispatcher)
                 .get("/api/v1/orders/" + orderId)
                 .then()
@@ -114,7 +119,8 @@ abstract class DriverTripScenario extends TripScenario {
         as(dispatcher)
                 .body(Map.of(
                         "pointId",
-                        detail.<String>path("points.find { it.type == 'PICKUP' && it.status == 'FAILED' }.id"),
+                        detail.<String>path(
+                                "points.find { it.type == '" + pointType + "' && it.status == 'FAILED' }.id"),
                         "reasonCode",
                         "CUSTOMER_REQUESTED",
                         "version",

@@ -43,12 +43,20 @@ public class BillableFactStore {
             List<String> flags,
             int revision) {}
 
-    public void insert(Row row, Instant now) {
-        upsert(row, 1, now);
+    /** Xếp hàng mọi lần tính dữ kiện của một chuyến đến hết giao dịch; gọi trước khi đọc chuyến và dữ kiện cũ. */
+    public void lockTrip(UUID companyId, UUID tripId) {
+        jdbc.sql("select pg_advisory_xact_lock(hashtextextended(:key, 0))")
+                .param("key", "execution:billable-facts:" + companyId + ":" + tripId)
+                .query((rs, rowNum) -> Boolean.TRUE)
+                .single();
     }
 
+    /**
+     * Không ghi đè bản có {@code revision} cao hơn: báo lỗi để outbox phát lại. Bản cùng {@code revision} được ghi, vì
+     * một lần tính có thể có hai dữ kiện cùng khoá (hai điểm giao lại của một đơn tại một điểm dừng).
+     */
     public void upsert(Row row, int revision, Instant now) {
-        jdbc.sql("""
+        int written = jdbc.sql("""
                         insert into execution.billable_facts (
                             id, company_id, created_at, updated_at, version, trip_id, order_id, stop_id, fact_type,
                             value_numeric, value_text, flags, revision, source_event_id)
@@ -61,7 +69,8 @@ public class BillableFactStore {
                             revision = excluded.revision,
                             source_event_id = excluded.source_event_id,
                             updated_at = excluded.updated_at,
-                            version = execution.billable_facts.version + 1""")
+                            version = execution.billable_facts.version + 1
+                        where execution.billable_facts.revision <= excluded.revision""")
                 .param("id", row.id())
                 .param("companyId", row.companyId())
                 .param("now", Timestamp.from(now))
@@ -75,6 +84,10 @@ public class BillableFactStore {
                 .param("revision", revision)
                 .param("sourceEventId", row.sourceEventId())
                 .update();
+        if (written == 0) {
+            throw new IllegalStateException(
+                    "Dữ kiện phát sinh đã có revision cao hơn " + revision + ", tripId=" + row.tripId());
+        }
     }
 
     public List<StoredFact> findByTrip(UUID companyId, UUID tripId) {
