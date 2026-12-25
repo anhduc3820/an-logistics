@@ -15,5 +15,12 @@
 ## Chốt kỳ
 **Chốt kỳ** tạo một phiên bản bất biến (có dấu vân tay để đối chiếu). Sau khi chốt, đơn và chuyến của kỳ không sửa được. Cần sửa: **Đề nghị mở lại** kèm lý do; Ban giám đốc duyệt, kỳ chốt lại thành phiên bản 2; xem **khác biệt** giữa các phiên bản.
 
+### Thay đổi đến sau khi chốt
+Dữ liệu vẫn có thể về sau khi chốt, ví dụ giao lại xong. Kỳ đã chốt không đổi; thay đổi hiện ở thẻ **Sai lệch sau chốt** của menu **Đối soát**, kèm số sai lệch đang mở. Xử lý bằng một trong hai cách:
+- **Đưa vào bảng kê:** bấm vào kỳ rồi **Đề nghị mở lại**. Khi Ban giám đốc duyệt, bảng kê được dựng lại và sai lệch thành **Đã xử lý**.
+- **Bỏ qua:** nhập lý do rồi bấm **Bỏ qua**. Phiên bản đã chốt giữ nguyên, nhưng thay đổi không mất: nếu sau này kỳ được mở lại vì lý do khác, thay đổi đã bỏ qua cũng vào bảng kê. Xem **khác biệt** giữa hai phiên bản trước khi gửi khách.
+
+Chứng từ gốc về sau khi chốt không tính là sai lệch.
+
 ## Báo cáo và nhật ký
 Xem **Báo cáo** (chỉ xem). Nhật ký thao tác phần đối soát: menu **Nhật ký thao tác** (chỉ các dòng đối soát).
