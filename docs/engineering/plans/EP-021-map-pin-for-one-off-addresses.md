@@ -10,7 +10,7 @@
 - Base commit: c066c00
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: dba7258c6502
-- Implementation: IMPLEMENTED
+- Implementation: DONE
 - Review: NOT_REVIEWED
 
 ## 1. Objective
