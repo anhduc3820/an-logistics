@@ -69,6 +69,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-73 | Giờ kết thúc ca, chạy khi chưa nhận chuyến, mục tiêu chỉ số vào cài đặt (2026-12-26) | 2, 4 | Chốt · đã gộp |
 | Đ-74 | Cảnh báo cho điều phối: chuyến chưa nhận, chưa chạy, sắp trễ, tài xế bị ngưng, dữ liệu lệch (2026-12-26) | 1, 2, 3, 4 | Chốt · đã gộp; các mức phút chờ điều phối |
 | Đ-75 | Ghim bản đồ cho địa chỉ nhập tay trong đơn (2026-12-26) | 6 | Chốt · đã gộp; khoá Vietmap và bản đồ nền còn chờ (DEC-21) |
+| Đ-76 | Ghi thao tác tài xế trước khi có GPS, hỏi quyền trước khi kiểm dữ liệu, siết dữ liệu danh mục (2026-12-26) | 4, 5, 7 | Chốt · đã gộp; đánh dấu `required` trong openapi còn chờ chủ dự án |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2421,3 +2422,20 @@ create index ix_undelivered_events_resolution
 3. Sửa địa chỉ sau khi đặt ghim thì màn hình nhắc kiểm tra lại, không tự bỏ ghim.
 4. Bản đồ hoặc dịch vụ tìm hỏng thì vẫn nhập toạ độ và lưu đơn được.
 5. **Còn lại (DEC-21):** thử với khoá Vietmap và bản đồ nền thật; xem điều khoản có cho lưu lâu dài toạ độ chọn thẳng từ kết quả tìm mà không kéo ghim hay không.
+
+## Đ-76. Sửa lỗi sau đợt kiểm thử toàn hệ thống (2026-12-26)
+
+**Vênh:** đợt kiểm thử ngày 2026-12-26 (`reports/qa/`) ghi 16 lỗi. Các ý dưới đây là phần làm đổi hoặc làm rõ quy tắc; lỗi còn lại chỉ là sửa giao diện cho đúng đặc tả.
+
+**Chốt:**
+
+1. **Thao tác tài xế (BUG-005).** Ứng dụng lưu thao tác ngay khi bấm, không chờ GPS. Toạ độ gắn vào sau, chờ tối đa 12 giây; trong lúc đó sự kiện và các sự kiện sau nó chưa gửi, để giữ thứ tự. Hết hạn thì gửi không có toạ độ. Trước đây đóng ứng dụng trong 10 giây chờ GPS thì mất thao tác.
+2. **Quyền trước, dữ liệu sau (BUG-008).** Mỗi endpoint hỏi quyền của use case đã khai trước khi đọc tham số và thân yêu cầu. Use case vẫn tự kiểm như cũ (ADR-23).
+3. **Dữ liệu bị từ chối với `422 VALIDATION_FAILED`:**
+   - điểm của đơn hoặc của mẫu đơn định kỳ có vĩ độ ngoài -90..90 hoặc kinh độ ngoài -180..180 (`INVALID_LAT`, `INVALID_LNG`, BUG-002). Toạ độ trong sự kiện của tài xế không bị từ chối theo cách này, để không mất sự kiện;
+   - email liên hệ của khách hàng sai dạng (`INVALID_EMAIL`, BUG-009); để trống thì được;
+   - hạng GPLX không thuộc chế độ phân hạng đã chọn (`INVALID_LICENSE_CLASS`, BUG-010). Danh sách là mọi hạng theo Điều 57 Luật 36/2024/QH15 và Điều 16 Thông tư 12/2017/TT-BGTVT, không chỉ hạng lái xe tải;
+   - mẫu bảng kê của hợp đồng khác `STANDARD`, `BY_STOP` (`INVALID_STATEMENT_TEMPLATE`, BUG-011).
+   Bản ghi cũ đã lưu giá trị sai vẫn đọc được; lần sửa sau phải chọn lại giá trị đúng.
+4. **Trường bắt buộc kiểu nguyên thuỷ (BUG-007).** Thiếu `archived`, `sortOrder`, `version`… vẫn là `400 MALFORMED_REQUEST`, nay có tên trường trong `errors`. Không đặt giá trị mặc định: thiếu `archived` mà hiểu là `false` sẽ lặng lẽ khôi phục bản ghi đã lưu trữ. `openapi.yaml` ghi điều này ở mô tả của trường. **Còn lại:** đưa các trường này vào `required` là đúng nhất nhưng `oasdiff` coi là phá vỡ v1, nên cần chủ dự án cho qua trong `api/oasdiff-err-ignore.txt`.
+5. **Trang nhập đơn (BUG-006).** `/orders/new`, `/orders/{id}/edit` và `/recurring-orders/new` cần `order.write`; người chỉ có `order.read` mở mẫu định kỳ thì thấy biểu mẫu khoá.
