@@ -16,6 +16,7 @@ import vn.anlogistics.tms.dispatch.DispatchApi.DriverTripStop;
 import vn.anlogistics.tms.dispatch.DispatchApi.DriverTripTask;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
@@ -27,14 +28,21 @@ import vn.anlogistics.tms.shared.CompanyProfiles;
 class DriverTripAssembler {
 
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final OrderApi orders;
     private final MasterdataApi masterdata;
     private final FleetApi fleet;
     private final CompanyProfiles companies;
 
     DriverTripAssembler(
-            TripStore store, OrderApi orders, MasterdataApi masterdata, FleetApi fleet, CompanyProfiles companies) {
+            TripStore store,
+            TripStopStore stopStore,
+            OrderApi orders,
+            MasterdataApi masterdata,
+            FleetApi fleet,
+            CompanyProfiles companies) {
         this.store = store;
+        this.stopStore = stopStore;
         this.orders = orders;
         this.masterdata = masterdata;
         this.fleet = fleet;
@@ -52,14 +60,14 @@ class DriverTripAssembler {
     }
 
     private DriverTrip assemble(UUID companyId, TripStore.TripRow trip, DriverTripOperator operator) {
-        var tasks = store.findTasks(companyId, trip.id());
+        var tasks = stopStore.findTasks(companyId, trip.id());
         var views = orders.dispatchViews(
                 companyId,
                 tasks.stream().map(TripStore.TaskRow::orderId).distinct().toList());
         Map<UUID, OrderApi.DispatchPoint> points = new HashMap<>();
         views.forEach(o ->
                 Stream.concat(o.points().stream(), o.earlierPoints().stream()).forEach(p -> points.put(p.id(), p)));
-        var stops = store.findStops(companyId, trip.id()).stream()
+        var stops = stopStore.findStops(companyId, trip.id()).stream()
                 .sorted(Comparator.comparingInt(
                                 (TripStore.StopRow s) -> s.actualSeq() != null ? s.actualSeq() : s.seq())
                         .thenComparingInt(TripStore.StopRow::seq))

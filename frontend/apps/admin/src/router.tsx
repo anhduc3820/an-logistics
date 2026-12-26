@@ -1,13 +1,15 @@
-import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
+import {
+  createRootRoute,
+  createRoute,
+  createRouter,
+  lazyRouteComponent,
+  Outlet,
+} from '@tanstack/react-router';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { CorrectionsPage } from './features/corrections/CorrectionsPage';
-import { SettlementPage } from './features/settlement/SettlementPage';
-import { ReportsPage } from './features/reports/ReportsPage';
-import { ShiftHoursPage } from './features/reports/ShiftHoursPage';
 import { LoginPage } from './features/auth/LoginPage';
 import { HomePage } from './features/home/HomePage';
 import { DispatchBoardPage } from './features/dispatch/DispatchBoardPage';
-import { FleetMapPage } from './features/map/FleetMapPage';
 import { PaperworkPage } from './features/documents/PaperworkPage';
 import { DeviceMappingsPage } from './features/fleet/DeviceMappingsPage';
 import { DriversPage } from './features/fleet/DriversPage';
@@ -16,7 +18,6 @@ import { VehiclesPage } from './features/fleet/VehiclesPage';
 import { CarriersPage } from './features/masterdata/CarriersPage';
 import { ContractsPage } from './features/masterdata/ContractsPage';
 import { CustomersPage } from './features/masterdata/CustomersPage';
-import { LocationsPage } from './features/masterdata/LocationsPage';
 import { VehicleTypesPage } from './features/masterdata/VehicleTypesPage';
 import { OrderDetailPage } from './features/orders/OrderDetailPage';
 import { EditOrderPage, NewOrderPage } from './features/orders/OrderFormPage';
@@ -32,6 +33,29 @@ import { RolesPage } from './features/platform/RolesPage';
 import { SettingsPage } from './features/platform/SettingsPage';
 import { UsersPage } from './features/platform/UsersPage';
 import { AppLayout } from './layout/AppLayout';
+import { PageLoadError, PageLoading } from './layout/PageLoadStates';
+
+// Trang kéo theo thư viện lớn (bản đồ, bảng kê, báo cáo) chỉ tải khi mở (ENG-607)
+const SettlementPage = lazyRouteComponent(
+  () => import('./features/settlement/SettlementPage'),
+  'SettlementPage',
+);
+const ReportsPage = lazyRouteComponent(
+  () => import('./features/reports/ReportsPage'),
+  'ReportsPage',
+);
+const ShiftHoursPage = lazyRouteComponent(
+  () => import('./features/reports/ShiftHoursPage'),
+  'ShiftHoursPage',
+);
+const FleetMapPage = lazyRouteComponent(
+  () => import('./features/map/FleetMapPage'),
+  'FleetMapPage',
+);
+const LocationsPage = lazyRouteComponent(
+  () => import('./features/masterdata/LocationsPage'),
+  'LocationsPage',
+);
 
 const text = (value: unknown) =>
   typeof value === 'string' && value.length > 0
@@ -404,7 +428,13 @@ const routeTree = rootRoute.addChildren([
   ]),
 ]);
 
-export const router = createRouter({ routeTree, parseSearch, stringifySearch });
+export const router = createRouter({
+  routeTree,
+  parseSearch,
+  stringifySearch,
+  defaultErrorComponent: PageLoadError,
+  defaultPendingComponent: PageLoading,
+});
 
 declare module '@tanstack/react-router' {
   interface Register {

@@ -14,8 +14,23 @@ Notes for the review:
 - **T02:** compared line by line: apart from `TripRow` being written as `TripStore.TripRow`, every removed line is in the new class. Three existing tests changed, only in how they get the class: `DriverStopActionsPalletTest`, `FailedPickupReleaseTest`, `PlanningRaceIT`.
 - **Deviation:** the plan asks for one page per PR. The owner chose one PR per plan (2026-12-25), so each task has its own commit instead.
 
+## Batch 2 · 2026-12-26 · EP-028-T04 (second half), T02 (groups two and three)
+
+| Task | What changed |
+| --- | --- |
+| T04 | Limit of the owner: 600 KB for the admin app. Locations, fleet map, settlement and both report pages load when they are opened (`router.tsx`). First load 845 to 516 KB. CI fails above the limit |
+| T02 | `TripStopStore` holds stops and tasks; `TripStore` has 805 lines instead of 1,240. `OrderContentStore` holds points and items, `OrderSearchStore` search, export and the waiting list; `OrderStore` has 406 lines instead of 893 |
+
+Notes for the review:
+
+- **T04:** `PageLoadStates.tsx` shows a loading state after one second and an error with a reload button. When a page file is missing after a release, the router reloads the page once by itself. The error component is the default of the router, so it now also replaces the English default text for errors while a page is drawn.
+- **T04:** the step in `pr.yml` got `shell: bash`; without it `tee` would hide the exit code.
+- **T02:** compared token by token with the old files: nothing is missing except `private` on shared helpers, and nothing is new except the frames of the three classes. SQL is unchanged.
+- **T02:** `applyStopFieldCorrection` stays in `TripStore`. It also raises the version of the trip, and moving it would have changed more than the place of the code.
+- **T02:** the row records `StopRow`, `TaskRow`, `OrderPointRow` and `OrderItemRow` stay where they were, to keep the change small.
+- **Tests:** they changed only in how they get the class and in which mock they stub or verify. No assertion was removed.
+- **Deviation:** the plan wants each group just before the next change in that place, one per PR. The owner asked on 2026-12-26 to finish the open work now; each group has its own commit.
+
 ### Still open
 
-- **T02:** stops and tasks, then `OrderStore`. The plan wants one group at a time, just before the next change in that place.
-- **T04, second half:** loading pages on demand needs the size limit of the owner (EP-028-V02).
 - **T01:** waits for the load test (EP-009-T04).

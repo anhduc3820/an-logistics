@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -44,6 +45,7 @@ public class CreateTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripPlanning planning;
     private final CodeGenerator codes;
     private final IdGenerator ids;
@@ -54,6 +56,7 @@ public class CreateTripUseCase {
     CreateTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripStopStore stopStore,
             TripPlanning planning,
             CodeGenerator codes,
             IdGenerator ids,
@@ -63,6 +66,7 @@ public class CreateTripUseCase {
         this.outsourceCheck = outsourceCheck;
         this.context = context;
         this.store = store;
+        this.stopStore = stopStore;
         this.planning = planning;
         this.codes = codes;
         this.ids = ids;
@@ -109,7 +113,7 @@ public class CreateTripUseCase {
         }
 
         planning.append(companyId, trip.id(), TripStatus.DRAFT, selection, 1, now, actorId);
-        var view = TripViews.detail(store, trip);
+        var view = TripViews.detail(store, stopStore, trip);
         events.publishEvent(new AuditRecord(companyId, "TRIP_CREATED", "Trip", trip.id(), null, view, null, null));
         return view;
     }

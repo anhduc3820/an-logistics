@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.dispatch.domain.CargoOnBoard;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
 import vn.anlogistics.tms.order.OrderApi;
@@ -32,7 +33,7 @@ class StrandedOrders {
 
     private static final String SKIP_GROUP = "SKIP";
 
-    private final TripStore trips;
+    private final TripStopStore stopStore;
     private final WorkItemStore workItems;
     private final OrderApi orders;
     private final SettingsApi settings;
@@ -40,13 +41,13 @@ class StrandedOrders {
     private final ApplicationEventPublisher events;
 
     StrandedOrders(
-            TripStore trips,
+            TripStopStore stopStore,
             WorkItemStore workItems,
             OrderApi orders,
             SettingsApi settings,
             IdGenerator ids,
             ApplicationEventPublisher events) {
-        this.trips = trips;
+        this.stopStore = stopStore;
         this.workItems = workItems;
         this.orders = orders;
         this.settings = settings;
@@ -61,7 +62,7 @@ class StrandedOrders {
 
     /** Như {@link #onBoard}, kèm các điểm giao của chuyến này chưa giao được. */
     private Map<UUID, Set<UUID>> undelivered(UUID companyId, UUID tripId) {
-        var tasks = trips.findTasks(companyId, tripId).stream()
+        var tasks = stopStore.findTasks(companyId, tripId).stream()
                 .filter(t -> t.status() != StopTaskStatus.CANCELLED && t.status() != StopTaskStatus.TRANSFERRED)
                 .toList();
         Map<UUID, Boolean> pickup = new HashMap<>();
@@ -98,9 +99,9 @@ class StrandedOrders {
      * tự tạo chuyến, vì đơn thêm được vào chuyến có từ trước.
      */
     private boolean loadedElsewhere(UUID companyId, UUID tripId, UUID orderId, Map<UUID, Boolean> pickup) {
-        return trips.findOrderTasks(companyId, orderId).stream()
+        return stopStore.findOrderTasks(companyId, orderId).stream()
                 .filter(t -> !t.tripId().equals(tripId) && t.tripStatus() != TripStatus.IN_PROGRESS)
-                .map(TripStore.OrderTask::task)
+                .map(TripStopStore.OrderTask::task)
                 .anyMatch(t -> pickup.getOrDefault(t.orderPointId(), false)
                         && (t.status() == StopTaskStatus.DONE || t.status() == StopTaskStatus.DONE_WITH_ISSUES));
     }

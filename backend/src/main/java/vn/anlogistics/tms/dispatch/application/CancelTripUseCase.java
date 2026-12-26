@@ -12,6 +12,7 @@ import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -50,6 +51,7 @@ public class CancelTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripOrderChanges changes;
     private final StrandedOrders stranded;
     private final SettingsApi settings;
@@ -60,6 +62,7 @@ public class CancelTripUseCase {
     CancelTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripStopStore stopStore,
             TripOrderChanges changes,
             StrandedOrders stranded,
             SettingsApi settings,
@@ -68,6 +71,7 @@ public class CancelTripUseCase {
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.stopStore = stopStore;
         this.changes = changes;
         this.stranded = stranded;
         this.settings = settings;
@@ -87,13 +91,13 @@ public class CancelTripUseCase {
         var loaded = requireCargoAcknowledged(companyId, trip, cmd.acknowledgedWarnings());
 
         Instant now = Instant.now(clock);
-        var before = TripViews.detail(store, trip);
-        var tasks = store.findTasks(companyId, trip.id()).stream()
+        var before = TripViews.detail(store, stopStore, trip);
+        var tasks = stopStore.findTasks(companyId, trip.id()).stream()
                 .filter(t -> t.status() != StopTaskStatus.CANCELLED && t.status() != StopTaskStatus.TRANSFERRED)
                 .toList();
         var pending =
                 tasks.stream().filter(t -> t.status() == StopTaskStatus.PENDING).toList();
-        pending.forEach(task -> store.cancelTask(companyId, task.id(), now));
+        pending.forEach(task -> stopStore.cancelTask(companyId, task.id(), now));
         for (var task : tasks) {
             var status = task.status() == StopTaskStatus.PENDING ? StopTaskStatus.CANCELLED : task.status();
             events.publishEvent(new StopTaskChanged(
@@ -113,7 +117,8 @@ public class CancelTripUseCase {
 
         loaded.forEach(order -> stranded.openForCancelledTrip(companyId, trip.id(), order.id(), now));
 
-        var view = TripViews.detail(store, store.findById(companyId, trip.id()).orElseThrow());
+        var view = TripViews.detail(
+                store, stopStore, store.findById(companyId, trip.id()).orElseThrow());
         // tài xế chỉ cần biết khi chuyến đã tới tay họ
         events.publishEvent(new TripCancelled(
                 ids.newId(),

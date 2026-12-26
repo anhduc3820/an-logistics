@@ -8,6 +8,7 @@ import vn.anlogistics.tms.order.domain.FailureParty;
 import vn.anlogistics.tms.order.domain.OrderPointStatus;
 import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.RearrangedPickupPolicy;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.ProcessedEventRegistry;
@@ -27,6 +28,7 @@ class StopTaskChangedListener {
 
     private final ProcessedEventRegistry processedEvents;
     private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final OrderStatusRecalculator recalculator;
     private final java.time.Clock clock;
     private final IdGenerator ids;
@@ -35,12 +37,14 @@ class StopTaskChangedListener {
     StopTaskChangedListener(
             ProcessedEventRegistry processedEvents,
             OrderStore store,
+            OrderContentStore contentStore,
             OrderStatusRecalculator recalculator,
             java.time.Clock clock,
             IdGenerator ids,
             ApplicationEventPublisher events) {
         this.processedEvents = processedEvents;
         this.store = store;
+        this.contentStore = contentStore;
         this.recalculator = recalculator;
         this.clock = clock;
         this.ids = ids;
@@ -58,7 +62,7 @@ class StopTaskChangedListener {
             var status = mapStatus(event.taskStatus(), event.tripStatus());
             var tripId = status == OrderPointStatus.UNPLANNED ? null : event.tripId();
             var failureParty = event.failureParty() == null ? null : FailureParty.valueOf(event.failureParty());
-            store.updatePointFromStopTask(
+            contentStore.updatePointFromStopTask(
                     companyId,
                     event.orderPointId(),
                     status,
@@ -78,7 +82,7 @@ class StopTaskChangedListener {
      * thái, để đơn kết thúc một lần với đúng các điểm.
      */
     private void giveUpRearrangedPickups(StopTaskChanged event) {
-        var latest = OrderSupport.latestAttempts(store.findPoints(event.companyId(), event.orderId()));
+        var latest = OrderSupport.latestAttempts(contentStore.findPoints(event.companyId(), event.orderId()));
         boolean deliveryEnded = latest.stream()
                 .anyMatch(p -> p.id().equals(event.orderPointId()) && p.type() == OrderPointType.DELIVERY);
         if (!deliveryEnded) {
@@ -93,7 +97,7 @@ class StopTaskChangedListener {
         var now = java.time.Instant.now(clock);
         for (var stranded : RearrangedPickupPolicy.afterDelivery(points, event.tripId())) {
             if (stranded.cancel()) {
-                store.cancelPoint(event.companyId(), stranded.pointId(), now, null);
+                contentStore.cancelPoint(event.companyId(), stranded.pointId(), now, null);
             }
             events.publishEvent(new RearrangedPickupStranded(
                     ids.newId(),

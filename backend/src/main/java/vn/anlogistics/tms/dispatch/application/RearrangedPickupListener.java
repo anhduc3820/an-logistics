@@ -10,7 +10,7 @@ import java.util.stream.Stream;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
-import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.order.OrderApi;
 import vn.anlogistics.tms.shared.ProcessedEventRegistry;
 import vn.anlogistics.tms.shared.events.order.RearrangedPickupStranded;
@@ -35,7 +35,7 @@ class RearrangedPickupListener {
             "Giao thất bại, hàng của điểm lấy hẹn lại đã hoặc sắp lên xe: hẹn giao lại để giao cả phần này";
 
     private final ProcessedEventRegistry processedEvents;
-    private final TripStore trips;
+    private final TripStopStore stopStore;
     private final TripOrderChanges changes;
     private final OrderApi orders;
     private final StrandedOrders stranded;
@@ -43,13 +43,13 @@ class RearrangedPickupListener {
 
     RearrangedPickupListener(
             ProcessedEventRegistry processedEvents,
-            TripStore trips,
+            TripStopStore stopStore,
             TripOrderChanges changes,
             OrderApi orders,
             StrandedOrders stranded,
             Clock clock) {
         this.processedEvents = processedEvents;
-        this.trips = trips;
+        this.stopStore = stopStore;
         this.changes = changes;
         this.orders = orders;
         this.stranded = stranded;
@@ -66,7 +66,7 @@ class RearrangedPickupListener {
         UUID orderId = event.orderId();
         UUID pointId = event.orderPointId();
         Instant now = Instant.now(clock);
-        var waiting = activeTask(trips.findOrderTasks(companyId, orderId), pointId);
+        var waiting = activeTask(stopStore.findOrderTasks(companyId, orderId), pointId);
         if (event.pointCancelled()) {
             waiting.filter(t -> t.task().status() == StopTaskStatus.PENDING)
                     .ifPresent(t -> changes.applyToTrip(
@@ -77,7 +77,7 @@ class RearrangedPickupListener {
                             now));
         }
         // đọc lại chính việc đó sau khi đã khoá chuyến: tài xế có thể vừa lấy hàng xong
-        var tasks = trips.findOrderTasks(companyId, orderId);
+        var tasks = stopStore.findOrderTasks(companyId, orderId);
         var pickup = waiting.flatMap(w ->
                 tasks.stream().filter(t -> t.task().id().equals(w.task().id())).findFirst());
         boolean loaded =
@@ -87,7 +87,7 @@ class RearrangedPickupListener {
         }
         stranded.openForPickup(
                 companyId,
-                pickup.map(TripStore.OrderTask::tripId).orElse(event.tripId()),
+                pickup.map(TripStopStore.OrderTask::tripId).orElse(event.tripId()),
                 orderId,
                 pointId,
                 title(loaded || !event.pointCancelled(), event.deliveryFailed()),
@@ -102,7 +102,7 @@ class RearrangedPickupListener {
     }
 
     /** Việc còn hiệu lực của một điểm, tối đa một ({@code uq_stop_tasks_active}). */
-    private static Optional<TripStore.OrderTask> activeTask(List<TripStore.OrderTask> tasks, UUID pointId) {
+    private static Optional<TripStopStore.OrderTask> activeTask(List<TripStopStore.OrderTask> tasks, UUID pointId) {
         return tasks.stream()
                 .filter(t -> t.task().orderPointId().equals(pointId)
                         && t.task().status() != StopTaskStatus.CANCELLED
@@ -111,7 +111,7 @@ class RearrangedPickupListener {
     }
 
     private boolean travelledWithDelivery(
-            RearrangedPickupStranded event, TripStore.OrderTask pickup, List<TripStore.OrderTask> tasks) {
+            RearrangedPickupStranded event, TripStopStore.OrderTask pickup, List<TripStopStore.OrderTask> tasks) {
         var deliveries = orders.dispatchViews(event.companyId(), List.of(event.orderId())).stream()
                 .flatMap(o -> Stream.concat(o.points().stream(), o.earlierPoints().stream()))
                 .filter(p -> p.type().equals("DELIVERY"))

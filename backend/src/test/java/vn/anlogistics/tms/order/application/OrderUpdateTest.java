@@ -28,6 +28,7 @@ import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.domain.OrderType;
 import vn.anlogistics.tms.order.domain.SourceChannel;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -47,6 +48,7 @@ class OrderUpdateTest {
 
     private final CompanyContext context = mock(CompanyContext.class);
     private final OrderStore store = mock(OrderStore.class);
+    private final OrderContentStore contentStore = mock(OrderContentStore.class);
     private final MasterdataApi masterdata = mock(MasterdataApi.class);
     private final SettingsApi settings = mock(SettingsApi.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
@@ -63,7 +65,7 @@ class OrderUpdateTest {
         when(masterdata.customerExists(COMPANY, CUSTOMER)).thenReturn(true);
         when(store.updateOrder(any(), anyLong(), any(), any())).thenReturn(1);
         useCase = new UpdateOrderUseCase(
-                context, store, masterdata, settings, ids, Clock.fixed(NOW, ZoneOffset.UTC), events);
+                context, store, contentStore, masterdata, settings, ids, Clock.fixed(NOW, ZoneOffset.UTC), events);
     }
 
     private void givenOrder(OrderStatus status) {
@@ -159,10 +161,10 @@ class OrderUpdateTest {
         var first = point(1, OrderPointType.PICKUP, OrderPointStatus.UNPLANNED);
         var second = point(2, OrderPointType.DELIVERY, OrderPointStatus.UNPLANNED);
         var third = point(3, OrderPointType.DELIVERY, OrderPointStatus.UNPLANNED);
-        when(store.findAllPoints(COMPANY, ORDER)).thenReturn(List.of(first, second, third));
+        when(contentStore.findAllPoints(COMPANY, ORDER)).thenReturn(List.of(first, second, third));
         var oldItem = new OrderStore.OrderItemRow(
                 UUID.randomUUID(), ORDER, (short) 1, null, "Gạo", "bao", BigDecimal.ONE, null, null);
-        when(store.findItems(COMPANY, ORDER)).thenReturn(List.of(oldItem));
+        when(contentStore.findItems(COMPANY, ORDER)).thenReturn(List.of(oldItem));
 
         useCase.handle(command(
                 null,
@@ -170,21 +172,22 @@ class OrderUpdateTest {
                 List.of()));
 
         var updated = ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
-        verify(store, org.mockito.Mockito.times(2)).updatePoint(eq(COMPANY), updated.capture(), eq(NOW), eq(USER));
+        verify(contentStore, org.mockito.Mockito.times(2))
+                .updatePoint(eq(COMPANY), updated.capture(), eq(NOW), eq(USER));
         assertThat(updated.getAllValues())
                 .extracting(OrderStore.OrderPointRow::id)
                 .containsExactly(first.id(), second.id());
         assertThat(updated.getAllValues().get(0).addressText()).isEqualTo("Kho mới");
-        verify(store).cancelPoint(COMPANY, third.id(), NOW, USER);
-        verify(store).archiveItem(COMPANY, oldItem.id(), NOW, USER);
-        verify(store, never()).insertPoint(any(), any(), any(), any());
+        verify(contentStore).cancelPoint(COMPANY, third.id(), NOW, USER);
+        verify(contentStore).archiveItem(COMPANY, oldItem.id(), NOW, USER);
+        verify(contentStore, never()).insertPoint(any(), any(), any(), any());
     }
 
     @Test
     void updateReusesCancelledRowWhenSeqComesBack() {
         givenOrder(OrderStatus.UNASSIGNED);
         var cancelled = point(2, OrderPointType.DELIVERY, OrderPointStatus.CANCELLED);
-        when(store.findAllPoints(COMPANY, ORDER))
+        when(contentStore.findAllPoints(COMPANY, ORDER))
                 .thenReturn(List.of(point(1, OrderPointType.PICKUP, OrderPointStatus.UNPLANNED), cancelled));
 
         useCase.handle(command(
@@ -193,16 +196,17 @@ class OrderUpdateTest {
                 List.of()));
 
         var updated = ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
-        verify(store, org.mockito.Mockito.times(2)).updatePoint(eq(COMPANY), updated.capture(), eq(NOW), eq(USER));
+        verify(contentStore, org.mockito.Mockito.times(2))
+                .updatePoint(eq(COMPANY), updated.capture(), eq(NOW), eq(USER));
         assertThat(updated.getAllValues().get(1).id()).isEqualTo(cancelled.id());
         assertThat(updated.getAllValues().get(1).status()).isEqualTo(OrderPointStatus.UNPLANNED);
-        verify(store, never()).insertPoint(any(), any(), any(), any());
+        verify(contentStore, never()).insertPoint(any(), any(), any(), any());
     }
 
     @Test
     void updateAssignedOrderRejectsPointChange() {
         givenOrder(OrderStatus.ASSIGNED);
-        when(store.findPoints(COMPANY, ORDER))
+        when(contentStore.findPoints(COMPANY, ORDER))
                 .thenReturn(List.of(
                         point(1, OrderPointType.PICKUP, OrderPointStatus.PLANNED),
                         point(2, OrderPointType.DELIVERY, OrderPointStatus.PLANNED)));
@@ -222,7 +226,7 @@ class OrderUpdateTest {
     @Test
     void updateAssignedOrderAllowsHeaderChange() {
         givenOrder(OrderStatus.ASSIGNED);
-        when(store.findPoints(COMPANY, ORDER))
+        when(contentStore.findPoints(COMPANY, ORDER))
                 .thenReturn(List.of(
                         point(1, OrderPointType.PICKUP, OrderPointStatus.PLANNED),
                         point(2, OrderPointType.DELIVERY, OrderPointStatus.PLANNED)));
@@ -233,8 +237,8 @@ class OrderUpdateTest {
                 List.of()));
 
         verify(store).updateOrder(any(), eq(3L), eq(NOW), eq(USER));
-        verify(store, never()).updatePoint(any(), any(), any(), any());
-        verify(store, never()).cancelPoint(any(), any(), any(), any());
+        verify(contentStore, never()).updatePoint(any(), any(), any(), any());
+        verify(contentStore, never()).cancelPoint(any(), any(), any(), any());
     }
 
     @Test

@@ -30,6 +30,8 @@ class TripOrderListenersTest {
     private final OrderApi orders = mock(OrderApi.class);
     private final vn.anlogistics.tms.dispatch.infrastructure.TripStore trips =
             mock(vn.anlogistics.tms.dispatch.infrastructure.TripStore.class);
+    private final vn.anlogistics.tms.dispatch.infrastructure.TripStopStore stopStore =
+            mock(vn.anlogistics.tms.dispatch.infrastructure.TripStopStore.class);
     private final vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore workItems =
             mock(vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore.class);
     private final ReturnCargo cargo = mock(ReturnCargo.class);
@@ -48,6 +50,7 @@ class TripOrderListenersTest {
                         processed,
                         changes,
                         trips,
+                        stopStore,
                         workItems,
                         cargo,
                         settings,
@@ -70,7 +73,7 @@ class TripOrderListenersTest {
         when(processed.firstTime(any(), any())).thenReturn(true);
         when(ids.newId()).thenReturn(item);
         UUID loadedTrip = UUID.randomUUID();
-        when(trips.openTripsOfOrder(company, order)).thenReturn(List.of(loadedTrip, trip));
+        when(stopStore.openTripsOfOrder(company, order)).thenReturn(List.of(loadedTrip, trip));
         when(cargo.lateCancel(company, order)).thenReturn(List.of(new ReturnCargo.LateCancel(trip, loadedTrip)));
         when(settings.get(company, vn.anlogistics.tms.settings.SettingKey.DISPATCH_RETURN_AUTO_ATTACH))
                 .thenReturn(false);
@@ -78,6 +81,7 @@ class TripOrderListenersTest {
                 processed,
                 changes,
                 trips,
+                stopStore,
                 workItems,
                 cargo,
                 settings,
@@ -111,7 +115,7 @@ class TripOrderListenersTest {
         UUID second = UUID.randomUUID();
         when(processed.firstTime(any(), any())).thenReturn(true);
         when(ids.newId()).thenAnswer(i -> UUID.randomUUID());
-        when(trips.openTripsOfOrder(company, order)).thenReturn(List.of(first));
+        when(stopStore.openTripsOfOrder(company, order)).thenReturn(List.of(first));
         when(settings.get(company, vn.anlogistics.tms.settings.SettingKey.DISPATCH_RETURN_AUTO_ATTACH))
                 .thenReturn(false);
         when(cargo.lateCancel(company, order))
@@ -127,6 +131,7 @@ class TripOrderListenersTest {
                         processed,
                         changes,
                         trips,
+                        stopStore,
                         workItems,
                         cargo,
                         settings,

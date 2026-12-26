@@ -24,6 +24,7 @@ import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -41,10 +42,12 @@ class DriverStopActionsPalletTest {
     private final UUID stopId = UUID.randomUUID();
     private final UUID taskId = UUID.randomUUID();
     private final TripStore store = mock(TripStore.class);
+    private final TripStopStore stopStore = mock(TripStopStore.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final IdGenerator ids = mock(IdGenerator.class);
     private final DriverStopActions actions = new DriverStopActions(
             store,
+            stopStore,
             mock(TripAssignmentStore.class),
             mock(FleetApi.class),
             mock(OrderApi.class),
@@ -84,9 +87,9 @@ class DriverStopActionsPalletTest {
         when(ids.newId()).thenReturn(UUID.randomUUID());
         when(store.findByIdForUpdate(company, tripId)).thenReturn(Optional.of(trip));
         when(store.findById(company, tripId)).thenReturn(Optional.of(trip));
-        when(store.findStop(company, tripId, stopId)).thenReturn(Optional.of(stop));
-        when(store.findStops(company, tripId)).thenReturn(List.of(stop));
-        when(store.findTasks(company, tripId)).thenReturn(List.of(task));
+        when(stopStore.findStop(company, tripId, stopId)).thenReturn(Optional.of(stop));
+        when(stopStore.findStops(company, tripId)).thenReturn(List.of(stop));
+        when(stopStore.findTasks(company, tripId)).thenReturn(List.of(task));
     }
 
     private DispatchApi.DriverMilestoneOutcome complete(Integer delivered, Integer returned) {
@@ -101,7 +104,7 @@ class DriverStopActionsPalletTest {
         var outcome = complete(null, null);
 
         assertThat(outcome.rejectReason()).isEqualTo("PROOF_REQUIRED");
-        verify(store, never())
+        verify(stopStore, never())
                 .completeTask(any(), any(), any(), any(), any(), any(), anyBoolean(), any(), any(), any());
     }
 
@@ -112,7 +115,7 @@ class DriverStopActionsPalletTest {
         var outcome = complete(12, 0);
 
         assertThat(outcome.result()).isEqualTo(DispatchApi.DriverActionResult.APPLIED);
-        verify(store)
+        verify(stopStore)
                 .completeTask(
                         eq(company),
                         eq(taskId),

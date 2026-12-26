@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.order.domain.OrderStatus;
+import vn.anlogistics.tms.order.infrastructure.OrderSearchStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.order.infrastructure.RecurringOrderStore;
 import vn.anlogistics.tms.shared.AccessScope;
@@ -19,12 +20,12 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 public class SearchOrdersUseCase {
 
     private final CompanyContext context;
-    private final OrderStore store;
+    private final OrderSearchStore searchStore;
     private final RecurringOrderStore recurring;
 
-    SearchOrdersUseCase(CompanyContext context, OrderStore store, RecurringOrderStore recurring) {
+    SearchOrdersUseCase(CompanyContext context, OrderSearchStore searchStore, RecurringOrderStore recurring) {
         this.context = context;
-        this.store = store;
+        this.searchStore = searchStore;
         this.recurring = recurring;
     }
 
@@ -41,8 +42,8 @@ public class SearchOrdersUseCase {
             int size,
             String sort) {
         var companyId = context.requireCompanyId();
-        var criteria = new OrderStore.SearchCriteria(q, status, customerId, branchId, fromDate, toDate);
-        var result = store.search(
+        var criteria = new OrderSearchStore.SearchCriteria(q, status, customerId, branchId, fromDate, toDate);
+        var result = searchStore.search(
                 companyId, criteria, AccessScope.company(companyId), Math.max(0, page), Math.clamp(size, 1, 200), sort);
         var links = recurring.findRecurringLinks(
                 companyId, result.items().stream().map(OrderStore.OrderRow::id).toList());

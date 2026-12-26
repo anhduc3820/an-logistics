@@ -18,6 +18,7 @@ import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.domain.TripTransferPlanner;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -57,6 +58,7 @@ public class TransferTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripAssignmentStore assignments;
     private final TripPlanning planning;
     private final SettingsApi settings;
@@ -68,6 +70,7 @@ public class TransferTripUseCase {
     TransferTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripStopStore stopStore,
             TripAssignmentStore assignments,
             TripPlanning planning,
             SettingsApi settings,
@@ -77,6 +80,7 @@ public class TransferTripUseCase {
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.stopStore = stopStore;
         this.assignments = assignments;
         this.planning = planning;
         this.settings = settings;
@@ -95,8 +99,8 @@ public class TransferTripUseCase {
         Trip.apply(trip.status(), trip.kind(), new TripTransition.Transfer());
         String reasonCode = requireReason(companyId, cmd);
 
-        var stops = store.findStops(companyId, trip.id());
-        var tasks = store.findTasks(companyId, trip.id());
+        var stops = stopStore.findStops(companyId, trip.id());
+        var tasks = stopStore.findTasks(companyId, trip.id());
         var plan = TripTransferPlanner.plan(
                 stops.stream()
                         .map(s -> new TripTransferPlanner.StopItem(
@@ -111,10 +115,10 @@ public class TransferTripUseCase {
         planning.requireActiveOrders(companyId, moved);
 
         Instant now = Instant.now(clock);
-        var before = TripViews.detail(store, trip);
+        var before = TripViews.detail(store, stopStore, trip);
 
         // việc cũ phải sang TRANSFERRED trước: chỉ mục uq_stop_tasks_active cho mỗi điểm đơn một việc hiệu lực
-        moved.forEach(task -> store.transferTask(companyId, task.id(), now));
+        moved.forEach(task -> stopStore.transferTask(companyId, task.id(), now));
 
         var newTrip = new TripStore.TripRow(
                 ids.newId(),
@@ -145,7 +149,7 @@ public class TransferTripUseCase {
                     .findFirst()
                     .orElseThrow();
             UUID newStopId = ids.newId();
-            store.insertStop(
+            stopStore.insertStop(
                     companyId,
                     new TripStore.StopRow(
                             newStopId,
@@ -164,7 +168,7 @@ public class TransferTripUseCase {
                     continue;
                 }
                 UUID newTaskId = ids.newId();
-                store.insertTask(
+                stopStore.insertTask(
                         companyId,
                         new TripStore.TaskRow(
                                 newTaskId,
@@ -210,9 +214,9 @@ public class TransferTripUseCase {
         assignments.insertAssignment(
                 companyId, trip.id(), "TRANSFERRED", transferredTrip, reasonCode, cmd.reasonNote(), now, actorId);
 
-        var oldView = TripViews.detail(store, transferredTrip);
-        var newView =
-                TripViews.detail(store, store.findById(companyId, newTrip.id()).orElseThrow());
+        var oldView = TripViews.detail(store, stopStore, transferredTrip);
+        var newView = TripViews.detail(
+                store, stopStore, store.findById(companyId, newTrip.id()).orElseThrow());
         events.publishEvent(new TripTransferred(
                 ids.newId(),
                 now,
@@ -234,15 +238,15 @@ public class TransferTripUseCase {
     }
 
     private void recomputeOldStops(UUID companyId, UUID tripId, Instant now) {
-        var tasks = store.findTasks(companyId, tripId);
-        for (var stop : store.findStops(companyId, tripId)) {
+        var tasks = stopStore.findTasks(companyId, tripId);
+        for (var stop : stopStore.findStops(companyId, tripId)) {
             var statuses = tasks.stream()
                     .filter(t -> t.stopId().equals(stop.id()))
                     .map(TripStore.TaskRow::status)
                     .toList();
             var status = StopStatusCalculator.compute(stop.status(), statuses);
             if (status != stop.status()) {
-                store.updateStopStatus(companyId, stop.id(), status, now);
+                stopStore.updateStopStatus(companyId, stop.id(), status, now);
             }
         }
     }

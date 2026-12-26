@@ -28,6 +28,7 @@ import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -41,6 +42,7 @@ import vn.anlogistics.tms.shared.events.dispatch.TripCompleted;
 class TripCompletion {
 
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final DriverStopActions stops;
     private final OrderApi orders;
     private final FleetApi fleet;
@@ -51,6 +53,7 @@ class TripCompletion {
 
     TripCompletion(
             TripStore store,
+            TripStopStore stopStore,
             DriverStopActions stops,
             OrderApi orders,
             FleetApi fleet,
@@ -59,6 +62,7 @@ class TripCompletion {
             Clock clock,
             ApplicationEventPublisher events) {
         this.store = store;
+        this.stopStore = stopStore;
         this.stops = stops;
         this.orders = orders;
         this.fleet = fleet;
@@ -71,7 +75,7 @@ class TripCompletion {
     DriverMilestoneOutcome complete(
             UUID companyId, Performer performer, UUID tripId, @Nullable BigDecimal odometerEndKm, Instant at) {
         return stops.withLockedTrip(companyId, performer, tripId, (trip, current) -> {
-            var tripStops = store.findStops(companyId, tripId);
+            var tripStops = stopStore.findStops(companyId, tripId);
             if (!StopMilestonePolicy.canComplete(
                     trip.status(),
                     current,
@@ -84,7 +88,7 @@ class TripCompletion {
             }
             Trip.apply(trip.status(), trip.kind(), new TripTransition.Complete());
             Instant now = Instant.now(clock);
-            var before = TripViews.detail(store, trip);
+            var before = TripViews.detail(store, stopStore, trip);
             store.markCompleted(companyId, tripId, odometerEndKm, at, now, performer.userId());
 
             var carrier = store.findCarrier(companyId, tripId);
@@ -120,8 +124,8 @@ class TripCompletion {
                     visited(companyId, tripId, tripStops)));
             // sau TripCompleted: km có hàng và km rỗng tính theo hàng thật sự đã chở (Đ-41)
             releaseUnfinished(companyId, trip, tripStops, now);
-            var after =
-                    TripViews.detail(store, store.findById(companyId, tripId).orElseThrow());
+            var after = TripViews.detail(
+                    store, stopStore, store.findById(companyId, tripId).orElseThrow());
             events.publishEvent(
                     new AuditRecord(companyId, "TRIP_COMPLETED", "Trip", tripId, before, after, null, null));
             return DriverMilestoneOutcome.applied(false, false);
@@ -134,7 +138,7 @@ class TripCompletion {
      */
     private void releaseUnfinished(
             UUID companyId, TripStore.TripRow trip, List<TripStore.StopRow> tripStops, Instant now) {
-        var pending = store.findTasks(companyId, trip.id()).stream()
+        var pending = stopStore.findTasks(companyId, trip.id()).stream()
                 .filter(t -> t.status() == StopTaskStatus.PENDING)
                 .toList();
         if (pending.isEmpty()) {
@@ -142,7 +146,7 @@ class TripCompletion {
         }
         var onBoard = stranded.onBoard(companyId, trip.id());
         for (var task : pending) {
-            store.cancelTask(companyId, task.id(), now);
+            stopStore.cancelTask(companyId, task.id(), now);
             events.publishEvent(new StopTaskChanged(
                     ids.newId(),
                     now,
@@ -179,13 +183,13 @@ class TripCompletion {
             return Optional.empty();
         }
         var trip = found.get();
-        var carried = store.findTasks(companyId, tripId).stream()
+        var carried = stopStore.findTasks(companyId, tripId).stream()
                 .filter(t -> t.status() != StopTaskStatus.TRANSFERRED)
                 .toList();
         var tasks = carried.stream()
                 .filter(t -> t.status() != StopTaskStatus.CANCELLED)
                 .toList();
-        var stopRows = store.findStops(companyId, tripId).stream()
+        var stopRows = stopStore.findStops(companyId, tripId).stream()
                 .filter(s -> s.status() != StopStatus.CANCELLED && s.status() != StopStatus.TRANSFERRED)
                 .map(s -> {
                     var handledBy = s.handledBy();
@@ -256,7 +260,7 @@ class TripCompletion {
     }
 
     private List<TripStore.TaskRow> carriedTasks(UUID companyId, UUID tripId) {
-        return store.findTasks(companyId, tripId).stream()
+        return stopStore.findTasks(companyId, tripId).stream()
                 .filter(t -> t.status() != StopTaskStatus.CANCELLED && t.status() != StopTaskStatus.TRANSFERRED)
                 .toList();
     }

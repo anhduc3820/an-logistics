@@ -11,6 +11,7 @@ import vn.anlogistics.tms.masterdata.MasterdataApi;
 import vn.anlogistics.tms.order.application.CreateOrderUseCase.CreateOrderCommand;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.domain.OrderType;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
@@ -30,6 +31,7 @@ import vn.anlogistics.tms.shared.events.order.OrderCreated;
 class OrderCreationService {
 
     private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final MasterdataApi masterdataApi;
     private final CodeGenerator codeGenerator;
     private final IdGenerator ids;
@@ -38,12 +40,14 @@ class OrderCreationService {
 
     OrderCreationService(
             OrderStore store,
+            OrderContentStore contentStore,
             MasterdataApi masterdataApi,
             CodeGenerator codeGenerator,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events) {
         this.store = store;
+        this.contentStore = contentStore;
         this.masterdataApi = masterdataApi;
         this.codeGenerator = codeGenerator;
         this.ids = ids;
@@ -111,8 +115,8 @@ class OrderCreationService {
         var itemRows = OrderSupport.itemRows(ids, orderId, cmd.items());
 
         store.insertOrder(orderRow, actorId);
-        store.insertPoints(companyId, pointRows, now, actorId);
-        store.insertItems(companyId, itemRows, now, actorId);
+        contentStore.insertPoints(companyId, pointRows, now, actorId);
+        contentStore.insertItems(companyId, itemRows, now, actorId);
 
         events.publishEvent(new OrderCreated(
                 ids.newId(),

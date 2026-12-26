@@ -13,6 +13,7 @@ import vn.anlogistics.tms.dispatch.domain.DriverActionPolicy.Action;
 import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -25,6 +26,7 @@ import vn.anlogistics.tms.shared.events.dispatch.TripRejected;
 class DriverTripActions {
 
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripAssignmentStore assignments;
     private final FleetApi fleet;
     private final IdGenerator ids;
@@ -33,12 +35,14 @@ class DriverTripActions {
 
     DriverTripActions(
             TripStore store,
+            TripStopStore stopStore,
             TripAssignmentStore assignments,
             FleetApi fleet,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events) {
         this.store = store;
+        this.stopStore = stopStore;
         this.assignments = assignments;
         this.fleet = fleet;
         this.ids = ids;
@@ -67,7 +71,7 @@ class DriverTripActions {
         return act(companyId, driverUserId, tripId, Action.REJECT, trip -> {
             Trip.apply(trip.status(), trip.kind(), new TripTransition.Reject());
             Instant now = now();
-            var before = TripViews.detail(store, trip);
+            var before = TripViews.detail(store, stopStore, trip);
             store.markRejected(companyId, tripId, now, driverUserId);
             assignments.insertAssignment(companyId, tripId, "REJECTED", trip, reasonCode, note, at, driverUserId);
             events.publishEvent(
@@ -78,7 +82,8 @@ class DriverTripActions {
                     "Trip",
                     tripId,
                     before,
-                    TripViews.detail(store, store.findById(companyId, tripId).orElseThrow()),
+                    TripViews.detail(
+                            store, stopStore, store.findById(companyId, tripId).orElseThrow()),
                     reasonCode,
                     note));
         });
@@ -123,10 +128,17 @@ class DriverTripActions {
             TripStore.TripRow before,
             @Nullable String reasonCode,
             @Nullable String note) {
-        var after =
-                TripViews.detail(store, store.findById(companyId, before.id()).orElseThrow());
+        var after = TripViews.detail(
+                store, stopStore, store.findById(companyId, before.id()).orElseThrow());
         events.publishEvent(new AuditRecord(
-                companyId, action, "Trip", before.id(), TripViews.detail(store, before), after, reasonCode, note));
+                companyId,
+                action,
+                "Trip",
+                before.id(),
+                TripViews.detail(store, stopStore, before),
+                after,
+                reasonCode,
+                note));
     }
 
     private Instant now() {

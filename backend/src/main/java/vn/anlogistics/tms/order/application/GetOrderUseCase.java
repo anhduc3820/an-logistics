@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.order.infrastructure.RecurringOrderStore;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
@@ -18,11 +19,14 @@ public class GetOrderUseCase {
 
     private final CompanyContext context;
     private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final RecurringOrderStore recurring;
 
-    GetOrderUseCase(CompanyContext context, OrderStore store, RecurringOrderStore recurring) {
+    GetOrderUseCase(
+            CompanyContext context, OrderStore store, OrderContentStore contentStore, RecurringOrderStore recurring) {
         this.context = context;
         this.store = store;
+        this.contentStore = contentStore;
         this.recurring = recurring;
     }
 
@@ -33,7 +37,7 @@ public class GetOrderUseCase {
         var order =
                 store.findById(companyId, orderId).orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
         return OrderViews.OrderDetailView.of(
-                        order, store.findPoints(companyId, orderId), store.findItems(companyId, orderId))
+                        order, contentStore.findPoints(companyId, orderId), contentStore.findItems(companyId, orderId))
                 .withChildren(store.findChildOrders(companyId, orderId))
                 .withRecurringOrderId(recurring
                         .findRecurringLinks(companyId, List.of(orderId))

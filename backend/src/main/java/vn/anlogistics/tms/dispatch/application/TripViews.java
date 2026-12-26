@@ -9,6 +9,7 @@ import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 
 /** Dữ liệu chuyến trả về cho {@code web/} (tên record duy nhất để không đụng schema OpenAPI). */
@@ -97,9 +98,9 @@ public final class TripViews {
         return new Outsource(carrierId, plate, driverName, carrier.driverPhone());
     }
 
-    static TripDetailView detail(TripStore store, TripStore.TripRow trip) {
-        var tasks = store.findTasks(trip.companyId(), trip.id());
-        var stops = store.findStops(trip.companyId(), trip.id()).stream()
+    static TripDetailView detail(TripStore store, TripStopStore stopStore, TripStore.TripRow trip) {
+        var tasks = stopStore.findTasks(trip.companyId(), trip.id());
+        var stops = stopStore.findStops(trip.companyId(), trip.id()).stream()
                 .map(s -> new TripStopView(
                         s.id(),
                         s.seq(),

@@ -27,6 +27,7 @@ import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
 import vn.anlogistics.tms.fleet.FleetApi;
@@ -42,6 +43,7 @@ class TripCompletionTest {
     private static final Instant NOW = Instant.parse("2026-12-23T08:00:00Z");
 
     private final TripStore store = mock(TripStore.class);
+    private final TripStopStore stopStore = mock(TripStopStore.class);
     private final WorkItemStore workItems = mock(WorkItemStore.class);
     private final DriverStopActions stopActions = mock(DriverStopActions.class);
     private final OrderApi orders = mock(OrderApi.class);
@@ -50,10 +52,11 @@ class TripCompletionTest {
     private final ApplicationEventPublisher events = published::add;
     private final TripCompletion completion = new TripCompletion(
             store,
+            stopStore,
             stopActions,
             orders,
             mock(FleetApi.class),
-            new StrandedOrders(store, workItems, orders, mock(SettingsApi.class), ids, events),
+            new StrandedOrders(stopStore, workItems, orders, mock(SettingsApi.class), ids, events),
             ids,
             Clock.fixed(NOW, ZoneOffset.UTC),
             events);
@@ -87,7 +90,7 @@ class TripCompletionTest {
                 0);
         when(store.findById(company, tripId)).thenReturn(Optional.of(trip));
         when(store.findCarrier(company, tripId)).thenReturn(new TripStore.Carrier(null, null, null, null));
-        when(store.findTasks(company, tripId)).thenAnswer(i -> List.copyOf(tasks));
+        when(stopStore.findTasks(company, tripId)).thenAnswer(i -> List.copyOf(tasks));
         when(stopActions.withLockedTrip(any(), any(), any(), any()))
                 .thenAnswer(i ->
                         i.<DriverStopActions.LockedTripCallback>getArgument(3).run(trip, true));
@@ -95,7 +98,7 @@ class TripCompletionTest {
                     tasks.replaceAll(t -> t.id().equals(i.getArgument(1)) ? with(t, StopTaskStatus.CANCELLED) : t);
                     return null;
                 })
-                .when(store)
+                .when(stopStore)
                 .cancelTask(any(), any(), any());
         when(orders.isOrderAssignable(eq(company), any())).thenReturn(true);
     }
@@ -111,8 +114,8 @@ class TripCompletionTest {
 
         completion.complete(company, driver, tripId, null, NOW);
 
-        verify(store).cancelTask(company, pending.id(), NOW);
-        verify(store, never()).cancelTask(company, finished.id(), NOW);
+        verify(stopStore).cancelTask(company, pending.id(), NOW);
+        verify(stopStore, never()).cancelTask(company, finished.id(), NOW);
         assertThat(changes()).singleElement().satisfies(e -> {
             assertThat(e.orderId()).isEqualTo(waiting.id());
             assertThat(e.taskStatus()).isEqualTo("CANCELLED");
@@ -142,7 +145,7 @@ class TripCompletionTest {
         assertThat(completed.stops())
                 .singleElement()
                 .satisfies(s -> assertThat(s.loadedAfter()).isTrue());
-        verify(store, never()).updateStopStatus(any(), any(), any(), any());
+        verify(stopStore, never()).updateStopStatus(any(), any(), any(), any());
         verify(workItems).openForOrder(any(), any(), any(), eq(redelivery.id()), contains("hàng còn trên xe"), any());
     }
 
@@ -156,7 +159,7 @@ class TripCompletionTest {
 
         completion.complete(company, driver, tripId, null, NOW);
 
-        verify(store).cancelTask(company, pending.id(), NOW);
+        verify(stopStore).cancelTask(company, pending.id(), NOW);
         verify(workItems, never()).openForOrder(any(), any(), any(), any(), any(), any());
     }
 
@@ -169,7 +172,7 @@ class TripCompletionTest {
 
         completion.complete(company, driver, tripId, null, NOW);
 
-        verify(store, never()).cancelTask(any(), any(), any());
+        verify(stopStore, never()).cancelTask(any(), any(), any());
         verify(workItems, never()).openForOrder(any(), any(), any(), any(), any(), any());
         assertThat(changes()).isEmpty();
     }
@@ -182,7 +185,7 @@ class TripCompletionTest {
     }
 
     private void skippedStop(StopStatus status) {
-        when(store.findStops(company, tripId))
+        when(stopStore.findStops(company, tripId))
                 .thenReturn(List.of(new TripStore.StopRow(
                         stopId,
                         tripId,

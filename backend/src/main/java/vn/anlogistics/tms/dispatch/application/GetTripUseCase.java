@@ -3,6 +3,7 @@ package vn.anlogistics.tms.dispatch.application;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.CompanyContext;
@@ -16,10 +17,12 @@ public class GetTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripStopStore stopStore;
 
-    GetTripUseCase(CompanyContext context, TripStore store) {
+    GetTripUseCase(CompanyContext context, TripStore store, TripStopStore stopStore) {
         this.context = context;
         this.store = store;
+        this.stopStore = stopStore;
     }
 
     @RequiresPermission(Permission.TRIP_READ)
@@ -27,6 +30,6 @@ public class GetTripUseCase {
     public TripViews.TripDetailView handle(UUID tripId) {
         var trip = store.findById(context.requireCompanyId(), tripId)
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
-        return TripViews.detail(store, trip);
+        return TripViews.detail(store, stopStore, trip);
     }
 }

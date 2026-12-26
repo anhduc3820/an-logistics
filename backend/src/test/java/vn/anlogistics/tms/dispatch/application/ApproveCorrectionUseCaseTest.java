@@ -17,6 +17,7 @@ import vn.anlogistics.tms.dispatch.domain.CorrectionField;
 import vn.anlogistics.tms.dispatch.domain.CorrectionStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.CorrectionStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
 import vn.anlogistics.tms.settings.SettingKey;
@@ -68,7 +69,7 @@ class ApproveCorrectionUseCaseTest {
                 trips,
                 corrections,
                 mock(WorkItemStore.class),
-                new CorrectionEvaluator(trips, corrections, settings),
+                new CorrectionEvaluator(trips, mock(TripStopStore.class), corrections, settings),
                 mock(CorrectionApplier.class),
                 Clock.fixed(Instant.parse("2026-12-10T00:00:00Z"), ZoneOffset.UTC),
                 mock(ApplicationEventPublisher.class));

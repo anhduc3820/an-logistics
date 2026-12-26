@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.order.OrderApi;
 import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.OrderStatus;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
+import vn.anlogistics.tms.order.infrastructure.OrderSearchStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.CompanyContext;
@@ -19,11 +21,20 @@ class OrderFacade implements OrderApi {
 
     private final CompanyContext context;
     private final OrderStore store;
+    private final OrderSearchStore searchStore;
+    private final OrderContentStore contentStore;
     private final OrderReturnService returnService;
 
-    OrderFacade(CompanyContext context, OrderStore store, OrderReturnService returnService) {
+    OrderFacade(
+            CompanyContext context,
+            OrderStore store,
+            OrderSearchStore searchStore,
+            OrderContentStore contentStore,
+            OrderReturnService returnService) {
         this.context = context;
         this.store = store;
+        this.searchStore = searchStore;
+        this.contentStore = contentStore;
         this.returnService = returnService;
     }
 
@@ -54,7 +65,7 @@ class OrderFacade implements OrderApi {
 
     @Override
     public List<UUID> orderIdsByCode(UUID companyId, String fragment) {
-        return store.findIdsByCode(companyId, fragment);
+        return searchStore.findIdsByCode(companyId, fragment);
     }
 
     @Override
@@ -66,7 +77,7 @@ class OrderFacade implements OrderApi {
     }
 
     private BillingView billingView(UUID companyId, OrderStore.OrderRow order) {
-        var points = store.findPoints(companyId, order.id());
+        var points = contentStore.findPoints(companyId, order.id());
         var redeliveries = points.stream()
                 .filter(p -> p.type() == OrderPointType.DELIVERY && p.attemptNo() > 1)
                 .map(p -> new Redelivery(
@@ -92,12 +103,12 @@ class OrderFacade implements OrderApi {
 
     @Override
     public long countWaitingOrders(UUID companyId) {
-        return store.countWaiting(companyId);
+        return searchStore.countWaiting(companyId);
     }
 
     @Override
     public List<WaitingOrder> waitingOrders(UUID companyId, int limit) {
-        return store.findWaiting(companyId, limit).stream()
+        return searchStore.findWaiting(companyId, limit).stream()
                 .map(w -> new WaitingOrder(
                         w.id(),
                         w.code(),
@@ -115,7 +126,7 @@ class OrderFacade implements OrderApi {
     }
 
     private DispatchOrder view(UUID companyId, OrderStore.OrderRow order) {
-        var all = store.findPoints(companyId, order.id());
+        var all = contentStore.findPoints(companyId, order.id());
         var latest = OrderSupport.latestAttempts(all);
         return new DispatchOrder(
                 order.id(),
@@ -134,7 +145,7 @@ class OrderFacade implements OrderApi {
                         .filter(p -> !latest.contains(p))
                         .map(OrderFacade::point)
                         .toList(),
-                store.findItems(companyId, order.id()).stream()
+                contentStore.findItems(companyId, order.id()).stream()
                         .map(i -> new DispatchItem(i.id(), i.name(), i.unit(), i.quantity(), i.weightKg()))
                         .toList());
     }

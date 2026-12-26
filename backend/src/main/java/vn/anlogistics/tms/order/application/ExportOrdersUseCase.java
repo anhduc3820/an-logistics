@@ -12,7 +12,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.json.JsonMapper;
 import vn.anlogistics.tms.order.domain.OrderStatus;
-import vn.anlogistics.tms.order.infrastructure.OrderStore;
+import vn.anlogistics.tms.order.infrastructure.OrderSearchStore;
 import vn.anlogistics.tms.shared.AccessScope;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.CompanyContext;
@@ -39,7 +39,7 @@ public class ExportOrdersUseCase {
     public record Result(UUID jobId, String status) {}
 
     private final CompanyContext context;
-    private final OrderStore store;
+    private final OrderSearchStore searchStore;
     private final ExportJobs jobs;
     private final FileStorage storage;
     private final IdGenerator ids;
@@ -50,7 +50,7 @@ public class ExportOrdersUseCase {
 
     ExportOrdersUseCase(
             CompanyContext context,
-            OrderStore store,
+            OrderSearchStore searchStore,
             ExportJobs jobs,
             FileStorage storage,
             IdGenerator ids,
@@ -58,7 +58,7 @@ public class ExportOrdersUseCase {
             JsonMapper json,
             PlatformTransactionManager transactions) {
         this.context = context;
-        this.store = store;
+        this.searchStore = searchStore;
         this.jobs = jobs;
         this.storage = storage;
         this.ids = ids;
@@ -92,11 +92,11 @@ public class ExportOrdersUseCase {
         write.executeWithoutResult(
                 tx -> jobs.create(jobId, companyId, actorId, ExportKind.ORDERS_XLSX, paramsJson, Instant.now(clock)));
 
-        var criteria = new OrderStore.SearchCriteria(q, status, customerId, branchId, fromDate, toDate);
+        var criteria = new OrderSearchStore.SearchCriteria(q, status, customerId, branchId, fromDate, toDate);
         var scope = AccessScope.company(companyId);
         try {
-            byte[] file = read.execute(tx ->
-                    OrdersExcelWriter.write(sink -> store.streamForExport(companyId, criteria, scope, MAX_ROWS, sink)));
+            byte[] file = read.execute(tx -> OrdersExcelWriter.write(
+                    sink -> searchStore.streamForExport(companyId, criteria, scope, MAX_ROWS, sink)));
             String key = "exports/orders/" + companyId + "/" + jobId + ".xlsx";
             storage.putObject(
                     FileStorage.Bucket.EXPORTS,

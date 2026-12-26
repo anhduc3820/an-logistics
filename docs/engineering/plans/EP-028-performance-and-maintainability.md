@@ -106,7 +106,7 @@ None.
 
 ### EP-028-T02 · Split the largest backend classes
 
-- Status: IN_PROGRESS
+- Status: REVIEW_REQUIRED
 - Source: [ENG-604](../../improvement-plan/03-engineering-backlog.md#eng-604--split-the-largest-backend-classes) · Dispatch, order · size M · gate G4
 - Priority: P3
 - Depends on: EP-006-T02, EP-006-T03
@@ -133,7 +133,7 @@ None.
 
 ### EP-028-T04 · Measure the first load and split routes if needed
 
-- Status: BLOCKED
+- Status: REVIEW_REQUIRED
 - Source: [ENG-607](../../improvement-plan/03-engineering-backlog.md#eng-607--measure-the-first-load-and-split-routes-if-needed) · Frontend · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -167,10 +167,10 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: `refactor/EP-028-split-large-files`, on top of `refactor/EP-021-order-point-editor`
+- Branch: `refactor/EP-028-first-load-and-stores`, on top of `feat/EP-021-map-pin` (the first batch was merged with PR 129)
 - Changed files: see the report
-- Blockers: T01 waits for EP-009-T04; T04 (second half) waits for the size limit of the owner
-- Next action: CI of the PR. Before the next change of stops or tasks in `TripStore`: run `/impl-plan EP-028` with the second group of EP-028-T02
+- Blockers: T01 waits for the load test (EP-009-T04)
+- Next action: CI of the PR. After EP-009-T04 decide on EP-028-T01: do it only if the report shows waiting connections, otherwise close it as NOT_NEEDED with the numbers. Then `/review-plan EP-028`
 
 ## 11. Test Evidence
 
@@ -183,13 +183,22 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | 2026-12-26 | EP-028-T02 | `./mvnw verify -DskipITs` | PASS | 1234 tests, 0 failures |
 | 2026-12-26 | EP-028-T02 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | 34 tests: `PlanningRaceIT` 10, `TripDispatchIT` 6, `TripTransferIT` 6, `DispatchBoardIT` 6, `TripAlertsIT` 5, `OpenApiExportIT` 1 |
 | 2026-12-26 | EP-028-T02 | PR CI: full `./mvnw -B verify`, Playwright (TC-604-I1) | CI_PENDING | the PR of this branch |
+| 2026-12-26 | EP-028-T04 | PR CI: step that prints the size (AC1) | PASS | [PR 129](https://github.com/anhduc3820/an-logistics/pull/129), all checks |
+| 2026-12-26 | EP-028-T02 | PR CI: full `./mvnw -B verify`, Playwright (TC-604-I1) | PASS | [PR 129](https://github.com/anhduc3820/an-logistics/pull/129), first group |
+| 2026-12-26 | EP-028-T04 | `node infra/ci/first-load-size.mjs` | PASS | admin 516 KB (limit 600), driver 145 KB; the script ends with 1 when the limit is lower than the size |
+| 2026-12-26 | EP-028-T04 | `pnpm verify` | PASS | admin 166, driver 295; `lazyPages.test.tsx` 2 (TC-607-U1) |
+| 2026-12-26 | EP-028-T04 | Built admin app in Edge, API answers simulated | PASS | map, settlement, reports and shift hours open; a missing page file reloads once, then shows the message with a reload button |
+| 2026-12-26 | EP-028-T04 | PR CI: Playwright, existing flows (TC-607-E1) | CI_PENDING | the PR of this branch |
+| 2026-12-26 | EP-028-T02 | `./mvnw verify -DskipITs`, groups two and three | PASS | 1234 tests, 0 failures |
+| 2026-12-26 | EP-028-T02 | all `*IT` in WSL (Failsafe, real PostGIS and Redis), both halves of `pr.yml` | PASS | 178 + 1164 tests, 0 failures; `api/openapi.yaml` unchanged |
+| 2026-12-26 | EP-028-T02 | PR CI: full `./mvnw -B verify`, groups two and three (TC-604-I1) | CI_PENDING | the PR of this branch |
 
 ## 12. Review Findings
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
 | EP-028-V01 | MAJOR | OPEN | T01 waits for the load test on staging (EP-009-T04). Condition: not started before |
-| EP-028-V02 | MAJOR | OPEN | T04: the size limit is missing. Measured today: about 845 KB (admin) and 146 KB (driver) compressed. Condition: owner sets the limit before the second half |
+| EP-028-V02 | MAJOR | FIXED | T04: the size limit is missing. Measured today: about 845 KB (admin) and 146 KB (driver) compressed. Condition: owner sets the limit before the second half . Owner, 2026-12-26: 600 KB for the admin app |
 | EP-028-V03 | MINOR | CLOSED | T03: `vite.config.ts` lists the page files for coverage and must follow the move |
 | EP-028-V04 | MINOR | CLOSED | T02 and T03 are meant for the moment before the next change of the same place; order written down |
 

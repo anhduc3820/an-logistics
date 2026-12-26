@@ -21,6 +21,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
 import vn.anlogistics.tms.order.OrderApi;
@@ -31,11 +32,12 @@ import vn.anlogistics.tms.shared.IdGenerator;
 class StrandedOrdersTest {
 
     private final TripStore trips = mock(TripStore.class);
+    private final TripStopStore stopStore = mock(TripStopStore.class);
     private final WorkItemStore workItems = mock(WorkItemStore.class);
     private final OrderApi orders = mock(OrderApi.class);
     private final IdGenerator ids = mock(IdGenerator.class);
     private final StrandedOrders stranded = new StrandedOrders(
-            trips, workItems, orders, mock(SettingsApi.class), ids, mock(ApplicationEventPublisher.class));
+            stopStore, workItems, orders, mock(SettingsApi.class), ids, mock(ApplicationEventPublisher.class));
 
     private final UUID company = UUID.randomUUID();
     private final UUID trip = UUID.randomUUID();
@@ -48,7 +50,7 @@ class StrandedOrdersTest {
     void setUp() {
         when(workItems.returnCoverage(any(), any(), any())).thenReturn(WorkItemStore.ReturnCoverage.NONE);
         when(ids.newId()).thenAnswer(i -> UUID.randomUUID());
-        when(trips.findTasks(company, trip)).thenAnswer(i -> List.copyOf(tasks));
+        when(stopStore.findTasks(company, trip)).thenAnswer(i -> List.copyOf(tasks));
         when(orders.dispatchViews(eq(company), any())).thenAnswer(i -> {
             var wanted = i.<Collection<UUID>>getArgument(1);
             return known.stream().filter(o -> wanted.contains(o.id())).toList();
@@ -181,12 +183,12 @@ class StrandedOrdersTest {
         return order;
     }
 
-    private void onTrips(OrderApi.DispatchOrder order, TripStore.OrderTask... inOrderOfCreation) {
-        when(trips.findOrderTasks(company, order.id())).thenReturn(List.of(inOrderOfCreation));
+    private void onTrips(OrderApi.DispatchOrder order, TripStopStore.OrderTask... inOrderOfCreation) {
+        when(stopStore.findOrderTasks(company, order.id())).thenReturn(List.of(inOrderOfCreation));
     }
 
-    private static TripStore.OrderTask on(UUID tripId, TripStatus status, TripStore.TaskRow task) {
-        return new TripStore.OrderTask(tripId, status, task);
+    private static TripStopStore.OrderTask on(UUID tripId, TripStatus status, TripStore.TaskRow task) {
+        return new TripStopStore.OrderTask(tripId, status, task);
     }
 
     private void returned(OrderApi.DispatchOrder order, boolean wholeOrder, UUID... deliveryPoints) {
