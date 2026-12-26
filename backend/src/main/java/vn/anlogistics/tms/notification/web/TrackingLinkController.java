@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.notification.web;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -50,7 +51,7 @@ class TrackingLinkController {
     @PostMapping("/{id}/revoke")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @UseCaseEndpoint(RevokeTrackingLinkUseCase.class)
-    void revoke(@PathVariable UUID id, @RequestBody RevokeRequest request) {
+    void revoke(@PathVariable UUID id, @Valid @RequestBody RevokeRequest request) {
         revoke.handle(id, request.version());
     }
 }

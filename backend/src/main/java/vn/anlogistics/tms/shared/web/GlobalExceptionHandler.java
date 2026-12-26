@@ -21,6 +21,8 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+import tools.jackson.databind.exc.MismatchedInputException;
+import tools.jackson.databind.exc.PropertyBindingException;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
@@ -96,7 +98,30 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @Override
     protected @Nullable ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
-        return asObject(ProblemDetailsFactory.of(ErrorCode.MALFORMED_REQUEST, null, List.of(), RequestIds.current()));
+        return asObject(
+                ProblemDetailsFactory.of(ErrorCode.MALFORMED_REQUEST, null, unreadableField(ex), RequestIds.current()));
+    }
+
+    /** Nêu trường JSON thiếu hoặc sai kiểu nếu biết (Đ-76); chỉ nêu tên trường, không lặp lại giá trị đã gửi. */
+    private static List<FieldViolation> unreadableField(HttpMessageNotReadableException ex) {
+        if (!(ex.getCause() instanceof MismatchedInputException mismatch)
+                || mismatch instanceof PropertyBindingException) {
+            return List.of();
+        }
+        var field = new StringBuilder();
+        for (var step : mismatch.getPath()) {
+            if (step.getPropertyName() == null) {
+                field.append('[').append(step.getIndex()).append(']');
+            } else {
+                field.append(field.isEmpty() ? "" : ".").append(step.getPropertyName());
+            }
+        }
+        return field.isEmpty()
+                ? List.of()
+                : List.of(new FieldViolation(
+                        field.toString(),
+                        "MISSING_OR_INVALID",
+                        "Trường " + field + " còn thiếu hoặc sai kiểu dữ liệu"));
     }
 
     @Override

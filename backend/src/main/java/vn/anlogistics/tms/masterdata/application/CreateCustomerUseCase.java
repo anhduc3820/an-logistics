@@ -9,6 +9,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.masterdata.domain.CustomerProofPolicy;
+import vn.anlogistics.tms.masterdata.domain.EmailAddress;
 import vn.anlogistics.tms.masterdata.infrastructure.CustomerStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -73,6 +74,7 @@ public class CreateCustomerUseCase {
                 ? CustomerProofPolicy.DEFAULT_DELIVERY_MIN_PHOTOS
                 : cmd.deliveryMinPhotos();
         CustomerProofPolicy.validate(pickupMin, deliveryMin, cmd.photoRetentionMonths());
+        var contactEmail = EmailAddress.optional("contactEmail", cmd.contactEmail());
         var code = cmd.code().trim().toUpperCase(Locale.ROOT);
         if (store.customerCodeExists(companyId, code, null)) {
             throw new BusinessRuleViolation(
@@ -88,7 +90,7 @@ public class CreateCustomerUseCase {
                 cmd.taxCode(),
                 cmd.contactName(),
                 cmd.contactPhone(),
-                cmd.contactEmail(),
+                contactEmail,
                 cmd.billingAddressText(),
                 pickupMin,
                 deliveryMin,

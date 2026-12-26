@@ -52,6 +52,22 @@ class OrderValidatorTest {
         return new PointDraft((short) seq, OrderPointType.DELIVERY, null, null, "12 Lê Lợi, Q1", null, null);
     }
 
+    @Test
+    void BUG002_acceptsCoordinatesInsideWgs84AndMissingOnes() {
+        assertThat(OrderValidator.checkCoordinates("points[0].", 10.8, 106.7)).isEmpty();
+        assertThat(OrderValidator.checkCoordinates("points[0].", -90.0, 180.0)).isEmpty();
+        assertThat(OrderValidator.checkCoordinates("points[0].", null, null)).isEmpty();
+    }
+
+    @Test
+    void BUG002_rejectsCoordinatesOutsideWgs84() {
+        var violations = OrderValidator.checkCoordinates("points[1].", 999.0, -180.5);
+        assertThat(violations).extracting(FieldViolation::field).containsExactly("points[1].lat", "points[1].lng");
+        assertThat(codes(violations)).containsExactly("INVALID_LAT", "INVALID_LNG");
+        assertThat(codes(OrderValidator.checkCoordinates("", Double.NaN, Double.NaN)))
+                .containsExactly("INVALID_LAT", "INVALID_LNG");
+    }
+
     private List<FieldViolation> validate(UUID customer, UUID contract, List<PointDraft> points) {
         return OrderValidator.validate(customer, contract, points, List.of(), refs);
     }

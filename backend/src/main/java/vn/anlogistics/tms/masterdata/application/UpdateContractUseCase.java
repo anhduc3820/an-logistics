@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.masterdata.domain.AssignmentRule;
 import vn.anlogistics.tms.masterdata.domain.PeriodCalculator;
 import vn.anlogistics.tms.masterdata.domain.PeriodType;
+import vn.anlogistics.tms.masterdata.domain.StatementTemplateCode;
 import vn.anlogistics.tms.masterdata.infrastructure.ContractStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -77,6 +78,7 @@ public class UpdateContractUseCase {
         var periodType = PeriodType.parse(cmd.periodType());
         PeriodCalculator.validateAnchorDay(periodType, cmd.periodAnchorDay());
         var assignmentRule = AssignmentRule.parse(cmd.assignmentRule());
+        var statementTemplate = StatementTemplateCode.parse(cmd.statementTemplate());
         var code = cmd.code().trim().toUpperCase(Locale.ROOT);
         if (store.codeExists(companyId, code, cmd.id())) {
             throw new BusinessRuleViolation(
@@ -96,9 +98,7 @@ public class UpdateContractUseCase {
                 periodType.name(),
                 cmd.periodAnchorDay(),
                 assignmentRule.name(),
-                cmd.statementTemplate() == null || cmd.statementTemplate().isBlank()
-                        ? "STANDARD"
-                        : cmd.statementTemplate().trim(),
+                statementTemplate.name(),
                 cmd.fileKeys(),
                 cmd.notes(),
                 archivedAt,

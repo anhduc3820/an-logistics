@@ -92,6 +92,7 @@ public class CreateDriverDocumentUseCase {
                         ErrorCode.VALIDATION_FAILED,
                         List.of(new FieldViolation("licenseClasses", "REQUIRED", "GPLX bắt buộc có ít nhất một hạng")));
             }
+            requireKnownClasses(cmd.licenseScheme(), classes);
         }
         var row = documents.create(
                 companyId,
@@ -120,6 +121,19 @@ public class CreateDriverDocumentUseCase {
                 null,
                 null));
         return ComplianceDocumentDto.from(row);
+    }
+
+    /** Hạng lạ sẽ không khớp quy tắc nào nên tài xế bị chặn lúc phân công mà không ai biết vì sao (Đ-76). */
+    static void requireKnownClasses(LicenseScheme scheme, List<String> classes) {
+        var unknown = scheme.unknown(classes);
+        if (!unknown.isEmpty()) {
+            throw new BusinessRuleViolation(
+                    ErrorCode.VALIDATION_FAILED,
+                    List.of(new FieldViolation(
+                            "licenseClasses",
+                            "INVALID_LICENSE_CLASS",
+                            "Hạng GPLX không có trong chế độ phân hạng đã chọn: " + String.join(", ", unknown))));
+        }
     }
 
     static List<String> normalizeLicenseClasses(@Nullable List<String> raw) {

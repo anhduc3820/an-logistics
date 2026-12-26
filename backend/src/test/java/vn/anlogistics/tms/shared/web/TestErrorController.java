@@ -25,6 +25,15 @@ class TestErrorController {
 
     record Payload(@NotBlank @Size(max = 10) String name) {}
 
+    record Primitives(String name, boolean archived, Inner inner) {
+        record Inner(int count) {}
+    }
+
+    @PostMapping("/primitives")
+    Primitives primitives(@Valid @RequestBody Primitives payload) {
+        return payload;
+    }
+
     @GetMapping("/business")
     void business() {
         throw new BusinessRuleViolation(

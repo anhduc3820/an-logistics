@@ -79,6 +79,7 @@ public class UpdateDriverDocumentUseCase {
                         ErrorCode.VALIDATION_FAILED,
                         List.of(new FieldViolation("licenseClasses", "REQUIRED", "GPLX bắt buộc có ít nhất một hạng")));
             }
+            CreateDriverDocumentUseCase.requireKnownClasses(cmd.licenseScheme(), classes);
         }
         var after = documents.update(
                 companyId,

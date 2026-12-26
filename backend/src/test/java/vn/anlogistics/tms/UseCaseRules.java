@@ -13,6 +13,7 @@ import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
 import com.tngtech.archunit.lang.ConditionEvents;
 import com.tngtech.archunit.lang.SimpleConditionEvent;
+import jakarta.validation.Valid;
 import java.lang.annotation.Annotation;
 import java.util.List;
 import java.util.Set;
@@ -24,6 +25,7 @@ import org.springframework.scheduling.annotation.Schedules;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
+import org.springframework.web.bind.annotation.RequestBody;
 import vn.anlogistics.tms.shared.security.AuthenticatedOnly;
 import vn.anlogistics.tms.shared.security.PublicEndpoint;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
@@ -135,6 +137,18 @@ final class UseCaseRules {
                             || (target.getName().startsWith(ROOT) && inPackage(target, "infrastructure"))))
             .allowEmptyShould(true)
             .because("web/ đọc dữ liệu qua use case, nơi quyền được kiểm (Đ-32)");
+
+    static final ArchRule requestBodiesAreValidated = methods()
+            .that(describe(
+                    "take a @RequestBody",
+                    m -> m.getParameters().stream().anyMatch(p -> p.isAnnotatedWith(RequestBody.class))))
+            .should(satisfy(
+                    "mark every @RequestBody with @Valid",
+                    method -> method.getParameters().stream()
+                            .filter(p -> p.isAnnotatedWith(RequestBody.class))
+                            .allMatch(p -> p.isAnnotatedWith(Valid.class))))
+            .allowEmptyShould(true)
+            .because("thiếu @Valid thì ràng buộc của thân yêu cầu không chạy và lỗi nhập thành lỗi 500 (BUG-001)");
 
     static final ArchRule endpointCallsItsDeclaredUseCase = methods()
             .that(describe("are @UseCaseEndpoint", m -> m.isAnnotatedWith(UseCaseEndpoint.class)))

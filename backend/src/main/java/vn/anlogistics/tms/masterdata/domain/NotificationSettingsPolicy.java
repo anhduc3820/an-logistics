@@ -5,7 +5,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Pattern;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
@@ -15,9 +14,6 @@ public final class NotificationSettingsPolicy {
 
     public static final int MAX_EMAILS = 5;
     public static final Set<String> EVENTS = Set.of("PICKED_UP", "DELIVERED", "DELIVERY_FAILED", "STATEMENT_READY");
-
-    private static final Pattern EMAIL = Pattern.compile("^[^@\\s,;<>]+@[^@\\s,;<>]+\\.[^@\\s,;<>]{2,}$");
-    private static final int MAX_EMAIL_LENGTH = 120;
 
     private NotificationSettingsPolicy() {}
 
@@ -29,7 +25,7 @@ public final class NotificationSettingsPolicy {
         var cleanEmails = new LinkedHashSet<String>();
         for (String raw : emails) {
             var email = raw.trim().toLowerCase(Locale.ROOT);
-            if (email.length() > MAX_EMAIL_LENGTH || !EMAIL.matcher(email).matches()) {
+            if (!EmailAddress.isValid(email)) {
                 violations.add(new FieldViolation("emails", "INVALID_EMAIL", "Địa chỉ email không hợp lệ"));
                 break;
             }

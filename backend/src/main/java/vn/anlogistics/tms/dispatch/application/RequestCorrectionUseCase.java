@@ -117,7 +117,7 @@ public class RequestCorrectionUseCase {
                     trip.id(),
                     cmd.stopId(),
                     correctionId,
-                    "Chuyến " + trip.code() + " chờ duyệt sửa " + cmd.field().name(),
+                    "Chuyến " + trip.code() + " chờ duyệt sửa " + cmd.field().label(),
                     now);
             events.publishEvent(new CorrectionRequested(
                     ids.newId(),

@@ -166,6 +166,10 @@ class ArchitectureRulesTest {
     @ArchTest
     static final ArchRule webCallsOnlyMarkedUseCases = UseCaseRules.webCallsOnlyMarkedUseCases;
 
+    /** BUG-001: thiếu {@code @Valid} thì ràng buộc của thân yêu cầu không chạy và lỗi nhập thành lỗi 500. */
+    @ArchTest
+    static final ArchRule requestBodiesAreValidated = UseCaseRules.requestBodiesAreValidated;
+
     @ArchTest
     static final ArchRule webStaysOutOfPersistence = UseCaseRules.webStaysOutOfPersistence;
 

@@ -11,6 +11,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.masterdata.domain.CustomerProofPolicy;
+import vn.anlogistics.tms.masterdata.domain.EmailAddress;
 import vn.anlogistics.tms.masterdata.infrastructure.CustomerStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -70,6 +71,7 @@ public class UpdateCustomerUseCase {
             throw new BusinessRuleViolation(ErrorCode.VERSION_CONFLICT, List.of());
         }
         CustomerProofPolicy.validate(cmd.pickupMinPhotos(), cmd.deliveryMinPhotos(), cmd.photoRetentionMonths());
+        var contactEmail = EmailAddress.optional("contactEmail", cmd.contactEmail());
         var code = cmd.code().trim().toUpperCase(Locale.ROOT);
         if (store.customerCodeExists(companyId, code, cmd.id())) {
             throw new BusinessRuleViolation(
@@ -87,7 +89,7 @@ public class UpdateCustomerUseCase {
                 cmd.taxCode(),
                 cmd.contactName(),
                 cmd.contactPhone(),
-                cmd.contactEmail(),
+                contactEmail,
                 cmd.billingAddressText(),
                 cmd.pickupMinPhotos(),
                 cmd.deliveryMinPhotos(),

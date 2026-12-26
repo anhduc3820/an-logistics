@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.web.server.LocalServerPort;
@@ -340,6 +341,46 @@ class EndpointPermissionIT extends IntegrationTestBase {
             }
         }
         return tests;
+    }
+
+    /**
+     * BUG-008: người thiếu quyền gửi thân sai hoặc thiếu tham số vẫn nhận 403, không nhận lỗi kiểm dữ liệu (Đ-76). Gom
+     * vào một test vì chỉ khác nhau ở endpoint và vai trò.
+     */
+    @Test
+    void BUG008_deniedRolesGet403BeforeTheirInputIsRead() throws IOException {
+        var company = jdbc.sql("select id from shared.companies where code = 'ANL'")
+                .query(UUID.class)
+                .single();
+        var passwordHash = passwordEncoder.encode(TEST_PASSWORD);
+        var matrix = matrix();
+        var endpoints = endpoints();
+        var wrong = new ArrayList<String>();
+        int checked = 0;
+        for (var role : ROLES) {
+            var credentials = login(TestAccounts.createWithPassword(jdbc, reloader, company, passwordHash, role));
+            for (var endpoint : endpoints) {
+                var expected = EndpointExpectation.of(endpoint.permission(), role, matrix, false);
+                if (!expected.contains(403) || expected.contains(200)) {
+                    continue;
+                }
+                var request = given().port(port)
+                        .cookie("SESSION", credentials.sessionCookie())
+                        .cookie("XSRF-TOKEN", credentials.xsrfToken())
+                        .header("X-XSRF-TOKEN", credentials.xsrfToken());
+                if (endpoint.hasBody()) {
+                    request.contentType(ContentType.JSON).body("{}");
+                }
+                var path = PATH_PARAMETER.matcher(endpoint.path()).replaceAll("khong-phai-uuid");
+                var status = request.request(endpoint.method(), path).statusCode();
+                checked++;
+                if (status != 403) {
+                    wrong.add(role + " " + endpoint.method() + " " + endpoint.path() + " -> " + status);
+                }
+            }
+        }
+        assertThat(checked).isGreaterThan(100);
+        assertThat(wrong).isEmpty();
     }
 
     /** SSE không bao giờ kết thúc: chỉ đọc mã trạng thái rồi đóng, không đợi hết thân. */
