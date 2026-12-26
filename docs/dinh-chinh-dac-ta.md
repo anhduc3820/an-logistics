@@ -68,6 +68,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-72 | Siết đăng nhập, mã phiên, khoá chống gửi trùng và cỡ yêu cầu (2026-12-26) | 4, 7 | Chốt · đã gộp |
 | Đ-73 | Giờ kết thúc ca, chạy khi chưa nhận chuyến, mục tiêu chỉ số vào cài đặt (2026-12-26) | 2, 4 | Chốt · đã gộp |
 | Đ-74 | Cảnh báo cho điều phối: chuyến chưa nhận, chưa chạy, sắp trễ, tài xế bị ngưng, dữ liệu lệch (2026-12-26) | 1, 2, 3, 4 | Chốt · đã gộp; các mức phút chờ điều phối |
+| Đ-75 | Ghim bản đồ cho địa chỉ nhập tay trong đơn (2026-12-26) | 6 | Chốt · đã gộp; khoá Vietmap và bản đồ nền còn chờ (DEC-21) |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2189,7 +2190,7 @@ Nguồn: chủ dự án trả lời 11 câu hỏi của đợt rà soát ([danh 
 | DEC-17 | File mẫu nhập liệu Misa AMIS | Khách (kế toán) | 15/01/2027 | ENG-419 |
 | DEC-18 | Danh sách khách hàng, địa điểm, xe, tài xế, tuyến cố định | Khách | 15/01/2027 | ENG-210, ENG-211 |
 | DEC-20 | Chi nhánh thứ hai, hồ sơ khiếu nại, gợi ý gán xe: có cần không, khi nào. Mặc định: chưa cần | Khách | 15/01/2027 | ENG-701 đến ENG-704 |
-| DEC-21 | Khoá Vietmap và bản đồ nền đã đăng | Chủ dự án | 15/01/2027 | ENG-209 |
+| DEC-21 | Khoá Vietmap và bản đồ nền đã đăng. Chủ dự án cho làm trước với bộ giả (2026-12-26, Đ-75) | Chủ dự án | 15/01/2027 | Thử ENG-209 trên dữ liệu thật |
 | – | Người giữ từng vai trò; đầu mối và nhóm nghiệm thu | Khách | 15/01/2027 | Tạo tài khoản `prod`, nghiệm thu |
 | – | Zalo Official Account đã xác thực | Khách | 15/01/2027 | Kênh Zalo ZNS (ADR-28) |
 
@@ -2408,3 +2409,15 @@ create index ix_undelivered_events_resolution
 3. **Trễ khung giờ.** Đọc khung giờ hiện tại từ `order`; nhiều đơn ở một điểm thì lấy giờ kết thúc sớm nhất. Không dự báo đường đi. Chuyến thuê ngoài không xét. `dispatch.late_alert_min = 0` là tắt.
 4. **Tài xế bị ngưng.** Tạm ngưng, lưu trữ hồ sơ hoặc khoá tài khoản vẫn lưu được ngay; mỗi chuyến chưa `COMPLETED`, chưa `CANCELLED` của tài xế có một việc `DRIVER_UNAVAILABLE`. Cho làm lại không đóng việc.
 5. **Dữ liệu lệch.** Mỗi kiểm tra và mỗi bản ghi có một việc `DATA_ANOMALY` đang mở, `source_ref_type = 'Consistency.<kiểm tra>'`. Đóng mà chưa sửa thì đêm sau mở lại.
+
+## Đ-75. Ghim bản đồ cho địa chỉ nhập tay (2026-12-26)
+
+**Vênh:** địa chỉ không có trong danh mục không có toạ độ, nên tài xế không bấm chỉ đường được và BR-10 không kiểm được lúc đến (ENG-209, EP-021).
+
+**Chốt (làm trước khi có khoá Vietmap và bản đồ nền: chủ dự án, 2026-12-26):**
+
+1. Điểm không chọn địa điểm trong danh mục có nút đặt ghim: tìm qua `/geocode`, kéo ghim, bấm bản đồ hoặc nhập toạ độ. Lưu vào `lat`, `lng` của điểm; API và bảng không đổi. Địa điểm trong danh mục dùng toạ độ của danh mục.
+2. Ghim không bắt buộc. Vị trí mặc định của bản đồ không bao giờ được lưu nếu điều phối chưa chọn.
+3. Sửa địa chỉ sau khi đặt ghim thì màn hình nhắc kiểm tra lại, không tự bỏ ghim.
+4. Bản đồ hoặc dịch vụ tìm hỏng thì vẫn nhập toạ độ và lưu đơn được.
+5. **Còn lại (DEC-21):** thử với khoá Vietmap và bản đồ nền thật; xem điều khoản có cho lưu lâu dài toạ độ chọn thẳng từ kết quả tìm mà không kéo ghim hay không.

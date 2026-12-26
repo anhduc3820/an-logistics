@@ -6,6 +6,7 @@ import { useFieldArray, type UseFormReturn } from 'react-hook-form';
 import { api } from '../../lib/api';
 import { emptyPoint, type OrderFormValues } from './orderForm';
 import { options, SelectField, TextField } from './OrderFormFields';
+import { PointPin } from './PointPin';
 import { ORDERS_VI } from './vi';
 
 interface OrderPointsEditorProps {
@@ -114,6 +115,7 @@ export function OrderPointsEditor({ form, customerId, locked, error }: OrderPoin
                 label={ORDERS_VI.address}
                 disabled={locked}
               />
+              <PointPin form={form} index={index} disabled={locked} />
             </Col>
             <Col span={6}>
               <TextField
