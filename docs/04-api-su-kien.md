@@ -12,7 +12,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 | Sửa đồng thời | Mọi yêu cầu sửa gửi kèm `version` đã đọc; lệch thì trả `409 VERSION_CONFLICT`, giao diện tải lại và báo người dùng |
 | Chống gửi trùng | `POST` tạo mới nhận header `Idempotency-Key` (UUID); cùng người, cùng khoá trong 24 giờ trả lại kết quả cũ; cùng khoá mà khác thân yêu cầu thì `409 DUPLICATE` (Đ-05). Header không bắt buộc: thiếu thì xử lý như bình thường; khoá không phải UUID thì `400 MALFORMED_REQUEST` (Đ-31). Yêu cầu trước chưa có phản hồi sau 5 phút (máy chủ dừng giữa chừng) thì gửi lại được (Đ-72). Giao diện luôn gửi khoá qua `packages/api-client`. Sự kiện tài xế dùng `eventId` (BR-15) |
 | Lỗi | Problem Details theo RFC 9457: `{type, title, status, detail, code, errors[], requestId}`. `code` là mã ổn định cho giao diện hiển thị tiếng Việt; `errors[]` là lỗi theo trường `{field, code, message}` |
-| Xác thực | Cookie phiên `HttpOnly; Secure; SameSite=Lax` sau khi đăng nhập; yêu cầu ghi cần header `X-XSRF-TOKEN` (tab 7). Chưa đăng nhập: 401; không đủ quyền: 403; tài xế truy cập chuyến không phải của mình: 404. Quyền do jCasbin quyết định ở tầng use case (Đ-20); mỗi API công bố quyền cần có qua trường `x-permission` trong `openapi.yaml`: `public`, `authenticated`, hoặc `{allOf: […], anyOf: […]}` (bỏ khoá rỗng), lấy từ đánh dấu của use case khai ở controller bằng `@UseCaseEndpoint` (Đ-32) |
+| Xác thực | Cookie phiên `HttpOnly; Secure; SameSite=Lax` sau khi đăng nhập; yêu cầu ghi cần header `X-XSRF-TOKEN` (tab 7). Chưa đăng nhập: 401; không đủ quyền: 403; tài xế truy cập chuyến không phải của mình: 404. Quyền do jCasbin quyết định ở tầng use case (Đ-20); mỗi API công bố quyền cần có qua trường `x-permission` trong `openapi.yaml`: `public`, `authenticated`, hoặc `{allOf: […], anyOf: […]}` (bỏ khoá rỗng), lấy từ đánh dấu của use case khai ở controller bằng `@UseCaseEndpoint` (Đ-32). Quyền được hỏi trước khi đọc tham số và thân yêu cầu, nên thiếu quyền luôn là 403, không phải 400 hay 422 (Đ-76) |
 | Đường dẫn ngoài `/api` | `/p/{code}`: ảnh công khai trong bảng kê (Đ-25); `/t/{code}`: trang theo dõi đơn (Đ-47). Cả hai có giới hạn số lần gọi |
 | Phiên bản | Thay đổi trong `v1` chỉ được thêm (trường mới, endpoint mới). Thay đổi phá vỡ thì mở `v2` chạy song song ít nhất một đợt |
 | Tài liệu | springdoc sinh OpenAPI từ mã; kiểm thử `OpenApiExportIT` trong `./mvnw verify` xuất ra `api/openapi.yaml`, CI so sánh với bản trong repo, khác mà không commit thì build lỗi (Đ-21). Giao diện sinh kiểu TypeScript từ file này bằng `openapi-typescript` và gọi qua `openapi-fetch` |
@@ -22,7 +22,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 
 | HTTP | `code` | Khi nào |
 | --- | --- | --- |
-| 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu. Riêng `events:batch`: sự kiện sai chỉ bị từ chối riêng nó; cả yêu cầu bị từ chối khi có sự kiện không đọc được `eventId` (Đ-61) |
+| 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu, thiếu trường kiểu số hoặc đúng/sai bắt buộc; biết trường nào thì `errors[].field` nêu tên trường (Đ-76). Riêng `events:batch`: sự kiện sai chỉ bị từ chối riêng nó; cả yêu cầu bị từ chối khi có sự kiện không đọc được `eventId` (Đ-61) |
 | 401 | `UNAUTHENTICATED`, `SESSION_REVOKED` | Chưa đăng nhập; phiên bị thu hồi (đăng xuất từ xa) |
 | 403 | `FORBIDDEN` | Thiếu quyền; tự duyệt đề nghị của mình (BR-25) hoặc lần sửa của mình (BR-22, Đ-15) |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | Tài khoản còn mật khẩu do quản trị đặt gọi đường ngoài danh sách cho phép ở tab 7 (Đ-67) |

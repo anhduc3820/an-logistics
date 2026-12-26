@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
-import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { Can, VersionConflictModal } from '@tms/ui';
 import {
   App as AntdApp,
   Button,
@@ -22,8 +22,10 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PLATFORM_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type ReasonCodeView = components['schemas']['ReasonCodeView'];
 
@@ -156,6 +158,7 @@ export function ReasonCodesPage({ group }: ReasonCodesPageProps) {
         />
       </Space>
 
+      <LoadErrorAlert queries={[query]} />
       <Table<ReasonCodeView>
         rowKey={(r) => r.id ?? ''}
         loading={query.isLoading}
@@ -233,9 +236,7 @@ export function ReasonCodesPage({ group }: ReasonCodesPageProps) {
           })();
         }}
       >
-        <FieldErrorsAlert
-          problem={createMutation.error instanceof ApiError ? createMutation.error.problem : null}
-        />
+        <SaveErrorAlert error={createMutation.error} />
         <Form layout="vertical">
           <Form.Item label={PLATFORM_VI.reasonCodes.group}>
             <Controller
@@ -316,9 +317,7 @@ export function ReasonCodesPage({ group }: ReasonCodesPageProps) {
           })();
         }}
       >
-        <FieldErrorsAlert
-          problem={updateMutation.error instanceof ApiError ? updateMutation.error.problem : null}
-        />
+        <SaveErrorAlert error={updateMutation.error} />
         <Form layout="vertical">
           <Form.Item
             label={PLATFORM_VI.reasonCodes.label}

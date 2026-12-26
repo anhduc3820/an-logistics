@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Button, Select, Space, Table, Typography } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { ChangeList } from './ChangeList';
 import { SETTLEMENT_VI } from './vi';
 
@@ -41,7 +41,6 @@ export function VersionsPanel({ periodId }: { readonly periodId: string }) {
         }),
       ),
   });
-  const failed = versions.error ?? diff.error;
   const options = (versions.data ?? []).map((v) => ({
     value: v.versionNo ?? 0,
     label: `${SETTLEMENT_VI.version} ${String(v.versionNo ?? '')}`,
@@ -51,7 +50,7 @@ export function VersionsPanel({ periodId }: { readonly periodId: string }) {
   return (
     <Space orientation="vertical" style={{ width: '100%' }}>
       <Typography.Title level={5}>{SETTLEMENT_VI.versions}</Typography.Title>
-      <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[versions, diff]} />
       <Table<Version>
         size="small"
         rowKey={(row) => row.id ?? ''}

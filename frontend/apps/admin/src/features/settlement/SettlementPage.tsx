@@ -1,16 +1,16 @@
 import { AccountBookOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import {
   formatDate,
   getStatusMeta,
   SETTLEMENT_PERIOD_STATUS,
   type SettlementPeriodStatus,
 } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { Button, Card, Select, Space, Table, Tabs, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import { DiscrepanciesPanel, useDiscrepancies } from './DiscrepanciesPanel';
 import { LinesTable } from './LinesTable';
@@ -57,7 +57,6 @@ export function SettlementPage() {
       ),
   });
   const openDiscrepancies = useDiscrepancies('OPEN').data?.total ?? 0;
-  const failed = periods.error ?? awaiting.error;
 
   return (
     <Card title={<PageTitle icon={<AccountBookOutlined />}>{SETTLEMENT_VI.title}</PageTitle>}>
@@ -91,7 +90,7 @@ export function SettlementPage() {
           }}
         />
       </Space>
-      <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[periods, awaiting]} />
       <Tabs
         items={[
           {

@@ -1,5 +1,5 @@
-import { type DriverEventLocationInput } from '../api/driverApi.js';
 import {
+  type ActionLocation,
   localEffectEvents,
   readOwner,
   recordDriverAction,
@@ -7,7 +7,7 @@ import {
 } from '../db/driverDb.js';
 import { saveAckedVersion } from './tripStore.js';
 
-type Location = DriverEventLocationInput | null;
+type Location = ActionLocation;
 
 /**
  * Gọi mỗi lần tài xế mở một chuyến DISPATCHED. Máy chủ chỉ ghi mốc xem đầu tiên, nên gửi lại là vô hại;

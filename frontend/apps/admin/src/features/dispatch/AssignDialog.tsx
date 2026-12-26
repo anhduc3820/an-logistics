@@ -1,11 +1,13 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import { assignmentReasonLabel } from '@tms/domain';
-import { FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { VersionConflictModal } from '@tms/ui';
 import { Alert, Form, Modal, Select } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { DISPATCH_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 export interface AssignDialogProps {
   readonly tripId: string;
@@ -88,12 +90,6 @@ export function AssignDialog({ tripId, version, onClose, onDone, onReload }: Ass
 
   const problem = assign.error instanceof ApiError ? assign.error.problem : null;
   const warnings = problem?.code === 'WARNINGS_NOT_ACKNOWLEDGED' ? (problem.warnings ?? []) : [];
-  const listError =
-    vehicles.error instanceof ApiError
-      ? vehicles.error.problem
-      : drivers.error instanceof ApiError
-        ? drivers.error.problem
-        : null;
 
   const carriers = (vehicles.data ?? []).filter((v) => v.kind !== 'TRAILER');
   const isTractor = carriers.some((v) => v.vehicleId === vehicleId && v.kind === 'TRACTOR');
@@ -119,7 +115,7 @@ export function AssignDialog({ tripId, version, onClose, onDone, onReload }: Ass
         }}
         onCancel={onClose}
       >
-        <FieldErrorsAlert problem={listError} />
+        <LoadErrorAlert queries={[vehicles, drivers]} />
         {warnings.length > 0 ? (
           <Alert
             type="warning"
@@ -134,7 +130,7 @@ export function AssignDialog({ tripId, version, onClose, onDone, onReload }: Ass
             }
           />
         ) : (
-          <FieldErrorsAlert problem={problem} />
+          <SaveErrorAlert error={assign.error} />
         )}
         <Form layout="vertical">
           <Form.Item label={DISPATCH_VI.vehicle} htmlFor="assign-vehicle" required>

@@ -67,6 +67,19 @@ public final class OrderValidator {
         return violations;
     }
 
+    /** Toạ độ ghim trên bản đồ phải nằm trong giới hạn WGS84, như danh mục địa điểm (Đ-76). */
+    public static List<FieldViolation> checkCoordinates(String prefix, @Nullable Double lat, @Nullable Double lng) {
+        var violations = new ArrayList<FieldViolation>();
+        if (lat != null && !(lat >= -90 && lat <= 90)) { // NaN cũng rơi vào đây
+            violations.add(new FieldViolation(prefix + "lat", "INVALID_LAT", "Vĩ độ phải nằm trong khoảng -90..90"));
+        }
+        if (lng != null && !(lng >= -180 && lng <= 180)) {
+            violations.add(
+                    new FieldViolation(prefix + "lng", "INVALID_LNG", "Kinh độ phải nằm trong khoảng -180..180"));
+        }
+        return violations;
+    }
+
     public static List<FieldViolation> validate(
             @Nullable UUID customerId,
             @Nullable UUID contractId,

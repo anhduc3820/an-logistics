@@ -1,11 +1,11 @@
 import { useMutation } from '@tanstack/react-query';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
-import { FieldErrorsAlert } from '@tms/ui';
+import { type components, unwrapResponse } from '@tms/api-client';
 import { Input, Modal, Select, Space } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useReasonOptions } from '../orders/useOrderCatalogs';
 import { SETTLEMENT_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type Period = components['schemas']['PeriodView'];
 
@@ -49,9 +49,7 @@ export function ReopenDialog({ period, onClose, onDone }: DialogProps) {
       }}
       onCancel={onClose}
     >
-      <FieldErrorsAlert
-        problem={request.error instanceof ApiError ? request.error.problem : null}
-      />
+      <SaveErrorAlert error={request.error} />
       <Space orientation="vertical" style={{ width: '100%' }}>
         <Select
           aria-label={SETTLEMENT_VI.reason}
@@ -109,7 +107,7 @@ export function CustomerConfirmDialog({ period, onClose, onDone }: DialogProps) 
       }}
       onCancel={onClose}
     >
-      <FieldErrorsAlert problem={save.error instanceof ApiError ? save.error.problem : null} />
+      <SaveErrorAlert error={save.error} />
       <Space orientation="vertical" style={{ width: '100%' }}>
         <Input
           type="date"

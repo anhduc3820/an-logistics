@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { ApiError, createApiClient, type ProblemDetails } from '@tms/api-client';
+import { isTimeout, timeLimitOf } from './timeLimit';
 
 let unauthorizedListener: ((problem: ProblemDetails) => void) | null = null;
 
@@ -18,6 +19,9 @@ export const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: onApiError }),
   mutationCache: new MutationCache({ onError: onApiError }),
   defaultOptions: {
+    // Mất mạng thì báo lỗi ngay. Mặc định của thư viện là giữ lại: nút quay mãi rồi tự gửi khi có mạng, lúc người dùng
+    // có thể đã làm việc khác.
+    mutations: { networkMode: 'always' },
     queries: {
       staleTime: 30_000,
       retry: (failureCount, error) => {
@@ -27,7 +31,8 @@ export const queryClient = new QueryClient({
         ) {
           return false;
         }
-        return failureCount < 1;
+        // Đã chờ hết hạn một lần: báo ngay, đừng bắt người dùng chờ thêm lần nữa
+        return !isTimeout(error) && failureCount < 1;
       },
     },
   },
@@ -35,7 +40,12 @@ export const queryClient = new QueryClient({
 
 export const api = createApiClient({
   baseUrl: typeof window !== 'undefined' ? window.location.origin : '',
-  fetch: (input, init) => globalThis.fetch(input, init),
+  fetch: (input, init) => {
+    const request = new Request(input, init);
+    return globalThis.fetch(request, {
+      signal: AbortSignal.any([request.signal, AbortSignal.timeout(timeLimitOf(request))]),
+    });
+  },
   onUnauthorized: (problem) => {
     queryClient.setQueryData(['me'], null);
     unauthorizedListener?.(problem);

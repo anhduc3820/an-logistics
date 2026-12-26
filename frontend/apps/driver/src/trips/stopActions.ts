@@ -1,13 +1,14 @@
 import { v7 as uuidv7 } from 'uuid';
+import { type DriverTripStop, type DriverTripTask } from '../api/driverApi.js';
 import {
-  type DriverEventLocationInput,
-  type DriverTripStop,
-  type DriverTripTask,
-} from '../api/driverApi.js';
-import { type LocalBlob, recordDriverAction, type TmsDriverDb } from '../db/driverDb.js';
+  type ActionLocation,
+  type LocalBlob,
+  recordDriverAction,
+  type TmsDriverDb,
+} from '../db/driverDb.js';
 import { type EffectEvent, applyLocalEffect } from './localEffects.js';
 
-type Location = DriverEventLocationInput | null;
+type Location = ActionLocation;
 
 /** DRV-03: mở dẫn đường bằng Google Maps tới toạ độ của điểm dừng. */
 export function directionsUrl(lat: number, lon: number): string {

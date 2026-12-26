@@ -2,11 +2,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { formatDate } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Checkbox, Modal, Space, Spin, Typography } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { READINESS, SETTLEMENT_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type Finding = components['schemas']['Finding'];
 
@@ -102,8 +103,7 @@ export function ClosePeriodDialog({
       void readiness.refetch();
     },
   });
-  const failed = close.error ?? readiness.error;
-  const problem = failed instanceof ApiError ? failed.problem : null;
+  const problem = close.error instanceof ApiError ? close.error.problem : null;
   const changed =
     problem?.code === 'WARNINGS_NOT_ACKNOWLEDGED' || problem?.code === 'PERIOD_NOT_READY';
 
@@ -130,8 +130,9 @@ export function ClosePeriodDialog({
         {changed ? (
           <Alert type="info" showIcon title={SETTLEMENT_VI.readinessChanged} />
         ) : (
-          <FieldErrorsAlert problem={problem} />
+          <SaveErrorAlert error={close.error} />
         )}
+        <LoadErrorAlert queries={[readiness]} />
         <span>{SETTLEMENT_VI.closeConfirm}</span>
         {readiness.isLoading ? <Spin /> : null}
         {blockers.length > 0 ? (

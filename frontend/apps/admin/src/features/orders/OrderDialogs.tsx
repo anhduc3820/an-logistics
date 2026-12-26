@@ -1,7 +1,7 @@
 import { useMutation } from '@tanstack/react-query';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import { formatNumber, fromVietnamInput } from '@tms/domain';
-import { FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { VersionConflictModal } from '@tms/ui';
 import { Alert, Button, Descriptions, Form, Input, InputNumber, Modal, Select, Space } from 'antd';
 import { type ReactNode, useState } from 'react';
 import { api } from '../../lib/api';
@@ -14,6 +14,9 @@ import {
 } from './orderForm';
 import { useReasonOptions } from './useOrderCatalogs';
 import { ORDERS_VI } from './vi';
+import { UserMessageError } from '../../lib/UserMessageError';
+import { UPLOAD_LIMIT_MS } from '../../lib/timeLimit';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 export interface DialogProps {
   readonly detail: OrderDetail;
@@ -108,8 +111,7 @@ function ActionModal({
         onOk={onOk}
         onCancel={onClose}
       >
-        <FieldErrorsAlert problem={problem} />
-        {error && !problem ? <Alert type="error" title={error.message} /> : null}
+        <SaveErrorAlert error={error} />
         <Form layout="vertical">{children}</Form>
       </Modal>
       <VersionConflictModal
@@ -364,12 +366,13 @@ export function ReturnDialog({ detail, onClose, onDone, onReload }: DialogProps)
           method: 'PUT',
           headers: upload.headers ?? {},
           body: file,
+          signal: AbortSignal.timeout(UPLOAD_LIMIT_MS),
         }).then(
           (response) => response.ok,
           () => false,
         );
         if (!uploaded) {
-          throw new Error(ORDERS_VI.uploadFailed);
+          throw new UserMessageError(ORDERS_VI.uploadFailed);
         }
         photoKeys.push(upload.key ?? '');
       }

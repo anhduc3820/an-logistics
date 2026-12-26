@@ -71,7 +71,9 @@ Mã vai trò: `ADMIN` (Quản trị), `DISPATCHER` (Điều phối), `ACCOUNTANT
 - **Phạm vi `audit.read.settlement`:** các dòng `audit_log` có `entity_type` thuộc `SettlementPeriod`, `StatementLine`, `StatementVersion`, `PeriodReopenRequest`, `Correction`, `Paperwork` (Đ-11).
 - **Kiểm tra theo dữ liệu** (không dùng Casbin, mà là điều kiện SQL qua `AccessScope`): tài xế chỉ thấy chuyến của mình (BR-19, trả 404); khi bật giới hạn chi nhánh, điều phối chỉ thấy đơn và chuyến có `branch_id` thuộc chi nhánh được gán.
 
-Mọi endpoint phải có bài kiểm thử tự động chứng minh: đúng quyền thì được, thiếu quyền thì 403, tài xế khác thì 404. Ngoài ra có kiểm thử chính sách Casbin cho toàn bộ ma trận 5 vai trò × 32 quyền, và bốn ca kiểm thử nhiều máy chủ ở ADR-21.
+Quyền được hỏi hai lần bằng cùng một cách quyết định: ở cửa web trước khi đọc dữ liệu gửi lên, để người thiếu quyền không dò được cấu trúc yêu cầu qua lỗi 400/422, và ở use case, nơi quyết định cuối (Đ-76).
+
+Mọi endpoint phải có bài kiểm thử tự động chứng minh: đúng quyền thì được, thiếu quyền thì 403 kể cả khi thân yêu cầu sai, tài xế khác thì 404. Ngoài ra có kiểm thử chính sách Casbin cho toàn bộ ma trận 5 vai trò × 32 quyền, và bốn ca kiểm thử nhiều máy chủ ở ADR-21.
 
 ## Dữ liệu cá nhân
 

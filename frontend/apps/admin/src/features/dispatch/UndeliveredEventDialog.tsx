@@ -1,15 +1,16 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
+import { unwrapResponse } from '@tms/api-client';
 import { errorMessageOf, formatDateTime } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Button, Descriptions, Input, Modal, Space, Spin } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useMe } from '../auth/useMe';
 import { BackfillDialog } from './BackfillDialog';
 import { fitsTrip, type UndeliveredEvent } from './backfillForm';
 import { photoGroups, UndeliveredIssue } from './UndeliveredContent';
 import { DISPATCH_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 const VI = DISPATCH_VI.undelivered;
 const ACTIONS: Readonly<Record<string, string>> = DISPATCH_VI.driverActions;
@@ -89,7 +90,9 @@ export function UndeliveredEventDialog({ eventId, onClose }: UndeliveredEventDia
     },
     onSuccess: finish,
     // người khác vừa xử lý: hiện trạng thái mới
-    onError: () => query.refetch(),
+    onError: () => {
+      void query.refetch();
+    },
   });
 
   if (entering && event && trip.data && me) {
@@ -106,7 +109,6 @@ export function UndeliveredEventDialog({ eventId, onClose }: UndeliveredEventDia
     );
   }
 
-  const failed = [query.error, trip.error, dismiss.error].find((e) => e instanceof ApiError);
   const open = event?.resolution === 'OPEN';
   const fits = Boolean(event && trip.data && fitsTrip(trip.data, event));
   const stop = trip.data?.stops?.find((s) => s.id && s.id === event?.stopId);
@@ -147,7 +149,8 @@ export function UndeliveredEventDialog({ eventId, onClose }: UndeliveredEventDia
         </Space>
       }
     >
-      <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[query, trip]} />
+      <SaveErrorAlert error={dismiss.error} />
       {event ? (
         <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
           {open ? null : (

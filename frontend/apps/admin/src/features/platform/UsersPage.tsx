@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime } from '@tms/domain';
-import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { Can, VersionConflictModal } from '@tms/ui';
 import {
   App as AntdApp,
   Button,
@@ -23,9 +23,11 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PLATFORM_VI } from './vi';
 import { RowActions } from '../../lib/RowActions';
 import { PageTitle } from '../../lib/PageTitle';
+import { saveErrorText, SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type UserView = components['schemas']['UserView'];
 type SessionView = components['schemas']['SessionView'];
@@ -173,6 +175,9 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
       void message.success(PLATFORM_VI.users.revokedSuccess);
       await qc.invalidateQueries({ queryKey: ['user-sessions', sessionsTarget?.id] });
     },
+    onError: (err) => {
+      void message.error(saveErrorText(err));
+    },
   });
 
   const revokeAllMutation = useMutation({
@@ -186,6 +191,9 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
     onSuccess: async () => {
       void message.success(PLATFORM_VI.users.revokedSuccess);
       await qc.invalidateQueries({ queryKey: ['user-sessions', sessionsTarget?.id] });
+    },
+    onError: (err) => {
+      void message.error(saveErrorText(err));
     },
   });
 
@@ -261,6 +269,7 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
         />
       </Space>
 
+      <LoadErrorAlert queries={[usersQuery]} />
       <Table<UserView>
         rowKey={(r) => r.id ?? ''}
         loading={usersQuery.isLoading}
@@ -353,9 +362,7 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
           })();
         }}
       >
-        <FieldErrorsAlert
-          problem={createMutation.error instanceof ApiError ? createMutation.error.problem : null}
-        />
+        <SaveErrorAlert error={createMutation.error} />
         <Form layout="vertical">
           <Form.Item
             label={PLATFORM_VI.users.fullName}
@@ -422,9 +429,7 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
           })();
         }}
       >
-        <FieldErrorsAlert
-          problem={updateMutation.error instanceof ApiError ? updateMutation.error.problem : null}
-        />
+        <SaveErrorAlert error={updateMutation.error} />
         <Form layout="vertical">
           <Form.Item
             label={PLATFORM_VI.users.fullName}
@@ -483,9 +488,7 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
           })();
         }}
       >
-        <FieldErrorsAlert
-          problem={resetMutation.error instanceof ApiError ? resetMutation.error.problem : null}
-        />
+        <SaveErrorAlert error={resetMutation.error} />
         <Typography.Paragraph>{resetTarget?.fullName}</Typography.Paragraph>
         <Form layout="vertical">
           <Form.Item
@@ -524,6 +527,7 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
           </Button>
         }
       >
+        <LoadErrorAlert queries={[sessionsQuery]} />
         <Table<SessionView>
           rowKey={(s) => s.id ?? ''}
           loading={sessionsQuery.isLoading}

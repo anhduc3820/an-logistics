@@ -1,7 +1,6 @@
 import { BarChartOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError } from '@tms/api-client';
-import { Can, FieldErrorsAlert } from '@tms/ui';
+import { Can } from '@tms/ui';
 import { Card, Input, Select, Space, Spin, Typography } from 'antd';
 import { lazy, Suspense, useMemo, useState } from 'react';
 import { ExportButton } from './ExportButton';
@@ -10,6 +9,7 @@ import { groupLabel, OperationsTable } from './OperationsTable';
 import { fetchKpis, fetchOperations, type GroupBy, type ReportFilter } from './reportsApi';
 import { REPORTS_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 
 const ReportChart = lazy(() => import('./ReportChart'));
 
@@ -24,7 +24,6 @@ export function ReportsPage() {
     queryKey: ['reports', 'kpis', filter.from, filter.to],
     queryFn: () => fetchKpis(filter),
   });
-  const error = operations.error ?? kpis.error;
   const rows = useMemo(() => operations.data?.rows ?? [], [operations.data]);
   const labels = useMemo(
     () => rows.map((r) => groupLabel(r, filter.groupBy)),
@@ -69,7 +68,7 @@ export function ReportsPage() {
           <ExportButton filter={filter} />
         </Can>
       </Space>
-      <FieldErrorsAlert problem={error instanceof ApiError ? error.problem : null} />
+      <LoadErrorAlert queries={[operations, kpis]} />
 
       <Typography.Title level={5}>{REPORTS_VI.chartTitle}</Typography.Title>
       <Suspense fallback={<Spin />}>

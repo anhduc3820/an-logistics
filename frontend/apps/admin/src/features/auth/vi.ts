@@ -9,6 +9,7 @@ export const AUTH_VI = {
   passwordLabel: 'Mật khẩu',
   passwordPlaceholder: 'Nhập mật khẩu',
   passwordRequired: 'Vui lòng nhập mật khẩu',
+  wrongCredentials: 'Số điện thoại hoặc mật khẩu không đúng.',
   loginButton: 'Đăng nhập',
   sessionRevokedBanner: 'Phiên đăng nhập đã bị thu hồi. Vui lòng đăng nhập lại.',
   sessionExpiredBanner: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',

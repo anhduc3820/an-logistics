@@ -1,11 +1,11 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
-import { FieldErrorsAlert } from '@tms/ui';
+import { unwrapResponse } from '@tms/api-client';
 import { Alert, Button, Select, Space } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { SETTLEMENT_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type Format = 'xlsx' | 'pdf';
 
@@ -77,7 +77,7 @@ export function ExportBar({
           {SETTLEMENT_VI.export}
         </Button>
       </Space>
-      <FieldErrorsAlert problem={start.error instanceof ApiError ? start.error.problem : null} />
+      <SaveErrorAlert error={start.error} />
       {job.data?.status === 'DONE' && job.data.downloadUrl ? (
         <Alert
           type="success"

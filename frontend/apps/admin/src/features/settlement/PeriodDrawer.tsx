@@ -1,10 +1,11 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
+import { unwrapResponse } from '@tms/api-client';
 import { formatDate, getStatusMeta, SETTLEMENT_PERIOD_STATUS } from '@tms/domain';
-import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { Can, VersionConflictModal } from '@tms/ui';
 import { Alert, Button, Drawer, Space, Spin, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { ClosePeriodDialog } from './ClosePeriodDialog';
 import { ExportBar } from './ExportBar';
 import { LinesTable } from './LinesTable';
@@ -46,7 +47,6 @@ export function PeriodDrawer({
     }
   };
 
-  const problem = detail.error instanceof ApiError ? detail.error.problem : null;
   const meta = getStatusMeta(SETTLEMENT_PERIOD_STATUS, period?.status);
 
   return (
@@ -60,7 +60,7 @@ export function PeriodDrawer({
       }
       onClose={onClose}
     >
-      <FieldErrorsAlert problem={problem} />
+      <LoadErrorAlert queries={[detail]} />
       {period ? (
         <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
           <Space wrap>

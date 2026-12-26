@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ApiError, unwrapResponse } from '@tms/api-client';
-import { FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { VersionConflictModal } from '@tms/ui';
 import {
   Alert,
   App as AntdApp,
@@ -21,6 +21,7 @@ import {
 import { useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { api } from '../../lib/api';
+import { LoadErrorAlert, loadFailed } from '../../lib/LoadErrorAlert';
 import {
   copyFormValues,
   headerRequest,
@@ -38,6 +39,7 @@ import { NumberField, options, SelectField, TextField } from './OrderFormFields'
 import { OrderPointsEditor } from './OrderPointsEditor';
 import { useCustomerOptions, useReasonOptions } from './useOrderCatalogs';
 import { ORDERS_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 function OrderForm({
   detail,
@@ -147,7 +149,7 @@ function OrderForm({
 
   return (
     <Card title={detail ? `${ORDERS_VI.editTitle} ${order?.code ?? ''}` : ORDERS_VI.createTitle}>
-      <FieldErrorsAlert problem={save.error instanceof ApiError ? save.error.problem : null} />
+      <SaveErrorAlert error={save.error} />
       <Form
         layout="vertical"
         onFinish={() => {
@@ -413,11 +415,7 @@ function CopyOrderForm({ from }: { readonly from: string }) {
       unwrapResponse(await api.GET('/api/v1/orders/{id}', { params: { path: { id: from } } })),
   });
   if (!query.data) {
-    return query.error instanceof ApiError ? (
-      <FieldErrorsAlert problem={query.error.problem} />
-    ) : (
-      <Spin />
-    );
+    return loadFailed(query) ? <LoadErrorAlert queries={[query]} /> : <Spin />;
   }
   return <OrderForm detail={null} initial={copyFormValues(query.data)} />;
 }
@@ -436,11 +434,7 @@ export function EditOrderPage({ orderId }: { readonly orderId: string }) {
     setSnapshot(query.data);
   }
   if (!snapshot) {
-    return query.error instanceof ApiError ? (
-      <FieldErrorsAlert problem={query.error.problem} />
-    ) : (
-      <Spin />
-    );
+    return loadFailed(query) ? <LoadErrorAlert queries={[query]} /> : <Spin />;
   }
   return (
     <OrderForm

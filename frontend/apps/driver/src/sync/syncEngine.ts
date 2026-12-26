@@ -16,6 +16,7 @@ import {
   blobsOf,
   eventsOf,
   getOrCreateDbDeviceId,
+  isAwaitingLocation,
   type LocalBlob,
   type OutboxEvent,
   OWNER_UNKNOWN,
@@ -204,7 +205,7 @@ function hasResultFor(batch: OutboxEvent[], outcome: DriverEventsBatchOutcome): 
 /**
  * Bộ đồng bộ offline-first của ứng dụng tài xế (tab 5):
  * - Khóa Web Locks API để tránh chạy song song giữa nhiều tab.
- * - Gửi từng lô ≤ 50 sự kiện đúng thứ tự deviceTime; sự kiện còn chờ ảnh chặn mọi sự kiện sau nó, trừ SOS và vị trí điện thoại.
+ * - Gửi từng lô ≤ 50 sự kiện đúng thứ tự deviceTime; sự kiện còn chờ ảnh hoặc toạ độ chặn mọi sự kiện sau nó, trừ SOS và vị trí điện thoại.
  * - SOS đi trước mọi thứ, một mình trong yêu cầu, và không bị bỏ vì lỗi máy chủ.
  * - Sau lỗi thì chờ lâu dần (tối đa 5 phút) rồi mới tự gửi lại.
  * - Xoá APPLIED / APPLIED_WITH_FLAGS / DUPLICATE / CONFLICT; giữ REJECTED và gửi client-logs.
@@ -657,7 +658,16 @@ export class DriverSyncEngine {
         (ev) => !skippedIds.has(ev.eventId),
       );
 
-      // Giữ đúng thứ tự: dừng ở sự kiện đầu tiên còn chờ ảnh. Vị trí điện thoại được vượt hàng (Đ-41)
+      // Đang chờ GPS thì cũng giữ chỗ, tối đa `LOCATION_WAIT_MS` (Đ-76); đăng xuất thì gửi luôn
+      if (!run.logout) {
+        for (const ev of pendingAll) {
+          if (isAwaitingLocation(ev, this.clock.now())) {
+            blockedEventIds.add(ev.eventId);
+          }
+        }
+      }
+
+      // Giữ đúng thứ tự: dừng ở sự kiện đầu tiên còn chờ ảnh hoặc toạ độ. Vị trí điện thoại được vượt hàng (Đ-41)
       const firstBlocked = pendingAll.findIndex((ev) => blockedEventIds.has(ev.eventId));
       const inOrder = firstBlocked < 0 ? pendingAll : pendingAll.slice(0, firstBlocked);
       const overtaking = pendingAll

@@ -1,6 +1,7 @@
 package vn.anlogistics.tms.shared.web;
 
 import static io.restassured.RestAssured.given;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.not;
@@ -43,6 +44,30 @@ class ErrorHandlingIT extends IntegrationTestBase {
                 .then()
                 .statusCode(400)
                 .body("code", equalTo("MALFORMED_REQUEST"));
+    }
+
+    @Test
+    void BUG007_missingPrimitiveFieldIsNamed() {
+        given().port(port)
+                .contentType(ContentType.JSON)
+                .body("{\"name\": \"a\", \"inner\": {\"count\": 1}}")
+                .post("/api/v1/test-errors/primitives")
+                .then()
+                .statusCode(400)
+                .body("code", equalTo("MALFORMED_REQUEST"))
+                .body("errors[0].field", equalTo("archived"));
+    }
+
+    @Test
+    void BUG007_wrongTypeInNestedObjectIsNamedWithoutEchoingTheValue() {
+        given().port(port)
+                .contentType(ContentType.JSON)
+                .body("{\"name\": \"a\", \"archived\": false, \"inner\": {\"count\": \"0901234567x\"}}")
+                .post("/api/v1/test-errors/primitives")
+                .then()
+                .statusCode(400)
+                .body("errors[0].field", equalTo("inner.count"))
+                .body("errors[0].message", not(containsString("0901234567")));
     }
 
     @Test

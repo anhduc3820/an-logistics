@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { type DriverEventLocationInput } from '../api/driverApi.js';
 import { type LocalStop, type TmsDriverDb } from '../db/driverDb.js';
+import { recordWithLocation } from '../location/recordWithLocation.js';
 import { reorderStops } from '../trips/stopActions.js';
 import { vi } from '../vi.js';
 import { type RejectReason } from './TripActions.js';
@@ -58,15 +59,13 @@ export function ReorderStopsSheet({
   const submit = async () => {
     setBusy(true);
     try {
-      await reorderStops(
+      const stopIds = [...lockedIds, ...order.map((s) => s.id)];
+      await recordWithLocation({
         db,
-        tripId,
-        [...lockedIds, ...order.map((s) => s.id)],
-        reasonCode,
-        note,
-        await captureLocation(),
-      );
-      onQueued();
+        captureLocation,
+        record: (location) => reorderStops(db, tripId, stopIds, reasonCode, note, location),
+        onReady: onQueued,
+      });
       onClose();
     } finally {
       setBusy(false);

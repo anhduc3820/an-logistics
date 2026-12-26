@@ -1,11 +1,17 @@
 import type { FailureParty, IssueType } from '@tms/domain';
-import { type DriverEventLocationInput, type DriverTripTask } from '../api/driverApi.js';
-import { type LocalBlob, readOwner, recordDriverAction, type TmsDriverDb } from '../db/driverDb.js';
+import { type DriverTripTask } from '../api/driverApi.js';
+import {
+  type ActionLocation,
+  type LocalBlob,
+  readOwner,
+  recordDriverAction,
+  type TmsDriverDb,
+} from '../db/driverDb.js';
 import { applyLocalEffect } from './localEffects.js';
 import { SOS_NOTICE_KEY } from './sosNotice.js';
 import { missingProofs, palletPayload } from './stopActions.js';
 
-type Location = DriverEventLocationInput | null;
+type Location = ActionLocation;
 
 /** Đ-63: hàng chưa sẵn sàng là lấy hàng thất bại, không có gì để ký nhận nên chỉ cần ảnh. */
 export function issueRequirements(task: DriverTripTask, issueType: string): DriverTripTask {

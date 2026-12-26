@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
-import { FieldErrorsAlert } from '@tms/ui';
 import { App as AntdApp, Col, Form, Input, InputNumber, Modal, Row, Select, Switch } from 'antd';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -13,6 +12,7 @@ import {
   type VehicleFormValues,
 } from './vehicleForm';
 import { FLEET_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type VehicleDto = components['schemas']['VehicleDto'];
 
@@ -115,9 +115,7 @@ export function VehicleFormDialog({
         })();
       }}
     >
-      <FieldErrorsAlert
-        problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
-      />
+      <SaveErrorAlert error={saveMutation.error} />
       <Form layout="vertical">
         <Form.Item
           label={FLEET_VI.vehicles.plate}

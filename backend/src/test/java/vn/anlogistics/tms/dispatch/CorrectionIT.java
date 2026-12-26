@@ -100,6 +100,12 @@ class CorrectionIT extends TripScenario {
                         .query(Long.class)
                         .single())
                 .isEqualTo(1L);
+        assertThat(jdbc.sql("select title from dispatch.work_items where source_ref_id = :id")
+                        .param("id", UUID.fromString(correctionId))
+                        .query(String.class)
+                        .single())
+                .as("BUG-012: tiêu đề việc dùng tên trường tiếng Việt")
+                .endsWith("chờ duyệt sửa Km cuối");
 
         as(accountant)
                 .queryParam("status", "PENDING_APPROVAL")

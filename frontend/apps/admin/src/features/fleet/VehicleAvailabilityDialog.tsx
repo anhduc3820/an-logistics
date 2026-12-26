@@ -2,13 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { VEHICLE_AVAILABILITY } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { App as AntdApp, Form, Input, Modal, Select } from 'antd';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
 import { FLEET_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type VehicleDto = components['schemas']['VehicleDto'];
 
@@ -91,9 +91,7 @@ export function VehicleAvailabilityDialog({
         })();
       }}
     >
-      <FieldErrorsAlert
-        problem={availMutation.error instanceof ApiError ? availMutation.error.problem : null}
-      />
+      <SaveErrorAlert error={availMutation.error} />
       <Form layout="vertical">
         <Form.Item label={FLEET_VI.vehicles.availability}>
           <Controller

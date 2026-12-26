@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import { formatDate } from '@tms/domain';
-import { Can, FieldErrorsAlert } from '@tms/ui';
+import { Can } from '@tms/ui';
 import { App as AntdApp, Button, Card, Drawer, Form, Input, Select, Space, Table, Tag } from 'antd';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { FLEET_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type ComplianceDocumentDto = components['schemas']['ComplianceDocumentDto'];
 type DriverDto = components['schemas']['DriverDto'];
@@ -19,10 +21,11 @@ const licenseSchema = z.object({
   licenseClasses: z.array(z.string()).min(1),
 });
 
-const LICENSE_CLASS_OPTIONS = ['B', 'B2', 'C1', 'C', 'BE', 'C1E', 'CE', 'FB2', 'FC'].map((c) => ({
-  value: c,
-  label: c,
-}));
+/** Hạng lái xe tải của từng chế độ; máy chủ từ chối hạng không thuộc chế độ đã chọn (BUG-010). */
+const LICENSE_CLASSES = {
+  LAW_2024: ['B', 'C1', 'C', 'BE', 'C1E', 'CE'],
+  LEGACY_2017: ['B2', 'C', 'FB2', 'FC'],
+} as const;
 
 interface DriverDocumentsDrawerProps {
   readonly driver: DriverDto | null;
@@ -48,6 +51,8 @@ export function DriverDocumentsDrawer({ driver, onClose }: DriverDocumentsDrawer
     resolver: zodResolver(licenseSchema),
     defaultValues: { expiresOn: '2030-01-01', licenseScheme: 'LAW_2024', licenseClasses: ['C1'] },
   });
+  const licenseScheme = useWatch({ control: licenseForm.control, name: 'licenseScheme' });
+
   const addLicenseMutation = useMutation({
     mutationFn: async (values: z.infer<typeof licenseSchema>) =>
       unwrapResponse(
@@ -79,11 +84,7 @@ export function DriverDocumentsDrawer({ driver, onClose }: DriverDocumentsDrawer
     >
       <Can permission="fleet.write">
         <Card size="small" style={{ marginBottom: 16 }}>
-          <FieldErrorsAlert
-            problem={
-              addLicenseMutation.error instanceof ApiError ? addLicenseMutation.error.problem : null
-            }
-          />
+          <SaveErrorAlert error={addLicenseMutation.error} />
           <Form
             layout="vertical"
             onFinish={() => {
@@ -99,6 +100,10 @@ export function DriverDocumentsDrawer({ driver, onClose }: DriverDocumentsDrawer
                 render={({ field }) => (
                   <Select
                     {...field}
+                    onChange={(scheme: keyof typeof LICENSE_CLASSES) => {
+                      field.onChange(scheme);
+                      licenseForm.setValue('licenseClasses', []);
+                    }}
                     options={Object.entries(FLEET_VI.drivers.schemes).map(([value, label]) => ({
                       value,
                       label,
@@ -112,7 +117,11 @@ export function DriverDocumentsDrawer({ driver, onClose }: DriverDocumentsDrawer
                 name="licenseClasses"
                 control={licenseForm.control}
                 render={({ field }) => (
-                  <Select {...field} mode="multiple" options={LICENSE_CLASS_OPTIONS} />
+                  <Select
+                    {...field}
+                    mode="multiple"
+                    options={LICENSE_CLASSES[licenseScheme].map((c) => ({ value: c, label: c }))}
+                  />
                 )}
               />
             </Form.Item>
@@ -138,6 +147,7 @@ export function DriverDocumentsDrawer({ driver, onClose }: DriverDocumentsDrawer
           </Form>
         </Card>
       </Can>
+      <LoadErrorAlert queries={[docsQuery]} />
       <Table<ComplianceDocumentDto>
         rowKey={(r) => r.id ?? ''}
         loading={docsQuery.isLoading}

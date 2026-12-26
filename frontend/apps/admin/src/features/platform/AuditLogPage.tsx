@@ -19,6 +19,7 @@ import {
 } from 'antd';
 import { useMemo, useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PageTitle } from '../../lib/PageTitle';
 import { PLATFORM_VI } from './vi';
 
@@ -273,6 +274,7 @@ export function AuditLogPage({
         />
       </Space>
 
+      <LoadErrorAlert queries={[query]} />
       <Table<AuditEntry>
         rowKey={(r) => String(r.id ?? '')}
         loading={query.isLoading}

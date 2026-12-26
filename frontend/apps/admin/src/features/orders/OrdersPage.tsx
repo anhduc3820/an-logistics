@@ -1,14 +1,16 @@
 import { DownloadOutlined, PlusOutlined, ShoppingOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime, formatWeightKg, getStatusMeta, ORDER_STATUS } from '@tms/domain';
-import { Can, FieldErrorsAlert } from '@tms/ui';
+import { Can } from '@tms/ui';
 import { Alert, Button, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useCustomerOptions } from './useOrderCatalogs';
 import { ORDERS_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type OrderSummary = components['schemas']['OrderSummaryView'];
 type OrderStatusCode = NonNullable<OrderSummary['status']>;
@@ -134,9 +136,7 @@ export function OrdersPage({ q, status, customerId, page }: OrdersPageProps) {
         />
       </Space>
 
-      <FieldErrorsAlert
-        problem={exportMutation.error instanceof ApiError ? exportMutation.error.problem : null}
-      />
+      <SaveErrorAlert error={exportMutation.error} />
       {job?.status === 'DONE' && job.downloadUrl ? (
         <Alert
           type="success"
@@ -153,7 +153,7 @@ export function OrdersPage({ q, status, customerId, page }: OrdersPageProps) {
         <Alert type="error" style={{ marginBottom: 16 }} title={ORDERS_VI.exportFailed} />
       ) : null}
 
-      <FieldErrorsAlert problem={query.error instanceof ApiError ? query.error.problem : null} />
+      <LoadErrorAlert queries={[query]} />
       <Table<OrderSummary>
         rowKey={(r) => r.id ?? ''}
         loading={query.isLoading}

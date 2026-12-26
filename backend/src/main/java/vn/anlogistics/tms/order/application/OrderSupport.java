@@ -64,8 +64,15 @@ final class OrderSupport {
                 .map(i -> new OrderValidator.ItemDraft(
                         i.seq(), i.name(), i.unit(), i.quantity(), i.weightKg(), i.volumeM3()))
                 .toList();
-        var violations = OrderValidator.validate(
-                customerId, contractId, pointDrafts, itemDrafts, checker(masterdataApi, companyId));
+        var violations = new ArrayList<>(OrderValidator.validate(
+                customerId, contractId, pointDrafts, itemDrafts, checker(masterdataApi, companyId)));
+        var ordered = points.stream()
+                .sorted(Comparator.comparingInt(CreateOrderUseCase.PointInput::seq))
+                .toList();
+        for (int i = 0; i < ordered.size(); i++) {
+            var point = ordered.get(i);
+            violations.addAll(OrderValidator.checkCoordinates("points[" + i + "].", point.lat(), point.lng()));
+        }
         if (!violations.isEmpty()) {
             throw new BusinessRuleViolation(ErrorCode.VALIDATION_FAILED, violations);
         }

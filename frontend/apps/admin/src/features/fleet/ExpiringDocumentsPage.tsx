@@ -1,12 +1,12 @@
 import { WarningOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import { formatDate } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { Button, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { useMemo, useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PageTitle } from '../../lib/PageTitle';
 import { FLEET_VI } from './vi';
 
@@ -131,7 +131,7 @@ export function ExpiringDocumentsPage() {
           }}
         />
       </Space>
-      <FieldErrorsAlert problem={query.error instanceof ApiError ? query.error.problem : null} />
+      <LoadErrorAlert queries={[query]} />
       <Table<ExpiringDocument>
         rowKey={(row) => row.documentId ?? ''}
         loading={query.isLoading}

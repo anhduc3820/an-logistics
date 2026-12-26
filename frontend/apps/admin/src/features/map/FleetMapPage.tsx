@@ -5,13 +5,14 @@ import {
   UnorderedListOutlined,
 } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
+import { unwrapResponse } from '@tms/api-client';
 import { formatDateTime, getStatusMeta, toVietnamInput, TRIP_STATUS } from '@tms/domain';
-import { FieldErrorsAlert, PlateBadge } from '@tms/ui';
+import { PlateBadge } from '@tms/ui';
 import { Alert, Button, Card, Empty, Input, Select, Space, Table, Tag } from 'antd';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PageTitle } from '../../lib/PageTitle';
 import { hasPmtilesBasemap } from '../masterdata/useMapLibre';
 import { buildFleetGeoJson, type FleetFeatureProperties } from './fleetGeoJson';
@@ -45,7 +46,6 @@ export function FleetMapPage() {
       unwrapResponse(await api.GET('/api/v1/dispatch-board', { params: { query: { date } } })),
   });
 
-  const failed = positions.error ?? board.error;
   const fullGeo = useMemo(
     () =>
       buildFleetGeoJson(positions.data ?? [], board.data?.vehicles ?? [], board.data?.trips ?? []),
@@ -110,7 +110,7 @@ export function FleetMapPage() {
           </Space>
         }
       >
-        <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+        <LoadErrorAlert queries={[positions, board]} />
         {!hasPmtilesBasemap() ? (
           <Alert
             type="info"

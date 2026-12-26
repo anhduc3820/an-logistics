@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
-import { FieldErrorsAlert } from '@tms/ui';
+import { unwrapResponse } from '@tms/api-client';
 import { App as AntdApp, Form, Input, Modal, Select } from 'antd';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -9,6 +8,7 @@ import { z } from 'zod';
 import { api } from '../../lib/api';
 import { driverAccountOptions } from './driverAccounts';
 import { FLEET_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 const createDriverSchema = z.object({
   userId: z.string().trim().min(1, FLEET_VI.drivers.userIdRequired),
@@ -84,9 +84,7 @@ export function CreateDriverDialog({ open, onClose }: CreateDriverDialogProps) {
         })();
       }}
     >
-      <FieldErrorsAlert
-        problem={createMutation.error instanceof ApiError ? createMutation.error.problem : null}
-      />
+      <SaveErrorAlert error={createMutation.error} />
       <Form layout="vertical">
         <Form.Item
           label={FLEET_VI.drivers.userId}

@@ -1,7 +1,7 @@
 import { DeleteOutlined, PlusOutlined, SettingOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
-import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
+import { type components, unwrapResponse } from '@tms/api-client';
+import { Can, usePermissions } from '@tms/ui';
 import {
   Alert,
   App as AntdApp,
@@ -18,9 +18,11 @@ import {
 } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PageTitle } from '../../lib/PageTitle';
 import { IntegrationsCard } from './IntegrationsCard';
 import { PLATFORM_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type SettingItem = components['schemas']['SettingItem'];
 
@@ -281,9 +283,8 @@ export function SettingsPage() {
             style={{ marginBottom: 16 }}
           />
         )}
-        <FieldErrorsAlert
-          problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
-        />
+        <SaveErrorAlert error={saveMutation.error} />
+        <LoadErrorAlert queries={[settingsQuery]} />
         <Table<SettingItem>
           rowKey={(r) => r.key ?? ''}
           loading={settingsQuery.isLoading}

@@ -13,9 +13,17 @@ export const LAYOUT_VI = {
     hint: 'Kiểm tra kết nối mạng rồi tải lại. Nếu vẫn lỗi, hãy báo quản trị.',
     reload: 'Tải lại',
   },
+  notFound: 'Không tìm thấy trang',
+  notFoundHint: 'Địa chỉ này không có trong hệ thống. Kiểm tra lại đường dẫn hoặc về trang chủ.',
   loadingSession: 'Đang kiểm tra phiên đăng nhập...',
+  sessionError: {
+    title: 'Không kết nối được tới máy chủ',
+    hint: 'Chưa kiểm tra được phiên đăng nhập. Kiểm tra mạng rồi thử lại; nếu vẫn lỗi, hãy báo quản trị.',
+    retry: 'Thử lại',
+  },
   changePassword: 'Đổi mật khẩu',
   logout: 'Đăng xuất',
+  logoutFailed: 'Chưa đăng xuất được, tài khoản vẫn đang mở. Kiểm tra mạng rồi thử lại.',
   groups: {
     platform: 'Nền tảng & Quản trị',
     operations: 'Điều hành',

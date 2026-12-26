@@ -1,7 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
+import { unwrapResponse } from '@tms/api-client';
 import { STOP_TASK_STATUS, getStatusMeta } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Card, Checkbox, Input, Modal, Select, Space, Tag } from 'antd';
 import { useState } from 'react';
 import { v7 as uuidv7 } from 'uuid';
@@ -23,6 +22,9 @@ import {
 import type { TripDetail } from './tripEdit';
 import { photoGroups, photoName, UndeliveredIssue } from './UndeliveredContent';
 import { DISPATCH_VI } from './vi';
+import { UserMessageError } from '../../lib/UserMessageError';
+import { UPLOAD_LIMIT_MS } from '../../lib/timeLimit';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 const VI = DISPATCH_VI.backfillForm;
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -81,9 +83,10 @@ async function uploadDocument(tripId: string, companyId: string, file: File): Pr
     method: 'PUT',
     headers: upload.headers ?? {},
     body: photo,
+    signal: AbortSignal.timeout(UPLOAD_LIMIT_MS),
   });
   if (!response.ok) {
-    throw new Error(VI.uploadFailed);
+    throw new UserMessageError(VI.uploadFailed);
   }
   return key;
 }
@@ -225,12 +228,7 @@ export function BackfillDialog({
       }}
     >
       <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
-        <FieldErrorsAlert
-          problem={submit.error instanceof ApiError ? submit.error.problem : null}
-        />
-        {submit.error && !(submit.error instanceof ApiError) ? (
-          <Alert type="error" title={submit.error.message} />
-        ) : null}
+        <SaveErrorAlert error={submit.error} />
         {rejected.length > 0 ? (
           <Alert
             type="warning"

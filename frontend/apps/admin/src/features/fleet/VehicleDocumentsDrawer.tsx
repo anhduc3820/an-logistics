@@ -1,13 +1,15 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import { daysUntilDate, formatDate } from '@tms/domain';
-import { Can, FieldErrorsAlert } from '@tms/ui';
+import { Can } from '@tms/ui';
 import { App as AntdApp, Button, Card, Drawer, Form, Input, Select, Space, Table, Tag } from 'antd';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { FLEET_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type ComplianceDocumentDto = components['schemas']['ComplianceDocumentDto'];
 type ComplianceDocumentTypeDto = components['schemas']['ComplianceDocumentTypeDto'];
@@ -104,9 +106,7 @@ export function VehicleDocumentsDrawer({
     >
       <Can permission="fleet.write">
         <Card size="small" title={FLEET_VI.vehicles.addDocument} style={{ marginBottom: 16 }}>
-          <FieldErrorsAlert
-            problem={addDocMutation.error instanceof ApiError ? addDocMutation.error.problem : null}
-          />
+          <SaveErrorAlert error={addDocMutation.error} />
           <Form
             layout="inline"
             onFinish={() => {
@@ -154,6 +154,7 @@ export function VehicleDocumentsDrawer({
           </Form>
         </Card>
       </Can>
+      <LoadErrorAlert queries={[docsQuery]} />
       <Table<ComplianceDocumentDto>
         rowKey={(r) => r.id ?? ''}
         loading={docsQuery.isLoading}

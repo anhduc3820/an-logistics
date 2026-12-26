@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, unwrapResponse } from '@tms/api-client';
-import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { Can, VersionConflictModal } from '@tms/ui';
 import {
   App as AntdApp,
   Button,
@@ -16,6 +16,7 @@ import { useState } from 'react';
 import { z } from 'zod';
 import { api } from '../../lib/api';
 import { MASTERDATA_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 const EVENTS = ['PICKED_UP', 'DELIVERED', 'DELIVERY_FAILED', 'STATEMENT_READY'] as const;
 const MAX_EMAILS = 5;
@@ -112,7 +113,7 @@ export function NotificationSettingsDrawer({ customerId, customerName, onClose }
       size="large"
       onClose={onClose}
     >
-      <FieldErrorsAlert problem={save.error instanceof ApiError ? save.error.problem : null} />
+      <SaveErrorAlert error={save.error} />
       <Typography.Paragraph type="secondary">{text.help}</Typography.Paragraph>
       <Form layout="vertical">
         <Form.Item label={text.emailEnabled}>

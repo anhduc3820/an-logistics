@@ -7,6 +7,7 @@ import { Can, VersionConflictModal } from '@tms/ui';
 import { Button, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { DocumentTypesDrawer } from './DocumentTypesDrawer';
 import { VehicleAvailabilityDialog } from './VehicleAvailabilityDialog';
 import { VehicleDocumentsDrawer } from './VehicleDocumentsDrawer';
@@ -155,6 +156,7 @@ export function VehiclesPage({ q, kind, availability, page }: VehiclesPageProps)
         />
       </Space>
 
+      <LoadErrorAlert queries={[vehiclesQuery]} />
       <Table<VehicleDto>
         rowKey={(r) => r.id ?? ''}
         loading={vehiclesQuery.isLoading}

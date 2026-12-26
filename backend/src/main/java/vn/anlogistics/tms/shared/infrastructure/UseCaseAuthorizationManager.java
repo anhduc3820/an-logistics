@@ -1,5 +1,6 @@
 package vn.anlogistics.tms.shared.infrastructure;
 
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.function.Supplier;
@@ -42,6 +43,18 @@ final class UseCaseAuthorizationManager implements AuthorizationManager<MethodIn
         var target = invocation.getThis();
         var method = AopUtils.getMostSpecificMethod(
                 invocation.getMethod(), target == null ? null : AopUtils.getTargetClass(target));
+        return decide(authentication, method);
+    }
+
+    static boolean isMarked(Method method) {
+        return method.isAnnotationPresent(RequiresPermission.class)
+                || method.isAnnotationPresent(AuthenticatedOnly.class)
+                || method.isAnnotationPresent(PublicEndpoint.class)
+                || method.isAnnotationPresent(SystemOnly.class);
+    }
+
+    /** Quyết định cho một phương thức có đánh dấu; cũng được hỏi ở cửa web trước khi đọc thân yêu cầu (Đ-76). */
+    AuthorizationDecision decide(Supplier<? extends @Nullable Authentication> authentication, Method method) {
         var required = method.getAnnotation(RequiresPermission.class);
         boolean authenticatedOnly = method.isAnnotationPresent(AuthenticatedOnly.class);
         boolean publicEndpoint = method.isAnnotationPresent(PublicEndpoint.class);

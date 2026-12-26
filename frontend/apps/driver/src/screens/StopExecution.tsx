@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { type DriverEventLocationInput } from '../api/driverApi.js';
 import {
+  type ActionLocation,
   type LocalStop,
   type LocalTask,
   type LocalTrip,
   type TmsDriverDb,
 } from '../db/driverDb.js';
+import { recordWithLocation } from '../location/recordWithLocation.js';
 import {
   activeStop,
   arriveStop,
@@ -76,11 +78,10 @@ export function StopExecution({
   const close = () => {
     setSheet('none');
   };
-  const run = async (action: (location: DriverEventLocationInput | null) => Promise<void>) => {
+  const run = async (record: (location: ActionLocation) => Promise<void>) => {
     setBusy(true);
     try {
-      await action(await captureLocation());
-      onQueued();
+      await recordWithLocation({ db, captureLocation, record, onReady: onQueued });
       close();
     } finally {
       setBusy(false);

@@ -10,7 +10,7 @@ export const MAP_VI = {
   refresh: 'Tải lại',
   focusOnMap: 'Xem trên bản đồ',
   noBasemapNotice:
-    'Chưa cấu hình nền bản đồ PMTiles (VITE_PMTILES_URL): đang hiển thị lưới toạ độ nội bộ theo ADR-09.',
+    'Chưa có nền bản đồ đường phố. Vị trí xe trên lưới vẫn đúng; hãy báo quản trị nếu cần nền bản đồ.',
   plate: 'Xe',
   source: 'Nguồn',
   recordedAt: 'Thời điểm',
@@ -21,7 +21,6 @@ export const MAP_VI = {
   noTrip: 'Không có chuyến',
   empty:
     'Chưa có vị trí nào. Xe cần có thiết bị giám sát hoặc tài xế đang trong ca đã đồng ý chia sẻ vị trí.',
-  osmAttribution: '© OpenStreetMap contributors',
   sources: {
     DEVICE: 'Thiết bị giám sát',
     PHONE: 'Điện thoại tài xế',

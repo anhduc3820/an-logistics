@@ -28,10 +28,12 @@ import {
 } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { ApiError, unwrapResponse } from '@tms/api-client';
 import { PermissionsProvider } from '@tms/ui';
-import { Button, Dropdown, Layout, Menu, Result, Spin, type MenuProps } from 'antd';
+import { App as AntdApp, Button, Dropdown, Layout, Menu, Result, Spin, type MenuProps } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useMe } from '../features/auth/useMe';
+import { loadFailed } from '../lib/LoadErrorAlert';
 import { useLiveStream } from '../lib/liveStream';
 import { api } from '../lib/api';
 import { LAYOUT_VI } from './vi';
@@ -191,8 +193,17 @@ function isVisible(item: NavItemDef, perms: ReadonlySet<string>): boolean {
   return true;
 }
 
+/** Trang chỉ để nhập hoặc sửa: người chỉ xem mở vào sẽ điền xong mới bị máy chủ từ chối (BUG-006). */
+const WRITE_PATHS: readonly { readonly path: RegExp; readonly permission: string }[] = [
+  { path: /^\/(recurring-)?orders\/new\/?$/, permission: 'order.write' },
+  { path: /^\/orders\/[^/]+\/edit\/?$/, permission: 'order.write' },
+];
+
 /** Trang (kể cả trang con) người dùng được mở, theo cùng quyền với mục menu; máy chủ vẫn là nơi chặn thật. */
 export function canOpenPath(pathname: string, perms: ReadonlySet<string>): boolean {
+  if (WRITE_PATHS.some((w) => w.path.test(pathname) && !perms.has(w.permission))) {
+    return false;
+  }
   const item = [...OPERATION_ITEMS, ...MASTERDATA_ITEMS, ...FLEET_ITEMS, ...PLATFORM_ITEMS]
     .filter((d) => pathname === d.key || pathname.startsWith(`${d.key}/`))
     .sort((a, b) => b.key.length - a.key.length)[0];
@@ -206,16 +217,29 @@ export function AppLayout() {
   // `location` đổi trước, `Outlet` vẫn vẽ trang cũ: kiểm quyền phải theo trang đang được vẽ, nếu không
   // rời trang bị cấm sẽ mount trang đó trong chốc lát và gọi API của nó (BUG-RBAC-01)
   const renderedPath = useRouterState({ select: (s) => s.matches.at(-1)?.pathname }) ?? pathname;
-  const { data: me, isLoading } = useMe();
+  const session = useMe();
+  const { data: me, isLoading } = session;
   // Màn hẹp: menu mở đè lên chỗ của nội dung, nên đóng lại sau khi chọn mục
   const [narrow, setNarrow] = useState(false);
   const [menuClosed, setMenuClosed] = useState(false);
 
+  const { message } = AntdApp.useApp();
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await api.POST('/api/v1/auth/logout');
+      try {
+        unwrapResponse(await api.POST('/api/v1/auth/logout'));
+      } catch (error) {
+        // phiên đã hết sẵn thì coi như xong
+        if (!(error instanceof ApiError && error.status === 401)) {
+          throw error;
+        }
+      }
     },
-    onSettled: () => {
+    // Phiên ở máy chủ còn sống: về trang đăng nhập lúc này là để người sau vào tiếp được bằng tài khoản này
+    onError: () => {
+      void message.error(LAYOUT_VI.logoutFailed);
+    },
+    onSuccess: () => {
       qc.setQueryData(['me'], null);
       qc.clear();
       void navigate({ to: '/login', search: { reason: undefined } });
@@ -260,6 +284,28 @@ export function AppLayout() {
     addGroup('g-platform', LAYOUT_VI.groups.platform, PLATFORM_ITEMS);
     return items;
   }, [permissions]);
+
+  // Chưa biết ai đang đăng nhập mà máy chủ không trả lời: báo lỗi thay vì quay mãi (BUG-013)
+  if (me === undefined && loadFailed(session)) {
+    return (
+      <Result
+        status="warning"
+        title={LAYOUT_VI.sessionError.title}
+        subTitle={LAYOUT_VI.sessionError.hint}
+        extra={
+          <Button
+            type="primary"
+            loading={session.isFetching}
+            onClick={() => {
+              void session.refetch();
+            }}
+          >
+            {LAYOUT_VI.sessionError.retry}
+          </Button>
+        }
+      />
+    );
+  }
 
   if (isLoading || !me) {
     return (

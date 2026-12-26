@@ -1,6 +1,6 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import {
   formatDateTime,
   formatNumber,
@@ -11,10 +11,11 @@ import {
   ORDER_STATUS,
   TRIP_STATUS,
 } from '@tms/domain';
-import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
+import { Can, usePermissions } from '@tms/ui';
 import { App as AntdApp, Button, Card, Descriptions, Space, Spin, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert, loadFailed } from '../../lib/LoadErrorAlert';
 import { WaybillButton } from '../dispatch/WaybillButton';
 import { CopyTrackingLinkButton } from './CopyTrackingLinkButton';
 import { OrderNotificationsCard } from './OrderNotificationsCard';
@@ -73,8 +74,8 @@ export function OrderDetailPage({ orderId }: { readonly orderId: string }) {
     .filter((t): t is components['schemas']['TripDetailView'] => Boolean(t));
   const tripCodeMap = new Map(linkedTrips.map((t) => [t.id ?? '', t.code ?? '']));
 
-  if (query.error instanceof ApiError) {
-    return <FieldErrorsAlert problem={query.error.problem} />;
+  if (!query.data && loadFailed(query)) {
+    return <LoadErrorAlert queries={[query]} />;
   }
   const detail = query.data;
   const order = detail?.order;

@@ -35,6 +35,7 @@ import vn.anlogistics.tms.archfixture.web.CallsMarkedUseCase;
 import vn.anlogistics.tms.archfixture.web.CallsSystemOnly;
 import vn.anlogistics.tms.archfixture.web.CallsUnmarkedService;
 import vn.anlogistics.tms.archfixture.web.DeclaresWrongUseCase;
+import vn.anlogistics.tms.archfixture.web.UnvalidatedBody;
 import vn.anlogistics.tms.archfixture.web.UsesJdbc;
 
 /** Chứng minh luật đánh dấu quyền làm build lỗi khi vi phạm (tiêu chí ra phase P02). */
@@ -75,7 +76,8 @@ class UseCaseRulesTest {
                         GoodUseCase.class),
                 violation(UseCaseRules.webNeverCallsSystemOnly, CallsSystemOnly.class, GoodUseCase.class),
                 violation(UseCaseRules.webCallsOnlyMarkedUseCases, CallsUnmarkedService.class, PlainService.class),
-                violation(UseCaseRules.webStaysOutOfPersistence, UsesJdbc.class));
+                violation(UseCaseRules.webStaysOutOfPersistence, UsesJdbc.class),
+                violation(UseCaseRules.requestBodiesAreValidated, UnvalidatedBody.class));
     }
 
     @ParameterizedTest(name = "{0}")
