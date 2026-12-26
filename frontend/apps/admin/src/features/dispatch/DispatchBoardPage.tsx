@@ -23,6 +23,7 @@ import { Can, FieldErrorsAlert, PlateBadge, RouteProgress } from '@tms/ui';
 import { Alert, Button, Card, Empty, Input, Segmented, Space, Table, Tag } from 'antd';
 import { useState, type ReactNode } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import {
   EMPTY_OUTSOURCE,
   OutsourceFields,
@@ -82,7 +83,7 @@ export function DispatchBoardPage() {
       void board.refetch();
     },
   });
-  const failed = create.error ?? board.error;
+  const failed = create.error;
   // Cùng khoá với khối "Việc cần xử lý" bên dưới nên chỉ tải một lần
   const workItems = useQuery({
     queryKey: ['work-items'],
@@ -91,9 +92,10 @@ export function DispatchBoardPage() {
   });
   const openItems = (workItems.data?.items ?? []).filter((i) => i.status !== 'CLOSED').length;
   const running = trips.filter((t) => t.status === 'IN_PROGRESS').length;
-  const count = (icon: ReactNode, label: string, value: number, alert = false) => (
-    <div className={`board-count${alert && value > 0 ? ' alert' : ''}`}>
-      <strong>{value}</strong>
+  // Chưa có dữ liệu thì hiện gạch, không hiện số 0 như thể không còn việc (BUG-004)
+  const count = (icon: ReactNode, label: string, value: number | null, alert = false) => (
+    <div className={`board-count${alert && (value ?? 0) > 0 ? ' alert' : ''}`}>
+      <strong>{value ?? '—'}</strong>
       <span>
         <span aria-hidden="true">{icon}</span>
         {label}
@@ -119,11 +121,17 @@ export function DispatchBoardPage() {
         }
       >
         <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+        <LoadErrorAlert queries={[board]} />
         <div className="board-counts" style={{ marginBottom: 16 }}>
-          {count(<InboxOutlined />, DISPATCH_VI.waitingTitle, waitingTotal)}
-          {count(<CarOutlined />, DISPATCH_VI.runningTrips, running)}
-          {count(<NodeIndexOutlined />, DISPATCH_VI.tripsTitle, trips.length)}
-          {count(<BellOutlined />, DISPATCH_VI.workItemsTitle, openItems, true)}
+          {count(<InboxOutlined />, DISPATCH_VI.waitingTitle, board.data ? waitingTotal : null)}
+          {count(<CarOutlined />, DISPATCH_VI.runningTrips, board.data ? running : null)}
+          {count(<NodeIndexOutlined />, DISPATCH_VI.tripsTitle, board.data ? trips.length : null)}
+          {count(
+            <BellOutlined />,
+            DISPATCH_VI.workItemsTitle,
+            workItems.data ? openItems : null,
+            true,
+          )}
         </div>
         <div className="board-columns">
           <div>
@@ -251,7 +259,7 @@ export function DispatchBoardPage() {
               title={<PageTitle icon={<NodeIndexOutlined />}>{DISPATCH_VI.tripsTitle}</PageTitle>}
               loading={board.isLoading}
             >
-              {trips.length === 0 ? (
+              {!board.data ? null : trips.length === 0 ? (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={DISPATCH_VI.noTrips} />
               ) : (
                 <div className="trip-cards">

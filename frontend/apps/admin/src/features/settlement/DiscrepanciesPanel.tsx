@@ -11,6 +11,7 @@ import { Can, FieldErrorsAlert } from '@tms/ui';
 import { Button, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { ChangeList } from './ChangeList';
 import { SETTLEMENT_VI } from './vi';
 
@@ -52,7 +53,7 @@ export function DiscrepanciesPanel({ onOpen }: { readonly onOpen: (periodId: str
       void queryClient.invalidateQueries({ queryKey: ['settlement-discrepancies'] });
     },
   });
-  const failed = ignore.error ?? list.error;
+  const failed = ignore.error;
 
   return (
     <>
@@ -70,6 +71,7 @@ export function DiscrepanciesPanel({ onOpen }: { readonly onOpen: (periodId: str
         }}
       />
       <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[list]} />
       <Table<Discrepancy>
         size="small"
         rowKey={(row) => row.id ?? ''}

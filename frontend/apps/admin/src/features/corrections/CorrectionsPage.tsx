@@ -14,6 +14,7 @@ import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
 import { Button, Card, Input, Space, Table, Tabs, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { CorrectionDialog } from './CorrectionDialog';
 import { CORRECTIONS_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
@@ -59,11 +60,12 @@ function PendingCorrections() {
       void list.refetch();
     },
   });
-  const failed = decide.error ?? list.error;
+  const failed = decide.error;
 
   return (
     <>
       <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[list]} />
       <Table<Correction>
         size="small"
         rowKey={(row) => row.id ?? ''}
@@ -184,7 +186,7 @@ function CompletedTrips() {
           }}
         />
       </Space>
-      <FieldErrorsAlert problem={trips.error instanceof ApiError ? trips.error.problem : null} />
+      <LoadErrorAlert queries={[trips]} />
       <Table<TripSummary>
         size="small"
         rowKey={(row) => row.id ?? ''}

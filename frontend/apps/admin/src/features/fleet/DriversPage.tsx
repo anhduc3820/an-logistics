@@ -7,6 +7,7 @@ import { Can, VersionConflictModal } from '@tms/ui';
 import { Button, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { CreateDriverDialog } from './CreateDriverDialog';
 import { DriverDocumentsDrawer } from './DriverDocumentsDrawer';
 import { DriverLeavesDrawer } from './DriverLeavesDrawer';
@@ -121,6 +122,7 @@ export function DriversPage({ q, status, page }: DriversPageProps) {
         />
       </Space>
 
+      <LoadErrorAlert queries={[driversQuery]} />
       <Table<DriverDto>
         rowKey={(r) => r.id ?? ''}
         loading={driversQuery.isLoading}

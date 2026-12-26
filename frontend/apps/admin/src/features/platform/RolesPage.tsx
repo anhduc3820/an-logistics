@@ -17,6 +17,7 @@ import {
 } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PLATFORM_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
 
@@ -148,6 +149,7 @@ export function RolesPage() {
     <Row gutter={16}>
       <Col xs={24} md={8}>
         <Card title={<PageTitle icon={<SafetyOutlined />}>{PLATFORM_VI.roles.title}</PageTitle>}>
+          <LoadErrorAlert queries={[rolesQuery, permsQuery]} />
           {rolesQuery.isLoading ? (
             <Spin />
           ) : (

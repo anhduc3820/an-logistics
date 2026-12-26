@@ -1,10 +1,4 @@
-import {
-  createRootRoute,
-  createRoute,
-  createRouter,
-  lazyRouteComponent,
-  Outlet,
-} from '@tanstack/react-router';
+import { createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router';
 import { ChangePasswordPage } from './features/auth/ChangePasswordPage';
 import { CorrectionsPage } from './features/corrections/CorrectionsPage';
 import { LoginPage } from './features/auth/LoginPage';
@@ -33,28 +27,24 @@ import { RolesPage } from './features/platform/RolesPage';
 import { SettingsPage } from './features/platform/SettingsPage';
 import { UsersPage } from './features/platform/UsersPage';
 import { AppLayout } from './layout/AppLayout';
-import { PageLoadError, PageLoading } from './layout/PageLoadStates';
+import { lazyPage } from './lib/lazyPage';
+import { PageLoadError, PageLoading, PageNotFound } from './layout/PageLoadStates';
 
 // Trang kéo theo thư viện lớn (bản đồ, bảng kê, báo cáo) chỉ tải khi mở (ENG-607)
-const SettlementPage = lazyRouteComponent(
-  () => import('./features/settlement/SettlementPage'),
-  'SettlementPage',
+const SettlementPage = lazyPage(
+  async () => (await import('./features/settlement/SettlementPage')).SettlementPage,
 );
-const ReportsPage = lazyRouteComponent(
-  () => import('./features/reports/ReportsPage'),
-  'ReportsPage',
+const ReportsPage = lazyPage(
+  async () => (await import('./features/reports/ReportsPage')).ReportsPage,
 );
-const ShiftHoursPage = lazyRouteComponent(
-  () => import('./features/reports/ShiftHoursPage'),
-  'ShiftHoursPage',
+const ShiftHoursPage = lazyPage(
+  async () => (await import('./features/reports/ShiftHoursPage')).ShiftHoursPage,
 );
-const FleetMapPage = lazyRouteComponent(
-  () => import('./features/map/FleetMapPage'),
-  'FleetMapPage',
+const FleetMapPage = lazyPage(
+  async () => (await import('./features/map/FleetMapPage')).FleetMapPage,
 );
-const LocationsPage = lazyRouteComponent(
-  () => import('./features/masterdata/LocationsPage'),
-  'LocationsPage',
+const LocationsPage = lazyPage(
+  async () => (await import('./features/masterdata/LocationsPage')).LocationsPage,
 );
 
 const text = (value: unknown) =>
@@ -392,6 +382,13 @@ const correctionsRoute = createRoute({
   component: CorrectionsPage,
 });
 
+// Nằm trong khung ứng dụng để người dùng còn menu (BUG-016)
+const notFoundRoute = createRoute({
+  getParentRoute: () => appLayoutRoute,
+  path: '$',
+  component: PageNotFound,
+});
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appLayoutRoute.addChildren([
@@ -425,6 +422,7 @@ const routeTree = rootRoute.addChildren([
     reportsRoute,
     shiftHoursRoute,
     deviceMappingsRoute,
+    notFoundRoute,
   ]),
 ]);
 

@@ -26,6 +26,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { MASTERDATA_VI } from './vi';
 import { NotificationSettingsDrawer } from './NotificationSettingsDrawer';
 import { RowActions } from '../../lib/RowActions';
@@ -34,13 +35,21 @@ import { PageTitle } from '../../lib/PageTitle';
 type CustomerView = components['schemas']['CustomerView'];
 type PartyView = components['schemas']['PartyView'];
 
+/** Cùng dạng với máy chủ (`EmailAddress`). */
+const EMAIL_FORMAT = /^[^@\s,;<>]+@[^@\s,;<>]+\.[^@\s,;<>]{2,}$/;
+
 export const customerFormSchema = z.object({
   code: z.string().trim().min(1, MASTERDATA_VI.common.codeRequired).max(40),
   name: z.string().trim().min(1, MASTERDATA_VI.common.nameRequired).max(200),
   taxCode: z.string().max(40).optional(),
   contactName: z.string().max(120).optional(),
   contactPhone: z.string().max(30).optional(),
-  contactEmail: z.string().max(120).optional(),
+  contactEmail: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((v) => v === '' || EMAIL_FORMAT.test(v), MASTERDATA_VI.customers.emailInvalid)
+    .optional(),
   billingAddressText: z.string().max(300).optional(),
   pickupMinPhotos: z.number().int().min(0).max(10),
   deliveryMinPhotos: z.number().int().min(0).max(10),
@@ -274,6 +283,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
         />
       </Space>
 
+      <LoadErrorAlert queries={[query]} />
       <Table<CustomerView>
         rowKey={(r) => r.id ?? ''}
         loading={query.isLoading}
@@ -418,6 +428,22 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
                   name="contactPhone"
                   control={form.control}
                   render={({ field }) => <Input {...field} value={field.value ?? ''} />}
+                />
+              </Form.Item>
+            </Col>
+            <Col span={8}>
+              <Form.Item
+                label={MASTERDATA_VI.customers.contactEmail}
+                htmlFor="customer-email"
+                validateStatus={form.formState.errors.contactEmail ? 'error' : ''}
+                help={form.formState.errors.contactEmail?.message}
+              >
+                <Controller
+                  name="contactEmail"
+                  control={form.control}
+                  render={({ field }) => (
+                    <Input {...field} id="customer-email" value={field.value ?? ''} />
+                  )}
                 />
               </Form.Item>
             </Col>
@@ -583,6 +609,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
             </Form>
           </Card>
         </Can>
+        <LoadErrorAlert queries={[partiesQuery]} />
         <Table<PartyView>
           rowKey={(r) => r.id ?? ''}
           loading={partiesQuery.isLoading}

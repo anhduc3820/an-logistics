@@ -5,6 +5,7 @@ import { Can, FieldErrorsAlert } from '@tms/ui';
 import { Button, Input, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useReasonOptions } from '../orders/useOrderCatalogs';
 import { SETTLEMENT_VI } from './vi';
 
@@ -39,12 +40,13 @@ export function ReopenRequestsPanel({ onOpen }: { readonly onOpen: (periodId: st
       void queryClient.invalidateQueries({ queryKey: ['settlement-discrepancies'] });
     },
   });
-  const failed = decide.error ?? list.error;
+  const failed = decide.error;
   const reasonLabel = new Map(reasons.map((r) => [r.value, r.label]));
 
   return (
     <>
       <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[list]} />
       <Table<Request>
         size="small"
         rowKey={(row) => row.id ?? ''}

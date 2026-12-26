@@ -21,6 +21,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { MASTERDATA_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
 
@@ -168,6 +169,7 @@ export function CarriersPage() {
         </Can>
       }
     >
+      <LoadErrorAlert queries={[query]} />
       <Table<CarrierView>
         rowKey={(r) => r.id ?? ''}
         loading={query.isLoading}
@@ -351,6 +353,7 @@ export function CarriersPage() {
                       </Form.Item>
                     </Form>
                   </Can>
+                  <LoadErrorAlert queries={[detailQuery]} />
                   <Table<CarrierVehicleView>
                     rowKey={(r) => r.id ?? ''}
                     loading={detailQuery.isLoading}
@@ -408,6 +411,7 @@ export function CarriersPage() {
                       </Form.Item>
                     </Form>
                   </Can>
+                  <LoadErrorAlert queries={[detailQuery]} />
                   <Table<CarrierDriverView>
                     rowKey={(r) => r.id ?? ''}
                     loading={detailQuery.isLoading}

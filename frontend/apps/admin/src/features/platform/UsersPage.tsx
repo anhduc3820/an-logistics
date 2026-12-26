@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PLATFORM_VI } from './vi';
 import { RowActions } from '../../lib/RowActions';
 import { PageTitle } from '../../lib/PageTitle';
@@ -261,6 +262,7 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
         />
       </Space>
 
+      <LoadErrorAlert queries={[usersQuery]} />
       <Table<UserView>
         rowKey={(r) => r.id ?? ''}
         loading={usersQuery.isLoading}
@@ -524,6 +526,7 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
           </Button>
         }
       >
+        <LoadErrorAlert queries={[sessionsQuery]} />
         <Table<SessionView>
           rowKey={(s) => s.id ?? ''}
           loading={sessionsQuery.isLoading}

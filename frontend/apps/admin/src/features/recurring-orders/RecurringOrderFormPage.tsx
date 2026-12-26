@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import { formatDate } from '@tms/domain';
-import { FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { FieldErrorsAlert, usePermissions, VersionConflictModal } from '@tms/ui';
 import {
   Alert,
   App as AntdApp,
@@ -32,6 +32,7 @@ import {
   useWatch,
 } from 'react-hook-form';
 import { api } from '../../lib/api';
+import { LoadErrorAlert, loadFailed } from '../../lib/LoadErrorAlert';
 import { parseVietnamNumber } from '../orders/orderForm';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import { ORDERS_VI } from '../orders/vi';
@@ -223,6 +224,7 @@ function RecurringForm({
   const navigate = useNavigate();
   const qc = useQueryClient();
   const { message } = AntdApp.useApp();
+  const canWrite = usePermissions().hasPermission('order.write');
   const [conflictOpen, setConflictOpen] = useState(false);
   const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const form = useForm<RecurringFormValues>({
@@ -284,6 +286,7 @@ function RecurringForm({
       {id ? <PreviewPanel id={id} /> : null}
       <Form
         layout="vertical"
+        disabled={!canWrite}
         onFinish={() => {
           void submit();
         }}
@@ -588,16 +591,18 @@ function RecurringForm({
           </Button>
         </Card>
 
-        <div className="form-actions">
-          <Button
-            type="primary"
-            htmlType="submit"
-            loading={save.isPending}
-            icon={<SaveOutlined aria-hidden />}
-          >
-            {RECURRING_VI.save}
-          </Button>
-        </div>
+        {canWrite ? (
+          <div className="form-actions">
+            <Button
+              type="primary"
+              htmlType="submit"
+              loading={save.isPending}
+              icon={<SaveOutlined aria-hidden />}
+            >
+              {RECURRING_VI.save}
+            </Button>
+          </div>
+        ) : null}
       </Form>
       <VersionConflictModal
         open={conflictOpen}
@@ -622,8 +627,8 @@ export function NewRecurringOrderPage({ fromOrder }: { readonly fromOrder?: stri
         await api.GET('/api/v1/orders/{id}', { params: { path: { id: fromOrder ?? '' } } }),
       ),
   });
-  if (fromOrder && source.isLoading) {
-    return <Spin />;
+  if (fromOrder && !source.data) {
+    return loadFailed(source) ? <LoadErrorAlert queries={[source]} /> : <Spin />;
   }
   const today = todayYmd();
   const initial = source.data ? fromOrderDetail(source.data, today) : recurringDefaults(today);
@@ -637,11 +642,7 @@ export function EditRecurringOrderPage({ id }: { readonly id: string }) {
       unwrapResponse(await api.GET('/api/v1/recurring-orders/{id}', { params: { path: { id } } })),
   });
   if (query.isLoading || !query.data) {
-    return query.error instanceof ApiError ? (
-      <FieldErrorsAlert problem={query.error.problem} />
-    ) : (
-      <Spin />
-    );
+    return loadFailed(query) ? <LoadErrorAlert queries={[query]} /> : <Spin />;
   }
   return (
     <RecurringForm

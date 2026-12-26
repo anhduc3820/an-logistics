@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PLATFORM_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
 
@@ -156,6 +157,7 @@ export function ReasonCodesPage({ group }: ReasonCodesPageProps) {
         />
       </Space>
 
+      <LoadErrorAlert queries={[query]} />
       <Table<ReasonCodeView>
         rowKey={(r) => r.id ?? ''}
         loading={query.isLoading}

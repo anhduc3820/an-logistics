@@ -1,3 +1,4 @@
+import { useNavigate } from '@tanstack/react-router';
 import { Button, Result, Spin } from 'antd';
 import { LAYOUT_VI } from './vi';
 
@@ -27,6 +28,28 @@ export function PageLoadError() {
           }}
         >
           {LAYOUT_VI.pageError.reload}
+        </Button>
+      }
+    />
+  );
+}
+
+/** Địa chỉ không ứng với trang nào; hiện trong khung ứng dụng nên menu vẫn còn (BUG-016). */
+export function PageNotFound() {
+  const navigate = useNavigate();
+  return (
+    <Result
+      status="404"
+      title={LAYOUT_VI.notFound}
+      subTitle={LAYOUT_VI.notFoundHint}
+      extra={
+        <Button
+          type="primary"
+          onClick={() => {
+            void navigate({ to: '/' });
+          }}
+        >
+          {LAYOUT_VI.backHome}
         </Button>
       }
     />

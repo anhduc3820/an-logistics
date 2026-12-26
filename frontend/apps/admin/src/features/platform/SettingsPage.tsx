@@ -18,6 +18,7 @@ import {
 } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PageTitle } from '../../lib/PageTitle';
 import { IntegrationsCard } from './IntegrationsCard';
 import { PLATFORM_VI } from './vi';
@@ -284,6 +285,7 @@ export function SettingsPage() {
         <FieldErrorsAlert
           problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
         />
+        <LoadErrorAlert queries={[settingsQuery]} />
         <Table<SettingItem>
           rowKey={(r) => r.key ?? ''}
           loading={settingsQuery.isLoading}

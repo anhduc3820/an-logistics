@@ -26,6 +26,7 @@ import { useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { MASTERDATA_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
 
@@ -47,6 +48,9 @@ export const contractFormSchema = z.object({
 export type ContractFormValues = z.infer<typeof contractFormSchema>;
 
 const PERIOD_OPTIONS = Object.entries(MASTERDATA_VI.contracts.periodTypes).map(
+  ([value, label]) => ({ value, label }),
+);
+const TEMPLATE_OPTIONS = Object.entries(MASTERDATA_VI.contracts.statementTemplates).map(
   ([value, label]) => ({ value, label }),
 );
 const RULE_OPTIONS = Object.entries(MASTERDATA_VI.contracts.assignmentRules).map(
@@ -206,6 +210,7 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
         />
       </Space>
 
+      <LoadErrorAlert queries={[contractsQuery]} />
       <Table<ContractView>
         rowKey={(r) => r.id ?? ''}
         loading={contractsQuery.isLoading}
@@ -393,6 +398,15 @@ export function ContractsPage({ customerId }: ContractsPageProps) {
               name="assignmentRule"
               control={form.control}
               render={({ field }) => <Select {...field} options={RULE_OPTIONS} />}
+            />
+          </Form.Item>
+          <Form.Item label={MASTERDATA_VI.contracts.statementTemplate} htmlFor="contract-template">
+            <Controller
+              name="statementTemplate"
+              control={form.control}
+              render={({ field }) => (
+                <Select {...field} id="contract-template" options={TEMPLATE_OPTIONS} />
+              )}
             />
           </Form.Item>
 

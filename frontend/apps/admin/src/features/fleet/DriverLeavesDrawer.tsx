@@ -7,6 +7,7 @@ import { App as AntdApp, Button, Card, Drawer, Form, Input, Table } from 'antd';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { FLEET_VI } from './vi';
 
 type DriverDto = components['schemas']['DriverDto'];
@@ -120,6 +121,7 @@ export function DriverLeavesDrawer({ driver, onClose }: DriverLeavesDrawerProps)
           </Form>
         </Card>
       </Can>
+      <LoadErrorAlert queries={[leavesQuery]} />
       <Table<DriverLeaveDto>
         rowKey={(r) => r.id ?? ''}
         loading={leavesQuery.isLoading}

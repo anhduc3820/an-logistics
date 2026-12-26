@@ -7,6 +7,7 @@ import { Can, FieldErrorsAlert } from '@tms/ui';
 import { Button, Card, Input, Modal, Popconfirm, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useMe } from '../auth/useMe';
 import { DriverContact } from './DriverContact';
 import { UndeliveredEventDialog } from './UndeliveredEventDialog';
@@ -69,11 +70,12 @@ export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
       ),
     onSettled: () => query.refetch(),
   });
-  const failed = query.error ?? take.error ?? close.error ?? resolve.error;
+  const failed = take.error ?? close.error ?? resolve.error;
 
   return (
     <Card title={<PageTitle icon={<BellOutlined />}>{DISPATCH_VI.workItemsTitle}</PageTitle>}>
       <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[query]} />
       <Table<WorkItem>
         size="small"
         rowKey={(row) => row.id ?? ''}

@@ -3,6 +3,7 @@ import { unwrapResponse, type components } from '@tms/api-client';
 import { formatDateTime } from '@tms/domain';
 import { Table, Tag } from 'antd';
 import { api } from '../../lib/api';
+import { LoadErrorAlert, loadFailed } from '../../lib/LoadErrorAlert';
 import { ORDERS_VI } from './vi';
 
 type Message = components['schemas']['OutboundMessageView'];
@@ -23,6 +24,9 @@ export function OrderNotificationsCard({ orderId }: { readonly orderId: string }
       ),
   });
   const rows = query.data ?? [];
+  if (loadFailed(query)) {
+    return <LoadErrorAlert queries={[query]} />;
+  }
   if (!query.isLoading && rows.length === 0) {
     return null;
   }

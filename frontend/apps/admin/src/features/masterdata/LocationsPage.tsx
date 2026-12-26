@@ -25,6 +25,7 @@ import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import LocationMapPicker from './LocationMapPicker';
 import { MASTERDATA_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
@@ -199,6 +200,7 @@ export function LocationsPage({ search, page }: LocationsPageProps) {
         />
       </Space>
 
+      <LoadErrorAlert queries={[locationsQuery]} />
       <Table<LocationView>
         rowKey={(r) => r.id ?? ''}
         loading={locationsQuery.isLoading}

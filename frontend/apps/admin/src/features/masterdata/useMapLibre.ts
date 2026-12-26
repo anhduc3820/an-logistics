@@ -53,6 +53,13 @@ export function hasPmtilesBasemap(): boolean {
   return Boolean(pmtilesUrl && pmtilesUrl.trim().length > 0);
 }
 
+/** Chỉ ghi nguồn OpenStreetMap khi có nền dựng từ dữ liệu đó, không ghi trên lưới trống (BUG-015). */
+export function mapAttribution() {
+  return hasPmtilesBasemap()
+    ? { customAttribution: MASTERDATA_VI.locations.osmAttribution }
+    : (false as const);
+}
+
 /** Lưới kinh/vĩ độ nội bộ quanh Việt Nam khi môi trường cục bộ chưa gắn file PMTiles (tuân thủ ADR-09, không gọi tile bên ngoài). */
 function buildLocalGraticuleGeoJson() {
   const features: {
@@ -181,7 +188,7 @@ export function useLocationMap({ lat, lng, radiusM, onPick }: UseLocationMapOpti
       style: buildMapStyle(),
       center: [initial.lng, initial.lat],
       zoom: 14,
-      attributionControl: { customAttribution: MASTERDATA_VI.locations.osmAttribution },
+      attributionControl: mapAttribution(),
     });
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
 

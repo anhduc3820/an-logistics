@@ -1,13 +1,12 @@
 import { ClockCircleOutlined } from '@ant-design/icons';
 import { useQuery } from '@tanstack/react-query';
-import { ApiError } from '@tms/api-client';
 import { formatDate, formatDateTime, formatNumber } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Card, Input, Space, Table } from 'antd';
 import { useState } from 'react';
 import { type DriverShiftHours, fetchShiftHours, type ShiftLine } from './reportsApi';
 import { SHIFT_HOURS_VI as T } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 
 /** Số phút thành "8 giờ 30 phút"; chưa có thì gạch ngang. */
 export function durationText(minutes: number | null | undefined): string {
@@ -86,7 +85,7 @@ export function ShiftHoursPage() {
           }}
         />
       </Space>
-      <FieldErrorsAlert problem={report.error instanceof ApiError ? report.error.problem : null} />
+      <LoadErrorAlert queries={[report]} />
       <Table<DriverShiftHours>
         size="small"
         loading={report.isLoading}

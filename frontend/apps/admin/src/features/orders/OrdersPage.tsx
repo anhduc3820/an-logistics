@@ -6,6 +6,7 @@ import { formatDateTime, formatWeightKg, getStatusMeta, ORDER_STATUS } from '@tm
 import { Can, FieldErrorsAlert } from '@tms/ui';
 import { Alert, Button, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useCustomerOptions } from './useOrderCatalogs';
 import { ORDERS_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
@@ -153,7 +154,7 @@ export function OrdersPage({ q, status, customerId, page }: OrdersPageProps) {
         <Alert type="error" style={{ marginBottom: 16 }} title={ORDERS_VI.exportFailed} />
       ) : null}
 
-      <FieldErrorsAlert problem={query.error instanceof ApiError ? query.error.problem : null} />
+      <LoadErrorAlert queries={[query]} />
       <Table<OrderSummary>
         rowKey={(r) => r.id ?? ''}
         loading={query.isLoading}

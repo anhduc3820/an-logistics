@@ -8,6 +8,7 @@ import { Alert, Button, Card, Form, Input, Typography } from 'antd';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LIB_VI } from '../../lib/vi';
 import { AUTH_VI } from './vi';
 
 const PHONE_REGEX = /^(\+84|0)\d{8,11}$/;
@@ -63,7 +64,17 @@ export function LoginPage({ reason }: LoginPageProps) {
     },
   });
 
-  const problem = loginMutation.error instanceof ApiError ? loginMutation.error.problem : null;
+  const { error } = loginMutation;
+  const problem = error instanceof ApiError ? error.problem : null;
+  // Ở trang này 401 nghĩa là sai thông tin, không phải phiên hết hạn như bảng mã lỗi chung (BUG-003)
+  const failure =
+    error === null
+      ? null
+      : problem === null
+        ? LIB_VI.loadFailedNetwork
+        : problem.status === 401
+          ? AUTH_VI.wrongCredentials
+          : null;
 
   return (
     <div className="login-page">
@@ -78,7 +89,7 @@ export function LoginPage({ reason }: LoginPageProps) {
             {AUTH_VI.loginButton}
           </Typography.Title>
 
-          {reason === 'SESSION_REVOKED' && (
+          {reason === 'SESSION_REVOKED' && !failure && (
             <Alert
               type="warning"
               showIcon
@@ -86,7 +97,7 @@ export function LoginPage({ reason }: LoginPageProps) {
               style={{ marginBottom: 16 }}
             />
           )}
-          {reason === 'UNAUTHENTICATED' && (
+          {reason === 'UNAUTHENTICATED' && !failure && (
             <Alert
               type="info"
               showIcon
@@ -95,7 +106,11 @@ export function LoginPage({ reason }: LoginPageProps) {
             />
           )}
 
-          <FieldErrorsAlert problem={problem} />
+          {failure ? (
+            <Alert type="error" showIcon title={failure} style={{ marginBottom: 16 }} />
+          ) : (
+            <FieldErrorsAlert problem={problem} />
+          )}
 
           <Form
             layout="vertical"

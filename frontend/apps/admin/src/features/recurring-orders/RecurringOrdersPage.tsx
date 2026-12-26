@@ -7,6 +7,7 @@ import { Can, FieldErrorsAlert } from '@tms/ui';
 import { Button, Card, Checkbox, Space, Table, Tag, Tooltip } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import type { RecurringOrderView } from './recurringForm';
 import { RECURRING_VI } from './vi';
@@ -82,7 +83,7 @@ export function RecurringOrdersPage() {
       >
         {RECURRING_VI.showArchived}
       </Checkbox>
-      <FieldErrorsAlert problem={query.error instanceof ApiError ? query.error.problem : null} />
+      <LoadErrorAlert queries={[query]} />
       <FieldErrorsAlert problem={change.error instanceof ApiError ? change.error.problem : null} />
       <Table<RecurringOrderView>
         rowKey={(r) => r.id ?? ''}

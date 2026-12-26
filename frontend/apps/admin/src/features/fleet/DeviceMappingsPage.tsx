@@ -6,6 +6,7 @@ import { FieldErrorsAlert } from '@tms/ui';
 import { Button, Card, Input, Select, Space, Table } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { FLEET_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
 
@@ -58,11 +59,12 @@ export function DeviceMappingsPage() {
   const filteredRows = q
     ? rows.filter((r) => `${r.deviceId ?? ''} ${r.plate ?? ''}`.toLowerCase().includes(q))
     : rows;
-  const failed = save.error ?? mappings.error;
+  const failed = save.error;
 
   return (
     <Card title={<PageTitle icon={<EnvironmentOutlined />}>{VI.title}</PageTitle>}>
       <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[mappings, vehicles]} />
       <Space wrap style={{ marginBottom: 12 }}>
         <Input
           aria-label={VI.deviceId}

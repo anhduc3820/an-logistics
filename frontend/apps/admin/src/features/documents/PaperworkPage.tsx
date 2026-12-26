@@ -12,6 +12,7 @@ import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
 import { Button, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import { PAPERWORK_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
@@ -89,7 +90,7 @@ export function PaperworkPage() {
       void list.refetch();
     },
   });
-  const failed = act.error ?? list.error;
+  const failed = act.error;
   const customerName = new Map(customers.map((c) => [c.value, c.label]));
   const driverName = new Map(driverOptions.map((d) => [d.value, d.label]));
 
@@ -171,6 +172,7 @@ export function PaperworkPage() {
         />
       </Space>
       <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[list]} />
       <Table<Row>
         size="small"
         rowKey={(row) => row.orderId ?? ''}

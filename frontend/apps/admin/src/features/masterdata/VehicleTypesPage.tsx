@@ -23,6 +23,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { MASTERDATA_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
 
@@ -149,6 +150,7 @@ export function VehicleTypesPage() {
         </Can>
       }
     >
+      <LoadErrorAlert queries={[query]} />
       <Table<VehicleTypeView>
         rowKey={(r) => r.id ?? ''}
         loading={query.isLoading}

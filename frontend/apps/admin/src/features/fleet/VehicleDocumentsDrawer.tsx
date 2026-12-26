@@ -7,6 +7,7 @@ import { App as AntdApp, Button, Card, Drawer, Form, Input, Select, Space, Table
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { FLEET_VI } from './vi';
 
 type ComplianceDocumentDto = components['schemas']['ComplianceDocumentDto'];
@@ -154,6 +155,7 @@ export function VehicleDocumentsDrawer({
           </Form>
         </Card>
       </Can>
+      <LoadErrorAlert queries={[docsQuery]} />
       <Table<ComplianceDocumentDto>
         rowKey={(r) => r.id ?? ''}
         loading={docsQuery.isLoading}

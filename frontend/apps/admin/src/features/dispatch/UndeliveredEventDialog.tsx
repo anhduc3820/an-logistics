@@ -5,6 +5,7 @@ import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Button, Descriptions, Input, Modal, Space, Spin } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useMe } from '../auth/useMe';
 import { BackfillDialog } from './BackfillDialog';
 import { fitsTrip, type UndeliveredEvent } from './backfillForm';
@@ -106,7 +107,6 @@ export function UndeliveredEventDialog({ eventId, onClose }: UndeliveredEventDia
     );
   }
 
-  const failed = [query.error, trip.error, dismiss.error].find((e) => e instanceof ApiError);
   const open = event?.resolution === 'OPEN';
   const fits = Boolean(event && trip.data && fitsTrip(trip.data, event));
   const stop = trip.data?.stops?.find((s) => s.id && s.id === event?.stopId);
@@ -147,7 +147,10 @@ export function UndeliveredEventDialog({ eventId, onClose }: UndeliveredEventDia
         </Space>
       }
     >
-      <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <LoadErrorAlert queries={[query, trip]} />
+      <FieldErrorsAlert
+        problem={dismiss.error instanceof ApiError ? dismiss.error.problem : null}
+      />
       {event ? (
         <Space orientation="vertical" size="middle" style={{ width: '100%' }}>
           {open ? null : (

@@ -12,6 +12,7 @@ import { Can, FieldErrorsAlert, PlateBadge, usePermissions, VersionConflictModal
 import { Alert, Button, Drawer, Input, Modal, Select, Space, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useReasonOptions } from '../orders/useOrderCatalogs';
 import { useMe } from '../auth/useMe';
 import { AssignDialog } from './AssignDialog';
@@ -69,7 +70,7 @@ export function TripDrawer({ tripId, waitingOrders, onClose, onChanged }: TripDr
         trip.data ? <WaybillButton tripId={tripId} tripCode={trip.data.code ?? tripId} /> : null
       }
     >
-      {trip.error instanceof ApiError ? <FieldErrorsAlert problem={trip.error.problem} /> : null}
+      <LoadErrorAlert queries={[trip]} />
       {trip.data ? (
         <TripEditor
           // phiên bản mới thì bỏ bản nháp đang sửa

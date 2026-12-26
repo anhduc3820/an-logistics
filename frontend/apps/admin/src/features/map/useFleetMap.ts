@@ -1,9 +1,8 @@
 import { GeoJSONSource, Map as MapLibreMap, Marker, NavigationControl, Popup } from 'maplibre-gl';
 import '../../lib/maplibreWorker';
 import { useCallback, useEffect, useRef } from 'react';
-import { buildMapStyle, ensurePmtilesProtocol } from '../masterdata/useMapLibre';
+import { buildMapStyle, ensurePmtilesProtocol, mapAttribution } from '../masterdata/useMapLibre';
 import type { FleetFeatureCollection } from './fleetGeoJson';
-import { MAP_VI } from './vi';
 
 const SOURCE_ID = 'fleet';
 const VIETNAM_CENTER: [number, number] = [106.7, 10.8];
@@ -105,7 +104,7 @@ export function useFleetMap(data: FleetFeatureCollection, describe: (id: string)
       style: buildMapStyle(),
       center: VIETNAM_CENTER,
       zoom: 9,
-      attributionControl: { customAttribution: MAP_VI.osmAttribution },
+      attributionControl: mapAttribution(),
     });
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
     map.on('load', () => {

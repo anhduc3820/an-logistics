@@ -21,6 +21,7 @@ import {
 import { useState } from 'react';
 import { useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { api } from '../../lib/api';
+import { LoadErrorAlert, loadFailed } from '../../lib/LoadErrorAlert';
 import {
   copyFormValues,
   headerRequest,
@@ -413,11 +414,7 @@ function CopyOrderForm({ from }: { readonly from: string }) {
       unwrapResponse(await api.GET('/api/v1/orders/{id}', { params: { path: { id: from } } })),
   });
   if (!query.data) {
-    return query.error instanceof ApiError ? (
-      <FieldErrorsAlert problem={query.error.problem} />
-    ) : (
-      <Spin />
-    );
+    return loadFailed(query) ? <LoadErrorAlert queries={[query]} /> : <Spin />;
   }
   return <OrderForm detail={null} initial={copyFormValues(query.data)} />;
 }
@@ -436,11 +433,7 @@ export function EditOrderPage({ orderId }: { readonly orderId: string }) {
     setSnapshot(query.data);
   }
   if (!snapshot) {
-    return query.error instanceof ApiError ? (
-      <FieldErrorsAlert problem={query.error.problem} />
-    ) : (
-      <Spin />
-    );
+    return loadFailed(query) ? <LoadErrorAlert queries={[query]} /> : <Spin />;
   }
   return (
     <OrderForm
