@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { v7 as uuidv7 } from 'uuid';
 import { deletePushSubscription, type DriverBootstrapData, logoutDriver } from './api/driverApi.js';
 import {
   blobsOf,
@@ -13,6 +14,7 @@ import {
   recordDriverAction,
 } from './db/driverDb.js';
 import { captureActionLocation, ShiftLocationWatcher } from './location/locationService.js';
+import { recordWithLocation } from './location/recordWithLocation.js';
 import { isIosStandaloneBlocked } from './pwa/installDetection.js';
 import { tripIdFromUrl } from './pwa/pushMessage.js';
 import { registerDriverServiceWorker, type SwUpdateHandle } from './pwa/registerSw.js';
@@ -227,24 +229,28 @@ export function App() {
 
   const handleEndShift = async () => {
     const hasActiveConsent = Boolean(bootstrap?.consent.active);
-    const location = await captureActionLocation({
-      inActiveShift: Boolean(bootstrap?.openShift),
-      hasActiveConsent,
-    });
+    const inActiveShift = Boolean(bootstrap?.openShift);
+    // Vị trí đã gom phải đứng trước sự kiện kết thúc ca
     await locationWatcher.stopAndFlush(hasActiveConsent);
-    const event = await recordDriverAction(driverDb, {
-      type: 'SHIFT_ENDED',
-      location,
-      payload: {},
+    const eventId = uuidv7();
+    const { located } = await recordWithLocation({
+      db: driverDb,
+      eventId,
+      captureLocation: () => captureActionLocation({ inActiveShift, hasActiveConsent }),
+      record: (location) =>
+        recordDriverAction(driverDb, { type: 'SHIFT_ENDED', location, payload: {} }, () =>
+          driverDb.meta.delete(LOCAL_SHIFT_KEY),
+        ),
+      onReady: () => undefined,
     });
-    await driverDb.meta.delete(LOCAL_SHIFT_KEY);
+    await located;
     const openShift = bootstrap?.openShift ?? null;
     setBootstrap((prev) => (prev ? { ...prev, openShift: null } : prev));
     if (navigator.onLine) {
       await syncEngine.syncAndWait();
     }
     // Sự kiện bị từ chối có thể đã rời máy vì vừa bàn giao cho văn phòng
-    const rejected = syncEngine.wasRefused(event.eventId);
+    const rejected = syncEngine.wasRefused(eventId);
     if (rejected) {
       setBootstrap((prev) => (prev ? { ...prev, openShift } : prev));
     }

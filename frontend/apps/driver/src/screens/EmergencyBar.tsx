@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { type DriverEventLocationInput } from '../api/driverApi.js';
 import { type LocalBlob, type TmsDriverDb } from '../db/driverDb.js';
+import { recordWithLocation } from '../location/recordWithLocation.js';
 import { raiseSos, reportIncident } from '../trips/exceptionActions.js';
 import {
   confirmSos,
@@ -287,13 +288,16 @@ function IncidentForm({ db, reasons, captureLocation, onQueued, onClose }: Incid
   const submit = async () => {
     setBusy(true);
     try {
-      await reportIncident(
+      const eventId = eventIdRef.current;
+      await recordWithLocation({
         db,
-        { eventId: eventIdRef.current, incidentType: type, note, photos },
+        eventId,
         // không chụp ảnh thì chưa lấy toạ độ lần nào
-        location ?? (await captureLocation().catch(() => null)),
-      );
-      onQueued();
+        captureLocation: location ? () => Promise.resolve(location) : captureLocation,
+        record: (awaiting) =>
+          reportIncident(db, { eventId, incidentType: type, note, photos }, awaiting),
+        onReady: onQueued,
+      });
       onClose();
     } finally {
       setBusy(false);

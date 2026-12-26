@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { type DriverEventLocationInput } from '../api/driverApi.js';
-import { type LocalTrip, type TmsDriverDb } from '../db/driverDb.js';
+import { type ActionLocation, type LocalTrip, type TmsDriverDb } from '../db/driverDb.js';
+import { recordWithLocation } from '../location/recordWithLocation.js';
 import { acceptTrip, acknowledgeChange, rejectTrip } from '../trips/tripActions.js';
 import { vi } from '../vi.js';
 
@@ -44,13 +45,10 @@ export function TripActions({
   const canReject = Boolean(reason) && !(reason?.requiresNote && !note.trim());
   const changed = trip.data.waybillVersion > trip.ackedWaybillVersion;
 
-  const run = async (
-    action: (location: DriverEventLocationInput | null) => Promise<void>,
-  ): Promise<void> => {
+  const run = async (record: (location: ActionLocation) => Promise<void>): Promise<void> => {
     setBusy(true);
     try {
-      await action(await captureLocation());
-      onQueued();
+      await recordWithLocation({ db, captureLocation, record, onReady: onQueued });
     } finally {
       setBusy(false);
     }

@@ -156,7 +156,7 @@ Chữ ký vẽ trên canvas bằng `signature_pad`, lưu PNG nền trong suốt,
 
 ## Vị trí điện thoại
 
-- **Tại mỗi thao tác:** `getCurrentPosition({enableHighAccuracy: true, timeout: 10000, maximumAge: 30000})`. Quá 10 giây không có vị trí thì vẫn ghi sự kiện, không có toạ độ; không bao giờ chặn tài xế vì thiếu GPS.
+- **Tại mỗi thao tác:** `getCurrentPosition({enableHighAccuracy: true, timeout: 10000, maximumAge: 30000})`. Quá 10 giây không có vị trí thì vẫn ghi sự kiện, không có toạ độ; không bao giờ chặn tài xế vì thiếu GPS. Thao tác được lưu vào hàng chờ ngay lúc bấm, toạ độ gắn vào sau; sự kiện đang chờ toạ độ tạm chưa gửi (tối đa 12 giây) và các sự kiện sau nó chờ theo để giữ thứ tự. Đóng ứng dụng giữa chừng thì sự kiện vẫn còn và được gửi không có toạ độ (Đ-76). SOS không dùng cách này: nó chỉ chờ vị trí 500 mili giây.
 - **Khi ứng dụng đang mở trong ca:** `watchPosition`, lấy mẫu tối đa 1 điểm mỗi 60 giây, gửi gộp bằng sự kiện `LOCATION_SAMPLES`. Tắt màn hình hoặc chuyển ứng dụng thì trình duyệt ngừng; đây là giới hạn đã biết, vị trí liên tục lấy từ thiết bị giám sát hành trình.
 - Ngoài ca hoặc chưa đồng ý thì không gọi API vị trí (BR-28). Quyền vị trí của trình duyệt chỉ được xin sau khi tài xế đã đọc và đồng ý chính sách trong ứng dụng. Máy chủ cũng tự bỏ toạ độ khi không có đồng ý: `execution` và `tracking` giữ bảng tra cứu đồng ý từ sự kiện `ConsentGranted`/`ConsentWithdrawn` (Đ-24).
 

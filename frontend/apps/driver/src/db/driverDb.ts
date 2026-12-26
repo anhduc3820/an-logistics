@@ -64,6 +64,28 @@ export interface OutboxEvent {
   reasonCode?: string;
   /** Văn phòng đã được báo, nhưng việc còn ở máy vì vẫn có thể gửi được (thiếu ảnh, SOS). */
   reportedAt?: number;
+  /** Đang chờ GPS tới lúc này (giờ máy); chưa gửi để toạ độ kịp gắn vào (Đ-76). */
+  locationWaitUntil?: number;
+}
+
+/** Quá thời hạn của `getCurrentPosition` (10 giây, tab 5) một chút: sau đó gửi không kèm toạ độ. */
+export const LOCATION_WAIT_MS = 12_000;
+
+/** Toạ độ của sự kiện `eventId` đang được lấy, sẽ gắn sau bằng `attachLocation`. */
+export interface AwaitingLocation {
+  awaitingLocation: true;
+  eventId: string;
+}
+
+export type ActionLocation = DriverEventLocationInput | AwaitingLocation | null;
+
+const isAwaiting = (location: ActionLocation | undefined): location is AwaitingLocation =>
+  location !== null && location !== undefined && 'awaitingLocation' in location;
+
+/** Đồng hồ máy bị chỉnh lùi thì cũng không chờ quá `LOCATION_WAIT_MS`. */
+export function isAwaitingLocation(ev: OutboxEvent, nowMs: number): boolean {
+  const left = (ev.locationWaitUntil ?? 0) - nowMs;
+  return left > 0 && left <= LOCATION_WAIT_MS;
 }
 
 /**
@@ -250,7 +272,7 @@ export interface RecordActionInput {
   stopId?: string | null;
   stopTaskId?: string | null;
   deviceTime?: string;
-  location?: DriverEventLocationInput | null;
+  location?: ActionLocation;
   payload?: Record<string, unknown>;
   /** Ảnh/chữ ký của sự kiện, ghi cùng giao dịch với sự kiện. */
   blobs?: LocalBlob[];
@@ -267,20 +289,22 @@ export async function recordDriverAction(
   localMutation?: () => Promise<void>,
 ): Promise<OutboxEvent> {
   const nowMs = input.nowMs ?? Date.now();
+  const awaiting = isAwaiting(input.location) ? input.location : null;
   const entry: Omit<OutboxEvent, 'ownerUserId'> = {
-    eventId: input.eventId ?? uuidv7(),
+    eventId: input.eventId ?? awaiting?.eventId ?? uuidv7(),
     type: input.type,
     tripId: input.tripId ?? null,
     stopId: input.stopId ?? null,
     stopTaskId: input.stopTaskId ?? null,
     deviceTime: input.deviceTime ?? new Date(nowMs).toISOString(),
-    location: input.location ?? null,
+    location: isAwaiting(input.location) ? null : (input.location ?? null),
     appVersion: DRIVER_APP_VERSION,
     payload: input.payload ?? {},
     status: 'PENDING',
     createdAt: nowMs,
     retryCount: 0,
     lastError: null,
+    ...(awaiting ? { locationWaitUntil: nowMs + LOCATION_WAIT_MS } : {}),
   };
 
   return db.transaction(
@@ -302,6 +326,21 @@ export async function recordDriverAction(
       return event;
     },
   );
+}
+
+/** Gắn toạ độ vừa lấy được (`null`: không có) và cho phép gửi. Sự kiện đã gửi đi rồi thì thôi. */
+export async function attachLocation(
+  db: TmsDriverDb,
+  eventId: string,
+  location: DriverEventLocationInput | null,
+): Promise<void> {
+  await db.outbox
+    .where('eventId')
+    .equals(eventId)
+    .modify((ev) => {
+      ev.location = location;
+      delete ev.locationWaitUntil;
+    });
 }
 
 /** Người đang dùng máy còn việc trên máy, kể cả việc bị từ chối. */
