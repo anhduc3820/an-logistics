@@ -15,8 +15,12 @@ export async function loadCompanyId(db: TmsDriverDb): Promise<string | null> {
   return (await db.meta.get(COMPANY_ID_KEY))?.value ?? null;
 }
 
+/** Đợi GPS tối đa chừng này để in toạ độ lên ảnh; quá hạn thì ảnh ghi giờ và mã chuyến, không có toạ độ (Đ-77). */
+export const STAMP_LOCATION_WAIT_MS = 3_000;
+
 /**
- * Dấu in lên ảnh lấy vị trí ngay lúc chụp (không dùng vị trí của lần chụp trước); cùng vị trí đó đi kèm sự kiện.
+ * Dấu in lên ảnh lấy giờ và vị trí ngay lúc chụp (không dùng vị trí của lần chụp trước); cùng vị trí đó đi kèm sự
+ * kiện, kể cả khi tới sau lúc ảnh đã đóng dấu.
  */
 export function stampFor(
   tripCode: string,
@@ -24,9 +28,18 @@ export function stampFor(
   onLocation: (location: DriverEventLocationInput | null) => void,
 ): () => Promise<StampInfo> {
   return async () => {
-    const location = await captureLocation();
-    onLocation(location);
-    return { at: new Date(), location, tripCode };
+    const at = new Date();
+    const captured = captureLocation().catch(() => null);
+    void captured.then(onLocation);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const expired = new Promise<null>((resolve) => {
+      timer = setTimeout(() => {
+        resolve(null);
+      }, STAMP_LOCATION_WAIT_MS);
+    });
+    const location = await Promise.race([captured, expired]);
+    clearTimeout(timer);
+    return { at, location, tripCode };
   };
 }
 

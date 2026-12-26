@@ -275,6 +275,7 @@ export const vi = {
     takePhoto: 'Chụp',
     processing: 'Đang xử lý ảnh…',
     closeCamera: 'Đóng camera',
+    captureFailed: 'Chưa chụp được ảnh. Hãy bấm Chụp lại, hoặc đóng camera rồi mở lại.',
     remove: 'Xoá ảnh',
     missingList: 'Bằng chứng còn thiếu',
     noCompany: 'Chưa có thông tin công ty trên máy. Hãy mở ứng dụng khi có mạng để đăng nhập lại.',

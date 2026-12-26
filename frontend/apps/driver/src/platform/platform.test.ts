@@ -4,7 +4,7 @@ import { captureNativePhoto } from './camera.js';
 import { detectPlatform } from './detectPlatform.js';
 import { enableNativePush, nativePushPermission, onNativePushOpened } from './push.js';
 
-const stamp = { at: new Date('2026-12-15T03:00:00Z'), location: null, tripCode: 'CX-1' };
+const stamp = () => ({ at: new Date('2026-12-15T03:00:00Z'), location: null, tripCode: 'CX-1' });
 
 function windowWith(options: { referrer?: string; capacitor?: object }) {
   return {

@@ -155,9 +155,35 @@ export function stopStream(stream: MediaStream): void {
   });
 }
 
-/** Chụp một khung hình từ video đang phát. */
-export function captureFromVideo(video: HTMLVideoElement, stamp: StampInfo): Promise<Blob> {
-  return encodeStampedJpeg(video, video.videoWidth, video.videoHeight, stamp);
+/** Giữ lại khung hình đang hiện ngay lúc gọi, để cảnh trên ảnh đúng lúc tài xế bấm chụp. */
+function freezeFrame(video: HTMLVideoElement): HTMLCanvasElement {
+  if (video.videoWidth === 0 || video.videoHeight === 0) {
+    throw new Error('CAMERA_NOT_READY');
+  }
+  const { width, height } = scaleToMaxEdge(video.videoWidth, video.videoHeight);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('CANVAS_UNAVAILABLE');
+  }
+  ctx.drawImage(video, 0, 0, width, height);
+  return canvas;
+}
+
+/** Chụp một khung hình từ video đang phát: lấy hình trước, đợi giờ và toạ độ để đóng dấu sau. */
+export async function captureFromVideo(
+  video: HTMLVideoElement,
+  stamp: () => StampInfo | Promise<StampInfo>,
+): Promise<Blob> {
+  const frame = freezeFrame(video);
+  try {
+    return await encodeStampedJpeg(frame, frame.width, frame.height, await stamp());
+  } finally {
+    frame.width = 0;
+    frame.height = 0;
+  }
 }
 
 /** Dự phòng khi không có camera: ảnh từ `<input capture>` cũng được thu nhỏ và đóng dấu như ảnh chụp. */
