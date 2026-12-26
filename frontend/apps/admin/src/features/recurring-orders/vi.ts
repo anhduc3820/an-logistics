@@ -21,6 +21,7 @@ export const RECURRING_VI = {
   pause: 'Tạm dừng',
   resume: 'Chạy lại',
   archive: 'Lưu trữ',
+  archiveConfirm: 'Lưu trữ mẫu này? Hệ thống ngừng sinh đơn và không mở lại được mẫu.',
   edit: 'Sửa',
   showArchived: 'Hiện cả mẫu đã lưu trữ',
   template: 'Nội dung đơn',
@@ -63,6 +64,7 @@ export const RECURRING_VI = {
   fromOrder: 'Lưu đơn này thành định kỳ',
   errorCodes: {
     CONTRACT_EXPIRED: 'Hợp đồng đã hết hạn vào ngày lấy hàng',
+    CUSTOMER_ARCHIVED: 'Khách hàng đã lưu trữ',
     CUSTOMER_NOT_FOUND: 'Không tìm thấy khách hàng',
     CONTRACT_CUSTOMER_MISMATCH: 'Hợp đồng không thuộc khách hàng',
   } as Readonly<Record<string, string>>,

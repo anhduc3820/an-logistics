@@ -102,4 +102,25 @@ describe('trang chủ theo quyền', () => {
     );
     expect(screen.getByText(/Tài xế Thử/)).toBeInTheDocument();
   });
+
+  it('đếm theo tổng ở máy chủ, không theo số dòng tải về (Đ-77)', async () => {
+    get.mockImplementation((path: string) =>
+      Promise.resolve({
+        data:
+          path === '/api/v1/work-items'
+            ? { items: [{ id: 'w1', title: 'Việc', status: 'OPEN' }], total: 130 }
+            : { trips: [], waitingOrders: [{ id: 'o1' }], waitingTotal: 345 },
+        response: new Response(null, { status: 200 }),
+      }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PermissionsProvider permissions={['trip.read']}>
+          <HomePage />
+        </PermissionsProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText(`${HOME_VI.workItems} (130)`)).toBeInTheDocument();
+    expect(await screen.findByText('345')).toBeInTheDocument();
+  });
 });

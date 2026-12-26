@@ -1,5 +1,5 @@
 import { BellOutlined } from '@ant-design/icons';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime, getStatusMeta, WORK_ITEM_SEVERITY, WORK_ITEM_STATUS } from '@tms/domain';
@@ -23,20 +23,34 @@ type ReturnMode = (typeof RETURN_MODES)[number];
 /** Việc này chỉ đóng khi thao tác của tài xế được nhập bù hoặc bỏ qua (Đ-62). */
 const UNDELIVERED = 'UndeliveredEvent';
 
+const PAGE_SIZE = 20;
+
 interface WorkItemsPanelProps {
   readonly onOpenTrip?: (tripId: string) => void;
 }
 
 export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
   const me = useMe().data;
+  const queryClient = useQueryClient();
   const [closing, setClosing] = useState<WorkItem>();
   const [note, setNote] = useState('');
   const [undeliveredId, setUndeliveredId] = useState<string>();
+  const [page, setPage] = useState(0);
   const query = useQuery({
-    queryKey: ['work-items'],
+    queryKey: ['work-items', 'page', page],
     queryFn: async () =>
-      unwrapResponse(await api.GET('/api/v1/work-items', { params: { query: { size: 100 } } })),
+      unwrapResponse(
+        await api.GET('/api/v1/work-items', { params: { query: { page, size: PAGE_SIZE } } }),
+      ),
+    placeholderData: keepPreviousData,
   });
+  const refresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['work-items'] });
+  };
+  // Đóng hết việc của trang cuối thì lùi về trang trước, không để bảng trống
+  if (page > 0 && !query.isPlaceholderData && query.data?.items?.length === 0) {
+    setPage(page - 1);
+  }
   const take = useMutation({
     mutationFn: async (item: WorkItem) =>
       unwrapResponse(
@@ -45,9 +59,7 @@ export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
           body: { version: item.version ?? 0 },
         }),
       ),
-    onSettled: () => {
-      void query.refetch();
-    },
+    onSettled: refresh,
   });
   const close = useMutation({
     mutationFn: async (item: WorkItem) =>
@@ -61,9 +73,7 @@ export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
       setClosing(undefined);
       setNote('');
     },
-    onSettled: () => {
-      void query.refetch();
-    },
+    onSettled: refresh,
   });
   const resolve = useMutation({
     mutationFn: async ({ item, mode }: { item: WorkItem; mode: ReturnMode }) =>
@@ -73,9 +83,7 @@ export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
           body: { mode, version: item.version ?? 0 },
         }),
       ),
-    onSettled: () => {
-      void query.refetch();
-    },
+    onSettled: refresh,
   });
   const failed = take.error ?? resolve.error;
 
@@ -88,7 +96,16 @@ export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
         rowKey={(row) => row.id ?? ''}
         loading={query.isLoading}
         dataSource={query.data?.items ?? []}
-        pagination={false}
+        pagination={{
+          current: page + 1,
+          pageSize: PAGE_SIZE,
+          total: query.data?.total ?? 0,
+          hideOnSinglePage: true,
+          showSizeChanger: false,
+          onChange: (next) => {
+            setPage(next - 1);
+          },
+        }}
         locale={{ emptyText: DISPATCH_VI.noWorkItems }}
         columns={[
           {

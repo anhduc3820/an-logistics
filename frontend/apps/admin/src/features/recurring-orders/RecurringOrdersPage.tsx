@@ -7,6 +7,7 @@ import { Can } from '@tms/ui';
 import { Button, Card, Checkbox, Space, Table, Tag, Tooltip } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { ConfirmButton } from '../../lib/ConfirmButton';
 import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import type { RecurringOrderView } from './recurringForm';
@@ -161,15 +162,15 @@ export function RecurringOrdersPage() {
                     </Button>
                   ) : null}
                   {row.status !== 'ARCHIVED' ? (
-                    <Button
-                      size="small"
+                    <ConfirmButton
                       danger
-                      onClick={() => {
+                      question={RECURRING_VI.archiveConfirm}
+                      onConfirm={() => {
                         change.mutate({ row, action: 'archive' });
                       }}
                     >
                       {RECURRING_VI.archive}
-                    </Button>
+                    </ConfirmButton>
                   ) : null}
                 </Space>
               </Can>

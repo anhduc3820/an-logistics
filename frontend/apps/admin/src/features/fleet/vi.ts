@@ -115,5 +115,6 @@ export const FLEET_VI = {
     since: 'Gắn từ',
     link: 'Gắn thiết bị',
     unlink: 'Gỡ',
+    unlinkConfirm: 'Gỡ thiết bị khỏi xe? Bản đồ và số km của xe ngừng cập nhật từ thiết bị này.',
   },
 } as const;

@@ -11,5 +11,7 @@ export const PAPERWORK_VI = {
   collectedAt: 'Tài xế thu lúc',
   receivedAt: 'Văn phòng nhận lúc',
   receive: 'Đã nhận',
+  receiveConfirm: 'Văn phòng đã nhận chứng từ gốc của đơn này? Không lùi lại được.',
   returnToCustomer: 'Đã trả khách',
+  returnToCustomerConfirm: 'Đã trả chứng từ gốc cho khách? Không lùi lại được.',
 } as const;
