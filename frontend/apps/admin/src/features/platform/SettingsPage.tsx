@@ -18,6 +18,7 @@ import {
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { PageTitle } from '../../lib/PageTitle';
+import { IntegrationsCard } from './IntegrationsCard';
 import { PLATFORM_VI } from './vi';
 
 type SettingItem = components['schemas']['SettingItem'];
@@ -229,70 +230,75 @@ export function SettingsPage() {
   };
 
   return (
-    <Card
-      title={<PageTitle icon={<SettingOutlined />}>{PLATFORM_VI.settings.title}</PageTitle>}
-      extra={
-        <Can permission="settings.manage">
-          <Button
-            type="primary"
-            loading={saveMutation.isPending}
-            onClick={() => {
-              saveMutation.mutate();
-            }}
-          >
-            {PLATFORM_VI.settings.saveAll}
-          </Button>
-        </Can>
-      }
-    >
-      {!canEdit && (
-        <Alert
-          type="info"
-          showIcon
-          title={PLATFORM_VI.settings.readOnlyHint}
-          style={{ marginBottom: 16 }}
+    <>
+      <Can permission="settings.manage">
+        <IntegrationsCard />
+      </Can>
+      <Card
+        title={<PageTitle icon={<SettingOutlined />}>{PLATFORM_VI.settings.title}</PageTitle>}
+        extra={
+          <Can permission="settings.manage">
+            <Button
+              type="primary"
+              loading={saveMutation.isPending}
+              onClick={() => {
+                saveMutation.mutate();
+              }}
+            >
+              {PLATFORM_VI.settings.saveAll}
+            </Button>
+          </Can>
+        }
+      >
+        {!canEdit && (
+          <Alert
+            type="info"
+            showIcon
+            title={PLATFORM_VI.settings.readOnlyHint}
+            style={{ marginBottom: 16 }}
+          />
+        )}
+        <FieldErrorsAlert
+          problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
         />
-      )}
-      <FieldErrorsAlert
-        problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
-      />
-      <Table<SettingItem>
-        rowKey={(r) => r.key ?? ''}
-        loading={settingsQuery.isLoading}
-        dataSource={settingsQuery.data ?? []}
-        pagination={false}
-        columns={[
-          {
-            title: PLATFORM_VI.settings.key,
-            dataIndex: 'key',
-            width: 340,
-            render: (k: string | undefined) => {
-              const key = k ?? '';
-              const meta = PLATFORM_VI.settings.items[key];
-              return (
-                <Space orientation="vertical" size={2}>
-                  <Typography.Text strong>{meta?.label ?? key}</Typography.Text>
-                  <Typography.Text code style={{ fontSize: 12 }}>
-                    {key}
-                  </Typography.Text>
-                </Space>
-              );
+        <Table<SettingItem>
+          rowKey={(r) => r.key ?? ''}
+          loading={settingsQuery.isLoading}
+          dataSource={settingsQuery.data ?? []}
+          pagination={false}
+          columns={[
+            {
+              title: PLATFORM_VI.settings.key,
+              dataIndex: 'key',
+              width: 340,
+              render: (k: string | undefined) => {
+                const key = k ?? '';
+                const meta = PLATFORM_VI.settings.items[key];
+                return (
+                  <Space orientation="vertical" size={2}>
+                    <Typography.Text strong>{meta?.label ?? key}</Typography.Text>
+                    <Typography.Text code style={{ fontSize: 12 }}>
+                      {key}
+                    </Typography.Text>
+                  </Space>
+                );
+              },
             },
-          },
-          {
-            title: PLATFORM_VI.settings.value,
-            render: (_, item) => renderControl(item),
-          },
-          {
-            title: PLATFORM_VI.settings.defaultValue,
-            width: 240,
-            render: (_, item) => (
-              <Typography.Text type="secondary">{formatDefaultValue(item)}</Typography.Text>
-            ),
-          },
-        ]}
-      />
-    </Card>
+            {
+              title: PLATFORM_VI.settings.value,
+              render: (_, item) => renderControl(item),
+            },
+            {
+              title: PLATFORM_VI.settings.defaultValue,
+              width: 240,
+              render: (_, item) => (
+                <Typography.Text type="secondary">{formatDefaultValue(item)}</Typography.Text>
+              ),
+            },
+          ]}
+        />
+      </Card>
+    </>
   );
 }
 

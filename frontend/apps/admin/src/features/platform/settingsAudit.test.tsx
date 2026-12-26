@@ -49,6 +49,29 @@ describe('PLT-03 kiểu ca trong tham số vận hành', () => {
   });
 });
 
+describe('ENG-505 trạng thái tích hợp', () => {
+  const answers = (path: string) =>
+    Promise.resolve(ok(path === '/api/v1/integrations' ? [{ name: 'PUSH', state: 'OFF' }] : []));
+
+  it('người quản trị thấy thông báo đẩy đang tắt', async () => {
+    get.mockImplementation(answers);
+    show(<SettingsPage />, ['settings.manage']);
+
+    const row = (await screen.findByText(PLATFORM_VI.integrations.names['PUSH'] ?? '')).closest(
+      'tr',
+    );
+    expect(row?.textContent).toContain(PLATFORM_VI.integrations.off);
+  });
+
+  it('không gọi khi thiếu quyền', async () => {
+    get.mockImplementation(answers);
+    show(<SettingsPage />, []);
+
+    await screen.findByText(PLATFORM_VI.settings.readOnlyHint);
+    expect(get).not.toHaveBeenCalledWith('/api/v1/integrations');
+  });
+});
+
 describe('PLT-04 lọc nhật ký theo hành động', () => {
   it('lọc ở máy chủ và giữ tổng số của máy chủ', async () => {
     get.mockImplementation((path: string) =>

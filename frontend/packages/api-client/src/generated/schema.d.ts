@@ -706,6 +706,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/failed-events/{id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["replay"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settlement/reopen-requests/{id}/reject": {
         parameters: {
             query?: never;
@@ -1506,6 +1522,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/system/failed-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_15"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stream": {
         parameters: {
             query?: never;
@@ -1657,7 +1689,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_15"];
+        get: operations["list_16"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1753,7 +1785,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_16"];
+        get: operations["list_17"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1769,7 +1801,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_17"];
+        get: operations["list_18"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1801,7 +1833,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_18"];
+        get: operations["list_19"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1818,6 +1850,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["me"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/integrations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["list_20"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1897,7 +1945,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_19"];
+        get: operations["list_21"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1961,7 +2009,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get: operations["list_20"];
+        get: operations["list_22"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3751,6 +3799,22 @@ export interface components {
             /** Format: date-time */
             activeFrom?: string;
         };
+        FailedEventView: {
+            /** Format: uuid */
+            id?: string;
+            listener?: string;
+            eventType?: string;
+            /** Format: int32 */
+            attempts?: number;
+            /** Format: date-time */
+            publishedAt?: string;
+            replayable?: boolean;
+        };
+        FailedEventsView: {
+            /** Format: int64 */
+            total?: number;
+            items?: components["schemas"]["FailedEventView"][];
+        };
         SseEmitter: {
             /** Format: int64 */
             timeout?: number;
@@ -4158,6 +4222,16 @@ export interface components {
             size?: number;
             /** Format: int64 */
             total?: number;
+        };
+        IntegrationView: {
+            /** @enum {string} */
+            name?: "PUSH" | "EMAIL" | "GEOCODING" | "VEHICLE_TRACKING" | "FILE_STORAGE";
+            /** @enum {string} */
+            state?: "ON" | "OFF";
+            /** Format: date-time */
+            lastSuccessAt?: string;
+            /** Format: date-time */
+            lastErrorAt?: string;
         };
         CandidateView: {
             name?: string;
@@ -6064,6 +6138,26 @@ export interface operations {
             };
         };
     };
+    replay: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     rejectReopen: {
         parameters: {
             query?: never;
@@ -7633,6 +7727,26 @@ export interface operations {
             };
         };
     };
+    list_15: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FailedEventsView"];
+                };
+            };
+        };
+    };
     stream: {
         parameters: {
             query?: never;
@@ -7843,7 +7957,7 @@ export interface operations {
             };
         };
     };
-    list_15: {
+    list_16: {
         parameters: {
             query?: never;
             header?: never;
@@ -7981,7 +8095,7 @@ export interface operations {
             };
         };
     };
-    list_16: {
+    list_17: {
         parameters: {
             query?: {
                 status?: "NOT_REQUIRED" | "NOT_COLLECTED" | "COLLECTED_BY_DRIVER" | "RECEIVED_BY_OFFICE" | "RETURNED_TO_CUSTOMER";
@@ -8010,7 +8124,7 @@ export interface operations {
             };
         };
     };
-    list_17: {
+    list_18: {
         parameters: {
             query: {
                 orderId: string;
@@ -8059,7 +8173,7 @@ export interface operations {
             };
         };
     };
-    list_18: {
+    list_19: {
         parameters: {
             query?: {
                 unreadOnly?: boolean;
@@ -8099,6 +8213,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["CurrentUser"];
+                };
+            };
+        };
+    };
+    list_20: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["IntegrationView"][];
                 };
             };
         };
@@ -8190,7 +8324,7 @@ export interface operations {
             };
         };
     };
-    list_19: {
+    list_21: {
         parameters: {
             query?: {
                 since?: string;
@@ -8278,7 +8412,7 @@ export interface operations {
             };
         };
     };
-    list_20: {
+    list_22: {
         parameters: {
             query?: {
                 status?: "APPLIED" | "PENDING_APPROVAL" | "REJECTED";

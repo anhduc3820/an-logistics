@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-022
-- Status: VERIFIED
+- Status: IN_PROGRESS
 - Created: 2026-12-22
 - Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-505, ENG-506, ENG-507)
 - Base commit: c066c00
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: b2c079e36907
-- Implementation: NOT_STARTED
+- Implementation: IN_PROGRESS
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -91,7 +91,7 @@ A page with the state of integrations, a controlled replay of exhausted events, 
 
 ### EP-022-T01 · Show the state of integrations to administrators
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-505](../../improvement-plan/03-engineering-backlog.md#eng-505--show-the-state-of-integrations-to-administrators) · Platform · size S · gate G3
 - Priority: P2
 - Depends on: EP-001-T04
@@ -104,7 +104,7 @@ A page with the state of integrations, a controlled replay of exhausted events, 
 
 ### EP-022-T02 · Replay events that used up their retries
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-506](../../improvement-plan/03-engineering-backlog.md#eng-506--replay-events-that-used-up-their-retries) · Platform · size M · gate G3
 - Priority: P2
 - Depends on: -
@@ -148,15 +148,21 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
-- Blockers: -
-- Next action: Run `/impl-plan EP-022`, starting with EP-022-T02, because EP-014-T03 waits for it; meet the conditions of the open findings in section 12
+- Branch: `feat/ENG-506-event-replay`
+- Changed files: see `docs/engineering/reports/EP-022-implementation.md`
+- Blockers: EP-022-T03 waits for the staging environment (EP-009-T02)
+- Next action: When the CI of the pull request is green, run `/review-plan EP-022` for T01 and T02. T03 starts only after EP-009-T02
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-25 | EP-022-T02 | `it.sh` in WSL: `-Dit.test=EventOutboxIT,OpenApiExportIT failsafe:integration-test` | PASS | 11 tests, 0 failures; real PostGIS; the wanted event is the newest of 102 failed |
+| 2026-12-25 | EP-022-T02 | `mvnw test -Dtest=FailedEventUseCasesTest,…` | PASS | rc 0 |
+| 2026-12-25 | EP-022-T01 | `vitest run src/features/platform` | PASS | 4 tests |
+| 2026-12-25 | EP-022-T01 | `bash infra/tests/smoke.test.sh` and shellcheck in WSL | PASS | all checks ok |
+| 2026-12-25 | EP-022-T01 | `mvnw -o -B verify -DskipITs`, `pnpm verify` | PASS | 1176 unit tests; admin 132, driver 293 |
+| 2026-12-25 | EP-022-T01 | `EndpointPermissionIT`, Playwright | CI_PENDING | permission matrix of the three endpoints |
 
 ## 12. Review Findings
 

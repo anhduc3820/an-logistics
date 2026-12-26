@@ -1709,6 +1709,24 @@ paths:
       x-permission:
         allOf:
         - order.write
+  /api/v1/system/failed-events/{id}/replay:
+    post:
+      tags:
+      - failed-event-controller
+      operationId: replay
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        "202":
+          description: Accepted
+      x-permission:
+        allOf:
+        - settings.manage
   /api/v1/settlement/reopen-requests/{id}/reject:
     post:
       tags:
@@ -3419,6 +3437,21 @@ paths:
       x-permission:
         allOf:
         - trip.dispatch
+  /api/v1/system/failed-events:
+    get:
+      tags:
+      - failed-event-controller
+      operationId: list_15
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/FailedEventsView"
+      x-permission:
+        allOf:
+        - settings.manage
   /api/v1/stream:
     get:
       tags:
@@ -3719,7 +3752,7 @@ paths:
     get:
       tags:
       - role-controller
-      operationId: list_15
+      operationId: list_16
       responses:
         "200":
           description: OK
@@ -3901,7 +3934,7 @@ paths:
     get:
       tags:
       - paperwork-controller
-      operationId: list_16
+      operationId: list_17
       parameters:
       - name: status
         in: query
@@ -3976,7 +4009,7 @@ paths:
     get:
       tags:
       - outbound-message-controller
-      operationId: list_17
+      operationId: list_18
       parameters:
       - name: orderId
         in: query
@@ -4061,7 +4094,7 @@ paths:
     get:
       tags:
       - notification-controller
-      operationId: list_18
+      operationId: list_19
       parameters:
       - name: unreadOnly
         in: query
@@ -4104,6 +4137,23 @@ paths:
               schema:
                 $ref: "#/components/schemas/CurrentUser"
       x-permission: authenticated
+  /api/v1/integrations:
+    get:
+      tags:
+      - integration-controller
+      operationId: list_20
+      responses:
+        "200":
+          description: OK
+          content:
+            '*/*':
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/IntegrationView"
+      x-permission:
+        allOf:
+        - settings.manage
   /api/v1/geocode:
     get:
       tags:
@@ -4202,7 +4252,7 @@ paths:
     get:
       tags:
       - driver-trips-controller
-      operationId: list_19
+      operationId: list_21
       parameters:
       - name: since
         in: query
@@ -4288,7 +4338,7 @@ paths:
     get:
       tags:
       - correction-controller
-      operationId: list_20
+      operationId: list_22
       parameters:
       - name: status
         in: query
@@ -8158,6 +8208,34 @@ components:
         activeFrom:
           type: string
           format: date-time
+    FailedEventView:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        listener:
+          type: string
+        eventType:
+          type: string
+        attempts:
+          type: integer
+          format: int32
+        publishedAt:
+          type: string
+          format: date-time
+        replayable:
+          type: boolean
+    FailedEventsView:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int64
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/FailedEventView"
     SseEmitter:
       type: object
       properties:
@@ -8899,6 +8977,28 @@ components:
         total:
           type: integer
           format: int64
+    IntegrationView:
+      type: object
+      properties:
+        name:
+          type: string
+          enum:
+          - PUSH
+          - EMAIL
+          - GEOCODING
+          - VEHICLE_TRACKING
+          - FILE_STORAGE
+        state:
+          type: string
+          enum:
+          - "ON"
+          - "OFF"
+        lastSuccessAt:
+          type: string
+          format: date-time
+        lastErrorAt:
+          type: string
+          format: date-time
     CandidateView:
       type: object
       properties:

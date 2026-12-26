@@ -90,3 +90,36 @@ Khung giờ tính lúc job chạy (sau khi duyệt) và kiểm lại ngay trư�
 3. Chỉ khôi phục snapshot hoặc pgBackRest khi migration **làm hỏng dữ liệu** (`docs/runbooks/restore.md`): khôi phục là mất các thao tác sau thời điểm chụp.
 
 ECR giữ 20 ảnh `tms-app` mới nhất (tab 8). Tag cũ hơn 20 lần merge vào `master` không còn ảnh, và workflow dừng ở bước kiểm ảnh; khi đó phải revert trên `master`, chờ `staging` xanh rồi gắn tag mới.
+
+## Sự kiện hết lượt phát lại
+
+Khi nào: cảnh báo "có bản ghi FAILED" không tự hết. Nơi nhận của một sự kiện nghiệp vụ đã lỗi 11 lần (lần đầu và 10 lần phát lại, tab 4 § Sự kiện nghiệp vụ), nên việc nền không thử nữa. Không cần vào cơ sở dữ liệu; cần một tài khoản có `settings.manage`.
+
+1. **Đăng nhập** từ máy của người trực. Mật khẩu gõ vào, không nằm trên dòng lệnh:
+
+   ```bash
+   URL=https://<miền>; JAR=$(mktemp); read -rp 'Số điện thoại (+84…): ' P; read -rsp 'Mật khẩu: ' W; echo
+   printf '{"phone":"%s","password":"%s","client":"WEB"}' "$P" "$W" |
+     curl -sS -o /dev/null -w '%{http_code}\n' -c "$JAR" -H 'Content-Type: application/json' -d @- "$URL/api/v1/auth/login"
+   unset W
+   ```
+
+2. **Xem danh sách.** `total` là số bản ghi, `items` là tối đa 200 bản cũ nhất: nơi nhận, loại sự kiện, số lần đã chạy, lúc phát. Nội dung sự kiện không bao giờ hiện:
+
+   ```bash
+   curl -sS -b "$JAR" "$URL/api/v1/system/failed-events" | python3 -m json.tool
+   ```
+
+3. **Tìm và sửa nguyên nhân trước.** Tìm tên nơi nhận trong log CloudWatch; phần lớn trường hợp cần triển khai bản sửa. Phát lại khi nguyên nhân còn đó chỉ lỗi thêm một lần.
+4. **Phát lại từng bản**, thay `<id>` bằng `id` ở bước 2:
+
+   ```bash
+   X=$(awk '$6 == "XSRF-TOKEN" {print $7}' "$JAR")
+   curl -sS -w '%{http_code}\n' -b "$JAR" -H "X-XSRF-TOKEN: $X" -X POST "$URL/api/v1/system/failed-events/<id>/replay"
+   ```
+
+   - `202`: đã đưa vào chạy lại. Mỗi lần gọi là một lượt, có dòng `EVENT_REPLAYED` trong nhật ký.
+   - `409` `EVENT_NOT_EXHAUSTED`: đã xử lý xong, đang chạy, hoặc còn lượt tự động. Không cần làm gì.
+   - `409` `EVENT_HANDLER_MISSING` (`replayable` là `false`): bản đang chạy không còn loại sự kiện hoặc nơi nhận này. Cần bản sửa trong mã; các sự kiện khác vẫn chạy.
+5. **Xem lại danh sách.** Bản ghi biến mất là xong. Còn đó, với số lần tăng thêm 1, là vẫn lỗi: quay lại bước 3. Bấm hai lần không gây trùng, vì nơi nhận bỏ qua sự kiện đã xử lý (Đ-31).
+6. Xoá file cookie: `rm "$JAR"`.
