@@ -24,6 +24,7 @@ import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -47,6 +48,7 @@ class FailedPickupReleaseTest {
     private final IdGenerator ids = mock(IdGenerator.class);
     private final DriverStopActions actions = new DriverStopActions(
             store,
+            mock(TripAssignmentStore.class),
             mock(FleetApi.class),
             orders,
             changes,

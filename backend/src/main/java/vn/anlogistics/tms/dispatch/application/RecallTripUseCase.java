@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -26,14 +27,21 @@ public class RecallTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripAssignmentStore assignments;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
     RecallTripUseCase(
-            CompanyContext context, TripStore store, IdGenerator ids, Clock clock, ApplicationEventPublisher events) {
+            CompanyContext context,
+            TripStore store,
+            TripAssignmentStore assignments,
+            IdGenerator ids,
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.assignments = assignments;
         this.ids = ids;
         this.clock = clock;
         this.events = events;
@@ -50,7 +58,7 @@ public class RecallTripUseCase {
         Instant now = Instant.now(clock);
         var before = TripViews.detail(store, trip);
         store.markRecalled(companyId, trip.id(), now, actorId);
-        store.insertAssignment(companyId, trip.id(), "RECALLED", trip, null, null, now, actorId);
+        assignments.insertAssignment(companyId, trip.id(), "RECALLED", trip, null, null, now, actorId);
         var view = TripViews.detail(store, store.findById(companyId, trip.id()).orElseThrow());
         events.publishEvent(new TripRecalled(
                 ids.newId(), now, companyId, trip.id(), trip.code(), Objects.requireNonNull(trip.driverUserId())));

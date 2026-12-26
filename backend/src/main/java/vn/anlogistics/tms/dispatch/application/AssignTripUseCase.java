@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -42,6 +43,7 @@ public class AssignTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripAssignmentStore assignments;
     private final FleetApi fleet;
     private final Clock clock;
     private final ApplicationEventPublisher events;
@@ -51,6 +53,7 @@ public class AssignTripUseCase {
     AssignTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripAssignmentStore assignments,
             FleetApi fleet,
             Clock clock,
             ApplicationEventPublisher events,
@@ -60,6 +63,7 @@ public class AssignTripUseCase {
         this.check = check;
         this.context = context;
         this.store = store;
+        this.assignments = assignments;
         this.fleet = fleet;
         this.clock = clock;
         this.events = events;
@@ -104,7 +108,7 @@ public class AssignTripUseCase {
         var after = store.findById(companyId, trip.id()).orElseThrow();
         var acknowledged =
                 warnings.stream().map(FieldViolation::code).distinct().toList();
-        store.insertAssignment(companyId, trip.id(), "ASSIGNED", after, null, null, acknowledged, now, actorId);
+        assignments.insertAssignment(companyId, trip.id(), "ASSIGNED", after, null, null, acknowledged, now, actorId);
         var view = TripViews.detail(store, after);
         notifyDrivers(companyId, trip, driver.userId(), driverChanged, now);
         events.publishEvent(new AuditRecord(companyId, "TRIP_ASSIGNED", "Trip", trip.id(), before, view, null, null));

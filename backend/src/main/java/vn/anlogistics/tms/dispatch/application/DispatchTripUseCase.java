@@ -12,6 +12,7 @@ import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -36,6 +37,7 @@ public class DispatchTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripAssignmentStore assignments;
     private final TripPlanning planning;
     private final IdGenerator ids;
     private final Clock clock;
@@ -46,6 +48,7 @@ public class DispatchTripUseCase {
     DispatchTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripAssignmentStore assignments,
             TripPlanning planning,
             IdGenerator ids,
             Clock clock,
@@ -56,6 +59,7 @@ public class DispatchTripUseCase {
         this.check = check;
         this.context = context;
         this.store = store;
+        this.assignments = assignments;
         this.planning = planning;
         this.ids = ids;
         this.clock = clock;
@@ -85,7 +89,7 @@ public class DispatchTripUseCase {
         var before = TripViews.detail(store, trip);
         planning.copyProofRequirements(companyId, pending, now, actorId);
         store.markDispatched(companyId, trip.id(), now, actorId);
-        store.insertAssignment(companyId, trip.id(), "DISPATCHED", trip, null, null, acknowledged, now, actorId);
+        assignments.insertAssignment(companyId, trip.id(), "DISPATCHED", trip, null, null, acknowledged, now, actorId);
         var view = TripViews.detail(store, store.findById(companyId, trip.id()).orElseThrow());
         events.publishEvent(new TripDispatched(ids.newId(), now, companyId, trip.id(), trip.code(), driverUserId));
         events.publishEvent(new AuditRecord(companyId, "TRIP_DISPATCHED", "Trip", trip.id(), before, view, null, null));

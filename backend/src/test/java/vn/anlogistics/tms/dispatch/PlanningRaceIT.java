@@ -26,6 +26,7 @@ import vn.anlogistics.tms.dispatch.application.CreateTripUseCase;
 import vn.anlogistics.tms.dispatch.application.DispatchTripUseCase;
 import vn.anlogistics.tms.dispatch.application.TransferTripUseCase;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
+import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.order.application.CancelOrderUseCase;
 import vn.anlogistics.tms.shared.Actor;
@@ -48,6 +49,9 @@ class PlanningRaceIT extends TripScenario {
 
     @Autowired
     TripStore store;
+
+    @Autowired
+    TripAssignmentStore assignments;
 
     @Autowired
     CreateTripUseCase createTrip;
@@ -139,7 +143,7 @@ class PlanningRaceIT extends TripScenario {
     }
 
     private boolean lock(List<UUID> resources) {
-        store.lockResources(company(), resources);
+        assignments.lockResources(company(), resources);
         return true;
     }
 
