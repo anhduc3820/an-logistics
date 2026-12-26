@@ -37,6 +37,7 @@ class DispatchBoardIT extends TripScenario {
                     .param("companyId", company())
                     .param("from", java.sql.Timestamp.from(Instant.now()))
                     .param("to", java.sql.Timestamp.from(Instant.now().plus(Duration.ofDays(1))))
+                    .param("today", true)
                     .query(String.class)
                     .list();
         });
@@ -228,5 +229,37 @@ class DispatchBoardIT extends TripScenario {
                 .param("id", UUID.fromString(trip))
                 .query(UUID.class)
                 .list();
+    }
+
+    /** Đ-77: chuyến quá giờ dự kiến mà chưa xong vẫn hiện ở bảng hôm nay; ngày khác thì không. */
+    @Test
+    void DSP03_overdueRunningTripStaysOnTodaysBoard() {
+        var dispatcher = login("DISPATCHER");
+        String running = createTrip(dispatcher, order(dispatcher, customer()));
+        String finished = createTrip(dispatcher, order(dispatcher, customer()));
+        planLastWeek(running, "IN_PROGRESS");
+        planLastWeek(finished, "COMPLETED");
+
+        as(dispatcher)
+                .get("/api/v1/dispatch-board")
+                .then()
+                .statusCode(200)
+                .body("trips.id", hasItem(running))
+                .body("trips.id", not(hasItem(finished)));
+        LocalDate tomorrow = LocalDate.ofInstant(Instant.now(), ZoneId.of("Asia/Ho_Chi_Minh"))
+                .plusDays(1);
+        as(dispatcher)
+                .get("/api/v1/dispatch-board?date=" + tomorrow)
+                .then()
+                .statusCode(200)
+                .body("trips.id", not(hasItem(running)));
+    }
+
+    private void planLastWeek(String trip, String status) {
+        jdbc.sql("""
+                        update dispatch.trips
+                        set status = :status, planned_start_at = now() - interval '7 days',
+                            planned_end_at = now() - interval '6 days'
+                        where id = :id""").param("status", status).param("id", UUID.fromString(trip)).update();
     }
 }

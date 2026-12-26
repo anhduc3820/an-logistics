@@ -64,6 +64,9 @@ public interface MasterdataApi {
 
     boolean customerExists(UUID companyId, UUID customerId);
 
+    /** Khách đã lưu trữ: không nhận đơn mới, đơn đang có vẫn chạy tiếp (Đ-77). */
+    boolean customerArchived(UUID companyId, UUID customerId);
+
     boolean partyBelongsToCustomer(UUID companyId, UUID partyId, UUID customerId);
 
     boolean contractBelongsToCustomer(UUID companyId, UUID contractId, UUID customerId);

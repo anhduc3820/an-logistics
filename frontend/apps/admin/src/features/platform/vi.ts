@@ -55,6 +55,7 @@ export const PLATFORM_VI = {
     fullNameRequired: 'Vui lòng nhập họ tên',
     phoneRequired: 'Vui lòng nhập số điện thoại',
     passwordMin: 'Mật khẩu tối thiểu 8 ký tự',
+    roleRequired: 'Chọn ít nhất một vai trò',
   },
   roles: {
     title: 'Vai trò & Phân quyền',

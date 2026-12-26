@@ -80,6 +80,14 @@ class MasterdataFacade implements MasterdataApi {
     }
 
     @Override
+    public boolean customerArchived(UUID companyId, UUID customerId) {
+        return customerStore
+                .findCustomer(companyId, customerId)
+                .filter(c -> c.archivedAt() != null)
+                .isPresent();
+    }
+
+    @Override
     public boolean partyBelongsToCustomer(UUID companyId, UUID partyId, UUID customerId) {
         return customerStore.findParty(companyId, customerId, partyId).isPresent();
     }

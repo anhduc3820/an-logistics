@@ -147,7 +147,7 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 
 | Mã | Quy tắc | Khi vi phạm | Chức năng |
 | --- | --- | --- | --- |
-| BR-01 | Mỗi đơn có đúng một khách hàng hợp đồng; hợp đồng không bắt buộc. Bên gửi/nhận phải thuộc khách hàng đó hoặc là địa chỉ nhập tay | Chặn (`VALIDATION_FAILED`) | ORD-01 |
+| BR-01 | Mỗi đơn có đúng một khách hàng hợp đồng; hợp đồng không bắt buộc. Bên gửi/nhận phải thuộc khách hàng đó hoặc là địa chỉ nhập tay. Khách đã lưu trữ không nhận đơn mới; đơn đang có vẫn chạy tiếp (Đ-77) | Chặn (`VALIDATION_FAILED`) | ORD-01 |
 | BR-02 | Đơn có ít nhất 1 điểm lấy và 1 điểm giao; điểm lấy đứng trước điểm giao cùng hàng; khung giờ `from < to` | Chặn (`VALIDATION_FAILED`) | ORD-01 |
 | BR-03 | Tách đơn: đơn con kế thừa khách hàng, mã tham chiếu, điểm; tổng kg, m³, số kiện của các đơn con không vượt đơn cha. Đơn cha đã tách không gán vào chuyến | Chặn (`SPLIT_EXCEEDS_PARENT`) | ORD-02 |
 | BR-04 | Sửa hoặc huỷ đơn bắt buộc chọn lý do. Huỷ khi chuyến đã `IN_PROGRESS` hoặc xe đã đến điểm lấy là huỷ muộn: giữ chuyến, giữ dữ kiện phát sinh. Tài xế được báo ngay | Chặn nếu thiếu lý do | ORD-03 |
@@ -178,7 +178,7 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 | BR-29 | Chuyến đã gửi mà tài xế chưa mở xem sau [dispatch.unseen_alert_min = 15] phút thì báo điều phối, mỗi lần gửi một việc (Đ-38). Tài xế từ chối phải có lý do; chuyến về `DRAFT`, bỏ gán tài xế. Báo thêm khi chuyến chưa được nhận [dispatch.not_accepted_alert_min = 60] phút trước giờ đi dự kiến, chưa chạy [dispatch.not_started_alert_min = 15] phút sau giờ đi dự kiến, hoặc khung giờ của điểm còn chưa tới [dispatch.late_alert_min = 30] phút mà chưa ghi nhận xe đến; việc tự đóng khi hết lý do (Đ-74; điều phối chưa xác nhận các mức này) | WorkItem `TRIP_UNSEEN`, `TRIP_NOT_ACCEPTED`, `TRIP_NOT_STARTED`, `STOP_LATE` | DSP-03, DRV-02 |
 | BR-30 | Mọi thay đổi dữ liệu nghiệp vụ ghi nhật ký: ai, khi nào, đối tượng, giá trị trước và sau, lý do. Nhật ký không sửa, không xoá được, kể cả quản trị | Quyền cơ sở dữ liệu chặn UPDATE/DELETE | PLT-04 |
 | BR-31 | Một mẫu đơn định kỳ sinh tối đa một đơn cho một ngày lấy hàng (Đ-49) | Ràng buộc duy nhất; chạy lại không sinh thêm | ORD-06 |
-| BR-32 | Mẫu tạm dừng, lưu trữ, ngoài hiệu lực, hợp đồng hết hạn hoặc ngày bỏ qua thì không sinh; đơn sinh ra qua cùng kiểm tra BR-01, BR-02 (Đ-49) | Không sinh; lỗi kiểm tra thì ghi vào lần chạy và báo điều phối | ORD-06 |
+| BR-32 | Mẫu tạm dừng, lưu trữ, ngoài hiệu lực, hợp đồng hết hạn, khách đã lưu trữ (Đ-77) hoặc ngày bỏ qua thì không sinh; đơn sinh ra qua cùng kiểm tra BR-01, BR-02 (Đ-49) | Không sinh; lỗi kiểm tra thì ghi vào lần chạy và báo điều phối | ORD-06 |
 | BR-33 | Việc giao của khách bật thu hồi vỏ pallet (chép vào việc lúc gửi chuyến) phải có số pallet giao và số vỏ thu về ≥ 0 (Đ-50) | Chặn (`PROOF_REQUIRED`) | MDM-09 |
 
 Quy tắc về quy trình không do phần mềm kiểm tra (ví dụ “hệ thống là kênh giao việc duy nhất”) được theo dõi bằng chỉ số ở mục dưới, không có mã BR.

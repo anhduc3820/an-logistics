@@ -5,6 +5,7 @@ import { formatDateTime } from '@tms/domain';
 import { Button, Card, Input, Select, Space, Table } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { ConfirmButton } from '../../lib/ConfirmButton';
 import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { FLEET_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
@@ -127,15 +128,15 @@ export function DeviceMappingsPage() {
           {
             title: '',
             render: (_, row) => (
-              <Button
-                size="small"
+              <ConfirmButton
                 danger
-                onClick={() => {
+                question={VI.unlinkConfirm}
+                onConfirm={() => {
                   save.mutate(current.filter((m) => m.deviceId !== row.deviceId));
                 }}
               >
                 {VI.unlink}
-              </Button>
+              </ConfirmButton>
             ),
           },
         ]}

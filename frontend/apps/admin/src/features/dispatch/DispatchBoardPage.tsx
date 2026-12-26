@@ -85,13 +85,13 @@ export function DispatchBoardPage() {
     },
   });
   const failed = create.error;
-  // Cùng khoá với khối "Việc cần xử lý" bên dưới nên chỉ tải một lần
+  // Chỉ cần tổng số; khối "Việc cần xử lý" bên dưới tự tải từng trang
   const workItems = useQuery({
-    queryKey: ['work-items'],
+    queryKey: ['work-items', 'count'],
     queryFn: async () =>
-      unwrapResponse(await api.GET('/api/v1/work-items', { params: { query: { size: 100 } } })),
+      unwrapResponse(await api.GET('/api/v1/work-items', { params: { query: { size: 1 } } })),
   });
-  const openItems = (workItems.data?.items ?? []).filter((i) => i.status !== 'CLOSED').length;
+  const openItems = workItems.data?.total ?? 0;
   const running = trips.filter((t) => t.status === 'IN_PROGRESS').length;
   // Chưa có dữ liệu thì hiện gạch, không hiện số 0 như thể không còn việc (BUG-004)
   const count = (icon: ReactNode, label: string, value: number | null, alert = false) => (

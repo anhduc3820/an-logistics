@@ -71,7 +71,7 @@ function TripStats() {
         {...state}
         icon={<InboxOutlined />}
         title={HOME_VI.waitingOrders}
-        value={board.data?.waitingOrders?.length ?? 0}
+        value={board.data?.waitingTotal ?? 0}
       />
       <Stat
         {...state}
@@ -131,16 +131,22 @@ function KpiStats() {
   );
 }
 
+const TOP_WORK_ITEMS = 8;
+
 function WorkItemList() {
   const query = useQuery({
     queryKey: ['work-items', 'home'],
     queryFn: async () =>
-      unwrapResponse(await api.GET('/api/v1/work-items', { params: { query: { size: 100 } } })),
+      unwrapResponse(
+        await api.GET('/api/v1/work-items', { params: { query: { size: TOP_WORK_ITEMS } } }),
+      ),
   });
-  const items = (query.data?.items ?? []).filter((item) => item.status !== 'CLOSED');
+  // Máy chủ chỉ trả việc chưa đóng khi không lọc trạng thái (Đ-38)
+  const items = query.data?.items ?? [];
+  const total = query.data?.total ?? items.length;
   return (
     <Card
-      title={`${HOME_VI.workItems} (${String(items.length)})`}
+      title={`${HOME_VI.workItems} (${String(total)})`}
       loading={query.isLoading}
       extra={<Link to="/dispatch">{HOME_VI.openDispatch}</Link>}
     >
@@ -151,7 +157,7 @@ function WorkItemList() {
       ) : (
         <>
           <ul className="work-list">
-            {items.slice(0, 8).map((item) => {
+            {items.map((item) => {
               const meta = getStatusMeta(WORK_ITEM_SEVERITY, item.severity);
               return (
                 <li key={item.id}>
@@ -167,7 +173,7 @@ function WorkItemList() {
               );
             })}
           </ul>
-          {items.length > 8 ? (
+          {total > items.length ? (
             <div
               style={{
                 marginTop: 10,
@@ -178,9 +184,9 @@ function WorkItemList() {
               }}
             >
               <Typography.Text type="secondary">
-                {HOME_VI.showingTopWorkItems(8, items.length)}
+                {HOME_VI.showingTopWorkItems(items.length, total)}
               </Typography.Text>
-              <Link to="/dispatch">{HOME_VI.viewAllWorkItems(items.length)}</Link>
+              <Link to="/dispatch">{HOME_VI.viewAllWorkItems(total)}</Link>
             </div>
           ) : null}
         </>

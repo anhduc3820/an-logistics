@@ -69,7 +69,8 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-73 | Giờ kết thúc ca, chạy khi chưa nhận chuyến, mục tiêu chỉ số vào cài đặt (2026-12-26) | 2, 4 | Chốt · đã gộp |
 | Đ-74 | Cảnh báo cho điều phối: chuyến chưa nhận, chưa chạy, sắp trễ, tài xế bị ngưng, dữ liệu lệch (2026-12-26) | 1, 2, 3, 4 | Chốt · đã gộp; các mức phút chờ điều phối |
 | Đ-75 | Ghim bản đồ cho địa chỉ nhập tay trong đơn (2026-12-26) | 6 | Chốt · đã gộp; khoá Vietmap và bản đồ nền còn chờ (DEC-21) |
-| Đ-76 | Ghi thao tác tài xế trước khi có GPS, hỏi quyền trước khi kiểm dữ liệu, siết dữ liệu danh mục (2026-12-26) | 4, 5, 7, 8 | Chốt · đã gộp; đánh dấu `required` trong openapi còn chờ chủ dự án |
+| Đ-76 | Ghi thao tác tài xế trước khi có GPS, hỏi quyền trước khi kiểm dữ liệu, siết dữ liệu danh mục (2026-12-26) | 4, 5, 7, 8 | Chốt · đã gộp; ý 4 phần `required` làm ở Đ-77 |
+| Đ-77 | Lấy khung ảnh ngay lúc bấm, chuyến quá giờ còn chạy trên bảng hôm nay, khách đã lưu trữ, dữ liệu CSDL không nhận, trường bắt buộc trong openapi (2026-12-26) | 2, 4, 5 | Chốt · đã gộp |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1779,7 +1780,7 @@ Chủ dự án giao làm nốt các việc còn treo. Hai lựa chọn dưới �
 **Chi tiết khi làm.**
 
 - `GET /trips?date=&status=&page=&size=`: `date` là ngày Việt Nam giao với giờ dự kiến.
-- `GET /dispatch-board?date=` (bỏ `date` thì là hôm nay theo giờ Việt Nam) trả `trips` (chưa huỷ, giao với ngày chọn, kèm chuyến nháp chưa có giờ), `waitingOrders` (tối đa 200 đơn `UNASSIGNED`, `RESCHEDULED`, cũ trước) và `vehicles`. Vì không JOIN xuyên schema nên chuyến đọc bằng một truy vấn trong `dispatch`, đơn chờ qua `OrderApi`, xe và tên qua `FleetApi`, `MasterdataApi`.
+- `GET /dispatch-board?date=` (bỏ `date` thì là hôm nay theo giờ Việt Nam) trả `trips` (chưa huỷ, giao với ngày chọn, kèm chuyến nháp chưa có giờ; hôm nay thì kèm mọi chuyến đang chạy, Đ-77), `waitingOrders` (tối đa 200 đơn `UNASSIGNED`, `RESCHEDULED`, cũ trước) và `vehicles`. Vì không JOIN xuyên schema nên chuyến đọc bằng một truy vấn trong `dispatch`, đơn chờ qua `OrderApi`, xe và tên qua `FleetApi`, `MasterdataApi`.
 - `GET /work-items?status=` mặc định chỉ việc chưa đóng; `assign {version}` chỉ để tự nhận việc, không giao cho người khác (chủ dự án chốt 2026-12-09, vì `dispatch` không được gọi `identity` để kiểm người nhận); `close {version, resolutionNote}`.
 - `GET /fleet/expiring-documents`: đã hết hạn và hết hạn trong mốc nhắc xa nhất.
 - Sự kiện `DocumentExpiring`, `DocumentExpired` mang `documentId, ownerType, ownerId, ownerLabel` (biển số), `docTypeName, expiresOn, daysLeft, driverUserId`.
@@ -2440,3 +2441,24 @@ create index ix_undelivered_events_resolution
 4. **Trường bắt buộc kiểu nguyên thuỷ (BUG-007).** Thiếu `archived`, `sortOrder`, `version`… vẫn là `400 MALFORMED_REQUEST`, nay có tên trường trong `errors`. Không đặt giá trị mặc định: thiếu `archived` mà hiểu là `false` sẽ lặng lẽ khôi phục bản ghi đã lưu trữ. `openapi.yaml` ghi điều này ở mô tả của trường. **Còn lại:** đưa các trường này vào `required` là đúng nhất nhưng `oasdiff` coi là phá vỡ v1, nên cần chủ dự án cho qua trong `api/oasdiff-err-ignore.txt`.
 5. **Trang nhập đơn (BUG-006).** `/orders/new`, `/orders/{id}/edit` và `/recurring-orders/new` cần `order.write`; người chỉ có `order.read` mở mẫu định kỳ thì thấy biểu mẫu khoá.
 6. **Lưu lúc mất mạng ở Admin.** Thao tác ghi không nhận được trả lời của máy chủ thì báo ngay và nhắc xem lại dữ liệu trước khi thử lại, vì có thể máy chủ đã lưu. Không giữ thao tác để tự gửi khi có mạng lại: khác ứng dụng tài xế, người dùng văn phòng có thể đã sửa việc khác. Đăng xuất không tới được máy chủ thì ở lại trang và báo, vì phiên vẫn còn sống. Máy chủ treo mà mạng không đứt thì cũng báo như vậy khi quá hạn chờ (tab 8 § Thời hạn và số kết nối).
+
+## Đ-77. Sửa 16 lỗi của đợt kiểm thử chức năng lần hai (2026-12-26)
+
+**Vênh:** đợt kiểm thử thứ hai ngày 2026-12-26 (kết luận chưa sẵn sàng phát hành; báo cáo không lưu trong repo) ghi 16 lỗi, đánh số lại từ BUG-001, không trùng với số ở Đ-76. Chủ dự án yêu cầu sửa hết. Các ý dưới đây là phần làm đổi hoặc làm rõ quy tắc; lỗi còn lại chỉ là sửa giao diện hoặc sửa test.
+
+**Chốt:**
+
+1. **Ảnh bằng chứng (BUG-001, BUG-002).** Bấm "Chụp" thì khung hình và giờ chụp được lấy ngay, sau đó mới đợi toạ độ để đóng dấu, tối đa 3 giây. Quá hạn thì ảnh ghi giờ và mã chuyến, không có toạ độ; toạ độ tới sau, trước khi gửi biểu mẫu, vẫn đi kèm sự kiện. Nút "Chụp" chỉ bấm được khi camera đã có hình; chụp hỏng thì báo.
+2. **Bảng điều phối (BUG-005, sửa Đ-38).** Khi xem hôm nay, `trips` có thêm mọi chuyến `IN_PROGRESS`, kể cả đã quá giờ dự kiến. Xem ngày khác thì như cũ. Vì thế "Chuyến hôm nay" ở trang chủ cũng tính các chuyến này.
+3. **Khách đã lưu trữ (BUG-008).** Không tạo được đơn hay mẫu định kỳ mới, và mẫu cũ không sinh đơn: `CUSTOMER_ARCHIVED`. Đơn đang có vẫn sửa, chạy, tách và trả hàng được.
+4. **Hồ sơ tài xế (BUG-007).** Chỉ lập cho tài khoản đang hoạt động có quyền `driver.self`: `NOT_A_DRIVER_ACCOUNT`.
+5. **Dữ liệu CSDL không nhận (BUG-003, BUG-013), đều là `422 VALIDATION_FAILED`:**
+   - số không vừa cột ở loại xe và đơn hàng: `TOO_LARGE`;
+   - `receivingHoursJson` không phải JSON: `INVALID_JSON`; không kiểm nội dung vì chỉ để hiển thị;
+   - điểm của đơn chỉ có một trong hai số vĩ độ, kinh độ: `COORDINATE_PAIR_REQUIRED`;
+   - giá trị khác mà PostgreSQL từ chối (chữ quá dài, số quá lớn, U+0000, JSON sai): không có `errors`, chỉ có `detail` chung. Vi phạm ràng buộc vẫn là 500, vì đó là lỗi của ứng dụng.
+   Riêng sự kiện của tài xế: ký tự U+0000 bị bỏ đi và sự kiện vẫn được ghi, như lúc bàn giao ở Đ-62.
+6. **Trường bắt buộc trong openapi (BUG-015, làm nốt ý 4 của Đ-76).** Trường kiểu nguyên thuỷ của thân yêu cầu nằm trong `required`. Máy chủ vốn đã từ chối khi thiếu nên không ứng dụng nào đang chạy được mà hỏng; các dòng `oasdiff` tương ứng nằm trong `api/oasdiff-err-ignore.txt`.
+7. **Lỗi thiếu tham số (BUG-014).** Trả `code: MALFORMED_REQUEST` và tên tham số trong `errors`.
+8. **Tìm kiếm (BUG-012).** `%`, `_` và `\` người dùng gõ là ký tự thường ở mọi ô tìm kiếm.
+9. **Hỏi lại trước khi làm (BUG-010).** Lưu trữ đơn định kỳ, nhận và trả chứng từ gốc, gỡ thiết bị hành trình cần người dùng xác nhận.

@@ -49,6 +49,16 @@ final class OrderSupport {
         };
     }
 
+    /** Khách đã lưu trữ không nhận đơn mới hay mẫu định kỳ mới; đơn đang có vẫn sửa và chạy tiếp (Đ-77). */
+    static void requireActiveCustomer(MasterdataApi masterdataApi, UUID companyId, UUID customerId) {
+        if (masterdataApi.customerArchived(companyId, customerId)) {
+            throw new BusinessRuleViolation(
+                    ErrorCode.VALIDATION_FAILED,
+                    List.of(new FieldViolation(
+                            "customerId", "CUSTOMER_ARCHIVED", "Khách hàng đã lưu trữ, không nhận đơn mới")));
+        }
+    }
+
     static void validate(
             MasterdataApi masterdataApi,
             UUID companyId,

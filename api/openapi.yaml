@@ -4516,11 +4516,11 @@ components:
           format: uuid
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
       - plate
       - vehicleTypeId
       - version
@@ -4584,11 +4584,11 @@ components:
             type: string
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
       - version
     ComplianceDocumentDto:
       type: object
@@ -4678,11 +4678,11 @@ components:
           minItems: 0
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
       - version
     VehicleTypeView:
       type: object
@@ -5132,7 +5132,6 @@ components:
         seq:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         sku:
           type: string
         name:
@@ -5145,13 +5144,14 @@ components:
           type: number
         volumeM3:
           type: number
+      required:
+      - seq
     TemplatePoint:
       type: object
       properties:
         seq:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         type:
           type: string
           enum:
@@ -5179,6 +5179,8 @@ components:
           $ref: "#/components/schemas/TemplateWindow"
         windowTo:
           $ref: "#/components/schemas/TemplateWindow"
+      required:
+      - seq
     TemplateWindow:
       type: object
       properties:
@@ -5188,7 +5190,8 @@ components:
         dayOffset:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
+      required:
+      - dayOffset
     RecurringOrderView:
       type: object
       properties:
@@ -5262,22 +5265,22 @@ components:
           minLength: 0
         requiresPhoto:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         requiresNote:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         sortOrder:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
       - label
+      - requiresNote
+      - requiresPhoto
+      - sortOrder
       - version
     ReasonCodeView:
       type: object
@@ -5310,7 +5313,6 @@ components:
         seq:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         sku:
           type: string
         name:
@@ -5328,6 +5330,7 @@ components:
       required:
       - name
       - quantity
+      - seq
       - unit
     OrderPointRequest:
       type: object
@@ -5335,7 +5338,6 @@ components:
         seq:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         type:
           type: string
           enum:
@@ -5366,6 +5368,7 @@ components:
           type: string
           format: date-time
       required:
+      - seq
       - type
     UpdateOrderRequest:
       type: object
@@ -5426,10 +5429,10 @@ components:
         version:
           type: integer
           format: int64
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
       required:
       - points
       - sourceChannel
+      - version
     OrderDetailView:
       type: object
       properties:
@@ -5644,11 +5647,9 @@ components:
         lat:
           type: number
           format: double
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         lng:
           type: number
           format: double
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         geofenceRadiusM:
           type: integer
           format: int32
@@ -5674,11 +5675,13 @@ components:
           minLength: 0
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
+      - lat
+      - lng
       - version
     LocationView:
       type: object
@@ -5741,11 +5744,11 @@ components:
           format: uuid
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
       - version
     DriverDto:
       type: object
@@ -5856,11 +5859,11 @@ components:
             type: string
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
       - version
     UpdateCustomerRequest:
       type: object
@@ -5896,43 +5899,43 @@ components:
         pickupMinPhotos:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         deliveryMinPhotos:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         signatureRequired:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         documentPhotoRequired:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         recipientNameRequired:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         paperworkRequired:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         paperworkReturnRequired:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         palletReturnRequired:
           type: boolean
         noShare:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         photoRetentionMonths:
           type: integer
           format: int32
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
       - code
+      - deliveryMinPhotos
+      - documentPhotoRequired
       - name
+      - noShare
+      - paperworkRequired
+      - paperworkReturnRequired
+      - pickupMinPhotos
+      - recipientNameRequired
+      - signatureRequired
       - version
     CustomerView:
       type: object
@@ -6008,11 +6011,11 @@ components:
           minLength: 0
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
       - kind
       - name
       - version
@@ -6046,7 +6049,6 @@ components:
       properties:
         emailEnabled:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         emails:
           type: array
           items:
@@ -6066,6 +6068,7 @@ components:
           type: integer
           format: int64
       required:
+      - emailEnabled
       - emails
       - events
       - version
@@ -6105,7 +6108,6 @@ components:
         periodAnchorDay:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         assignmentRule:
           type: string
           maxLength: 30
@@ -6126,11 +6128,12 @@ components:
           minLength: 0
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
+      - periodAnchorDay
       - version
     ContractView:
       type: object
@@ -6191,21 +6194,21 @@ components:
           minLength: 1
         hasExpiry:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         blocksAssignment:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         appliesToKinds:
           type: array
           items:
             type: string
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
+      - blocksAssignment
+      - hasExpiry
       - version
     ComplianceDocumentTypeDto:
       type: object
@@ -6264,11 +6267,11 @@ components:
           minLength: 0
         archived:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         version:
           type: integer
           format: int64
       required:
+      - archived
       - version
     CarrierDriverView:
       type: object
@@ -6764,11 +6767,11 @@ components:
         contentLength:
           type: integer
           format: int64
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         sha256:
           type: string
           minLength: 1
       required:
+      - contentLength
       - contentType
       - key
       - sha256
@@ -7173,7 +7176,8 @@ components:
         version:
           type: integer
           format: int64
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
+      required:
+      - version
     CreateReasonCodeRequest:
       type: object
       properties:
@@ -7191,18 +7195,18 @@ components:
           minLength: 0
         requiresPhoto:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         requiresNote:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         sortOrder:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
       required:
       - code
       - groupCode
       - label
+      - requiresNote
+      - requiresPhoto
+      - sortOrder
     PaperworkActionRequest:
       type: object
       properties:
@@ -7328,9 +7332,9 @@ components:
         contentLength:
           type: integer
           format: int64
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
           exclusiveMinimum: 0
       required:
+      - contentLength
       - contentType
     OrderUploadView:
       type: object
@@ -7401,9 +7405,9 @@ components:
         version:
           type: integer
           format: int64
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
       required:
       - pointId
+      - version
     CancelOrderRequest:
       type: object
       properties:
@@ -7414,7 +7418,8 @@ components:
         version:
           type: integer
           format: int64
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
+      required:
+      - version
     NotificationView:
       type: object
       properties:
@@ -7469,11 +7474,9 @@ components:
         lat:
           type: number
           format: double
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         lng:
           type: number
           format: double
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         geofenceRadiusM:
           type: integer
           format: int32
@@ -7497,6 +7500,9 @@ components:
           type: string
           maxLength: 40
           minLength: 0
+      required:
+      - lat
+      - lng
     CreateDriverRequest:
       type: object
       properties:
@@ -7574,11 +7580,11 @@ components:
         contentLength:
           type: integer
           format: int64
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         sha256:
           type: string
           minLength: 1
       required:
+      - contentLength
       - contentType
       - key
       - sha256
@@ -7914,7 +7920,6 @@ components:
         periodAnchorDay:
           type: integer
           format: int32
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         assignmentRule:
           type: string
           maxLength: 30
@@ -7933,6 +7938,8 @@ components:
           type: string
           maxLength: 1000
           minLength: 0
+      required:
+      - periodAnchorDay
     CreateComplianceDocumentTypeRequest:
       type: object
       properties:
@@ -7949,14 +7956,15 @@ components:
           minLength: 1
         hasExpiry:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         blocksAssignment:
           type: boolean
-          description: "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST."
         appliesToKinds:
           type: array
           items:
             type: string
+      required:
+      - blocksAssignment
+      - hasExpiry
     CreateCarrierRequest:
       type: object
       properties:

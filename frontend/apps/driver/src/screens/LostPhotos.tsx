@@ -6,7 +6,7 @@ import { PhotoField } from '../media/PhotoField.js';
 import { SignatureCanvas } from '../media/SignatureCanvas.js';
 import { findLostPhotos, type LostPhoto, retakePhoto } from '../trips/photoRetake.js';
 import { vi } from '../vi.js';
-import { buildChecked, captureErrorText } from './ProofParts.js';
+import { buildChecked, captureErrorText, stampFor } from './ProofParts.js';
 
 interface LostPhotosProps {
   db: TmsDriverDb;
@@ -78,11 +78,7 @@ export function LostPhotos({ db, tripId, captureLocation, onQueued }: LostPhotos
           <PhotoField
             key={item.blob.blobId}
             label={label}
-            stamp={async () => ({
-              at: new Date(),
-              location: await captureLocation(),
-              tripCode: item.tripCode,
-            })}
+            stamp={stampFor(item.tripCode, captureLocation, () => undefined)}
             onCaptured={(jpeg, fallback) => void replace(item, jpeg, fallback)}
           />
         );

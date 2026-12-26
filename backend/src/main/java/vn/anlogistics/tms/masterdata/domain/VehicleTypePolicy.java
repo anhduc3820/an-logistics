@@ -7,8 +7,9 @@ import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
+import vn.anlogistics.tms.shared.NumericColumn;
 
-/** Quy tắc kiểm tra thông số loại xe (MDM-01, Đ-14): không cho phép số âm. */
+/** Quy tắc kiểm tra thông số loại xe (MDM-01, Đ-14): không cho phép số âm hoặc số vượt cột lưu. */
 public final class VehicleTypePolicy {
 
     private VehicleTypePolicy() {}
@@ -22,23 +23,26 @@ public final class VehicleTypePolicy {
             @Nullable BigDecimal innerWidthM,
             @Nullable BigDecimal innerHeightM) {
         var violations = new ArrayList<FieldViolation>();
-        checkNonNegative(violations, "payloadKg", payloadKg);
-        checkNonNegative(violations, "grossWeightKg", grossWeightKg);
-        checkNonNegative(violations, "volumeM3", volumeM3);
+        checkMetric(violations, "payloadKg", payloadKg, NumericColumn.WEIGHT_KG);
+        checkMetric(violations, "grossWeightKg", grossWeightKg, NumericColumn.WEIGHT_KG);
+        checkMetric(violations, "volumeM3", volumeM3, NumericColumn.VOLUME_OR_QUANTITY);
         if (palletCapacity != null && palletCapacity < 0) {
             violations.add(new FieldViolation("palletCapacity", "NEGATIVE_VALUE", "Số pallet không được âm"));
         }
-        checkNonNegative(violations, "innerLengthM", innerLengthM);
-        checkNonNegative(violations, "innerWidthM", innerWidthM);
-        checkNonNegative(violations, "innerHeightM", innerHeightM);
+        checkMetric(violations, "innerLengthM", innerLengthM, NumericColumn.LENGTH_M);
+        checkMetric(violations, "innerWidthM", innerWidthM, NumericColumn.LENGTH_M);
+        checkMetric(violations, "innerHeightM", innerHeightM, NumericColumn.LENGTH_M);
         if (!violations.isEmpty()) {
             throw new BusinessRuleViolation(ErrorCode.VALIDATION_FAILED, violations);
         }
     }
 
-    private static void checkNonNegative(List<FieldViolation> violations, String field, @Nullable BigDecimal value) {
+    private static void checkMetric(
+            List<FieldViolation> violations, String field, @Nullable BigDecimal value, NumericColumn column) {
         if (value != null && value.signum() < 0) {
             violations.add(new FieldViolation(field, "NEGATIVE_VALUE", "Giá trị không được âm"));
+        } else if (!column.fits(value)) {
+            violations.add(new FieldViolation(field, "TOO_LARGE", "Giá trị quá lớn"));
         }
     }
 }

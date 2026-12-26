@@ -7,4 +7,6 @@ export const LIB_VI = {
   saveFailedNetwork:
     'Không nhận được trả lời của máy chủ nên chưa chắc đã lưu. Kiểm tra mạng và xem lại dữ liệu trước khi thử lại.',
   retry: 'Thử lại',
+  confirm: 'Xác nhận',
+  close: 'Đóng',
 } as const;

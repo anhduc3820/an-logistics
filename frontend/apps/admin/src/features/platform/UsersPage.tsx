@@ -36,13 +36,14 @@ const createUserSchema = z.object({
   fullName: z.string().trim().min(1, PLATFORM_VI.users.fullNameRequired).max(120),
   phone: z.string().trim().min(1, PLATFORM_VI.users.phoneRequired).max(30),
   password: z.string().min(8, PLATFORM_VI.users.passwordMin),
-  roleCodes: z.array(z.string()).min(1),
+  roleCodes: z.array(z.string()).min(1, PLATFORM_VI.users.roleRequired),
 });
 
 const editUserSchema = z.object({
   fullName: z.string().trim().min(1, PLATFORM_VI.users.fullNameRequired).max(120),
   phone: z.string().trim().min(1, PLATFORM_VI.users.phoneRequired).max(30),
   status: z.enum(['ACTIVE', 'DISABLED']),
+  roleCodes: z.array(z.string()).min(1, PLATFORM_VI.users.roleRequired),
 });
 
 const resetPasswordSchema = z.object({
@@ -105,7 +106,7 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
 
   const editForm = useForm<z.infer<typeof editUserSchema>>({
     resolver: zodResolver(editUserSchema),
-    defaultValues: { fullName: '', phone: '', status: 'ACTIVE' },
+    defaultValues: { fullName: '', phone: '', status: 'ACTIVE', roleCodes: [] },
   });
 
   const resetForm = useForm<z.infer<typeof resetPasswordSchema>>({
@@ -125,13 +126,20 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
   });
 
   const updateMutation = useMutation({
-    mutationFn: async (values: z.infer<typeof editUserSchema>) =>
-      unwrapResponse(
+    mutationFn: async ({ roleCodes, ...values }: z.infer<typeof editUserSchema>) => {
+      // Không đổi thì không gửi: máy chủ giữ nguyên, kể cả vai trò đã lưu trữ mà nó không nhận gán mới
+      const unchanged = [...roleCodes].sort().join() === [...(editing?.roles ?? [])].sort().join();
+      return unwrapResponse(
         await api.PUT('/api/v1/users/{id}', {
           params: { path: { id: editing?.id ?? '' } },
-          body: { ...values, version: editing?.version ?? 0 },
+          body: {
+            ...values,
+            ...(unchanged ? {} : { roleCodes }),
+            version: editing?.version ?? 0,
+          },
         }),
-      ),
+      );
+    },
     onSuccess: async (_, values) => {
       void message.success(PLATFORM_VI.common.savedSuccess);
       if (values.status === 'DISABLED' && editing?.status !== 'DISABLED') {
@@ -320,6 +328,7 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
                       fullName: record.fullName ?? '',
                       phone: record.phone ?? '',
                       status: record.status === 'DISABLED' ? 'DISABLED' : 'ACTIVE',
+                      roleCodes: record.roles ?? [],
                     });
                   },
                   permission: 'user.manage',
@@ -404,11 +413,18 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
               )}
             />
           </Form.Item>
-          <Form.Item label={PLATFORM_VI.users.roles}>
+          <Form.Item
+            label={PLATFORM_VI.users.roles}
+            htmlFor="createForm-roles"
+            validateStatus={createForm.formState.errors.roleCodes ? 'error' : ''}
+            help={createForm.formState.errors.roleCodes?.message}
+          >
             <Controller
               name="roleCodes"
               control={createForm.control}
-              render={({ field }) => <Select {...field} mode="multiple" options={roleOptions} />}
+              render={({ field }) => (
+                <Select {...field} id="createForm-roles" mode="multiple" options={roleOptions} />
+              )}
             />
           </Form.Item>
         </Form>
@@ -453,6 +469,20 @@ export function UsersPage({ search, status, page }: UsersPageProps) {
               name="phone"
               control={editForm.control}
               render={({ field }) => <Input id="editForm-phone" autoComplete="off" {...field} />}
+            />
+          </Form.Item>
+          <Form.Item
+            label={PLATFORM_VI.users.roles}
+            htmlFor="editForm-roles"
+            validateStatus={editForm.formState.errors.roleCodes ? 'error' : ''}
+            help={editForm.formState.errors.roleCodes?.message}
+          >
+            <Controller
+              name="roleCodes"
+              control={editForm.control}
+              render={({ field }) => (
+                <Select {...field} id="editForm-roles" mode="multiple" options={roleOptions} />
+              )}
             />
           </Form.Item>
           <Form.Item label={PLATFORM_VI.common.status}>

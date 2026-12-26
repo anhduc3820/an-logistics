@@ -2,6 +2,7 @@ package vn.anlogistics.tms.execution.web;
 
 import jakarta.validation.Validator;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,7 +41,7 @@ class DriverEventItemReader {
         var valid = new ArrayList<IncomingEvent>();
         var invalid = new ArrayList<InvalidEvent>();
         for (int i = 0; i < rawItems.size(); i++) {
-            JsonNode node = json.valueToTree(rawItems.get(i));
+            JsonNode node = json.valueToTree(storable(rawItems.get(i)));
             UUID eventId = eventIdOf(node, i);
             try {
                 var item = json.treeToValue(node, DriverEventItemRequest.class);
@@ -54,6 +55,24 @@ class DriverEventItemReader {
             }
         }
         return new Items(List.copyOf(valid), List.copyOf(invalid));
+    }
+
+    /** PostgreSQL không lưu được U+0000: bỏ ký tự đó thay vì mất sự kiện của tài xế (Đ-77). */
+    private static @Nullable Object storable(@Nullable Object value) {
+        return switch (value) {
+            case String text -> text.replace("\u0000", "");
+            case List<?> list -> {
+                var cleaned = new ArrayList<@Nullable Object>(list.size());
+                list.forEach(item -> cleaned.add(storable(item)));
+                yield cleaned;
+            }
+            case Map<?, ?> map -> {
+                var cleaned = new LinkedHashMap<@Nullable Object, @Nullable Object>();
+                map.forEach((key, item) -> cleaned.put(storable(key), storable(item)));
+                yield cleaned;
+            }
+            case null, default -> value;
+        };
     }
 
     private UUID eventIdOf(@Nullable JsonNode node, int index) {

@@ -18,6 +18,7 @@ import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.IdGenerator;
+import vn.anlogistics.tms.shared.LikePattern;
 
 @Repository
 public class VehicleStore {
@@ -108,7 +109,7 @@ public class VehicleStore {
         }
         if (q != null && !q.isBlank()) {
             where.append(" and (plate ilike :q or plate_normalized ilike :q)");
-            params.addValue("q", "%" + q.trim() + "%");
+            params.addValue("q", LikePattern.contains(q));
         }
 
         Long total = jdbc.queryForObject("select count(*) from fleet.vehicles" + where, params, Long.class);

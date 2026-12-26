@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.shared.LikePattern;
 import vn.anlogistics.tms.shared.PageResult;
 
 /** Lưu trữ {@code masterdata.locations} với PostGIS {@code geography(Point, 4326)} (MDM-06, Đ-14). */
@@ -75,7 +76,7 @@ public class LocationStore {
             itemsSpec = itemsSpec.param("partyId", partyId);
         }
         if (search != null && !search.isBlank()) {
-            var q = "%" + search.trim() + "%";
+            var q = LikePattern.contains(search);
             countSpec = countSpec.param("q", q);
             itemsSpec = itemsSpec.param("q", q);
         }

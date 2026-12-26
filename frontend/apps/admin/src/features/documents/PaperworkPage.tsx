@@ -9,9 +9,10 @@ import {
   type PaperworkStatus,
 } from '@tms/domain';
 import { Can, usePermissions } from '@tms/ui';
-import { Button, Card, Input, Select, Space, Table, Tag } from 'antd';
+import { Card, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
+import { ConfirmButton } from '../../lib/ConfirmButton';
 import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import { PAPERWORK_VI } from './vi';
@@ -227,24 +228,24 @@ export function PaperworkPage() {
               <Can permission="paperwork.office">
                 <Space>
                   {row.status === 'NOT_COLLECTED' || row.status === 'COLLECTED_BY_DRIVER' ? (
-                    <Button
-                      size="small"
-                      onClick={() => {
+                    <ConfirmButton
+                      question={PAPERWORK_VI.receiveConfirm}
+                      onConfirm={() => {
                         act.mutate({ row, verb: 'receive' });
                       }}
                     >
                       {PAPERWORK_VI.receive}
-                    </Button>
+                    </ConfirmButton>
                   ) : null}
                   {row.status === 'RECEIVED_BY_OFFICE' && row.returnRequired ? (
-                    <Button
-                      size="small"
-                      onClick={() => {
+                    <ConfirmButton
+                      question={PAPERWORK_VI.returnToCustomerConfirm}
+                      onConfirm={() => {
                         act.mutate({ row, verb: 'return-to-customer' });
                       }}
                     >
                       {PAPERWORK_VI.returnToCustomer}
-                    </Button>
+                    </ConfirmButton>
                   ) : null}
                 </Space>
               </Can>

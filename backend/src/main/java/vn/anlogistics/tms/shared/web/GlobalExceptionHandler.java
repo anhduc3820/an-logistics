@@ -15,7 +15,9 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
@@ -42,6 +44,15 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     /** SQLState của PostgreSQL: {@code lock_not_available}, {@code deadlock_detected}. */
     private static final Set<String> LOCK_FAILURES = Set.of("55P03", "40P01");
+
+    /**
+     * SQLState khi PostgreSQL không nhận chính giá trị được gửi: chữ quá dài, số quá lớn, U+0000, JSON sai. Vi phạm ràng
+     * buộc không nằm ở đây: đó là lỗi của ứng dụng và phải là 500.
+     */
+    private static final Set<String> REFUSED_VALUES = Set.of("22001", "22003", "22021", "22023", "22P02", "22P05");
+
+    private static final String REFUSED_VALUE_DETAIL =
+            "Dữ liệu gửi lên có giá trị quá lớn, sai dạng hoặc chứa ký tự không lưu được";
 
     @ExceptionHandler(BusinessRuleViolation.class)
     ResponseEntity<ProblemDetail> businessRule(BusinessRuleViolation violation) {
@@ -74,7 +85,14 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> unexpected(Exception ex) {
-        if (isLockFailure(ex)) {
+        if (hasSqlState(ex, REFUSED_VALUES)) {
+            // thông điệp của CSDL có thể chứa dữ liệu người dùng nên không ghi
+            log.warn("Database refused a value: {}", ex.getClass().getName());
+            return respond(ProblemDetailsFactory.of(
+                    ErrorCode.VALIDATION_FAILED, REFUSED_VALUE_DETAIL, List.of(), RequestIds.current()));
+        }
+        // đợi khoá quá hạn hoặc khoá chéo: giao dịch đã huỷ, gửi lại nguyên yêu cầu thì có thể thành công
+        if (hasSqlState(ex, LOCK_FAILURES)) {
             log.warn("Database lock not available", ex);
             return respond(
                     ProblemDetailsFactory.of(ErrorCode.SERVICE_UNAVAILABLE, null, List.of(), RequestIds.current()));
@@ -83,11 +101,10 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return respond(ProblemDetailsFactory.internalError(RequestIds.current()));
     }
 
-    /** Đợi khoá quá hạn hoặc khoá chéo: giao dịch đã huỷ, gửi lại nguyên yêu cầu thì có thể thành công. */
-    private static boolean isLockFailure(Throwable error) {
+    private static boolean hasSqlState(Throwable error, Set<String> states) {
         Throwable current = error;
         for (int depth = 0; current != null && depth < MAX_CAUSES; depth++) {
-            if (current instanceof SQLException sql && LOCK_FAILURES.contains(String.valueOf(sql.getSQLState()))) {
+            if (current instanceof SQLException sql && states.contains(String.valueOf(sql.getSQLState()))) {
                 return true;
             }
             current = current.getCause();
@@ -151,11 +168,25 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return asObject(ProblemDetailsFactory.of(ErrorCode.VALIDATION_FAILED, null, errors, RequestIds.current()));
     }
 
+    @Override
+    protected @Nullable ResponseEntity<Object> handleMissingServletRequestParameter(
+            MissingServletRequestParameterException ex,
+            HttpHeaders headers,
+            HttpStatusCode status,
+            WebRequest request) {
+        var name = ex.getParameterName();
+        var error = new FieldViolation(name, "MISSING_OR_INVALID", "Thiếu tham số " + name);
+        return asObject(
+                ProblemDetailsFactory.of(ErrorCode.MALFORMED_REQUEST, null, List.of(error), RequestIds.current()));
+    }
+
     /** Lỗi chuẩn khác của Spring MVC (404, 405, 415…): giữ thân của Spring, thêm code và requestId. */
     @Override
     protected @Nullable ResponseEntity<Object> handleExceptionInternal(
             Exception ex, @Nullable Object body, HttpHeaders headers, HttpStatusCode statusCode, WebRequest request) {
-        if (body instanceof ProblemDetail problem) {
+        // Spring để trống thân và tự dựng ở lớp cha; dựng ở đây để thân nào cũng có code và requestId (Đ-77)
+        var content = body == null && ex instanceof ErrorResponse error ? error.getBody() : body;
+        if (content instanceof ProblemDetail problem) {
             var code = codeForStatus(statusCode.value());
             if (code != null) {
                 problem.setProperty("code", code.name());
@@ -165,7 +196,7 @@ class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                 problem.setProperty("requestId", requestId);
             }
         }
-        return super.handleExceptionInternal(ex, body, headers, statusCode, request);
+        return super.handleExceptionInternal(ex, content, headers, statusCode, request);
     }
 
     private static @Nullable ErrorCode codeForStatus(int status) {

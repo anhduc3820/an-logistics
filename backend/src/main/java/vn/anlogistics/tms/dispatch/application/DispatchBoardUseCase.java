@@ -97,13 +97,13 @@ public class DispatchBoardUseCase {
     public DispatchBoardView handle(@Nullable LocalDate requested) {
         UUID companyId = context.requireCompanyId();
         // không chỉ ngày thì là hôm nay theo giờ Việt Nam
-        LocalDate date =
-                requested != null ? requested : LocalDate.ofInstant(clock.instant(), BusinessTime.BUSINESS_ZONE);
+        LocalDate today = LocalDate.ofInstant(clock.instant(), BusinessTime.BUSINESS_ZONE);
+        LocalDate date = requested != null ? requested : today;
         var from = date.atStartOfDay(BusinessTime.BUSINESS_ZONE).toInstant();
         var to = date.plusDays(1).atStartOfDay(BusinessTime.BUSINESS_ZONE).toInstant();
 
         Map<UUID, Optional<String>> driverNames = new HashMap<>();
-        var trips = query.trips(companyId, from, to).stream()
+        var trips = query.trips(companyId, from, to, date.equals(today)).stream()
                 .map(t -> new BoardTripView(
                         t.id(),
                         t.code(),

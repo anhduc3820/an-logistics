@@ -28,6 +28,8 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
   const [live, setLive] = useState(false);
   const [fallback, setFallback] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
   const native = detectPlatform() === 'ios-native';
 
   const closeCamera = () => {
@@ -36,7 +38,16 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
       streamRef.current = null;
     }
     setLive(false);
+    setReady(false);
+    setFailed(false);
   };
+
+  // Gắn luồng camera sau khi thẻ video đã có trên trang; gắn sớm hơn thì khung hình đen
+  useEffect(() => {
+    if (live && videoRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+    }
+  }, [live]);
 
   useEffect(
     () => () => {
@@ -50,7 +61,7 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
   const captureNative = async () => {
     setBusy(true);
     try {
-      onCaptured(await captureNativePhoto(await stamp()), false);
+      onCaptured(await captureNativePhoto(stamp), false);
     } catch {
       // Tài xế đóng camera hoặc không cấp quyền: không có ảnh, không có dự phòng chọn từ thư viện (DRV-05)
     } finally {
@@ -68,11 +79,6 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
       streamRef.current = stream;
       setLive(true);
       setFallback(false);
-      requestAnimationFrame(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-        }
-      });
     } catch {
       setFallback(true);
     }
@@ -83,9 +89,11 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
       return;
     }
     setBusy(true);
+    setFailed(false);
     try {
-      const jpeg = await captureFromVideo(videoRef.current, await stamp());
-      onCaptured(jpeg, false);
+      onCaptured(await captureFromVideo(videoRef.current, stamp), false);
+    } catch {
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -117,11 +125,21 @@ export function PhotoField({ label, stamp, onCaptured, disabled = false }: Photo
       )}
       {live && (
         <>
-          <video ref={videoRef} className="camera-preview" autoPlay playsInline muted />
+          <video
+            ref={videoRef}
+            className="camera-preview"
+            autoPlay
+            playsInline
+            muted
+            onLoadedData={() => {
+              setReady(true);
+            }}
+          />
+          {failed && <p role="alert">{vi.proof.captureFailed}</p>}
           <button
             type="button"
             className="btn-primary"
-            disabled={busy}
+            disabled={busy || !ready}
             onClick={() => void takePhoto()}
           >
             {busy ? vi.proof.processing : vi.proof.takePhoto}

@@ -2066,8 +2066,7 @@ export interface components {
             grossWeightKg?: number;
             /** Format: uuid */
             defaultDriverId?: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2104,8 +2103,7 @@ export interface components {
             /** Format: date */
             expiresOn?: string;
             photoKeys?: string[];
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2149,8 +2147,7 @@ export interface components {
             innerHeightM?: number;
             bodyType?: string;
             equipment?: string[];
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2341,11 +2338,8 @@ export interface components {
             items?: components["schemas"]["TemplateItem"][];
         };
         TemplateItem: {
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            seq?: number;
+            /** Format: int32 */
+            seq: number;
             sku?: string;
             name?: string;
             unit?: string;
@@ -2354,11 +2348,8 @@ export interface components {
             volumeM3?: number;
         };
         TemplatePoint: {
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            seq?: number;
+            /** Format: int32 */
+            seq: number;
             /** @enum {string} */
             type?: "PICKUP" | "DELIVERY";
             /** Format: uuid */
@@ -2378,11 +2369,8 @@ export interface components {
         TemplateWindow: {
             /** Format: time-local */
             time?: string;
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            dayOffset?: number;
+            /** Format: int32 */
+            dayOffset: number;
         };
         RecurringOrderView: {
             /** Format: uuid */
@@ -2419,17 +2407,11 @@ export interface components {
         };
         UpdateReasonCodeRequest: {
             label: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            requiresPhoto?: boolean;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            requiresNote?: boolean;
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            sortOrder?: number;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            requiresPhoto: boolean;
+            requiresNote: boolean;
+            /** Format: int32 */
+            sortOrder: number;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2449,11 +2431,8 @@ export interface components {
             version?: number;
         };
         OrderItemRequest: {
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            seq?: number;
+            /** Format: int32 */
+            seq: number;
             sku?: string;
             name: string;
             unit: string;
@@ -2462,11 +2441,8 @@ export interface components {
             volumeM3?: number;
         };
         OrderPointRequest: {
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            seq?: number;
+            /** Format: int32 */
+            seq: number;
             /** @enum {string} */
             type: "PICKUP" | "DELIVERY";
             /** Format: uuid */
@@ -2511,11 +2487,8 @@ export interface components {
             items?: components["schemas"]["OrderItemRequest"][];
             reasonCode?: string;
             reasonNote?: string;
-            /**
-             * Format: int64
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            version?: number;
+            /** Format: int64 */
+            version: number;
         };
         OrderDetailView: {
             order?: components["schemas"]["OrderSummaryView"];
@@ -2621,16 +2594,10 @@ export interface components {
             partyId?: string;
             name?: string;
             addressText?: string;
-            /**
-             * Format: double
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            lat?: number;
-            /**
-             * Format: double
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            lng?: number;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
             /** Format: int32 */
             geofenceRadiusM?: number;
             receivingHoursJson?: string;
@@ -2638,8 +2605,7 @@ export interface components {
             contactPhone?: string;
             accessNote?: string;
             geocodeProvider?: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2677,8 +2643,7 @@ export interface components {
             statusNote?: string;
             /** Format: uuid */
             defaultVehicleId?: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2742,8 +2707,7 @@ export interface components {
             /** @enum {string} */
             licenseScheme?: "LEGACY_2017" | "LAW_2024";
             photoKeys?: string[];
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2755,33 +2719,20 @@ export interface components {
             contactPhone?: string;
             contactEmail?: string;
             billingAddressText?: string;
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            pickupMinPhotos?: number;
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            deliveryMinPhotos?: number;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            signatureRequired?: boolean;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            documentPhotoRequired?: boolean;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            recipientNameRequired?: boolean;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            paperworkRequired?: boolean;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            paperworkReturnRequired?: boolean;
+            /** Format: int32 */
+            pickupMinPhotos: number;
+            /** Format: int32 */
+            deliveryMinPhotos: number;
+            signatureRequired: boolean;
+            documentPhotoRequired: boolean;
+            recipientNameRequired: boolean;
+            paperworkRequired: boolean;
+            paperworkReturnRequired: boolean;
             palletReturnRequired?: boolean;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            noShare?: boolean;
+            noShare: boolean;
             /** Format: int32 */
             photoRetentionMonths?: number;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2819,8 +2770,7 @@ export interface components {
             kind: string;
             contactName?: string;
             contactPhone?: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2840,8 +2790,7 @@ export interface components {
             version?: number;
         };
         NotificationSettingsRequest: {
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            emailEnabled?: boolean;
+            emailEnabled: boolean;
             emails: string[];
             events: string[];
             /** Format: int64 */
@@ -2861,17 +2810,13 @@ export interface components {
             /** Format: date */
             validTo?: string;
             periodType?: string;
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            periodAnchorDay?: number;
+            /** Format: int32 */
+            periodAnchorDay: number;
             assignmentRule?: string;
             statementTemplate?: string;
             fileKeys?: string[];
             notes?: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2906,13 +2851,10 @@ export interface components {
         };
         UpdateComplianceDocumentTypeRequest: {
             name?: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            hasExpiry?: boolean;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            blocksAssignment?: boolean;
+            hasExpiry: boolean;
+            blocksAssignment: boolean;
             appliesToKinds?: string[];
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -2940,8 +2882,7 @@ export interface components {
             taxCode?: string;
             contactName?: string;
             contactPhone?: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            archived?: boolean;
+            archived: boolean;
             /** Format: int64 */
             version: number;
         };
@@ -3160,11 +3101,8 @@ export interface components {
         BackfillUploadRequest: {
             key: string;
             contentType: string;
-            /**
-             * Format: int64
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            contentLength?: number;
+            /** Format: int64 */
+            contentLength: number;
             sha256: string;
         };
         PresignedUpload: {
@@ -3368,25 +3306,17 @@ export interface components {
             version: number;
         };
         RecurringVersionRequest: {
-            /**
-             * Format: int64
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            version?: number;
+            /** Format: int64 */
+            version: number;
         };
         CreateReasonCodeRequest: {
             groupCode: string;
             code: string;
             label: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            requiresPhoto?: boolean;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            requiresNote?: boolean;
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            sortOrder?: number;
+            requiresPhoto: boolean;
+            requiresNote: boolean;
+            /** Format: int32 */
+            sortOrder: number;
         };
         PaperworkActionRequest: {
             /** Format: int64 */
@@ -3445,11 +3375,8 @@ export interface components {
         };
         OrderUploadRequest: {
             contentType: string;
-            /**
-             * Format: int64
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            contentLength?: number;
+            /** Format: int64 */
+            contentLength: number;
         };
         OrderUploadView: {
             key?: string;
@@ -3486,20 +3413,14 @@ export interface components {
             windowTo?: string;
             reasonCode?: string;
             reasonNote?: string;
-            /**
-             * Format: int64
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            version?: number;
+            /** Format: int64 */
+            version: number;
         };
         CancelOrderRequest: {
             reasonCode?: string;
             reasonNote?: string;
-            /**
-             * Format: int64
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            version?: number;
+            /** Format: int64 */
+            version: number;
         };
         NotificationView: {
             /** Format: uuid */
@@ -3524,16 +3445,10 @@ export interface components {
             partyId?: string;
             name?: string;
             addressText?: string;
-            /**
-             * Format: double
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            lat?: number;
-            /**
-             * Format: double
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            lng?: number;
+            /** Format: double */
+            lat: number;
+            /** Format: double */
+            lng: number;
             /** Format: int32 */
             geofenceRadiusM?: number;
             receivingHoursJson?: string;
@@ -3578,11 +3493,8 @@ export interface components {
         DriverUploadRequest: {
             key: string;
             contentType: string;
-            /**
-             * Format: int64
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            contentLength?: number;
+            /** Format: int64 */
+            contentLength: number;
             sha256: string;
         };
         PushSubscriptionRequest: {
@@ -3723,11 +3635,8 @@ export interface components {
             /** Format: date */
             validTo?: string;
             periodType?: string;
-            /**
-             * Format: int32
-             * @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.
-             */
-            periodAnchorDay?: number;
+            /** Format: int32 */
+            periodAnchorDay: number;
             assignmentRule?: string;
             statementTemplate?: string;
             fileKeys?: string[];
@@ -3738,10 +3647,8 @@ export interface components {
             /** @enum {string} */
             ownerType?: "VEHICLE" | "DRIVER";
             name?: string;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            hasExpiry?: boolean;
-            /** @description Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST. */
-            blocksAssignment?: boolean;
+            hasExpiry: boolean;
+            blocksAssignment: boolean;
             appliesToKinds?: string[];
         };
         CreateCarrierRequest: {

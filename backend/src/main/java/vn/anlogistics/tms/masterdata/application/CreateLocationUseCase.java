@@ -59,6 +59,7 @@ public class CreateLocationUseCase {
         var actorId = context.currentActor().map(Actor::userId).orElseThrow();
         var point = new LatLng(cmd.lat(), cmd.lng());
         LatLng.validateGeofenceRadius(cmd.geofenceRadiusM());
+        ReceivingHours.requireJson(cmd.receivingHoursJson());
 
         var now = clock.instant();
         var row = new LocationStore.LocationRow(

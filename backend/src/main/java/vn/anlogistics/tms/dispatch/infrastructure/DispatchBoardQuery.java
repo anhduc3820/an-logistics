@@ -48,7 +48,8 @@ public class DispatchBoardQuery {
                         where t.company_id = :companyId and t.status <> 'CANCELLED'
                           and ((t.planned_start_at < :to
                                 and coalesce(t.planned_end_at, t.planned_start_at) >= :from)
-                               or (t.status = 'DRAFT' and t.planned_start_at is null))
+                               or (t.status = 'DRAFT' and t.planned_start_at is null)
+                               or (t.status = 'IN_PROGRESS' and :today))
                         order by t.planned_start_at nulls last, t.code""";
 
     private final JdbcClient jdbc;
@@ -57,12 +58,17 @@ public class DispatchBoardQuery {
         this.jdbc = jdbc;
     }
 
-    /** Chuyến chưa huỷ có giờ dự kiến giao với {@code [from, to)}, kèm chuyến nháp chưa có giờ. */
-    public List<BoardTripRow> trips(UUID companyId, Instant from, Instant to) {
+    /**
+     * Chuyến chưa huỷ có giờ dự kiến giao với {@code [from, to)}, kèm chuyến nháp chưa có giờ.
+     *
+     * @param today đang xem hôm nay: kèm mọi chuyến đang chạy, kể cả đã quá giờ dự kiến (Đ-77)
+     */
+    public List<BoardTripRow> trips(UUID companyId, Instant from, Instant to, boolean today) {
         return jdbc.sql(TRIPS_SQL)
                 .param("companyId", companyId)
                 .param("from", Timestamp.from(from))
                 .param("to", Timestamp.from(to))
+                .param("today", today)
                 .query(DispatchBoardQuery::map)
                 .list();
     }

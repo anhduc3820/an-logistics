@@ -105,4 +105,15 @@ class DriverEventItemReaderTest {
         items.add(json.readValue(item, Object.class));
         return reader.read(items);
     }
+
+    /** Đ-77: PostgreSQL không lưu được U+0000; bỏ ký tự đó đi thay vì mất sự kiện (SOS, sự cố). */
+    @Test
+    void nulCharactersAreDroppedInsteadOfLosingTheEvent() {
+        var read = read("{\"eventId\": \"" + ID + "\", \"type\": \"SOS_RAISED\", " + TIME
+                + ", \"payload\": {\"note\": \"tai\\u0000 nạn\", \"list\": [\"a\\u0000\"]}}");
+
+        assertThat(read.valid().getFirst().payload())
+                .containsEntry("note", "tai nạn")
+                .containsEntry("list", List.of("a"));
+    }
 }
