@@ -3,13 +3,13 @@
 ## Metadata
 
 - ID: EP-015
-- Status: DRAFT
+- Status: VERIFIED
 - Created: 2026-12-22
-- Updated: 2026-12-22
+- Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-409, ENG-410, ENG-411, ENG-412, ENG-116, ENG-413)
-- Base commit: b7704bb
-- Verification: NOT_VERIFIED
-- Verified design: -
+- Base commit: c066c00
+- Verification: APPROVED_WITH_CONDITIONS
+- Verified design: 8097219325d4
 - Implementation: NOT_STARTED
 - Review: NOT_REVIEWED
 
@@ -32,16 +32,16 @@ Out of scope: charging rules and amounts.
 
 ## 3. Existing Implementation
 
-Taken from the source, not checked again during the import.
+Checked against the code of commit c066c00 on 2026-12-25.
 
 | Fact | Evidence | Label |
 | --- | --- | --- |
-| `RequestCorrectionUseCase` compares with the present value only. | ENG-409 | OBSERVED |
-| `CorrectionPolicy.java:180-182` gives every field except two a deviation of zero. | ENG-410 | OBSERVED |
-| The date filter in `TripStore` (line 171) uses `planned_start_at`, which can be empty. `CorrectionsPage.tsx:138-145` always sends a date. | ENG-411 | OBSERVED |
-| `StatementLineAssembler.java:162-172` copies the trip km to every line. | ENG-412 | OBSERVED |
-| `BillableFactsCalculator.java:142` uses `WAREHOUSE` as the default. | ENG-116 | OBSERVED |
-| Settings have no start date; the audit log records the change. | ENG-413 | OBSERVED |
+| `RequestCorrectionUseCase` compares with the present value only. | ENG-409; `RequestCorrectionUseCase.java:118` | VERIFIED |
+| `CorrectionPolicy.java:180-182` gives every field except two a deviation of zero. | ENG-410; `CorrectionPolicy.java:146` | VERIFIED |
+| The date filter in `TripStore` (line 171) uses `planned_start_at`, which can be empty. `CorrectionsPage.tsx:138-145` always sends a date. | ENG-411; `TripStore.java:169-173`, `CorrectionsPage.tsx:138-145` | VERIFIED |
+| `StatementLineAssembler.java:162-172` copies the trip km to every line. | ENG-412; `StatementLineAssembler.java:134-164` | VERIFIED |
+| `BillableFactsCalculator.java:142` uses `WAREHOUSE` as the default. | ENG-116; line read | VERIFIED |
+| Settings have no start date; the audit log records the change. | ENG-413; `SettingKey.java` | VERIFIED |
 
 ## 4. Gap Analysis
 
@@ -91,6 +91,9 @@ Tasks that the text mentions without a declared dependency:
 
 ### API changes
 
+- **EP-015-T01:** New response fields `baseValue` and `totalDeviationPct` of a correction (corrected: EP-015-V02).
+- **EP-015-T03:** New optional query parameter `code` on `GET /api/v1/trips` (corrected: EP-015-V03).
+- **EP-015-T04:** New response field with the number of orders in the trip summary of a line (corrected: EP-015-V05).
 - **EP-015-T06:** New response field `affectsBilling` in the settings list.
 
 ### Compatibility
@@ -119,13 +122,13 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-015-T01 · Measure corrections from the original value
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-409](../../improvement-plan/03-engineering-backlog.md#eng-409--measure-corrections-from-the-original-value) · Dispatch, settlement · size S · gate G2
 - Priority: P2
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicy.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/RequestCorrectionUseCase.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicyTest.java`, `frontend/apps/admin/src/features/corrections/CorrectionDialog.tsx`, `docs/02-nghiep-vu.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicy.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/RequestCorrectionUseCase.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicyTest.java`, `frontend/apps/admin/src/features/corrections/CorrectionDialog.tsx`, `docs/02-nghiep-vu.md`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/ApproveCorrectionUseCase.java`, `api/openapi.yaml`, `frontend/packages/api-client/src/generated/schema.d.ts`, `docs/04-api-su-kien.md`
 - Description: Several small corrections can change km or waiting time by any amount without approval.
-- Implementation: Base value: the value before the first correction of the same trip, stop and field since the last approved one. Take it from `dispatch.corrections`. Pass it to `CorrectionPolicy` as a separate argument, and show base and total deviation in the dialog.
+- Implementation: Base value: the value before the first correction of the same trip, stop and field since the last approved one. Take it from `dispatch.corrections`. Pass it to `CorrectionPolicy` as a separate argument, and show base and total deviation in the dialog. The base is per measure, not per field: driven km of the trip (`ODOMETER_START`, `ODOMETER_END`) and waiting time of the stop (`ARRIVED_AT`, `WORK_STARTED_AT`). Approved means `APPLIED` with `decided_by`; `PENDING` and `REJECTED` do not count. `ApproveCorrectionUseCase` uses the same method (corrected: EP-015-V01). The dialog reads `baseValue` and `totalDeviationPct` from the answer (corrected: EP-015-V02).
 - Tests: TC-409-U1, TC-409-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-015-T01-AC1: The unapproved total change of a field never exceeds `edit.approval_threshold_pct`
@@ -136,61 +139,61 @@ Tasks that the text mentions without a declared dependency:
 - Source: [ENG-410](../../improvement-plan/03-engineering-backlog.md#eng-410--approval-when-a-corrected-time-changes-the-business-date) · Dispatch, settlement · size S · gate G2
 - Priority: P2
 - Depends on: EP-015-T01
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicy.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicyTest.java`, `docs/02-nghiep-vu.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicy.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicyTest.java`, `docs/02-nghiep-vu.md`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/RequestCorrectionUseCase.java`
 - Description: One person can move an order into another period by changing its delivery time.
-- Implementation: For `DONE_AT` and `ARRIVED_AT` compare the business date (cutoff `business_day.cutoff_time`, Vietnam time) before and after. A different date needs approval, whatever the percentage. Update BR-22 first.
+- Implementation: For `DONE_AT` and `ARRIVED_AT` compare the business date (cutoff `business_day.cutoff_time`, Vietnam time) before and after. A different date needs approval, whatever the percentage. Update BR-22 first. The use case passes the cutoff; use `BusinessTime.businessDate`. Without an old value approval is needed (corrected: EP-015-V09).
 - Tests: TC-410-U1 (section 8)
 - Acceptance criteria:
   - [ ] EP-015-T02-AC1: No order changes its period through a correction without a second person
 
 ### EP-015-T03 · Find every completed trip on the correction page
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-411](../../improvement-plan/03-engineering-backlog.md#eng-411--find-every-completed-trip-on-the-correction-page) · Settlement · size S · gate G2
 - Priority: P2
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/ListTripsUseCase.java`, `frontend/apps/admin/src/features/corrections/CorrectionsPage.tsx`, `backend/src/test/java/vn/anlogistics/tms/dispatch/OutsourcedTripIT.java`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/ListTripsUseCase.java`, `frontend/apps/admin/src/features/corrections/CorrectionsPage.tsx`, `backend/src/test/java/vn/anlogistics/tms/dispatch/OutsourcedTripIT.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/web`, `frontend/apps/admin/src/features/corrections/vi.ts`, `api/openapi.yaml`, `frontend/packages/api-client/src/generated/schema.d.ts`, `docs/04-api-su-kien.md`
 - Description: Trips without a planned start, mostly outsourced ones, are missing on the correction page.
-- Implementation: Filter by `coalesce(planned_start_at, started_at, created_at)`. Add a search by trip code to the page. Sort by the same expression.
+- Implementation: Filter by `coalesce(planned_start_at, started_at, created_at)`. Add a search by trip code to the page. Sort by the same expression. New optional parameter `code`; with it the date is not needed. Keep the overlap rule with `planned_end_at`, use one filter for list and count, and show the same expression in the date column (corrected: EP-015-V03).
 - Tests: TC-411-U1, TC-411-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-015-T03-AC1: Every completed trip of an open period can be found on the page
 
 ### EP-015-T04 · Say that trip km is shared between orders
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-412](../../improvement-plan/03-engineering-backlog.md#eng-412--say-that-trip-km-is-shared-between-orders) · Settlement · size S · gate G2
 - Priority: P3
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/settlement/domain/StatementLineAssembler.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/StatementCells.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/application/StatementExcelWriter.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/application/StatementPdfWriter.java`, `frontend/apps/admin/src/features/settlement/LinesTable.tsx`, `backend/src/test/java/vn/anlogistics/tms/settlement/domain/StatementTemplateTest.java`
+- Files: `backend/src/main/java/vn/anlogistics/tms/settlement/domain/StatementLineAssembler.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/StatementCells.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/application/StatementExcelWriter.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/application/StatementPdfWriter.java`, `frontend/apps/admin/src/features/settlement/LinesTable.tsx`, `backend/src/test/java/vn/anlogistics/tms/settlement/domain/StatementTemplateTest.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/StatementLineData.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/VersionDiff.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/ByOrderTemplate.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/application/SettlementLineMaterializer.java`, `api/openapi.yaml`, `frontend/packages/api-client/src/generated/schema.d.ts`
 - Description: Each order line shows the km of the whole trip. A reader may add them up.
-- Implementation: Rename the column to "Km chuyến (chung)" in the page, Excel and PDF, and add the number of orders on the trip. Do not divide km until DEC-13 gives a rule.
+- Implementation: Rename the column to "Km chuyến (chung)" in the page, Excel and PDF, and add the number of orders on the trip. Do not divide km until DEC-13 gives a rule. The number of orders belongs to the trip summary (corrected: EP-015-V05). In `VersionDiff` a value missing in the closed version counts as equal (corrected: EP-015-V04).
 - Tests: TC-412-U1 (section 8)
 - Acceptance criteria:
   - [ ] EP-015-T04-AC1: No total row adds shared km
 
 ### EP-015-T05 · Keep a missing loading party empty
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-116](../../improvement-plan/03-engineering-backlog.md#eng-116--keep-a-missing-loading-party-empty) · Execution, settlement · size S · gate G2
 - Priority: P2
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/execution/domain/BillableFactsCalculator.java`, `backend/src/test/java/vn/anlogistics/tms/execution/domain/BillableFactsCalculatorTest.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/StatementLineAssembler.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/StatementCells.java`, `frontend/apps/admin/src/features/settlement/LinesTable.tsx`
+- Files: `backend/src/main/java/vn/anlogistics/tms/execution/domain/BillableFactsCalculator.java`, `backend/src/test/java/vn/anlogistics/tms/execution/domain/BillableFactsCalculatorTest.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/StatementLineAssembler.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/StatementCells.java`, `frontend/apps/admin/src/features/settlement/LinesTable.tsx`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/ByOrderTemplate.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/domain/ByStopTemplate.java`, `docs/dinh-chinh-dac-ta.md`
 - Description: If the driver gives no answer, the statement claims that the warehouse loaded the goods.
-- Implementation: Produce no `HANDLED_BY` fact when the value is missing, and set the flag that marks a missing fact. Show "not recorded" in the statement and its exports. Check how `ByOrderTemplate` and `ByStopTemplate` print an empty value.
+- Implementation: Produce no `HANDLED_BY` fact when the value is missing. Set the flag that marks a missing fact only for a stop with a task `DONE` or `DONE_WITH_ISSUES`; a stop with only failed or skipped tasks gets neither fact nor flag (owner, 2026-12-25; corrected: EP-015-V06). Change Đ-48 item 3 with a new Đ entry in the same PR. Show "not recorded" in the statement and its exports. Check how `ByOrderTemplate` and `ByStopTemplate` print an empty value. Use a new flag `handled_by_missing` (corrected: EP-015-V07).
 - Tests: TC-116-U1, TC-116-U2 (section 8)
 - Acceptance criteria:
   - [ ] EP-015-T05-AC1: No statement shows a loading party that nobody entered
 
 ### EP-015-T06 · Warn when a billing setting changes in an open period
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-413](../../improvement-plan/03-engineering-backlog.md#eng-413--warn-when-a-billing-setting-changes-in-an-open-period) · Settings, settlement · size S · gate G4
 - Priority: P3
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/settings/SettingKey.java`, `frontend/apps/admin/src/features/platform/SettingsPage.tsx`, `frontend/apps/admin/src/features/platform/settingsAudit.test.tsx`, `docs/02-nghiep-vu.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/settings/SettingKey.java`, `frontend/apps/admin/src/features/platform/SettingsPage.tsx`, `frontend/apps/admin/src/features/platform/settingsAudit.test.tsx`, `docs/02-nghiep-vu.md`, `api/openapi.yaml`, `frontend/packages/api-client/src/generated/schema.d.ts`, `docs/04-api-su-kien.md`
 - Description: A change of the cutoff or of a threshold affects open periods without anyone noticing.
-- Implementation: Mark the keys that affect billing in `SettingKey` (`business_day.cutoff_time`, period defaults, approval threshold, odometer deviation). The settings page shows "affects all open periods" and asks for a confirmation. No start dates in this phase.
+- Implementation: Mark the keys that affect billing in `SettingKey` (`business_day.cutoff_time`, period defaults, approval threshold, odometer deviation). The settings page shows "affects all open periods" and asks for a confirmation. No start dates in this phase. Not marked: `statement.photo_link_days`, which changes no amount (corrected: EP-015-V08).
 - Tests: TC-413-U1 (section 8)
 - Acceptance criteria:
   - [ ] EP-015-T06-AC1: Every key used by `settlement` or by the billable facts is marked
@@ -201,13 +204,13 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | Scenario | Level | Task | Runs |
 | --- | --- | --- | --- |
-| `TC-409-U1` `BR22`: two edits of 9% each, the second needs approval; after an approval the base is new; change back to the base needs none | unit | EP-015-T01 | here |
+| `TC-409-U1` `BR22`: two edits of 9% each, the second needs approval, also when they are on odometer start and end or on arrival and work start; after an approval the base is new; change back to the base needs none | unit | EP-015-T01 | here |
 | `TC-409-I1` Two parallel edits; the second one sees the first | integration | EP-015-T01 | CI |
 | `TC-410-U1` `BR22`: same date applies at once; 1 December to 30 November needs approval; both sides of the cutoff | unit | EP-015-T02 | here |
 | `TC-411-U1` Component test for the search | unit | EP-015-T03 | here |
 | `TC-411-I1` Outsourced trip without a planned start appears on the day it started | integration | EP-015-T03 | CI |
-| `TC-412-U1` Two orders on one trip: same km, number of orders 2 | unit | EP-015-T04 | here |
-| `TC-116-U1` Missing value gives no fact; each given value gives its fact | unit | EP-015-T05 | here |
+| `TC-412-U1` Two orders on one trip: same km, number of orders 2; a line closed before the release gives no discrepancy | unit | EP-015-T04 | here |
+| `TC-116-U1` Missing value gives no fact, with the flag only where goods were handled; each given value gives its fact | unit | EP-015-T05 | here |
 | `TC-116-U2` Both templates print the text for a missing value | unit | EP-015-T05 | here |
 | `TC-413-U1` The warning appears for marked keys only | unit | EP-015-T06 | here |
 
@@ -215,14 +218,16 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | Item | Label | Effect if wrong | Answer needed from |
 | --- | --- | --- | --- |
-| The facts in section 3 are still true in the current code | NEEDS_VERIFICATION | The design may not fit | `/verify-plan` |
+| The facts in section 3 are true for commit c066c00 | VERIFIED | - | - |
+| A stop with only failed or skipped tasks has no loading party and no warning | VERIFIED | - | Owner, 2026-12-25 (EP-015-V06) |
+| The customer template accepts the heading "Km chuyến (chung)" | ASSUMED | Heading must change back | Accountant |
 
 ## 10. Implementation Progress
 
 - Branch: -
 - Changed files: -
 - Blockers: -
-- Next action: Run `/verify-plan EP-015`
+- Next action: Run `/impl-plan EP-015`, starting with EP-015-T01; meet the conditions of the open findings in section 12
 
 ## 11. Test Evidence
 
@@ -233,6 +238,16 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
+| EP-015-V01 | MAJOR | FIXED | T01: a base per field leaves a gap, because two fields change the same km or waiting time; the base is now per measure |
+| EP-015-V02 | MAJOR | FIXED | T01: base and total deviation have no source in the API; response fields added |
+| EP-015-V03 | MAJOR | FIXED | T03: search by trip code needs a query parameter that does not exist |
+| EP-015-V04 | MAJOR | FIXED | T04: a new field in `StatementLineData` would show false discrepancies for lines closed before the release |
+| EP-015-V05 | MINOR | CLOSED | T04: "orders on the trip" is unclear when an order has several trips; it belongs to the trip, not to the line |
+| EP-015-V06 | MAJOR | FIXED | T05 contradicted Đ-48 item 3; the owner decided on 2026-12-25: such stops keep the loading party empty |
+| EP-015-V07 | MINOR | CLOSED | T05: no existing flag fits; reusing `distance_unavailable` would print a wrong text |
+| EP-015-V08 | MINOR | CLOSED | T06: `statement.photo_link_days` is used by settlement but changes no amount; exception written down |
+| EP-015-V09 | MINOR | CLOSED | T02: the rule needs the cutoff setting, so `RequestCorrectionUseCase` changes too; empty old value defined |
+| EP-015-V10 | MINOR | CLOSED | Files lists missed migrations, `api/openapi.yaml`, the generated client or specification tabs; added |
 
 ## 13. Final Acceptance
 

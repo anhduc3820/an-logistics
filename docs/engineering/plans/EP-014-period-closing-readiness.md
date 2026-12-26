@@ -3,13 +3,13 @@
 ## Metadata
 
 - ID: EP-014
-- Status: DRAFT
+- Status: VERIFIED
 - Created: 2026-12-22
-- Updated: 2026-12-22
+- Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-403, ENG-404, ENG-405, ENG-406, ENG-407)
-- Base commit: b7704bb
-- Verification: NOT_VERIFIED
-- Verified design: -
+- Base commit: c066c00
+- Verification: APPROVED_WITH_CONDITIONS
+- Verified design: df94bbdc304c
 - Implementation: NOT_STARTED
 - Review: NOT_REVIEWED
 
@@ -31,15 +31,15 @@ Out of scope: amounts, and work that is finished after closing.
 
 ## 3. Existing Implementation
 
-Taken from the source, not checked again during the import.
+Checked against the code of commit c066c00 on 2026-12-25.
 
 | Fact | Evidence | Label |
 | --- | --- | --- |
-| `CorrectionRequested` and `CorrectionApplied` exist; no event tells about a rejection. `CorrectionPolicy.assertCanDecide` (`CorrectionPolicy.java:89-100`) blocks both decisions in a locked period. | ENG-403 | OBSERVED |
-| `ClosePeriodUseCase` checks version and state only. | ENG-404 | OBSERVED |
-| `ClosePeriodBody` contains only `version`. | ENG-405 | OBSERVED |
-| `PeriodDialogs.tsx` asks for a simple confirmation. | ENG-406 | OBSERVED |
-| Settlement does not follow the order status after `OrderCompleted`. `DataAnomalyDetected` goes to `dispatch` only. | ENG-407 | OBSERVED |
+| `CorrectionRequested` and `CorrectionApplied` exist; no event tells about a rejection. `CorrectionPolicy.assertCanDecide` (`CorrectionPolicy.java:89-100`) blocks both decisions in a locked period. | ENG-403; `CorrectionPolicy.java:89`, `RejectCorrectionUseCase.java:81` | VERIFIED |
+| `ClosePeriodUseCase` checks version and state only. | ENG-404; `ClosePeriodUseCase.java:66-69` | VERIFIED |
+| `ClosePeriodBody` contains only `version`. | ENG-405; `SettlementController.java:56` | VERIFIED |
+| `PeriodDrawer.tsx` asks for a simple confirmation (corrected: EP-014-V04). | ENG-406; `PeriodDrawer.tsx:94-105` | VERIFIED |
+| Settlement does not follow the order status after `OrderCompleted`. `DataAnomalyDetected` goes to `dispatch` only. | ENG-407; `DataAnomalyListener.java:43` is the only listener | VERIFIED |
 
 ## 4. Gap Analysis
 
@@ -55,7 +55,7 @@ Taken from the source, not checked again during the import.
 
 Settlement learns about pending corrections. A readiness report lists blockers and warnings. Closing demands acknowledgement, and the office gets the dialog for it.
 
-- **Needs these plans first:** EP-013 (EP-013-T04)
+- **Needs these plans first:** EP-013 (EP-013-T04); EP-022 (EP-022-T02) before EP-014-T03 (corrected: EP-014-V01)
 - **Why these tasks belong together:** One workflow of the accountant. The server rule and the dialog must be released together.
 
 Decisions that apply:
@@ -121,13 +121,13 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-014-T01 · Track pending corrections in settlement; allow rejection after closing
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-403](../../improvement-plan/03-engineering-backlog.md#eng-403--track-pending-corrections-in-settlement-allow-rejection-after-closing) · Settlement, dispatch · size M · gate G2
 - Priority: P1
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicy.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/RejectCorrectionUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/dispatch`, `backend/src/main/java/vn/anlogistics/tms/settlement/infrastructure/StatementStore.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/application/FactsListener.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicyTest.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/CorrectionIT.java`, `docs/02-nghiep-vu.md`, `docs/04-api-su-kien.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicy.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/RejectCorrectionUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/dispatch`, `backend/src/main/java/vn/anlogistics/tms/settlement/infrastructure/StatementStore.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/application/FactsListener.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/domain/CorrectionPolicyTest.java`, `backend/src/test/java/vn/anlogistics/tms/dispatch/CorrectionIT.java`, `docs/02-nghiep-vu.md`, `docs/04-api-su-kien.md`, `backend/src/main/resources/db/migration`, `api/openapi.yaml`, `docs/03-co-so-du-lieu.md`, `docs/dinh-chinh-dac-ta.md`
 - Description: Settlement does not know about pending corrections, and after closing they can neither be approved nor rejected.
-- Implementation: New event `CorrectionRejected`. Table `settlement.pending_corrections` (`correction_id` as key, `company_id`, `trip_id`, `field`, `requested_at`, `state`), maintained from the three events in any order. Split the policy: approval stays blocked in a closed period, rejection is allowed.
+- Implementation: New event `CorrectionRejected`. Table `settlement.pending_corrections` (`correction_id` as key, `company_id`, `trip_id`, `field`, `requested_at`, `state`), maintained from the three events in any order. Split the policy: approval stays blocked in a closed period, rejection is allowed. `requested_at` may be empty, states are `PENDING`, `APPLIED`, `REJECTED`: a correction below the threshold sends only `CorrectionApplied` (corrected: EP-014-V05).
 - Tests: TC-403-U1, TC-403-I1, TC-403-I2 (section 8)
 - Acceptance criteria:
   - [ ] EP-014-T01-AC1: No correction can stay pending for ever
@@ -138,9 +138,9 @@ Tasks that the text mentions without a declared dependency:
 - Source: [ENG-404](../../improvement-plan/03-engineering-backlog.md#eng-404--readiness-report-for-a-period) · Settlement · size M · gate G2
 - Priority: P1
 - Depends on: EP-013-T04, EP-014-T01
-- Files: `backend/src/main/java/vn/anlogistics/tms/settlement/domain/SettlementPeriodPolicy.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/application/ClosePeriodUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/shared/application/EventRepublisher.java`, `backend/src/test/java/vn/anlogistics/tms/settlement/domain/SettlementPeriodDomainTest.java`, `docs/02-nghiep-vu.md`, `docs/04-api-su-kien.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/settlement/domain/SettlementPeriodPolicy.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/application/ClosePeriodUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/shared/application/EventRepublisher.java`, `backend/src/test/java/vn/anlogistics/tms/settlement/domain/SettlementPeriodDomainTest.java`, `docs/02-nghiep-vu.md`, `docs/04-api-su-kien.md`, `backend/src/main/java/vn/anlogistics/tms/settlement/web`, `api/openapi.yaml`, `frontend/packages/api-client/src/generated/schema.d.ts`, `backend/src/test/java/vn/anlogistics/tms/settlement/SettlementCloseReopenIT.java`
 - Description: The accountant cannot see what is unfinished in a period.
-- Implementation: Domain class `PeriodReadiness` with a list of findings: code, severity (`BLOCKER`, `WARNING`), count, example orders. Findings in this task: settlement events not yet processed (blocker; count unfinished publications for settlement listeners through a small service in `shared`), pending corrections, open discrepancies, lines without a completed trip snapshot, missing paperwork, missing loading party, period end in the future. Read endpoint for the page.
+- Implementation: Domain class `PeriodReadiness` with a list of findings: code, severity (`BLOCKER`, `WARNING`), count, example orders. Findings in this task: settlement events not yet processed (blocker; count unfinished publications for settlement listeners through a small service in `shared`), pending corrections, open discrepancies, lines without a completed trip snapshot, missing paperwork, missing loading party, period end in the future. Read endpoint for the page. The missing loading party appears only after EP-015-T05 (corrected: EP-014-V03). Unprocessed events are counted over all companies, because `event_publication` has no company; return the count only.
 - Tests: TC-404-U1, TC-404-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-014-T02-AC1: A clean period gives an empty list
@@ -151,10 +151,10 @@ Tasks that the text mentions without a declared dependency:
 - Status: PENDING
 - Source: [ENG-405](../../improvement-plan/03-engineering-backlog.md#eng-405--closing-requires-acknowledgement-of-the-findings) · Settlement · size S · gate G2
 - Priority: P1
-- Depends on: EP-014-T02
-- Files: `backend/src/main/java/vn/anlogistics/tms/settlement/application/ClosePeriodUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/web`, `backend/src/test/java/vn/anlogistics/tms/settlement/SettlementCloseReopenIT.java`, `docs/02-nghiep-vu.md`
+- Depends on: EP-014-T02, EP-022-T02
+- Files: `backend/src/main/java/vn/anlogistics/tms/settlement/application/ClosePeriodUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/web`, `backend/src/test/java/vn/anlogistics/tms/settlement/SettlementCloseReopenIT.java`, `docs/02-nghiep-vu.md`, `backend/src/main/java/vn/anlogistics/tms/shared/ErrorCode.java`, `api/openapi.yaml`, `frontend/packages/api-client/src/generated/schema.d.ts`, `docs/04-api-su-kien.md`
 - Description: Closing succeeds silently although work is unfinished.
-- Implementation: Calculate the readiness inside the closing transaction, after `lockCompany`. Blockers give 422. Warnings that are not in `acknowledgedWarnings` give 409 `WARNINGS_NOT_ACKNOWLEDGED`, as in the assignment. Store the acknowledged codes and counts in the audit entry.
+- Implementation: Calculate the readiness inside the closing transaction, after `lockCompany`. Blockers give 422. Warnings that are not in `acknowledgedWarnings` give 409 `WARNINGS_NOT_ACKNOWLEDGED`, as in the assignment. Store the acknowledged codes and counts in the audit entry. The 422 uses the new code `PERIOD_NOT_READY` (corrected: EP-014-V06).
 - Tests: TC-405-U1, TC-405-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-014-T03-AC1: No period with findings closes without a recorded acknowledgement
@@ -165,9 +165,9 @@ Tasks that the text mentions without a declared dependency:
 - Source: [ENG-406](../../improvement-plan/03-engineering-backlog.md#eng-406--closing-dialog-in-the-office) · Settlement · size S · gate G2
 - Priority: P1
 - Depends on: EP-014-T02
-- Files: `frontend/apps/admin/src/features/settlement/PeriodDialogs.tsx`, `frontend/apps/admin/src/features/settlement/settlement.test.tsx`, `frontend/apps/admin/src/features/settlement/vi.ts`, `docs/huong-dan/ke-toan.md`
+- Files: `frontend/apps/admin/src/features/settlement/PeriodDialogs.tsx`, `frontend/apps/admin/src/features/settlement/settlement.test.tsx`, `frontend/apps/admin/src/features/settlement/vi.ts`, `docs/huong-dan/ke-toan.md`, `frontend/apps/admin/src/features/settlement/PeriodDrawer.tsx`, `frontend/e2e/settlement.spec.ts`
 - Description: The accountant needs the findings on the screen, with links.
-- Implementation: Load the readiness when the dialog opens. Show blockers and warnings in two groups with links to the orders. One checkbox per warning. Send the acknowledged codes, and reload the list after a 409.
+- Implementation: Load the readiness when the dialog opens. Show blockers and warnings in two groups with links to the orders. One checkbox per warning. Send the acknowledged codes, and reload the list after a 409. The present confirmation is in `PeriodDrawer.tsx`: two clicks for a clean period (corrected: EP-014-V04).
 - Tests: TC-406-U1, TC-406-E1 (section 8)
 - Acceptance criteria:
   - [ ] EP-014-T04-AC1: A clean period closes with the same number of clicks as today
@@ -178,9 +178,9 @@ Tasks that the text mentions without a declared dependency:
 - Source: [ENG-407](../../improvement-plan/03-engineering-backlog.md#eng-407--readiness-unfinished-redeliveries-and-data-anomalies) · Settlement · size M · gate G2
 - Priority: P2
 - Depends on: EP-014-T02
-- Files: `backend/src/main/java/vn/anlogistics/tms/settlement/application/OrderLineListener.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/infrastructure/StatementStore.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/order/OrderStatusChanged.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/execution/DataAnomalyDetected.java`, `backend/src/test/java/vn/anlogistics/tms/settlement/StatementLineIT.java`, `docs/04-api-su-kien.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/settlement/application/OrderLineListener.java`, `backend/src/main/java/vn/anlogistics/tms/settlement/infrastructure/StatementStore.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/order/OrderStatusChanged.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/execution/DataAnomalyDetected.java`, `backend/src/test/java/vn/anlogistics/tms/settlement/StatementLineIT.java`, `docs/04-api-su-kien.md`, `backend/src/main/resources/db/migration`, `docs/03-co-so-du-lieu.md`
 - Description: An order in this period can have a new delivery attempt under way, and some times come from a phone with a wrong clock. Both should be known before closing.
-- Implementation: Keep `current_status` and `current_status_at` per order from `OrderStatusChanged` (newer event wins), and anomaly codes per trip from `DataAnomalyDetected`. Two more findings: orders with a line in this period whose present status is not final; lines whose trip has anomalies.
+- Implementation: Keep `current_status` and `current_status_at` per order from `OrderStatusChanged` (newer event wins), and anomaly codes per trip from `DataAnomalyDetected`. Two more findings: orders with a line in this period whose present status is not final; lines whose trip has anomalies. Final states are `DONE`, `DONE_WITH_ISSUES`, `FAILED`, `CANCELLED`. `DataAnomalyDetected.tripId` can be empty: ignore those.
 - Tests: TC-407-U1, TC-407-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-014-T05-AC1: A period with a redelivery under way cannot be closed without acknowledgement
@@ -207,7 +207,8 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | Item | Label | Effect if wrong | Answer needed from |
 | --- | --- | --- | --- |
-| The facts in section 3 are still true in the current code | NEEDS_VERIFICATION | The design may not fit | `/verify-plan` |
+| The facts in section 3 are true for commit c066c00 | VERIFIED | - | - |
+| EP-014-T02-AC2 does not apply to unprocessed events (count) and to the period end (date) | VERIFIED | - | Owner, 2026-12-25 (EP-014-V02) |
 | ENG-405 and ENG-406 go out in the same release | ASSUMED | The old screen cannot confirm warnings, so nobody could close a period | Release order |
 
 ## 10. Implementation Progress
@@ -215,7 +216,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: -
 - Changed files: -
 - Blockers: -
-- Next action: Run `/verify-plan EP-014`
+- Next action: Run `/impl-plan EP-014`, starting with EP-014-T01; meet the conditions of the open findings in section 12
 
 ## 11. Test Evidence
 
@@ -226,6 +227,13 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
+| EP-014-V01 | MAJOR | FIXED | An event that used up its retries would block closing of every period for ever; T03 now waits for the replay of EP-022-T02 |
+| EP-014-V02 | MAJOR | FIXED | T02-AC2: the owner confirmed on 2026-12-25 that unprocessed events show a count and the period end shows a date; every other finding names an order |
+| EP-014-V03 | MAJOR | FIXED | The finding "missing loading party" can never appear until EP-015-T05, because the calculator writes `WAREHOUSE` |
+| EP-014-V04 | MINOR | CLOSED | The closing confirmation is in `PeriodDrawer.tsx`, not in `PeriodDialogs.tsx` |
+| EP-014-V05 | MINOR | CLOSED | T01: `CorrectionApplied` also comes for corrections that never were pending; empty `requested_at` and the states defined |
+| EP-014-V06 | MINOR | CLOSED | T03: the 422 answer had no error code |
+| EP-014-V07 | MINOR | CLOSED | Files lists missed migrations, `api/openapi.yaml`, the generated client or specification tabs; added |
 
 ## 13. Final Acceptance
 

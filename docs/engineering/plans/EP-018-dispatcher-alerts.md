@@ -3,13 +3,13 @@
 ## Metadata
 
 - ID: EP-018
-- Status: DRAFT
+- Status: VERIFIED
 - Created: 2026-12-22
-- Updated: 2026-12-22
+- Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-302, ENG-303, ENG-304, ENG-112)
-- Base commit: b7704bb
-- Verification: NOT_VERIFIED
-- Verified design: -
+- Base commit: c066c00
+- Verification: APPROVED_WITH_CONDITIONS
+- Verified design: 9941021506e5
 - Implementation: NOT_STARTED
 - Review: NOT_REVIEWED
 
@@ -30,14 +30,14 @@ Out of scope: forecast of arrival times and automatic new planning.
 
 ## 3. Existing Implementation
 
-Taken from the source, not checked again during the import.
+Checked against the code of commit c066c00 on 2026-12-25.
 
 | Fact | Evidence | Label |
 | --- | --- | --- |
-| `UnseenTripJob` and `WorkItemStore.java:138-145` cover `first_seen_at is null` only. | ENG-302 | OBSERVED |
-| Points have `window_from` and `window_to`; no job looks at them. | ENG-303 | OBSERVED |
-| `UpdateDriverUseCase.java:47-74` and `UpdateUserUseCase.java:153-155` change the state without an event. | ENG-304 | OBSERVED |
-| Only `dispatch` may write `dispatch.work_items`, and `reporting` publishes no event today. | ENG-112 | OBSERVED |
+| `UnseenTripJob` and `WorkItemStore.java:138-145` cover `first_seen_at is null` only. | ENG-302; `WorkItemStore.java:148` | VERIFIED |
+| Points have `window_from` and `window_to`; no job looks at them. | ENG-303; no job in `dispatch` reads them | VERIFIED |
+| `UpdateDriverUseCase.java:47-74` and `UpdateUserUseCase.java:153-155` change the state without an event. | ENG-304; `UpdateDriverUseCase.java:63`, `UpdateUserUseCase.java:103` | VERIFIED |
+| Only `dispatch` may write `dispatch.work_items`, and `reporting` publishes no event today. | ENG-112; `shared/events` has no `reporting` package | VERIFIED |
 
 ## 4. Gap Analysis
 
@@ -80,7 +80,7 @@ Tasks that the text mentions without a declared dependency:
 ### Database changes
 
 - **EP-018-T01:** Extend the CHECK on `dispatch.work_items.type` with `TRIP_NOT_ACCEPTED` and `TRIP_NOT_STARTED` (drop and add the constraint in one migration; the table is small). Partial unique index on `(trip_id, type) where status <> 'CLOSED'` for these two types. The previous app version still works, because it writes only old values.
-- **EP-018-T02:** Work item type `STOP_LATE` as in ENG-302. Nullable column for the window on `dispatch.stop_tasks` if needed; no backfill, old trips give no alert.
+- **EP-018-T02:** Work item type `STOP_LATE` as in ENG-302. No column for the window (corrected: EP-018-V04).
 - **EP-018-T03:** Work item type `DRIVER_UNAVAILABLE` as in ENG-302.
 
 ### API changes
@@ -112,13 +112,13 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-018-T01 · Alert for trips that are not accepted or not started
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-302](../../improvement-plan/03-engineering-backlog.md#eng-302--alert-for-trips-that-are-not-accepted-or-not-started) · Dispatch · size M · gate G3
 - Priority: P2
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/UnseenTripJob.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `backend/src/main/java/vn/anlogistics/tms/settings/SettingKey.java`, `frontend/apps/admin/src/features/dispatch/workItemText.ts`, `docs/02-nghiep-vu.md`, `docs/dinh-chinh-dac-ta.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/UnseenTripJob.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `backend/src/main/java/vn/anlogistics/tms/settings/SettingKey.java`, `frontend/apps/admin/src/features/dispatch/workItemText.ts`, `docs/02-nghiep-vu.md`, `docs/dinh-chinh-dac-ta.md`, `backend/src/main/resources/db/migration`, `backend/src/main/resources/db/migration/R__zz_settings_defaults.sql`, `docs/03-co-so-du-lieu.md`, `docs/01-kien-truc.md`
 - Description: The office is told only when a trip is not opened, not when it is opened but not accepted, or accepted but not started.
-- Implementation: Two new settings in minutes before the planned start: `dispatch.not_accepted_alert_min` (default 60) and, after the planned start, `dispatch.not_started_alert_min` (default 15). A new job in the style of `UnseenTripJob` opens one work item per trip and type. Close the item automatically when the trip is accepted, started, recalled or cancelled.
+- Implementation: Two new settings in minutes before the planned start: `dispatch.not_accepted_alert_min` (default 60) and, after the planned start, `dispatch.not_started_alert_min` (default 15). A new job in the style of `UnseenTripJob` opens one work item per trip and type. Close the item automatically when the trip is accepted, started, recalled or cancelled. Open an item only if none of the type exists since `dispatched_at`, whatever its status, as `findUnseenTrips` does (corrected: EP-018-V01). Close by trip and type, never by source reference alone (corrected: EP-018-V02). Count from the later of the configured time and dispatch plus the unseen limit; no `TRIP_NOT_ACCEPTED` while `TRIP_UNSEEN` is open (corrected: EP-018-V03). `SettingKey` and Đ-12 state the number of keys: update it.
 - Tests: TC-302-U1, TC-302-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-018-T01-AC1: A trip that is not accepted at the configured time has exactly one open work item
@@ -129,35 +129,35 @@ Tasks that the text mentions without a declared dependency:
 - Source: [ENG-303](../../improvement-plan/03-engineering-backlog.md#eng-303--alert-for-stops-that-will-miss-their-time-window) · Dispatch · size M · gate G4
 - Priority: P3
 - Depends on: EP-018-T01
-- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/UnseenTripJob.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/TripPlanning.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`, `backend/src/main/java/vn/anlogistics/tms/settings/SettingKey.java`, `docs/02-nghiep-vu.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/application/UnseenTripJob.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/TripPlanning.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`, `backend/src/main/java/vn/anlogistics/tms/settings/SettingKey.java`, `docs/02-nghiep-vu.md`, `backend/src/main/resources/db/migration`, `backend/src/main/java/vn/anlogistics/tms/order/OrderApi.java`, `backend/src/main/resources/db/migration/R__zz_settings_defaults.sql`, `docs/dinh-chinh-dac-ta.md`
 - Description: The office learns about a late delivery only when the customer calls.
-- Implementation: Simple rule without a route forecast: the end of the window is less than `dispatch.late_alert_min` (default 30) away, and the stop has no arrival. One work item per stop, closed on arrival. Copy the window to the stop task during planning if `dispatch` does not hold it yet, as ADR-22 requires.
+- Implementation: Simple rule without a route forecast: the end of the window is less than `dispatch.late_alert_min` (default 30) away, and the stop has no arrival. One work item per stop, closed on arrival. Read the window through `OrderApi`, which `dispatch` may call (corrected: EP-018-V04).
 - Tests: TC-303-U1, TC-303-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-018-T02-AC1: On past data of one pilot week the alert is useful in the dispatcher's judgement, otherwise it is switched off by setting
 
 ### EP-018-T03 · Tell the office when a driver with open trips is suspended
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-304](../../improvement-plan/03-engineering-backlog.md#eng-304--tell-the-office-when-a-driver-with-open-trips-is-suspended) · Fleet, identity, dispatch · size M · gate G3
 - Priority: P2
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/fleet/application/UpdateDriverUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/identity/application/UpdateUserUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/fleet`, `backend/src/main/java/vn/anlogistics/tms/shared/events/identity`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `docs/04-api-su-kien.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/fleet/application/UpdateDriverUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/identity/application/UpdateUserUseCase.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/fleet`, `backend/src/main/java/vn/anlogistics/tms/shared/events/identity`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `docs/04-api-su-kien.md`, `backend/src/main/resources/db/migration`, `frontend/apps/admin/src/features/fleet/DriversPage.tsx`, `frontend/apps/admin/src/features/platform/UsersPage.tsx`, `docs/02-nghiep-vu.md`, `docs/03-co-so-du-lieu.md`
 - Description: A driver or an account can be disabled during a trip. The trip then has no working driver, and nobody is told.
-- Implementation: Events `shared.events.fleet.DriverAvailabilityChanged` and `shared.events.identity.UserDisabled`, published only on a real change. `dispatch` opens one work item per open trip of that driver. The office can still save the change; show a warning in the form after saving.
+- Implementation: Events `shared.events.fleet.DriverAvailabilityChanged` and `shared.events.identity.UserDisabled`, published only on a real change. `dispatch` opens one work item per open trip of that driver. The office can still save the change; show a warning in the form after saving. Open trip: not `COMPLETED` and not `CANCELLED`, with this driver. One item per trip; reactivation closes nothing; an archived driver counts as unavailable. The warning in the form is a fixed text (corrected: EP-018-V08).
 - Tests: TC-304-U1, TC-304-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-018-T03-AC1: No open trip belongs to a disabled driver without an open work item
 
 ### EP-018-T04 · Open a work item for each inconsistency
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-112](../../improvement-plan/03-engineering-backlog.md#eng-112--open-a-work-item-for-each-inconsistency) · Dispatch, operations · size S · gate G3
 - Priority: P2
 - Depends on: EP-006-T05
-- Files: `backend/src/main/java/vn/anlogistics/tms/shared/events`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/DataAnomalyListener.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `docs/01-kien-truc.md`, `docs/04-api-su-kien.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/shared/events`, `backend/src/main/java/vn/anlogistics/tms/dispatch/application/DataAnomalyListener.java`, `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/WorkItemStore.java`, `docs/01-kien-truc.md`, `docs/04-api-su-kien.md`, `backend/src/main/java/vn/anlogistics/tms/reporting/application/ConsistencyCheckJob.java`, `backend/src/main/java/vn/anlogistics/tms/reporting/infrastructure/ConsistencyQueries.java`, `backend/src/main/java/vn/anlogistics/tms/reporting/domain/ConsistencyCheck.java`, `backend/src/main/java/vn/anlogistics/tms/shared/events/reporting/package-info.java`, `docs/03-co-so-du-lieu.md`
 - Description: A number in a metric does not tell the office which order to repair.
-- Implementation: New event `shared.events.reporting.ConsistencyIssueFound` (check code, entity type, entity ID, trip and order if known). `dispatch` opens one `DATA_ANOMALY` work item per check and entity, unless one is open. Update the module table in tab 1, because `reporting` becomes a publisher.
+- Implementation: New event `shared.events.reporting.ConsistencyIssueFound` (check code, entity type, entity ID, trip and order if known). `dispatch` opens one `DATA_ANOMALY` work item per check and entity, unless one is open. Update the module table in tab 1, because `reporting` becomes a publisher. The query must also return company, trip and order; publish in an own writing transaction after the read-only check; new method in `WorkItemStore` (corrected: EP-018-V06). `v_check_lost_orders` leaves out orders with an open item, so the metric falls while the order is still lost: say so in tab 3 (corrected: EP-018-V07).
 - Tests: TC-112-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-018-T04-AC1: Every violation leads to exactly one open work item with a link to the order or trip
@@ -169,7 +169,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | Scenario | Level | Task | Runs |
 | --- | --- | --- | --- |
 | `TC-302-U1` Time limits just before, at and after; each state that stops the alert | unit | EP-018-T01 | here |
-| `TC-302-I1` Job run twice gives one item; accepting closes it | integration | EP-018-T01 | CI |
+| `TC-302-I1` Job run twice gives one item; accepting closes it; an item closed by hand is not opened again | integration | EP-018-T01 | CI |
 | `TC-303-U1` Windows across midnight, no window, several tasks | unit | EP-018-T02 | here |
 | `TC-303-I1` One item per stop; arrival closes it | integration | EP-018-T02 | CI |
 | `TC-304-U1` Event only on change, not on every save | unit | EP-018-T03 | here |
@@ -180,7 +180,9 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | Item | Label | Effect if wrong | Answer needed from |
 | --- | --- | --- | --- |
-| The facts in section 3 are still true in the current code | NEEDS_VERIFICATION | The design may not fit | `/verify-plan` |
+| The facts in section 3 are true for commit c066c00 | VERIFIED | - | - |
+| A late dispatch and an unseen trip give no second alert | ASSUMED | Too many or missing alerts; change of one query | Dispatcher, with DEC-10 (EP-018-V03) |
+| EP-018-T02-AC1 needs data of one pilot week | NEEDS_VERIFICATION | T02 stays REVIEW_REQUIRED until then | Pilot (EP-018-V05) |
 | The start values 60, 15 and 30 minutes fit the daily work | ASSUMED | Too many or too late alerts; change the setting | Dispatcher (DEC-10) |
 
 ## 10. Implementation Progress
@@ -188,7 +190,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: -
 - Changed files: -
 - Blockers: -
-- Next action: Run `/verify-plan EP-018`
+- Next action: Run `/impl-plan EP-018`, starting with EP-018-T01; meet the conditions of the open findings in section 12
 
 ## 11. Test Evidence
 
@@ -199,6 +201,15 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
+| EP-018-V01 | MAJOR | FIXED | T01: a unique index over open items lets the job open the item again every minute after a manual close |
+| EP-018-V02 | MAJOR | FIXED | T01: closing by source reference would also close `TRIP_UNSEEN` and position anomalies of the trip |
+| EP-018-V03 | MAJOR | OPEN | T01: rule missing for trips dispatched less than 60 minutes before the start and for trips that also are unseen. Condition: dispatcher confirms the default |
+| EP-018-V04 | MAJOR | FIXED | T02: copying the window would go stale; `dispatch` may read it from `order` |
+| EP-018-V05 | MAJOR | OPEN | T02-AC1 needs data of a pilot week. Condition: T02 cannot be ACCEPTED before the pilot |
+| EP-018-V06 | MAJOR | FIXED | T04: the check returns only IDs and runs read-only; the files that must change were not named |
+| EP-018-V07 | MINOR | CLOSED | T04: an open work item hides a lost order from the metric the next night |
+| EP-018-V08 | MINOR | CLOSED | T03: open trips, double events, reactivation and the warning text were not defined |
+| EP-018-V09 | MINOR | CLOSED | Files lists missed migrations, `api/openapi.yaml`, the generated client or specification tabs; added |
 
 ## 13. Final Acceptance
 

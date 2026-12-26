@@ -3,13 +3,13 @@
 ## Metadata
 
 - ID: EP-021
-- Status: DRAFT
+- Status: VERIFIED
 - Created: 2026-12-22
-- Updated: 2026-12-22
+- Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-208, ENG-209)
-- Base commit: b7704bb
-- Verification: NOT_VERIFIED
-- Verified design: -
+- Base commit: c066c00
+- Verification: APPROVED_WITH_CONDITIONS
+- Verified design: dba7258c6502
 - Implementation: NOT_STARTED
 - Review: NOT_REVIEWED
 
@@ -28,12 +28,12 @@ Out of scope: changes of the address catalogue.
 
 ## 3. Existing Implementation
 
-Taken from the source, not checked again during the import.
+Checked against the code of commit c066c00 on 2026-12-25.
 
 | Fact | Evidence | Label |
 | --- | --- | --- |
-| `OrderFormPage.tsx` contains the editing of points, goods and customer. | ENG-208 | OBSERVED |
-| The order form offers catalogue locations or free text. The locations page has a map (`useMapLibre.ts`). | ENG-209 | OBSERVED |
+| `OrderFormPage.tsx` contains the editing of points, goods and customer. | ENG-208; 713 lines, `useFieldArray` at 189-190 | VERIFIED |
+| The order form offers catalogue locations or free text. The locations page has a map (`useMapLibre.ts`). | ENG-209; `useMapLibre.ts` | VERIFIED |
 
 ## 4. Gap Analysis
 
@@ -82,13 +82,13 @@ None.
 
 ### EP-021-T01 · Extract the point editor of the order form
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-208](../../improvement-plan/03-engineering-backlog.md#eng-208--extract-the-point-editor-of-the-order-form) · Order · size S · gate G3
 - Priority: P3
 - Depends on: -
-- Files: `frontend/apps/admin/src/features/orders/OrderFormPage.tsx`, `frontend/apps/admin/src/features/orders/orderForm.test.ts`
+- Files: `frontend/apps/admin/src/features/orders/OrderFormPage.tsx`, `frontend/apps/admin/src/features/orders/orderForm.test.ts`, `frontend/apps/admin/vite.config.ts`
 - Description: The order form page has over 700 lines, which makes the map pin hard to add safely.
-- Implementation: Move the point editor into its own component with the same form fields. No change in behaviour.
+- Implementation: Move the point editor into its own component with the same form fields. No change in behaviour. Add the new file to the coverage list (corrected: EP-021-V03).
 - Tests: TC-208-U1, TC-208-E1 (section 8)
 - Acceptance criteria:
   - [ ] EP-021-T01-AC1: The PR moves code only, and the request body for the existing test cases is identical
@@ -113,7 +113,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | Scenario | Level | Task | Runs |
 | --- | --- | --- | --- |
-| `TC-208-U1` Existing tests stay unchanged; one component test for add, remove and move | unit | EP-021-T01 | here |
+| `TC-208-U1` Existing tests stay unchanged; one component test for add and remove (corrected: EP-021-V02) | unit | EP-021-T01 | here |
 | `TC-208-E1` The existing order flow passes unchanged | e2e or manual | EP-021-T01 | CI, staging or device |
 | `TC-209-U1` Coordinates survive saving and editing; form without the map service | unit | EP-021-T02 | here |
 | `TC-209-E1` Create an order with a pin; the driver's navigation button uses it | e2e or manual | EP-021-T02 | CI, staging or device |
@@ -122,7 +122,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | Item | Label | Effect if wrong | Answer needed from |
 | --- | --- | --- | --- |
-| The facts in section 3 are still true in the current code | NEEDS_VERIFICATION | The design may not fit | `/verify-plan` |
+| The facts in section 3 are true for commit c066c00 | VERIFIED | - | - |
 | EP-021-T02 waits for DEC-21: Vietmap key and published map tiles | NEEDS_VERIFICATION | Task stays BLOCKED. Proposed default: No default | Owner |
 
 ## 10. Implementation Progress
@@ -130,7 +130,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: -
 - Changed files: -
 - Blockers: EP-021-T02 (DEC-21)
-- Next action: Run `/verify-plan EP-021`
+- Next action: Run `/impl-plan EP-021`, starting with EP-021-T01; meet the conditions of the open findings in section 12
 
 ## 11. Test Evidence
 
@@ -141,6 +141,9 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
+| EP-021-V01 | MAJOR | OPEN | T02 waits for DEC-21 (map key and tiles). It does not stop T01 |
+| EP-021-V02 | MINOR | CLOSED | TC-208-U1 asks for a "move" of points, which the form does not have |
+| EP-021-V03 | MINOR | CLOSED | T01: the new component must join the coverage list in `vite.config.ts` |
 
 ## 13. Final Acceptance
 

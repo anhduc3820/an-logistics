@@ -3,13 +3,13 @@
 ## Metadata
 
 - ID: EP-022
-- Status: DRAFT
+- Status: VERIFIED
 - Created: 2026-12-22
-- Updated: 2026-12-22
+- Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-505, ENG-506, ENG-507)
-- Base commit: b7704bb
-- Verification: NOT_VERIFIED
-- Verified design: -
+- Base commit: c066c00
+- Verification: APPROVED_WITH_CONDITIONS
+- Verified design: b2c079e36907
 - Implementation: NOT_STARTED
 - Review: NOT_REVIEWED
 
@@ -29,13 +29,13 @@ Out of scope: backup outside the account.
 
 ## 3. Existing Implementation
 
-Taken from the source, not checked again during the import.
+Checked against the code of commit c066c00 on 2026-12-25.
 
 | Fact | Evidence | Label |
 | --- | --- | --- |
-| The settings page shows business settings only. | ENG-505 | OBSERVED |
-| `EventRepublisher` counts exhausted events in the metric `tms.events.exhausted`. | ENG-506 | OBSERVED |
-| `application-aws.yaml` gives Flyway the owner account; `render-env.sh:82` writes the password for the app container. | ENG-507 | OBSERVED |
+| The settings page shows business settings only. | ENG-505; `application.yaml:70-100` | VERIFIED |
+| `EventRepublisher` counts exhausted events in the metric `tms.events.exhausted`. | ENG-506; `EventRepublisher.java` | VERIFIED |
+| `application-aws.yaml` gives Flyway the owner account; `render-env.sh:82` writes the password for the app container. | ENG-507; `application-aws.yaml:8-9`, `render-env.sh:82-83` | VERIFIED |
 
 ## 4. Gap Analysis
 
@@ -56,7 +56,7 @@ A page with the state of integrations, a controlled replay of exhausted events, 
 
 ### Architecture
 
-- **EP-022-T01:** settings or notification (owner of the endpoint), admin
+- **EP-022-T01:** notification (owner of the endpoint), admin (corrected: EP-022-V01)
 - **EP-022-T02:** shared or audit (web), admin optional
 - **EP-022-T03:** infrastructure, configuration
 
@@ -77,8 +77,8 @@ A page with the state of integrations, a controlled replay of exhausted events, 
 
 ### Transactions, concurrency and failure
 
-- **EP-022-T01:** `settings` may not call other modules: take the state from the configuration (`Environment`) through `shared`.
-- **EP-022-T02:** The event fails again; replayed twice; class of the event no longer exists.
+- **EP-022-T01:** Take the state from the configuration (`Environment`); `notification` reads times only from its own tables (corrected: EP-022-V01).
+- **EP-022-T02:** The event fails again; replayed twice; class of the event no longer exists: clear error, other events go on.
 - **EP-022-T03:** Failed migration: the old version keeps running. `R__` files and repeated start.
 
 ### Security
@@ -91,26 +91,26 @@ A page with the state of integrations, a controlled replay of exhausted events, 
 
 ### EP-022-T01 · Show the state of integrations to administrators
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-505](../../improvement-plan/03-engineering-backlog.md#eng-505--show-the-state-of-integrations-to-administrators) · Platform · size S · gate G3
 - Priority: P2
 - Depends on: EP-001-T04
-- Files: `backend/src/main/java/vn/anlogistics/tms/settings/application`, `frontend/apps/admin/src/features/platform/SettingsPage.tsx`, `frontend/apps/admin/src/features/platform/vi.ts`, `infra/bin/smoke.sh`, `backend/src/test/java/vn/anlogistics/tms/EndpointPermissionIT.java`
+- Files: `frontend/apps/admin/src/features/platform/SettingsPage.tsx`, `frontend/apps/admin/src/features/platform/vi.ts`, `infra/bin/smoke.sh`, `backend/src/test/java/vn/anlogistics/tms/EndpointPermissionIT.java`, `backend/src/main/java/vn/anlogistics/tms/notification/application`, `backend/src/main/java/vn/anlogistics/tms/notification/web`, `api/openapi.yaml`, `frontend/packages/api-client/src/generated/schema.d.ts`, `docs/04-api-su-kien.md`
 - Description: An administrator cannot see that push or email is switched off.
-- Implementation: Read endpoint with name, state (`OFF`, `ON`) and time of the last success and last error, taken from existing counters or tables where they exist. Card on the settings page. Print the states in the smoke test.
+- Implementation: Read endpoint with name, state (`OFF`, `ON`) and time of the last success and last error, taken from existing counters or tables where they exist. Card on the settings page. Print the states in the smoke test. The endpoint belongs to `notification`; times for push and email from its tables, empty for the others (corrected: EP-022-V01).
 - Tests: TC-505-U1, TC-505-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-022-T01-AC1: An administrator sees within the application that push is off
 
 ### EP-022-T02 · Replay events that used up their retries
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-506](../../improvement-plan/03-engineering-backlog.md#eng-506--replay-events-that-used-up-their-retries) · Platform · size M · gate G3
 - Priority: P2
 - Depends on: -
-- Files: `backend/src/main/java/vn/anlogistics/tms/shared/application/EventRepublisher.java`, `backend/src/test/java/vn/anlogistics/tms/shared/EventOutboxIT.java`, `docs/runbooks/deploy.md`, `docs/04-api-su-kien.md`
+- Files: `backend/src/main/java/vn/anlogistics/tms/shared/application/EventRepublisher.java`, `backend/src/test/java/vn/anlogistics/tms/shared/EventOutboxIT.java`, `docs/runbooks/deploy.md`, `docs/04-api-su-kien.md`, `backend/src/main/java/vn/anlogistics/tms/shared/web`, `backend/src/test/java/vn/anlogistics/tms/EndpointPermissionIT.java`, `api/openapi.yaml`, `frontend/packages/api-client/src/generated/schema.d.ts`
 - Description: After ten attempts an event stays failed for ever. Only SQL can help.
-- Implementation: List operation: listener, event type, number of attempts, age; without content. Replay operation for one publication ID: puts it back into the retry path and writes an audit entry. Check in the library how a single failed publication is resubmitted (`FailedEventPublications` with a filter by ID).
+- Implementation: List operation: listener, event type, number of attempts, age; without content. Replay operation for one publication ID: puts it back into the retry path and writes an audit entry. Check in the library how a single failed publication is resubmitted (`FailedEventPublications` with a filter by ID). Set the batch size to at least the number of `FAILED` rows and filter by identifier without a limit of attempts (corrected: EP-022-V02). One replay is one attempt; use cases in `shared.application` (corrected: EP-022-V04).
 - Tests: TC-506-U1, TC-506-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-022-T02-AC1: The runbook describes the whole procedure without a database console
@@ -137,21 +137,21 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 | `TC-505-U1` Mapping of configuration to state; no secret in the answer | unit | EP-022-T01 | here |
 | `TC-505-I1` Permission matrix | integration | EP-022-T01 | CI |
 | `TC-506-U1` Filter by ID and attempts | unit | EP-022-T02 | here |
-| `TC-506-I1` Listener fails until the cause is removed, then the replay succeeds; replay twice has one effect; other roles get 403 | integration | EP-022-T02 | CI |
+| `TC-506-I1` Listener fails until the cause is removed, then the replay succeeds; replay twice has one effect; other roles get 403; the wanted event is the newest of more than 100 failed ones | integration | EP-022-T02 | CI |
 | `TC-507-I1` Failed migration in the script test; the app refuses to start on a schema that is too old | integration | EP-022-T03 | CI |
 
 ## 9. Risks & Assumptions
 
 | Item | Label | Effect if wrong | Answer needed from |
 | --- | --- | --- | --- |
-| The facts in section 3 are still true in the current code | NEEDS_VERIFICATION | The design may not fit | `/verify-plan` |
+| The facts in section 3 are true for commit c066c00 | VERIFIED | - | - |
 
 ## 10. Implementation Progress
 
 - Branch: -
 - Changed files: -
 - Blockers: -
-- Next action: Run `/verify-plan EP-022`
+- Next action: Run `/impl-plan EP-022`, starting with EP-022-T02, because EP-014-T03 waits for it; meet the conditions of the open findings in section 12
 
 ## 11. Test Evidence
 
@@ -162,6 +162,11 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
+| EP-022-V01 | MAJOR | FIXED | T01: `settings` cannot reach the times of last success and error; the endpoint moves to `notification` |
+| EP-022-V02 | MAJOR | FIXED | T02: a replay with only a filter by ID can miss the event, because the library reads one batch of the oldest first |
+| EP-022-V03 | MAJOR | OPEN | T03 waits for the staging environment (EP-009-T02). Condition: not started before |
+| EP-022-V04 | MINOR | CLOSED | T02: a replay gives one attempt, not ten new ones; place of the use cases and texts defined |
+| EP-022-V05 | MINOR | CLOSED | Files lists missed migrations, `api/openapi.yaml`, the generated client or specification tabs; added |
 
 ## 13. Final Acceptance
 

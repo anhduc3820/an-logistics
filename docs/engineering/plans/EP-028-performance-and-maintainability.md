@@ -3,13 +3,13 @@
 ## Metadata
 
 - ID: EP-028
-- Status: DRAFT
+- Status: VERIFIED
 - Created: 2026-12-22
-- Updated: 2026-12-22
+- Updated: 2026-12-25
 - Source: import of docs/improvement-plan (ENG-603, ENG-604, ENG-605, ENG-607)
-- Base commit: b7704bb
-- Verification: NOT_VERIFIED
-- Verified design: -
+- Base commit: c066c00
+- Verification: APPROVED_WITH_CONDITIONS
+- Verified design: 89600a4881b1
 - Implementation: NOT_STARTED
 - Review: NOT_REVIEWED
 
@@ -30,14 +30,14 @@ Out of scope: rewriting of modules that work.
 
 ## 3. Existing Implementation
 
-Taken from the source, not checked again during the import.
+Checked against the code of commit c066c00 on 2026-12-25.
 
 | Fact | Evidence | Label |
 | --- | --- | --- |
-| `ProofObjectVerifier.verify` calls `headObject` and `getObject` inside the transaction of the event. | ENG-603 | OBSERVED |
-| One class holds trips, stops, tasks, assignments and overlap queries. | ENG-604 | OBSERVED |
-| Table, dialogs and forms are in one file. | ENG-605 | OBSERVED |
-| `frontend/apps/admin/src/router.tsx:1-34` imports every page directly. | ENG-607 | OBSERVED |
+| `ProofObjectVerifier.verify` calls `headObject` and `getObject` inside the transaction of the event. | ENG-603; `ProofObjectVerifier.java:40`, `:51` | VERIFIED |
+| One class holds trips, stops, tasks, assignments and overlap queries. | ENG-604; `TripStore.java` 1,324 lines, `OrderStore.java` 881 | VERIFIED |
+| Table, dialogs and forms are in one file. | ENG-605; `VehiclesPage.tsx` 777 lines, `DriversPage.tsx` 704 | VERIFIED |
+| `frontend/apps/admin/src/router.tsx:1-34` imports every page directly. | ENG-607; only `ReportChart` is loaded on demand | VERIFIED |
 
 ## 4. Gap Analysis
 
@@ -106,13 +106,13 @@ None.
 
 ### EP-028-T02 · Split the largest backend classes
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-604](../../improvement-plan/03-engineering-backlog.md#eng-604--split-the-largest-backend-classes) · Dispatch, order · size M · gate G4
 - Priority: P3
 - Depends on: EP-006-T02, EP-006-T03
 - Files: `backend/src/main/java/vn/anlogistics/tms/dispatch/infrastructure/TripStore.java`, `backend/src/main/java/vn/anlogistics/tms/order/infrastructure/OrderStore.java`
 - Description: `TripStore` has over 1,200 lines, which makes reviews slow and errors likely.
-- Implementation: Move code only, one table group per PR: stops and tasks, assignments, then `OrderStore`. Do it just before the next change in the same place, never as a large project.
+- Implementation: Move code only, one table group per PR: stops and tasks, assignments, then `OrderStore`. Do it just before the next change in the same place, never as a large project. Next changes in `TripStore`: EP-015-T03 and EP-026-T01 (corrected: EP-028-V04).
 - Tests: TC-604-I1 (section 8)
 - Acceptance criteria:
   - [ ] EP-028-T02-AC1: The diff contains moved code and new constructors only
@@ -120,20 +120,20 @@ None.
 
 ### EP-028-T03 · Split the largest admin pages
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-605](../../improvement-plan/03-engineering-backlog.md#eng-605--split-the-largest-admin-pages) · Fleet, admin · size M · gate G4
 - Priority: P3
 - Depends on: EP-003-T06
-- Files: `frontend/apps/admin/src/features/fleet/VehiclesPage.tsx`, `frontend/apps/admin/src/features/fleet/DriversPage.tsx`
+- Files: `frontend/apps/admin/src/features/fleet/VehiclesPage.tsx`, `frontend/apps/admin/src/features/fleet/DriversPage.tsx`, `frontend/apps/admin/vite.config.ts`
 - Description: `VehiclesPage.tsx` and `DriversPage.tsx` have over 700 lines each.
-- Implementation: Move dialogs into their own files, one page per PR, just before the next change there.
+- Implementation: Move dialogs into their own files, one page per PR, just before the next change there. New files join the coverage list (corrected: EP-028-V03). Next change in `DriversPage.tsx`: EP-018-T03 (corrected: EP-028-V04).
 - Tests: TC-605-U1 (section 8)
 - Acceptance criteria:
   - [ ] EP-028-T03-AC1: No page file has more than 400 lines after its PR
 
 ### EP-028-T04 · Measure the first load and split routes if needed
 
-- Status: PENDING
+- Status: READY
 - Source: [ENG-607](../../improvement-plan/03-engineering-backlog.md#eng-607--measure-the-first-load-and-split-routes-if-needed) · Frontend · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -161,7 +161,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | Item | Label | Effect if wrong | Answer needed from |
 | --- | --- | --- | --- |
-| The facts in section 3 are still true in the current code | NEEDS_VERIFICATION | The design may not fit | `/verify-plan` |
+| The facts in section 3 are true for commit c066c00 | VERIFIED | - | - |
 | EP-028-T01: Only if the load test shows waiting connections. Otherwise closed as NOT_NEEDED | NEEDS_VERIFICATION | The task may not be needed, or needs a new design | See task |
 | EP-028-T04: The second half depends on a size limit that the owner has not set | NEEDS_VERIFICATION | The task may not be needed, or needs a new design | See task |
 
@@ -170,7 +170,7 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 - Branch: -
 - Changed files: -
 - Blockers: -
-- Next action: Run `/verify-plan EP-028`
+- Next action: Run `/impl-plan EP-028`, starting with EP-028-T04 (print the size); meet the conditions of the open findings in section 12
 
 ## 11. Test Evidence
 
@@ -181,6 +181,10 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 | ID | Severity | State | Summary |
 | --- | --- | --- | --- |
+| EP-028-V01 | MAJOR | OPEN | T01 waits for the load test on staging (EP-009-T04). Condition: not started before |
+| EP-028-V02 | MAJOR | OPEN | T04: the size limit is missing. Measured today: about 845 KB (admin) and 146 KB (driver) compressed. Condition: owner sets the limit before the second half |
+| EP-028-V03 | MINOR | CLOSED | T03: `vite.config.ts` lists the page files for coverage and must follow the move |
+| EP-028-V04 | MINOR | CLOSED | T02 and T03 are meant for the moment before the next change of the same place; order written down |
 
 ## 13. Final Acceptance
 
