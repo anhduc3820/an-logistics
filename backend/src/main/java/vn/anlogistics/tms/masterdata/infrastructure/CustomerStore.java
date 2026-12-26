@@ -11,6 +11,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
+import vn.anlogistics.tms.shared.LikePattern;
 import vn.anlogistics.tms.shared.PageResult;
 
 /** Lưu trữ {@code masterdata.customers} và {@code masterdata.parties}; cache {@code customer-proof-rules} (MDM-04). */
@@ -86,7 +87,7 @@ public class CustomerStore {
                 .param("limit", clampedSize)
                 .param("offset", (long) clampedPage * clampedSize);
         if (search != null && !search.isBlank()) {
-            var q = "%" + search.trim() + "%";
+            var q = LikePattern.contains(search);
             countSpec = countSpec.param("q", q);
             itemsSpec = itemsSpec.param("q", q);
         }

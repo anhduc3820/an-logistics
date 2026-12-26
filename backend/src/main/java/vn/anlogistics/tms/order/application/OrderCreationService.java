@@ -63,6 +63,7 @@ class OrderCreationService {
                     List.of(new FieldViolation(
                             "type", "USE_RETURN_ENDPOINT", "Đơn trả hàng tạo qua /orders/{id}/return")));
         }
+        OrderSupport.requireActiveCustomer(masterdataApi, companyId, cmd.customerId());
         OrderSupport.validate(masterdataApi, companyId, cmd.customerId(), cmd.contractId(), cmd.points(), cmd.items());
 
         OrderSupport.requireNonNegative(

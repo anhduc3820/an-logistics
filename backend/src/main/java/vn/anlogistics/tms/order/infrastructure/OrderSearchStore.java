@@ -13,6 +13,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.shared.AccessScope;
+import vn.anlogistics.tms.shared.LikePattern;
 import vn.anlogistics.tms.shared.PageResult;
 
 /** Tìm, xuất và liệt kê đơn chờ xếp chuyến. Chỉ đọc. */
@@ -195,7 +196,7 @@ public class OrderSearchStore {
         }
         if (c.query() != null && !c.query().isBlank()) {
             where.append(" and (code ilike :q or customer_ref ilike :q) ");
-            params.put("q", "%" + c.query().trim() + "%");
+            params.put("q", LikePattern.contains(c.query()));
         }
         if (c.status() != null) {
             where.append(" and status = :status ");

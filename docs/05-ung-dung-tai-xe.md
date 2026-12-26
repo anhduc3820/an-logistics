@@ -143,7 +143,7 @@ Máy chủ không bao giờ từ chối một sự kiện hợp lệ chỉ vì t
 ## Ảnh và chữ ký
 
 1. Mở camera sau bằng `getUserMedia({video: {facingMode: 'environment'}})`, hiện khung xem trước ngay trong ứng dụng. Không có nút chọn ảnh từ thư viện.
-2. Chụp vào canvas, thu cạnh dài nhất về 1.600 px, nén JPEG chất lượng 0,75 (khoảng 200–350 KB). In vào góc dưới ảnh: giờ chụp, toạ độ, mã chuyến.
+2. Chụp vào canvas, thu cạnh dài nhất về 1.600 px, nén JPEG chất lượng 0,75 (khoảng 200–350 KB). In vào góc dưới ảnh: giờ chụp, toạ độ, mã chuyến. Khung hình và giờ lấy ngay lúc bấm; toạ độ đợi tối đa 3 giây, quá hạn thì ảnh không có toạ độ (Đ-77).
 3. Tính SHA-256, lưu Blob vào bảng `blobs` kèm khoá S3 đã định sẵn. Khoá gồm UUIDv7 nên ảnh chưa tải vẫn được sự kiện tham chiếu.
 4. URL ký sẵn chỉ cho phép `PUT` đúng khoá đó, đúng `Content-Type`, kích thước ≤ 2 MB, hết hạn sau 15 phút. Khi nhận sự kiện, máy chủ kiểm tra ảnh đã có trên S3 và đúng checksum rồi mới tạo Proof.
 5. Nếu trình duyệt không cho dùng camera, dùng dự phòng `<input type="file" accept="image/*" capture="environment">` và gắn cờ `capture_fallback` trên Proof (cột đã có trong DDL, Đ-03).

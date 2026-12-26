@@ -49,6 +49,14 @@ public class CreateDriverUseCase {
                 .orElseThrow(() -> new BusinessRuleViolation(
                         ErrorCode.VALIDATION_FAILED,
                         List.of(new FieldViolation("userId", "USER_NOT_FOUND", "Tài khoản người dùng không tồn tại"))));
+        if (!identity.userIdsWithPermission(companyId, Permission.DRIVER_SELF).contains(cmd.userId())) {
+            throw new BusinessRuleViolation(
+                    ErrorCode.VALIDATION_FAILED,
+                    List.of(new FieldViolation(
+                            "userId",
+                            "NOT_A_DRIVER_ACCOUNT",
+                            "Tài khoản đang khoá hoặc không có vai trò dùng ứng dụng tài xế")));
+        }
         var row = store.create(
                 companyId,
                 actorId,

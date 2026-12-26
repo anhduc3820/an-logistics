@@ -158,4 +158,29 @@ class OrderValidatorTest {
 
         assertThat(codes(violations)).contains("POSITIVE_REQUIRED");
     }
+
+    /** Đ-77: chỉ có một trong hai số thì toạ độ bị bỏ mà người gọi không biết. */
+    @Test
+    void rejectsHalfACoordinate() {
+        var violations = OrderValidator.checkCoordinates("points[0].", 10.78, null);
+        assertThat(violations).extracting(FieldViolation::field).containsExactly("points[0].lng");
+        assertThat(codes(violations)).containsExactly("COORDINATE_PAIR_REQUIRED");
+        assertThat(OrderValidator.checkCoordinates("points[0].", null, 106.7))
+                .extracting(FieldViolation::field)
+                .containsExactly("points[0].lat");
+    }
+
+    /** Đ-77: số không vừa cột {@code numeric} phải là lỗi của ô nhập, không phải lỗi 500. */
+    @Test
+    void rejectsAmountsThatDoNotFitTheColumns() {
+        assertThat(codes(OrderValidator.checkTotals("total.", new BigDecimal("1E20"), new BigDecimal("1E9"), 1, 1)))
+                .containsExactly("TOO_LARGE", "TOO_LARGE");
+
+        var item = new OrderValidator.ItemDraft(
+                (short) 1, "Gạo", "bao", new BigDecimal("1E9"), new BigDecimal("1E10"), new BigDecimal("1E9"));
+        assertThat(OrderValidator.validate(CUSTOMER, null, List.of(pickup(1), delivery(2)), List.of(item), refs))
+                .extracting(v -> v.field() + ":" + v.code())
+                .containsExactly(
+                        "items[0].quantity:TOO_LARGE", "items[0].weightKg:TOO_LARGE", "items[0].volumeM3:TOO_LARGE");
+    }
 }

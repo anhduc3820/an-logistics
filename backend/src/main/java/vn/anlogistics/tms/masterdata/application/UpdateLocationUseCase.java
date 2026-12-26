@@ -63,6 +63,7 @@ public class UpdateLocationUseCase {
         }
         var point = new LatLng(cmd.lat(), cmd.lng());
         LatLng.validateGeofenceRadius(cmd.geofenceRadiusM());
+        ReceivingHours.requireJson(cmd.receivingHoursJson());
 
         var now = clock.instant();
         Instant archivedAt = cmd.archived() ? (existing.archivedAt() == null ? now : existing.archivedAt()) : null;

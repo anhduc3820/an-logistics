@@ -622,4 +622,41 @@ class OrderRulesGapTest {
                 tripId,
                 null);
     }
+
+    /** Đ-77: khách đã lưu trữ không nhận đơn mới, kể cả đơn sinh từ mẫu định kỳ (dùng chung đường tạo). */
+    @Test
+    void BR01_archivedCustomerGetsNoNewOrder() {
+        when(masterdata.customerArchived(COMPANY, CUSTOMER)).thenReturn(true);
+        var creation = new OrderCreationService(store, contentStore, masterdata, codes, ids, clock, events);
+        var command = new CreateOrderUseCase.CreateOrderCommand(
+                null,
+                OrderType.DELIVERY,
+                CUSTOMER,
+                null,
+                null,
+                SourceChannel.PHONE,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                List.of(input(1, OrderPointType.PICKUP), input(2, OrderPointType.DELIVERY)),
+                List.of());
+
+        assertThatThrownBy(() -> creation.create(COMPANY, USER, command))
+                .isInstanceOfSatisfying(
+                        BusinessRuleViolation.class,
+                        e -> assertThat(e.details().getFirst().code()).isEqualTo("CUSTOMER_ARCHIVED"));
+        verify(store, never()).insertOrder(any(), any());
+    }
+
+    private static CreateOrderUseCase.PointInput input(int seq, OrderPointType type) {
+        return new CreateOrderUseCase.PointInput(
+                (short) seq, type, null, null, "Địa chỉ " + seq, null, null, null, null, null, null);
+    }
 }

@@ -10,6 +10,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.shared.LikePattern;
 import vn.anlogistics.tms.shared.PageResult;
 
 /** Truy vấn và ghi quản trị tài khoản trên {@code identity.users} và {@code identity.user_branches} (PLT-01, Đ-34). */
@@ -60,7 +61,7 @@ public class UserAdminStore {
             itemsSpec = itemsSpec.param("status", status);
         }
         if (search != null && !search.isBlank()) {
-            var pattern = "%" + search.trim() + "%";
+            var pattern = LikePattern.contains(search);
             countSpec = countSpec.param("q", pattern);
             itemsSpec = itemsSpec.param("q", pattern);
         }

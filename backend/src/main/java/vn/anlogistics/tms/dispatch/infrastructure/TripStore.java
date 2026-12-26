@@ -20,6 +20,7 @@ import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.shared.LikePattern;
 import vn.anlogistics.tms.shared.SseMessage;
 import vn.anlogistics.tms.shared.SsePublisher;
 
@@ -290,7 +291,7 @@ public class TripStore {
         return jdbc.sql(sql)
                 .param("companyId", companyId)
                 .param("status", status == null ? null : status.name())
-                .param("code", code == null ? null : "%" + code.replaceAll("([\\\\%_])", "\\\\$1") + "%")
+                .param("code", code == null ? null : LikePattern.contains(code))
                 .param("from", timestamp(filter.from()))
                 .param("to", timestamp(filter.to()));
     }

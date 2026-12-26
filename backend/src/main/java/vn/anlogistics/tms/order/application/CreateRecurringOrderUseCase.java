@@ -49,6 +49,7 @@ public class CreateRecurringOrderUseCase {
     public RecurringViews.RecurringOrderView handle(RecurringInput in) {
         UUID companyId = context.requireCompanyId();
         UUID actorId = context.currentActor().map(Actor::userId).orElseThrow();
+        OrderSupport.requireActiveCustomer(masterdataApi, companyId, in.customerId());
         RecurringOrderSupport.validateDefinition(masterdataApi, companyId, in);
         Instant now = Instant.now(clock);
         var row = new RecurringRow(

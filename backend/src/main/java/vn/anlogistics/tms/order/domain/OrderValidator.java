@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.shared.FieldViolation;
+import vn.anlogistics.tms.shared.NumericColumn;
 
 /**
  * Kiểm tra quy tắc miền của đơn hàng theo BR-01 (một khách hàng, bên gửi/nhận thuộc khách đó hoặc địa chỉ nhập tay,
@@ -55,6 +56,8 @@ public final class OrderValidator {
         if (weightKg != null && weightKg.signum() < 0) {
             violations.add(new FieldViolation(prefix + "weightKg", "NON_NEGATIVE", "Khối lượng không được âm"));
         }
+        checkFits(violations, prefix + "weightKg", weightKg, NumericColumn.WEIGHT_KG);
+        checkFits(violations, prefix + "volumeM3", volumeM3, NumericColumn.VOLUME_OR_QUANTITY);
         if (volumeM3 != null && volumeM3.signum() < 0) {
             violations.add(new FieldViolation(prefix + "volumeM3", "NON_NEGATIVE", "Thể tích không được âm"));
         }
@@ -67,7 +70,14 @@ public final class OrderValidator {
         return violations;
     }
 
-    /** Toạ độ ghim trên bản đồ phải nằm trong giới hạn WGS84, như danh mục địa điểm (Đ-76). */
+    private static void checkFits(
+            List<FieldViolation> violations, String field, @Nullable BigDecimal value, NumericColumn column) {
+        if (!column.fits(value)) {
+            violations.add(new FieldViolation(field, "TOO_LARGE", "Giá trị quá lớn"));
+        }
+    }
+
+    /** Toạ độ ghim trên bản đồ phải đủ cặp (Đ-77) và nằm trong giới hạn WGS84, như danh mục địa điểm (Đ-76). */
     public static List<FieldViolation> checkCoordinates(String prefix, @Nullable Double lat, @Nullable Double lng) {
         var violations = new ArrayList<FieldViolation>();
         if (lat != null && !(lat >= -90 && lat <= 90)) { // NaN cũng rơi vào đây
@@ -76,6 +86,12 @@ public final class OrderValidator {
         if (lng != null && !(lng >= -180 && lng <= 180)) {
             violations.add(
                     new FieldViolation(prefix + "lng", "INVALID_LNG", "Kinh độ phải nằm trong khoảng -180..180"));
+        }
+        if ((lat == null) != (lng == null)) {
+            violations.add(new FieldViolation(
+                    prefix + (lat == null ? "lat" : "lng"),
+                    "COORDINATE_PAIR_REQUIRED",
+                    "Toạ độ phải có đủ vĩ độ và kinh độ"));
         }
         return violations;
     }
@@ -187,6 +203,9 @@ public final class OrderValidator {
                 violations.add(
                         new FieldViolation(prefix + ".quantity", "POSITIVE_REQUIRED", "Số lượng phải lớn hơn 0"));
             }
+            checkFits(violations, prefix + ".quantity", item.quantity(), NumericColumn.VOLUME_OR_QUANTITY);
+            checkFits(violations, prefix + ".weightKg", item.weightKg(), NumericColumn.WEIGHT_KG);
+            checkFits(violations, prefix + ".volumeM3", item.volumeM3(), NumericColumn.VOLUME_OR_QUANTITY);
             if (item.weightKg() != null && item.weightKg().compareTo(BigDecimal.ZERO) < 0) {
                 violations.add(new FieldViolation(prefix + ".weightKg", "NON_NEGATIVE", "Khối lượng không được âm"));
             }

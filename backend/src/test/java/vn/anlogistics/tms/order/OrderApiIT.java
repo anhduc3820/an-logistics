@@ -370,4 +370,60 @@ class OrderApiIT extends IntegrationTestBase {
 
         api().get("/api/v1/orders/" + id).then().statusCode(200).body("order.sourceChannel", equalTo("WECHAT"));
     }
+
+    /** Đ-77: đơn đang có của khách vừa lưu trữ vẫn sửa được, nhưng không tạo đơn mới. */
+    @Test
+    void BR01_archivedCustomerKeepsOldOrdersButGetsNoNewOne() {
+        var customerId = customer();
+        String id = api().body(orderBody(customerId, "PO-ARCHIVED"))
+                .post("/api/v1/orders")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("order.id");
+        jdbc.sql("update masterdata.customers set archived_at = now() where id = :id")
+                .param("id", customerId)
+                .update();
+
+        api().body(orderBody(customerId, "PO-NEW"))
+                .post("/api/v1/orders")
+                .then()
+                .statusCode(422)
+                .body("errors[0].code", equalTo("CUSTOMER_ARCHIVED"));
+        var edited = updateBody(customerId, "PO-ARCHIVED-2");
+        edited.put("reasonCode", "DATA_ENTRY_ERROR");
+        edited.put("version", 0);
+        api().body(edited).put("/api/v1/orders/" + id).then().statusCode(200);
+    }
+
+    /** Đ-77: % và _ là ký tự thường trong ô tìm kiếm. */
+    @Test
+    void searchTreatsWildcardsAsOrdinaryCharacters() {
+        String id = create("QA_100%");
+        create("QAX100Y");
+
+        api().queryParam("q", "qa_100%")
+                .get("/api/v1/orders")
+                .then()
+                .statusCode(200)
+                .body("items.id", equalTo(List.of(id)));
+        for (String path : List.of("customers", "locations", "vehicles")) {
+            String name = path.equals("vehicles") ? "q" : "search";
+            api().queryParam(name, "%_%")
+                    .get("/api/v1/" + path)
+                    .then()
+                    .statusCode(200)
+                    .body("items", hasSize(0));
+        }
+    }
+
+    /** Đ-77: PostgreSQL từ chối giá trị thì là lỗi dữ liệu 422, không phải 500. */
+    @Test
+    void valueTheDatabaseCannotStoreIs422() {
+        api().body(orderBody(customer(), "PO\u0000NUL"))
+                .post("/api/v1/orders")
+                .then()
+                .statusCode(422)
+                .body("code", equalTo("VALIDATION_FAILED"));
+    }
 }

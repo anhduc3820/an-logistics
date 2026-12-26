@@ -22,7 +22,7 @@ Web điều phối và ứng dụng tài xế dùng chung một API REST tại `
 
 | HTTP | `code` | Khi nào |
 | --- | --- | --- |
-| 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu, thiếu trường kiểu số hoặc đúng/sai bắt buộc; biết trường nào thì `errors[].field` nêu tên trường (Đ-76). Riêng `events:batch`: sự kiện sai chỉ bị từ chối riêng nó; cả yêu cầu bị từ chối khi có sự kiện không đọc được `eventId` (Đ-61) |
+| 400 | `MALFORMED_REQUEST` | JSON sai cú pháp, sai kiểu dữ liệu, thiếu trường kiểu số hoặc đúng/sai bắt buộc; biết trường nào thì `errors[].field` nêu tên trường (Đ-76). Thiếu tham số bắt buộc trên URL cũng vậy (Đ-77). Riêng `events:batch`: sự kiện sai chỉ bị từ chối riêng nó; cả yêu cầu bị từ chối khi có sự kiện không đọc được `eventId` (Đ-61) |
 | 401 | `UNAUTHENTICATED`, `SESSION_REVOKED` | Chưa đăng nhập; phiên bị thu hồi (đăng xuất từ xa) |
 | 403 | `FORBIDDEN` | Thiếu quyền; tự duyệt đề nghị của mình (BR-25) hoặc lần sửa của mình (BR-22, Đ-15) |
 | 403 | `PASSWORD_CHANGE_REQUIRED` | Tài khoản còn mật khẩu do quản trị đặt gọi đường ngoài danh sách cho phép ở tab 7 (Đ-67) |
@@ -57,6 +57,7 @@ Mã lý do khi gán (Đ-27):
 | 422 `VEHICLE_NOT_ELIGIBLE` (BR-07) | `OVER_CAPACITY`, `OVER_VOLUME`, `BODY_TYPE_MISMATCH`, `DOCUMENT_EXPIRED`, `VEHICLE_UNAVAILABLE` |
 | 422 `DRIVER_NOT_ELIGIBLE` (BR-08) | `LICENSE_EXPIRED`, `LICENSE_CLASS_MISMATCH`, `MISSING_VEHICLE_WEIGHT`, `DRIVER_SUSPENDED` |
 | 409 `WARNINGS_NOT_ACKNOWLEDGED` (BR-09) | `SCHEDULE_OVERLAP`, `NO_SHARE_CUSTOMER`, `MAX_CUSTOMERS_PER_TRIP` (Đ-48), `OVER_PALLET_CAPACITY`, `DRIVER_ON_LEAVE`. Không ghi gì; điều phối xác nhận rồi gửi lại kèm `acknowledgedWarnings` |
+| 422 `VALIDATION_FAILED` (Đ-77) | `CUSTOMER_ARCHIVED`, `NOT_A_DRIVER_ACCOUNT`, `TOO_LARGE`, `INVALID_JSON`, `COORDINATE_PAIR_REQUIRED`. Giá trị mà CSDL không lưu được (quá lớn, có U+0000) thì chỉ có `detail`, không có `errors[]` |
 | 422 `VALIDATION_FAILED` (Đ-38) | `TRIP_TIME_REQUIRED` (gán, xem `eligible-*`, sửa hoặc gửi chuyến đã gán mà chưa có giờ dự kiến), `STOP_SEQUENCE_INVALID` (thứ tự điểm khi sửa chuyến) |
 
 ## Danh mục endpoint
@@ -87,7 +88,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | GET, POST, PUT | `/vehicle-types` | Loại xe | đọc: `masterdata.read`; ghi: `fleet.write` | MDM-01 |
 | GET, POST, PUT | `/vehicles`, `/vehicles/{id}/documents` | Hồ sơ xe, giấy tờ kèm ảnh | đọc: `fleet.read`; ghi: `fleet.write` | MDM-02 |
 | POST | `/vehicles/{id}/availability` | Đổi trạng thái sẵn sàng, bảo dưỡng, tạm ngưng | `fleet.status` | DSP-03 |
-| GET, POST, PUT | `/drivers`, `/drivers/{id}/documents` | Hồ sơ tài xế, GPLX | đọc: `fleet.read`; ghi: `fleet.write` | MDM-03 |
+| GET, POST, PUT | `/drivers`, `/drivers/{id}/documents` | Hồ sơ tài xế, GPLX. Chỉ lập hồ sơ cho tài khoản đang hoạt động có `driver.self` (Đ-77) | đọc: `fleet.read`; ghi: `fleet.write` | MDM-03 |
 | GET, POST, PUT | `/drivers/{id}/leaves` | Ngày nghỉ của tài xế (Đ-16) | đọc: `fleet.read`; ghi: `fleet.status` | MDM-03 |
 | GET, POST, PUT | `/compliance-document-types` | Loại giấy tờ (Đ-14) | đọc: `fleet.read`; ghi: `fleet.write` | MDM-02 |
 | GET | `/fleet/expiring-documents` | Giấy tờ đã hết hạn và hết hạn trong mốc nhắc xa nhất (Đ-38) | `fleet.read` | FLM-01 |
@@ -126,7 +127,7 @@ Danh mục này là khung; chi tiết trường dữ liệu nằm trong `api/ope
 | POST | `/trips/{id}/corrections` | Sửa số liệu sau hoàn thành; trả `baseValue` (km hoặc phút chờ gốc) và `totalDeviationPct` (chênh cộng dồn) (Đ-69) | `trip.edit_completed` | BR-22 |
 | GET | `/corrections?status=` | Danh sách lần sửa, lọc theo trạng thái (Đ-43); lần còn chờ duyệt kèm `baseValue` và `totalDeviationPct` (Đ-69) | `edit.approve` | BR-22 |
 | POST | `/corrections/{id}/approve` · `/reject` | Kế toán xác nhận lần sửa vượt ngưỡng; kỳ đã chốt thì không duyệt được nhưng vẫn từ chối được (Đ-71) | `edit.approve` | BR-22 |
-| GET | `/dispatch-board?date=` | Dữ liệu màn hình điều phối trong ngày: đơn chờ (gồm cả đơn đã chạy dở mà còn điểm chưa thuộc chuyến, Đ-60), chuyến, lịch xe. `waitingOrders` tối đa 200 đơn, `waitingTotal` là tổng số | `trip.read` | DSP-03 |
+| GET | `/dispatch-board?date=` | Dữ liệu màn hình điều phối trong ngày: đơn chờ (gồm cả đơn đã chạy dở mà còn điểm chưa thuộc chuyến, Đ-60), chuyến, lịch xe. Hôm nay thì `trips` gồm mọi chuyến đang chạy, kể cả quá giờ dự kiến (Đ-77). `waitingOrders` tối đa 200 đơn, `waitingTotal` là tổng số | `trip.read` | DSP-03 |
 | GET, POST | `/work-items`, `/work-items/{id}/assign` · `/close` | Việc cần xử lý. `assign {version}` (chỉ tự nhận việc), `close {version, resolutionNote}` (Đ-38). `sourceRefType`, `sourceRefId` cho biết việc sinh từ đâu; việc có `sourceRefType = UndeliveredEvent` không đóng ở đây mà qua `/undelivered-events` (Đ-62). Danh sách có `driverName`, `driverPhone` của tài xế gây ra việc (SOS, sự cố, thao tác chưa gửi được); trống ở việc cũ, khi không rõ ai bấm và trong kết quả của `assign`, `close` (Đ-66) | đọc: `trip.read`; xử lý: `workitem.handle` | DSP-03 |
 | POST | `/work-items/{id}/resolve-return` | Xử lý hàng còn trên xe: `{mode, version, deliveryLocationId?}`, `mode = ATTACH_TO_TRIP \| REDELIVER \| MANUAL` (Đ-17, Đ-41); đóng việc cần xử lý. `INVALID_STATE_TRANSITION` khi không còn hàng trên xe hoặc chuyến không còn chạy. Hàng lên xe ở chuyến khác thì việc lấy của đơn trả ghi ở chuyến đó, việc giao trả vào chuyến đang chạy; đơn đã giao hoặc đã trả một phần, đã có đơn trả tạo bằng tay còn hiệu lực, có hàng ở nhiều xe, hoặc có nhiều điểm lấy mà còn điểm chưa lấy được hàng, thì không gắn được vào chuyến, chỉ tạo đơn trả thủ công bằng `MANUAL` (Đ-63) | `workitem.handle` | ORD-04 |
 | GET | `/undelivered-events/{id}` | Nội dung một thao tác điện thoại không gửi được: loại, giờ bấm, chuyến, điểm, lý do, `payload`, ảnh (`photos[{key, kind, checked, uploaded, usableAsDocument}]`; `checked = false` khi kho ảnh đang lỗi), `canEnter`. Không có toạ độ. Của công ty khác: `404` (Đ-62) | `trip.backfill` | DRV-09 |

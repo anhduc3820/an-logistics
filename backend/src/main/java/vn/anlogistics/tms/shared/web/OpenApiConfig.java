@@ -16,8 +16,6 @@ import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springdoc.core.customizers.PropertyCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.Ordered;
-import org.springframework.core.annotation.Order;
 
 /**
  * Thông tin chung của {@code api/openapi.yaml}. Server cố định {@code /} để file sinh ra không đổi theo cổng chạy,
@@ -46,7 +44,6 @@ class OpenApiConfig {
             "UpdateVehicleTypeRequest");
 
     private static final String PRIMITIVE = "x-tms-primitive";
-    private static final String MANDATORY = "Bắt buộc gửi: thiếu trường này thì máy chủ trả 400 MALFORMED_REQUEST.";
 
     @Bean
     OpenAPI tmsOpenApi() {
@@ -55,7 +52,7 @@ class OpenApiConfig {
                 .servers(List.of(new Server().url("/")));
     }
 
-    /** Đánh dấu tạm trường kiểu nguyên thuỷ; {@link #describeMandatoryPrimitives} đọc rồi gỡ đi. */
+    /** Đánh dấu tạm trường kiểu nguyên thuỷ; {@link #requireMandatoryPrimitives} đọc rồi gỡ đi. */
     @Bean
     PropertyCustomizer markPrimitives() {
         return (property, type) -> {
@@ -67,17 +64,18 @@ class OpenApiConfig {
     }
 
     /**
-     * Trường nguyên thuỷ của thân yêu cầu mà thiếu thì máy chủ trả 400. Nói rõ điều đó trong mô tả: đưa vào
-     * {@code required} sẽ bị {@code oasdiff} coi là thay đổi phá vỡ v1 (Đ-76).
+     * Trường nguyên thuỷ của thân yêu cầu mà thiếu thì máy chủ trả 400, nên hợp đồng ghi là bắt buộc (Đ-77). Gọi
+     * {@link #preserveBackwardCompatibleRequiredFields} ở đây thay vì tách bean riêng: springdoc không giữ thứ tự giữa
+     * các customizer, mà bước đó xoá {@code required}.
      */
     @Bean
-    @Order(Ordered.LOWEST_PRECEDENCE)
-    OpenApiCustomizer describeMandatoryPrimitives() {
+    OpenApiCustomizer requireMandatoryPrimitives() {
         return openApi -> {
             if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
                 return;
             }
             var schemas = openApi.getComponents().getSchemas();
+            preserveBackwardCompatibleRequiredFields(schemas);
             var pending = new ArrayDeque<String>();
             openApi.getPaths().values().stream()
                     .flatMap(path -> path.readOperations().stream())
@@ -92,11 +90,12 @@ class OpenApiConfig {
                 if (!seen.add(name) || schema == null || schema.getProperties() == null) {
                     continue;
                 }
-                List<String> required = schema.getRequired() == null ? List.of() : schema.getRequired();
                 schemaProperties(schema).forEach((field, property) -> {
                     collectRefs(property, pending);
-                    if (isPrimitive(property) && !required.contains(field) && property.getDescription() == null) {
-                        property.setDescription(MANDATORY);
+                    if (isPrimitive(property)
+                            && (schema.getRequired() == null
+                                    || !schema.getRequired().contains(field))) {
+                        schema.addRequiredItem(field);
                     }
                 });
             }
@@ -128,26 +127,20 @@ class OpenApiConfig {
         collectRefs(schema.getItems(), target);
     }
 
-    @Bean
-    OpenApiCustomizer preserveBackwardCompatibleRequiredFields() {
-        return openApi -> {
-            if (openApi.getComponents() == null || openApi.getComponents().getSchemas() == null) {
-                return;
+    @SuppressWarnings("rawtypes")
+    private static void preserveBackwardCompatibleRequiredFields(Map<String, Schema> schemas) {
+        for (var name : LEGACY_COLLIDED_SCHEMAS) {
+            Schema<?> schema = schemas.get(name);
+            if (schema == null || schema.getRequired() == null) {
+                continue;
             }
-            for (var name : LEGACY_COLLIDED_SCHEMAS) {
-                var schema = openApi.getComponents().getSchemas().get(name);
-                if (schema == null || schema.getRequired() == null) {
-                    continue;
-                }
-                if (name.startsWith("Update")) {
-                    var kept = schema.getRequired().stream()
-                            .filter("version"::equals)
-                            .toList();
-                    schema.setRequired(kept.isEmpty() ? null : kept);
-                } else {
-                    schema.setRequired(null);
-                }
+            if (name.startsWith("Update")) {
+                var kept =
+                        schema.getRequired().stream().filter("version"::equals).toList();
+                schema.setRequired(kept.isEmpty() ? null : kept);
+            } else {
+                schema.setRequired(null);
             }
-        };
+        }
     }
 }

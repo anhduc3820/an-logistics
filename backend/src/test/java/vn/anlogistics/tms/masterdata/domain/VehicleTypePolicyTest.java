@@ -49,4 +49,30 @@ class VehicleTypePolicyTest {
                     assertThat(v.details()).hasSize(2);
                 });
     }
+
+    /** Đ-77: số không vừa cột {@code numeric} phải là lỗi của ô nhập, không phải lỗi 500. */
+    @Test
+    void rejectsMetricsThatDoNotFitTheColumns() {
+        assertThatCode(() -> VehicleTypePolicy.validateMetrics(
+                        new BigDecimal("9999999999.99"), null, null, null, new BigDecimal("999.99"), null, null))
+                .doesNotThrowAnyException();
+
+        assertThatThrownBy(() -> VehicleTypePolicy.validateMetrics(
+                        new BigDecimal("1E15"),
+                        new BigDecimal("9999999999.995"),
+                        new BigDecimal("1000000000"),
+                        null,
+                        new BigDecimal("1000"),
+                        null,
+                        null))
+                .isInstanceOfSatisfying(
+                        BusinessRuleViolation.class,
+                        ex -> assertThat(ex.details())
+                                .extracting(v -> v.field() + ":" + v.code())
+                                .containsExactly(
+                                        "payloadKg:TOO_LARGE",
+                                        "grossWeightKg:TOO_LARGE",
+                                        "volumeM3:TOO_LARGE",
+                                        "innerLengthM:TOO_LARGE"));
+    }
 }

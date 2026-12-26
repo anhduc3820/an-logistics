@@ -8,3 +8,59 @@ POST /api/v1/orders/{id}/return added the new `WECHAT` enum value to the `childr
 POST /api/v1/orders/{id}/split added the new `WECHAT` enum value to the `items/sourceChannel` response property for the response status `201`
 GET /api/v1/settings added the new `OBJECT_LIST` enum value to the `items/type` response property for the response status `200`
 PUT /api/v1/settings added the new `OBJECT_LIST` enum value to the `items/type` response property for the response status `200`
+PUT /api/v1/customers/{id} the request property `archived` became required
+PUT /api/v1/customers/{id} the request property `deliveryMinPhotos` became required
+PUT /api/v1/customers/{id} the request property `documentPhotoRequired` became required
+PUT /api/v1/customers/{id} the request property `noShare` became required
+PUT /api/v1/customers/{id} the request property `paperworkRequired` became required
+PUT /api/v1/customers/{id} the request property `paperworkReturnRequired` became required
+PUT /api/v1/customers/{id} the request property `pickupMinPhotos` became required
+PUT /api/v1/customers/{id} the request property `recipientNameRequired` became required
+PUT /api/v1/customers/{id} the request property `signatureRequired` became required
+PUT /api/v1/customers/{id}/notification-settings the request property `emailEnabled` became required
+PUT /api/v1/customers/{id}/parties/{partyId} the request property `archived` became required
+POST /api/v1/driver/uploads the request property `contentLength` became required
+PUT /api/v1/drivers/{id} the request property `archived` became required
+PUT /api/v1/drivers/{id}/documents/{docId} the request property `archived` became required
+POST /api/v1/orders the request property `items/items/seq` became required
+POST /api/v1/orders the request property `points/items/seq` became required
+PUT /api/v1/orders/{id} the request property `items/items/seq` became required
+PUT /api/v1/orders/{id} the request property `points/items/seq` became required
+PUT /api/v1/orders/{id} the request property `version` became required
+POST /api/v1/orders/{id}/cancel the request property `version` became required
+POST /api/v1/orders/{id}/reschedule the request property `version` became required
+POST /api/v1/orders/{id}/uploads the request property `contentLength` became required
+POST /api/v1/reason-codes the request property `requiresNote` became required
+POST /api/v1/reason-codes the request property `requiresPhoto` became required
+POST /api/v1/reason-codes the request property `sortOrder` became required
+PUT /api/v1/reason-codes/{id} the request property `archived` became required
+PUT /api/v1/reason-codes/{id} the request property `requiresNote` became required
+PUT /api/v1/reason-codes/{id} the request property `requiresPhoto` became required
+PUT /api/v1/reason-codes/{id} the request property `sortOrder` became required
+POST /api/v1/recurring-orders the request property `template/items/items/seq` became required
+POST /api/v1/recurring-orders the request property `template/points/items/seq` became required
+POST /api/v1/recurring-orders the request property `template/points/items/windowFrom/dayOffset` became required (shared schema: `TemplateWindow`, also at `template/points/items/windowTo`)
+PUT /api/v1/recurring-orders/{id} the request property `template/items/items/seq` became required
+PUT /api/v1/recurring-orders/{id} the request property `template/points/items/seq` became required
+PUT /api/v1/recurring-orders/{id} the request property `template/points/items/windowFrom/dayOffset` became required (shared schema: `TemplateWindow`, also at `template/points/items/windowTo`)
+POST /api/v1/recurring-orders/{id}/archive the request property `version` became required
+POST /api/v1/recurring-orders/{id}/pause the request property `version` became required
+POST /api/v1/recurring-orders/{id}/resume the request property `version` became required
+POST /api/v1/trips/{id}/backfill-uploads the request property `contentLength` became required
+PUT /api/v1/vehicles/{id} the request property `archived` became required
+PUT /api/v1/vehicles/{id}/documents/{docId} the request property `archived` became required
+PUT /api/v1/carriers/{id} the request property `archived` became required
+POST /api/v1/compliance-document-types the request property `blocksAssignment` became required
+POST /api/v1/compliance-document-types the request property `hasExpiry` became required
+PUT /api/v1/compliance-document-types/{id} the request property `archived` became required
+PUT /api/v1/compliance-document-types/{id} the request property `blocksAssignment` became required
+PUT /api/v1/compliance-document-types/{id} the request property `hasExpiry` became required
+POST /api/v1/contracts the request property `periodAnchorDay` became required
+PUT /api/v1/contracts/{id} the request property `archived` became required
+PUT /api/v1/contracts/{id} the request property `periodAnchorDay` became required
+POST /api/v1/locations the request property `lat` became required
+POST /api/v1/locations the request property `lng` became required
+PUT /api/v1/locations/{id} the request property `archived` became required
+PUT /api/v1/locations/{id} the request property `lat` became required
+PUT /api/v1/locations/{id} the request property `lng` became required
+PUT /api/v1/vehicle-types/{id} the request property `archived` became required
