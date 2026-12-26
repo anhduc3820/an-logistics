@@ -273,7 +273,7 @@ public class ProcessDriverEventsBatchUseCase {
                         }
                     }
                     if (inserted && openShift.isPresent() && !"SHIFT_ENDED".equals(event.type())) {
-                        shiftStore.touchLastActivity(openShift.get().id(), serverTime, driverUserId);
+                        shiftStore.touchLastActivity(openShift.get(), event.deviceTime(), serverTime, driverUserId);
                     }
                     return inserted;
                 }

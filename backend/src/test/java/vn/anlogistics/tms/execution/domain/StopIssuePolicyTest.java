@@ -2,13 +2,18 @@ package vn.anlogistics.tms.execution.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 class StopIssuePolicyTest {
 
@@ -72,5 +77,24 @@ class StopIssuePolicyTest {
                 .isEmpty();
         assertThat(StopIssuePolicy.parseItems(List.of(Map.of("expectedQty", 1, "actualQty", 1, "orderItemId", "x"))))
                 .isEmpty();
+    }
+
+    /** TC-117-U1: ứng dụng tài xế đọc file này; hai bên lệch nhau thì máy chủ từ chối sự kiện của tài xế. */
+    @Test
+    void DRV06_rulesMatchTheFileOfTheDriverApp() throws IOException {
+        var file = JsonMapper.builder()
+                .build()
+                .readTree(Files.readString(Path.of("../frontend/packages/domain/src/stop-issue-rules.json")));
+
+        assertThat(values(file.at("/issueTypes/PICKUP")))
+                .containsExactlyInAnyOrderElementsOf(StopIssuePolicy.PICKUP_TYPES);
+        assertThat(values(file.at("/issueTypes/DELIVERY")))
+                .containsExactlyInAnyOrderElementsOf(StopIssuePolicy.DELIVERY_TYPES);
+        assertThat(values(file.at("/failureParties")))
+                .containsExactlyInAnyOrderElementsOf(StopIssuePolicy.FAILURE_PARTIES);
+    }
+
+    private static List<String> values(JsonNode array) {
+        return array.valueStream().map(JsonNode::asString).toList();
     }
 }

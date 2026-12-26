@@ -82,6 +82,7 @@ stateDiagram-v2
   DRAFT --> DISPATCHED
   DISPATCHED --> DRAFT: từ chối hoặc thu hồi
   DISPATCHED --> ACCEPTED
+  DISPATCHED --> IN_PROGRESS: tài xế chạy khi chưa bấm nhận (gắn cờ sai thứ tự)
   ACCEPTED --> IN_PROGRESS
   DRAFT --> IN_PROGRESS: chuyến xe thuê ngoài
   IN_PROGRESS --> COMPLETED
@@ -172,7 +173,7 @@ Xét các việc tại điểm còn hiệu lực của đơn, theo thứ tự t�
 | BR-24 | Chốt kỳ sao chép toàn bộ dòng thành phiên bản N bất biến. Sau khi chốt, mọi thay đổi đơn, chuyến, dữ kiện thuộc kỳ bị chặn. Thay đổi vẫn tới sau khi chốt (giao lại xong, lần sửa được duyệt đúng lúc chốt, sự kiện tới muộn) không sửa dòng của kỳ mà thành một sai lệch; Kế toán đề nghị mở lại kỳ hoặc bỏ qua kèm ghi chú (Đ-68). Trước khi chốt, hệ thống liệt kê việc còn dở của kỳ: chỉ sự kiện chưa xử lý xong mới chặn chốt; mỗi loại còn lại Kế toán phải xác nhận riêng, có ghi nhật ký (Đ-71; kế toán chưa xác nhận quy tắc này, Đ-60) | Chặn (`PERIOD_CLOSED`, `PERIOD_NOT_READY`, `WARNINGS_NOT_ACKNOWLEDGED`) | RPT-02 |
 | BR-25 | Mở lại kỳ: Kế toán đề nghị kèm lý do, Ban giám đốc duyệt. Người đề nghị không tự duyệt được. Chốt lại tạo phiên bản N+1, phiên bản cũ giữ nguyên | Chặn (`FORBIDDEN`) | RPT-02 |
 | BR-26 | Xe hỏng giữa đường: các việc chưa làm chuyển sang chuyến mới (`DRAFT`, liên kết chuyến gốc), chuyến cũ sang `TRANSFERRED`; khi tài xế kết thúc phần đã làm thì chuyến cũ sang `COMPLETED` (Đ-04) | – | DSP-04 |
-| BR-27 | Ca tự mở khi tài xế bắt đầu chuyến đầu tiên, nhắc đóng khi hết chuyến, tự đóng sau [shift.auto_close_idle_h = 2] giờ không có thao tác và không còn chuyến đang chạy. **Chưa hiện thực (Đ-60, ENG-115):** giờ kết thúc của ca tự đóng là lần hoạt động cuối được ghi nhận | Tự đóng ca | DRV-01 |
+| BR-27 | Ca tự mở khi tài xế bắt đầu chuyến đầu tiên, nhắc đóng khi hết chuyến, tự đóng sau [shift.auto_close_idle_h = 2] giờ không có thao tác và không còn chuyến đang chạy. Giờ kết thúc là lúc tài xế bấm đóng trên máy; ca tự đóng thì là lần hoạt động cuối được ghi nhận (Đ-73) | Tự đóng ca | DRV-01 |
 | BR-28 | Vị trí điện thoại chỉ được ghi khi tài xế đang trong ca và có đồng ý còn hiệu lực. SOS ngoài ca vẫn được nhận, nhưng không kèm vị trí (Đ-60). Rút đồng ý thì ngừng ghi từ thời điểm đó; ứng dụng vẫn dùng được, sự kiện không có toạ độ. `execution` và `tracking` biết trạng thái đồng ý qua sự kiện `ConsentGranted`/`ConsentWithdrawn` (Đ-24) | Máy chủ bỏ toạ độ nếu không hợp lệ | PLT-06, DRV-01 |
 | BR-29 | Chuyến đã gửi mà tài xế chưa mở xem sau [dispatch.unseen_alert_min = 15] phút thì báo điều phối, mỗi lần gửi một việc (Đ-38). Tài xế từ chối phải có lý do; chuyến về `DRAFT`, bỏ gán tài xế. **Chưa hiện thực (Đ-60, ENG-302, ENG-303; điều phối chưa xác nhận):** báo thêm khi chuyến chưa được nhận 60 phút trước giờ dự kiến, chưa chạy 15 phút sau giờ dự kiến, hoặc khung giờ của điểm còn 30 phút mà xe chưa đến; cả ba mức là tham số cài đặt | WorkItem `TRIP_UNSEEN` | DSP-03, DRV-02 |
 | BR-30 | Mọi thay đổi dữ liệu nghiệp vụ ghi nhật ký: ai, khi nào, đối tượng, giá trị trước và sau, lý do. Nhật ký không sửa, không xoá được, kể cả quản trị | Quyền cơ sở dữ liệu chặn UPDATE/DELETE | PLT-04 |
@@ -208,9 +209,9 @@ Các phần gắn Đ-48…Đ-50 ở tab này đã có mã. Các chỉ số này 
 | Chỉ số | Công thức | Mục tiêu tháng đầu |
 | --- | --- | --- |
 | Chuyến trên hệ thống | Số chuyến `COMPLETED` (gồm xe thuê ngoài) ÷ số chuyến thực tế do khách đối chiếu | ≥ 95% |
-| Bằng chứng đúng yêu cầu | Việc giao `DONE` có đủ bằng chứng ÷ tổng việc giao `DONE` | ≥ 98% |
-| Km hợp lệ | Chuyến có km đầu, km cuối, ảnh và không có cờ `odometer_anomaly` ÷ chuyến hoàn thành | ≥ 95% |
-| Tỷ lệ nhập bù | Chuyến có ít nhất một điểm `backfilled` ÷ chuyến xe công ty hoàn thành | ≤ 5% |
+| Bằng chứng đúng yêu cầu | Việc giao `DONE` có đủ bằng chứng ÷ tổng việc giao `DONE` | ≥ [kpi.target_evidence_pct = 98]% |
+| Km hợp lệ | Chuyến có km đầu, km cuối, ảnh và không có cờ `odometer_anomaly` ÷ chuyến hoàn thành | ≥ [kpi.target_km_valid_pct = 95]% |
+| Tỷ lệ nhập bù | Chuyến có ít nhất một điểm `backfilled` ÷ chuyến xe công ty hoàn thành | ≤ [kpi.target_backfill_max_pct = 5]% |
 | Đúng khung giờ | Điểm có `ARRIVED` trong khung giờ ± [kpi.on_time_tolerance_min = 15] ÷ điểm có khung giờ | Lấy mốc tháng đầu |
 | Giao thành công lần đầu | Đơn `DONE` chỉ có `attempt_no = 1` ÷ đơn kết thúc; hẹn lại do khách tách riêng | Lấy mốc |
 | Thời gian chờ, bốc/dỡ | Trung vị và phân vị 90 theo khách hàng và địa điểm | Lấy mốc |
@@ -218,4 +219,4 @@ Các phần gắn Đ-48…Đ-50 ở tab này đã có mã. Các chỉ số này 
 | Tỷ lệ ngoại lệ | Chuyến có StopIssue, Incident hoặc cờ bất thường ÷ chuyến hoàn thành; chia theo loại và lý do | Lấy mốc |
 | Chứng từ gốc đúng hạn | Đơn `RECEIVED_BY_OFFICE` trong [paperwork.on_time_days = 1] ngày từ khi giao xong (Đ-48) ÷ đơn cần chứng từ gốc | Lấy mốc |
 | Sử dụng xe | Số ngày xe có chuyến ÷ số ngày trong kỳ; km rỗng ÷ tổng km | Lấy mốc |
-| Độ tin cậy dữ liệu | Phút có vị trí thiết bị trong lúc chuyến chạy ÷ tổng phút chạy; sự kiện đồng bộ trong 2 phút ÷ tổng sự kiện | ≥ 90% vị trí |
+| Độ tin cậy dữ liệu | Phút có vị trí thiết bị trong lúc chuyến chạy ÷ tổng phút chạy; sự kiện đồng bộ trong 2 phút ÷ tổng sự kiện | ≥ [kpi.target_device_position_pct = 90]% vị trí |

@@ -28,4 +28,15 @@ public final class ShiftPolicy {
         Duration idle = Duration.between(lastActivityAt, now);
         return idle.compareTo(Duration.ofHours(idleHours)) >= 0;
     }
+
+    /** Lúc thao tác theo giờ điện thoại, không sau giờ máy chủ và không trước lúc mở ca (Đ-73). */
+    public static Instant activityAt(Instant deviceTime, Instant serverTime, Instant startedAt) {
+        var at = deviceTime.isAfter(serverTime) ? serverTime : deviceTime;
+        return at.isBefore(startedAt) ? startedAt : at;
+    }
+
+    /** Giờ kết thúc khi tài xế tự đóng ca: như trên, và không trước thao tác cuối (Đ-73). */
+    public static Instant manualEnd(Instant deviceTime, Instant serverTime, Instant lastActivityAt) {
+        return activityAt(deviceTime, serverTime, lastActivityAt);
+    }
 }

@@ -41,6 +41,14 @@ public final class SettingKey<T> {
             integer("dispatch.unseen_alert_min", 15, 1, 240);
     public static final SettingKey<Integer> KPI_ON_TIME_TOLERANCE_MIN =
             integer("kpi.on_time_tolerance_min", 15, 0, 240);
+    /** Mục tiêu của các chỉ số vận hành (tab 2 § Chỉ số vận hành); chỉ để hiển thị. */
+    public static final SettingKey<Integer> KPI_TARGET_EVIDENCE_PCT = integer("kpi.target_evidence_pct", 98, 0, 100);
+
+    public static final SettingKey<Integer> KPI_TARGET_KM_VALID_PCT = integer("kpi.target_km_valid_pct", 95, 0, 100);
+    public static final SettingKey<Integer> KPI_TARGET_BACKFILL_MAX_PCT =
+            integer("kpi.target_backfill_max_pct", 5, 0, 100);
+    public static final SettingKey<Integer> KPI_TARGET_DEVICE_POSITION_PCT =
+            integer("kpi.target_device_position_pct", 90, 0, 100);
     public static final SettingKey<Integer> TRACKING_POLL_INTERVAL_S = integer("tracking.poll_interval_s", 30, 5, 300);
     public static final SettingKey<Integer> TRACKING_STALE_ALERT_MIN = integer("tracking.stale_alert_min", 10, 1, 240);
     public static final SettingKey<Integer> STATEMENT_PHOTO_LINK_DAYS =
@@ -107,6 +115,10 @@ public final class SettingKey<T> {
             SHIFT_AUTO_CLOSE_IDLE_H,
             DISPATCH_UNSEEN_ALERT_MIN,
             KPI_ON_TIME_TOLERANCE_MIN,
+            KPI_TARGET_EVIDENCE_PCT,
+            KPI_TARGET_KM_VALID_PCT,
+            KPI_TARGET_BACKFILL_MAX_PCT,
+            KPI_TARGET_DEVICE_POSITION_PCT,
             TRACKING_POLL_INTERVAL_S,
             TRACKING_STALE_ALERT_MIN,
             STATEMENT_PHOTO_LINK_DAYS,

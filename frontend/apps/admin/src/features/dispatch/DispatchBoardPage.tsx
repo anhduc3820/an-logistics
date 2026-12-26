@@ -7,9 +7,11 @@ import {
   ScheduleOutlined,
 } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import {
   formatDateTime,
+  formatNumber,
   formatWeightKg,
   fromVietnamInput,
   getStatusMeta,
@@ -18,7 +20,7 @@ import {
   VEHICLE_AVAILABILITY,
 } from '@tms/domain';
 import { Can, FieldErrorsAlert, PlateBadge, RouteProgress } from '@tms/ui';
-import { Button, Card, Empty, Input, Segmented, Space, Table, Tag } from 'antd';
+import { Alert, Button, Card, Empty, Input, Segmented, Space, Table, Tag } from 'antd';
 import { useState, type ReactNode } from 'react';
 import { api } from '../../lib/api';
 import {
@@ -55,6 +57,7 @@ export function DispatchBoardPage() {
   });
   const trips = board.data?.trips ?? [];
   const waiting = board.data?.waitingOrders ?? [];
+  const waitingTotal = board.data?.waitingTotal ?? waiting.length;
   const vehicles = board.data?.vehicles ?? [];
   const plate = new Map(vehicles.map((v) => [v.id, v.plate]));
 
@@ -117,7 +120,7 @@ export function DispatchBoardPage() {
       >
         <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
         <div className="board-counts" style={{ marginBottom: 16 }}>
-          {count(<InboxOutlined />, DISPATCH_VI.waitingTitle, waiting.length)}
+          {count(<InboxOutlined />, DISPATCH_VI.waitingTitle, waitingTotal)}
           {count(<CarOutlined />, DISPATCH_VI.runningTrips, running)}
           {count(<NodeIndexOutlined />, DISPATCH_VI.tripsTitle, trips.length)}
           {count(<BellOutlined />, DISPATCH_VI.workItemsTitle, openItems, true)}
@@ -175,6 +178,29 @@ export function DispatchBoardPage() {
                   </Button>
                 </Space>
               </Can>
+              {waitingTotal > waiting.length ? (
+                <Alert
+                  type="warning"
+                  showIcon
+                  style={{ marginBottom: 12 }}
+                  title={DISPATCH_VI.waitingCut
+                    .replace('{shown}', formatNumber(waiting.length, 0))
+                    .replace('{total}', formatNumber(waitingTotal, 0))}
+                  action={
+                    <Link
+                      to="/orders"
+                      search={{
+                        q: undefined,
+                        status: 'UNASSIGNED',
+                        customerId: undefined,
+                        page: 0,
+                      }}
+                    >
+                      {DISPATCH_VI.waitingUnassigned}
+                    </Link>
+                  }
+                />
+              ) : null}
               <Table<WaitingOrder>
                 size="small"
                 scroll={{ x: 'max-content' }}

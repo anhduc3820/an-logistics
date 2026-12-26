@@ -9532,6 +9532,9 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/WaitingOrderView"
+        waitingTotal:
+          type: integer
+          format: int64
         vehicles:
           type: array
           items:

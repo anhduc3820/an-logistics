@@ -4524,6 +4524,8 @@ export interface components {
             date?: string;
             trips?: components["schemas"]["BoardTripView"][];
             waitingOrders?: components["schemas"]["WaitingOrderView"][];
+            /** Format: int64 */
+            waitingTotal?: number;
             vehicles?: components["schemas"]["BoardVehicleView"][];
         };
         WaitingOrderView: {

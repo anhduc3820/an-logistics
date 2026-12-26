@@ -2,6 +2,8 @@ export const DISPATCH_VI = {
   title: 'Điều phối',
   date: 'Ngày',
   waitingTitle: 'Đơn chờ xếp chuyến',
+  waitingCut: 'Đang hiện {shown} trên {total} đơn, đơn cũ trước.',
+  waitingUnassigned: 'Mở danh sách đơn chưa xếp chuyến',
   tripsTitle: 'Chuyến trong ngày',
   scheduleTitle: 'Lịch xe trong ngày',
   returnModes: {

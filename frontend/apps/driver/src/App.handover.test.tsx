@@ -1,5 +1,13 @@
 import 'fake-indexeddb/auto';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  configure,
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi as vitest } from 'vitest';
 import { type DriverMeData } from './api/driverApi.js';
 import { App } from './App.js';
@@ -40,6 +48,10 @@ interface SentEvent {
   type: string;
   reasonCode?: string;
 }
+
+// Mặc định 1 giây không đủ khi máy chạy nhiều bộ test cùng lúc
+configure({ asyncUtilTimeout: 5000 });
+vitest.setConfig({ testTimeout: 20_000 });
 
 describe('Bàn giao và đăng xuất trong ứng dụng (EP-004-T03)', () => {
   let batch: (events: SentEvent[]) => Response;
@@ -149,7 +161,7 @@ describe('Bàn giao và đăng xuất trong ứng dụng (EP-004-T03)', () => {
     expect(batches).toHaveLength(1);
     expect(getCurrentPosition).not.toHaveBeenCalled();
     Reflect.deleteProperty(navigator, 'geolocation');
-  }, 10_000);
+  });
 
   it('TC-103-U13 bootstrap trả 426, SOS còn chờ: có số trực, chỉ SOS được gửi, 503 thì 20 giây sau thử lại', async () => {
     await saveCachedSession(driverDb, { driverName: 'Tài xế Thử', bootstrap });

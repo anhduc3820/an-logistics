@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-026
-- Status: VERIFIED
+- Status: IN_PROGRESS
 - Created: 2026-12-22
-- Updated: 2026-12-25
+- Updated: 2026-12-26
 - Source: import of docs/improvement-plan (ENG-113, ENG-114, ENG-115, ENG-117, ENG-310, ENG-311)
 - Base commit: c066c00
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: cb8d042529a7
-- Implementation: NOT_STARTED
+- Implementation: IN_PROGRESS
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -118,7 +118,7 @@ None.
 
 ### EP-026-T01 · Put "start without accepting" into the trip state machine
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-113](../../improvement-plan/03-engineering-backlog.md#eng-113--put-start-without-accepting-into-the-trip-state-machine) · Dispatch · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -131,7 +131,7 @@ None.
 
 ### EP-026-T02 · One work item for two simultaneous SOS copies
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-114](../../improvement-plan/03-engineering-backlog.md#eng-114--one-work-item-for-two-simultaneous-sos-copies) · Safety · size S · gate G4
 - Priority: P3
 - Depends on: EP-007-T01, EP-006-T01
@@ -144,7 +144,7 @@ None.
 
 ### EP-026-T03 · Record the real end of a shift
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-115](../../improvement-plan/03-engineering-backlog.md#eng-115--record-the-real-end-of-a-shift) · Driver, reporting · size S · gate G3
 - Priority: P3
 - Depends on: -
@@ -157,7 +157,7 @@ None.
 
 ### EP-026-T04 · One tested source for issue types on phone and server
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-117](../../improvement-plan/03-engineering-backlog.md#eng-117--one-tested-source-for-issue-types-on-phone-and-server) · Driver, execution · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -170,7 +170,7 @@ None.
 
 ### EP-026-T05 · Show when the waiting list is cut off
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-310](../../improvement-plan/03-engineering-backlog.md#eng-310--show-when-the-waiting-list-is-cut-off) · Dispatch · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -183,7 +183,7 @@ None.
 
 ### EP-026-T06 · Move fixed targets and the 750 kg limit to settings
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-311](../../improvement-plan/03-engineering-backlog.md#eng-311--move-fixed-targets-and-the-750-kg-limit-to-settings) · Reporting, fleet · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -233,15 +233,31 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
-- Blockers: EP-026-T07 (DEC-16)
-- Next action: Run `/impl-plan EP-026`, starting with EP-026-T03; meet the conditions of the open findings in section 12; EP-026-T07 stays BLOCKED
+- Branch: `feat/EP-026-small-dispatch-rules`, on top of `feat/EP-027-access-hardening`
+- Changed files: see the report
+- Blockers: EP-026-T07 waits for DEC-16
+- Next action: CI of the PR; after the answer to DEC-16 run `/impl-plan EP-026` with EP-026-T07
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | EP-026-T01 | `./mvnw verify -DskipITs` | PASS | 1223 tests, 0 failures; `TripStateMachineTest` (TC-113-U1) |
+| 2026-12-26 | EP-026-T01 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `StopMilestonesIT` 1, `StopIssuesIT` 8 |
+| 2026-12-26 | EP-026-T02 | `./mvnw verify -DskipITs` | PASS | `IncidentEventHandlerTest.SOS_refusedByTheEventTablePublishesNothing` |
+| 2026-12-26 | EP-026-T02 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `StopIssuesIT.SOS_twoSimultaneousCopiesRaiseOneAlarm` (TC-114-I1), 5 rounds |
+| 2026-12-26 | EP-026-T03 | `./mvnw verify -DskipITs` | PASS | `ShiftEndedEventHandlerTest` 3 (TC-115-U1), `AutoCloseIdleShiftsJobTest` (TC-115-U2) |
+| 2026-12-26 | EP-026-T03 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `ShiftEndIT` 1, `DriverEventsBatchIT` 3 |
+| 2026-12-26 | EP-026-T04 | `./mvnw verify -DskipITs` | PASS | `StopIssuePolicyTest.DRV06_rulesMatchTheFileOfTheDriverApp` (TC-117-U1) |
+| 2026-12-26 | EP-026-T04 | `npx vitest run` in `apps/driver` | PASS | 295 tests, with `stopIssueRules.test.ts` (TC-117-U2) |
+| 2026-12-26 | EP-026-T05 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | FAIL | TC-310-I1: the clean-up of the test used DELETE, which the application role may not do |
+| 2026-12-26 | EP-026-T05 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `DispatchBoardIT` 6 (TC-310-I1), clean-up by status; `OpenApiExportIT` 1 |
+| 2026-12-26 | EP-026-T06 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | FAIL | `SettingsCacheIT` expected 28 keys |
+| 2026-12-26 | EP-026-T06 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `SettingsCacheIT` 1 with 32 keys, `ReportApiIT` 5 |
+| 2026-12-26 | EP-026-T06 | `./mvnw verify -DskipITs` | PASS | `ReportReaderTest` (TC-311-U1) |
+| 2026-12-26 | EP-026-T04 | `pnpm verify` | FAIL | beside the backend suite: 1 of 295 driver tests, `App.handover.test.tsx`, a wait of 1 second |
+| 2026-12-26 | EP-026-T04 | `pnpm verify` | PASS | same code with the longer wait: admin 144, driver 295, domain 9, ui 5, api-client 3 |
+| 2026-12-26 | EP-026-T01 | PR CI: full `./mvnw -B verify`, Playwright | CI_PENDING | the PR of this branch |
 
 ## 12. Review Findings
 

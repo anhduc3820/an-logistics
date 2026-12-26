@@ -87,6 +87,45 @@ class DispatchBoardIT extends TripScenario {
                 .body("waitingOrders.id", not(hasItem(notReady)));
     }
 
+    /** TC-310-I1: quá 200 đơn chờ thì danh sách bị cắt nhưng tổng số vẫn đúng (ENG-310). */
+    @Test
+    void waitingListIsCutAt200ButTheTotalIsNot() {
+        var dispatcher = login("DISPATCHER");
+        String first = order(dispatcher, customer());
+        long before = waitingTotal(dispatcher);
+        int copies = (int) Math.max(1, 201 - before);
+        var columns = jdbc.sql("""
+                        select string_agg(quote_ident(column_name), ',') from information_schema.columns
+                        where table_schema = 'ordering' and table_name = 'orders'
+                          and column_name not in ('id', 'code') and is_generated = 'NEVER'""").query(String.class).single();
+        jdbc.sql("insert into ordering.orders (id, code, " + columns + ") select gen_random_uuid(), 'TC310-' || n, "
+                        + columns + " from ordering.orders, generate_series(1, :copies) n where id = :id")
+                .param("copies", copies)
+                .param("id", UUID.fromString(first))
+                .update();
+        try {
+            as(dispatcher)
+                    .get("/api/v1/dispatch-board")
+                    .then()
+                    .statusCode(200)
+                    .body("waitingOrders.size()", equalTo(200))
+                    .body("waitingTotal", equalTo((int) (before + copies)));
+        } finally {
+            jdbc.sql("update ordering.orders set status = 'CANCELLED' where code like 'TC310-%'")
+                    .update();
+        }
+    }
+
+    private long waitingTotal(Session session) {
+        return as(session)
+                .get("/api/v1/dispatch-board")
+                .then()
+                .statusCode(200)
+                .extract()
+                .jsonPath()
+                .getLong("waitingTotal");
+    }
+
     private void state(String orderId, String order, String pickup, String delivery) {
         UUID id = UUID.fromString(orderId);
         jdbc.sql("update ordering.orders set status = :status where id = :id")
