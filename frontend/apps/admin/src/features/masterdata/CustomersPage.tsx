@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
-import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { Can, VersionConflictModal } from '@tms/ui';
 import {
   App as AntdApp,
   Button,
@@ -31,6 +31,7 @@ import { MASTERDATA_VI } from './vi';
 import { NotificationSettingsDrawer } from './NotificationSettingsDrawer';
 import { RowActions } from '../../lib/RowActions';
 import { PageTitle } from '../../lib/PageTitle';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type CustomerView = components['schemas']['CustomerView'];
 type PartyView = components['schemas']['PartyView'];
@@ -371,9 +372,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
           })();
         }}
       >
-        <FieldErrorsAlert
-          problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
-        />
+        <SaveErrorAlert error={saveMutation.error} />
         <Form layout="vertical">
           <Row gutter={12}>
             <Col span={8}>
@@ -570,11 +569,7 @@ export function CustomersPage({ search, page }: CustomersPageProps) {
             title={MASTERDATA_VI.customers.addPartyTitle}
             style={{ marginBottom: 16 }}
           >
-            <FieldErrorsAlert
-              problem={
-                addPartyMutation.error instanceof ApiError ? addPartyMutation.error.problem : null
-              }
-            />
+            <SaveErrorAlert error={addPartyMutation.error} />
             <Form
               layout="inline"
               onFinish={() => {

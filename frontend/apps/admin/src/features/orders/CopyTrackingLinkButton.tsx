@@ -1,9 +1,10 @@
 import { useMutation } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
+import { unwrapResponse } from '@tms/api-client';
 import { Can } from '@tms/ui';
 import { App as AntdApp, Button } from 'antd';
 import { api } from '../../lib/api';
 import { ORDERS_VI } from './vi';
+import { saveErrorText } from '../../lib/SaveErrorAlert';
 
 /**
  * TRK-04: sao chép câu thông báo ngắn kèm đường dẫn theo dõi để dán vào Zalo/WeChat của khách (P22-T03). Chưa có đường
@@ -36,11 +37,7 @@ export function CopyTrackingLinkButton({
       }
     },
     onError: (err) => {
-      void message.error(
-        err instanceof ApiError
-          ? (err.problem.title ?? ORDERS_VI.trackingFailed)
-          : ORDERS_VI.trackingFailed,
-      );
+      void message.error(saveErrorText(err));
     },
   });
   return (

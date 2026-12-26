@@ -2,13 +2,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { DRIVER_STATUS } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { App as AntdApp, Form, Input, Modal, Select, Switch } from 'antd';
 import { useEffect } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
 import { FLEET_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type DriverDto = components['schemas']['DriverDto'];
 
@@ -96,9 +96,7 @@ export function EditDriverDialog({ driver, onClose, onConflict }: EditDriverDial
         })();
       }}
     >
-      <FieldErrorsAlert
-        problem={updateMutation.error instanceof ApiError ? updateMutation.error.problem : null}
-      />
+      <SaveErrorAlert error={updateMutation.error} />
       <Form layout="vertical">
         <Form.Item label={FLEET_VI.drivers.employeeCode}>
           <Controller

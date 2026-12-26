@@ -1,13 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime, getStatusMeta, REOPEN_REQUEST_STATUS } from '@tms/domain';
-import { Can, FieldErrorsAlert } from '@tms/ui';
+import { Can } from '@tms/ui';
 import { Button, Input, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useReasonOptions } from '../orders/useOrderCatalogs';
 import { SETTLEMENT_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type Request = components['schemas']['ReopenRequestView'];
 
@@ -45,7 +46,7 @@ export function ReopenRequestsPanel({ onOpen }: { readonly onOpen: (periodId: st
 
   return (
     <>
-      <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <SaveErrorAlert error={failed} />
       <LoadErrorAlert queries={[list]} />
       <Table<Request>
         size="small"

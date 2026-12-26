@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
+import { unwrapResponse } from '@tms/api-client';
 import {
   CORRECTION_FIELD,
   formatNumber,
@@ -7,12 +7,12 @@ import {
   HANDLED_BY,
   type CorrectionField,
 } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Input, Modal, Select, Space } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { useReasonOptions } from '../orders/useOrderCatalogs';
 import { CORRECTIONS_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 const TRIP_FIELDS: readonly string[] = ['ODOMETER_START', 'ODOMETER_END'];
 
@@ -71,7 +71,7 @@ export function CorrectionDialog({
       }}
       onCancel={onClose}
     >
-      <FieldErrorsAlert problem={save.error instanceof ApiError ? save.error.problem : null} />
+      <SaveErrorAlert error={save.error} />
       {save.data ? (
         <Alert
           type={pending ? 'warning' : 'success'}

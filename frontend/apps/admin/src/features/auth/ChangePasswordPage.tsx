@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { onlineManager, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import { FieldErrorsAlert } from '@tms/ui';
@@ -56,6 +56,8 @@ export function ChangePasswordPage() {
         const changed =
           isUnclear(error) &&
           me?.mustChangePassword === true &&
+          // đang mất mạng thì `refetch` treo tới khi có mạng
+          onlineManager.isOnline() &&
           (await refetchMe()).data?.mustChangePassword === false;
         if (!changed) {
           throw error;

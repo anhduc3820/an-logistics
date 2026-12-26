@@ -2,12 +2,12 @@ import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { formatDate } from '@tms/domain';
-import { FieldErrorsAlert } from '@tms/ui';
 import { Alert, Checkbox, Modal, Space, Spin, Typography } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
 import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { READINESS, SETTLEMENT_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type Finding = components['schemas']['Finding'];
 
@@ -130,7 +130,7 @@ export function ClosePeriodDialog({
         {changed ? (
           <Alert type="info" showIcon title={SETTLEMENT_VI.readinessChanged} />
         ) : (
-          <FieldErrorsAlert problem={problem} />
+          <SaveErrorAlert error={close.error} />
         )}
         <LoadErrorAlert queries={[readiness]} />
         <span>{SETTLEMENT_VI.closeConfirm}</span>

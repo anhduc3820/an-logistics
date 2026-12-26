@@ -1,9 +1,9 @@
 import { BellOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime, getStatusMeta, WORK_ITEM_SEVERITY, WORK_ITEM_STATUS } from '@tms/domain';
-import { Can, FieldErrorsAlert } from '@tms/ui';
+import { Can } from '@tms/ui';
 import { Button, Card, Input, Modal, Popconfirm, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
@@ -14,6 +14,7 @@ import { UndeliveredEventDialog } from './UndeliveredEventDialog';
 import { DISPATCH_VI } from './vi';
 import { formatWorkItemTitle } from './workItemText';
 import { PageTitle } from '../../lib/PageTitle';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type WorkItem = components['schemas']['WorkItemView'];
 
@@ -44,7 +45,9 @@ export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
           body: { version: item.version ?? 0 },
         }),
       ),
-    onSettled: () => query.refetch(),
+    onSettled: () => {
+      void query.refetch();
+    },
   });
   const close = useMutation({
     mutationFn: async (item: WorkItem) =>
@@ -58,7 +61,9 @@ export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
       setClosing(undefined);
       setNote('');
     },
-    onSettled: () => query.refetch(),
+    onSettled: () => {
+      void query.refetch();
+    },
   });
   const resolve = useMutation({
     mutationFn: async ({ item, mode }: { item: WorkItem; mode: ReturnMode }) =>
@@ -68,13 +73,15 @@ export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
           body: { mode, version: item.version ?? 0 },
         }),
       ),
-    onSettled: () => query.refetch(),
+    onSettled: () => {
+      void query.refetch();
+    },
   });
-  const failed = take.error ?? close.error ?? resolve.error;
+  const failed = take.error ?? resolve.error;
 
   return (
     <Card title={<PageTitle icon={<BellOutlined />}>{DISPATCH_VI.workItemsTitle}</PageTitle>}>
-      <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <SaveErrorAlert error={failed} />
       <LoadErrorAlert queries={[query]} />
       <Table<WorkItem>
         size="small"
@@ -223,9 +230,11 @@ export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
           }
         }}
         onCancel={() => {
+          close.reset();
           setClosing(undefined);
         }}
       >
+        <SaveErrorAlert error={close.error} />
         <Input.TextArea
           aria-label={DISPATCH_VI.resolution}
           placeholder={DISPATCH_VI.resolution}

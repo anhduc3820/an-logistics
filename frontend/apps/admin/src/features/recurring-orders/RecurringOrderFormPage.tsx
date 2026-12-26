@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { ApiError, unwrapResponse } from '@tms/api-client';
 import { formatDate } from '@tms/domain';
-import { FieldErrorsAlert, usePermissions, VersionConflictModal } from '@tms/ui';
+import { usePermissions, VersionConflictModal } from '@tms/ui';
 import {
   Alert,
   App as AntdApp,
@@ -47,6 +47,7 @@ import {
 } from './recurringForm';
 import { errorLabel } from './RecurringOrdersPage';
 import { RECURRING_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 const todayYmd = () =>
   new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
@@ -282,7 +283,7 @@ function RecurringForm({
 
   return (
     <Card title={id ? RECURRING_VI.editTitle : RECURRING_VI.createTitle}>
-      <FieldErrorsAlert problem={save.error instanceof ApiError ? save.error.problem : null} />
+      <SaveErrorAlert error={save.error} />
       {id ? <PreviewPanel id={id} /> : null}
       <Form
         layout="vertical"

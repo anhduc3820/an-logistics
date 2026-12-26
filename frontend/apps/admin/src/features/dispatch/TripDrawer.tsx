@@ -8,7 +8,7 @@ import {
   toVietnamInput,
   TRIP_STATUS,
 } from '@tms/domain';
-import { Can, FieldErrorsAlert, PlateBadge, usePermissions, VersionConflictModal } from '@tms/ui';
+import { Can, PlateBadge, usePermissions, VersionConflictModal } from '@tms/ui';
 import { Alert, Button, Drawer, Input, Modal, Select, Space, Spin, Tag, Typography } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
@@ -32,6 +32,7 @@ import {
 } from './tripEdit';
 import { DISPATCH_VI } from './vi';
 import { WaybillButton } from './WaybillButton';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 const EDITABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
 const CANCELLABLE = ['DRAFT', 'DISPATCHED', 'ACCEPTED', 'IN_PROGRESS'];
@@ -237,7 +238,7 @@ function TripEditor({ trip, waitingOrders, onChanged }: TripEditorProps) {
           }
         />
       ) : (
-        <FieldErrorsAlert problem={problem} />
+        <SaveErrorAlert error={failed} />
       )}
 
       <Space wrap>
@@ -600,7 +601,7 @@ function TripReasonDialog({ mode, tripId, version, onClose, onDone }: TripReason
           }
         />
       ) : (
-        <FieldErrorsAlert problem={problem} />
+        <SaveErrorAlert error={cancel.error} />
       )}
       <Space orientation="vertical" style={{ width: '100%' }}>
         <Select

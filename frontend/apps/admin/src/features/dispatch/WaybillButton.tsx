@@ -1,9 +1,9 @@
 import { useMutation } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
-import { FieldErrorsAlert } from '@tms/ui';
+import { unwrapResponse } from '@tms/api-client';
 import { Button, Space } from 'antd';
 import { api } from '../../lib/api';
 import { DISPATCH_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 /** Tải giấy vận tải PDF của chuyến (Đ-18). */
 export function WaybillButton({
@@ -45,7 +45,7 @@ export function WaybillButton({
       >
         {DISPATCH_VI.printWaybill}
       </Button>
-      <FieldErrorsAlert problem={print.error instanceof ApiError ? print.error.problem : null} />
+      <SaveErrorAlert error={print.error} />
     </Space>
   );
 }

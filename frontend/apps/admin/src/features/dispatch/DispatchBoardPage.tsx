@@ -8,7 +8,7 @@ import {
 } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import {
   formatDateTime,
   formatNumber,
@@ -19,7 +19,7 @@ import {
   TRIP_STATUS,
   VEHICLE_AVAILABILITY,
 } from '@tms/domain';
-import { Can, FieldErrorsAlert, PlateBadge, RouteProgress } from '@tms/ui';
+import { Can, PlateBadge, RouteProgress } from '@tms/ui';
 import { Alert, Button, Card, Empty, Input, Segmented, Space, Table, Tag } from 'antd';
 import { useState, type ReactNode } from 'react';
 import { api } from '../../lib/api';
@@ -35,6 +35,7 @@ import { CopyTrackingLinkButton } from '../orders/CopyTrackingLinkButton';
 import { DISPATCH_VI } from './vi';
 import { WorkItemsPanel } from './WorkItemsPanel';
 import { PageTitle } from '../../lib/PageTitle';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type WaitingOrder = components['schemas']['WaitingOrderView'];
 type BoardVehicle = components['schemas']['BoardVehicleView'];
@@ -120,7 +121,7 @@ export function DispatchBoardPage() {
           />
         }
       >
-        <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+        <SaveErrorAlert error={failed} />
         <LoadErrorAlert queries={[board]} />
         <div className="board-counts" style={{ marginBottom: 16 }}>
           {count(<InboxOutlined />, DISPATCH_VI.waitingTitle, board.data ? waitingTotal : null)}

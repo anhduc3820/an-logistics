@@ -3,7 +3,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { formatVolumeM3, formatWeightKg } from '@tms/domain';
-import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { Can, VersionConflictModal } from '@tms/ui';
 import {
   App as AntdApp,
   Button,
@@ -26,6 +26,7 @@ import { api } from '../../lib/api';
 import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { MASTERDATA_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type VehicleTypeView = components['schemas']['VehicleTypeView'];
 
@@ -228,9 +229,7 @@ export function VehicleTypesPage() {
           })();
         }}
       >
-        <FieldErrorsAlert
-          problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
-        />
+        <SaveErrorAlert error={saveMutation.error} />
         <Form layout="vertical">
           <Row gutter={12}>
             <Col span={10}>

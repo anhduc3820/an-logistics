@@ -28,8 +28,9 @@ import {
 } from '@ant-design/icons';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Outlet, useNavigate, useRouterState } from '@tanstack/react-router';
+import { ApiError, unwrapResponse } from '@tms/api-client';
 import { PermissionsProvider } from '@tms/ui';
-import { Button, Dropdown, Layout, Menu, Result, Spin, type MenuProps } from 'antd';
+import { App as AntdApp, Button, Dropdown, Layout, Menu, Result, Spin, type MenuProps } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
 import { useMe } from '../features/auth/useMe';
 import { loadFailed } from '../lib/LoadErrorAlert';
@@ -222,11 +223,23 @@ export function AppLayout() {
   const [narrow, setNarrow] = useState(false);
   const [menuClosed, setMenuClosed] = useState(false);
 
+  const { message } = AntdApp.useApp();
   const logoutMutation = useMutation({
     mutationFn: async () => {
-      await api.POST('/api/v1/auth/logout');
+      try {
+        unwrapResponse(await api.POST('/api/v1/auth/logout'));
+      } catch (error) {
+        // phiên đã hết sẵn thì coi như xong
+        if (!(error instanceof ApiError && error.status === 401)) {
+          throw error;
+        }
+      }
     },
-    onSettled: () => {
+    // Phiên ở máy chủ còn sống: về trang đăng nhập lúc này là để người sau vào tiếp được bằng tài khoản này
+    onError: () => {
+      void message.error(LAYOUT_VI.logoutFailed);
+    },
+    onSuccess: () => {
       qc.setQueryData(['me'], null);
       qc.clear();
       void navigate({ to: '/login', search: { reason: undefined } });

@@ -1,6 +1,6 @@
 import { FileTextOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ApiError, type components, unwrapResponse } from '@tms/api-client';
+import { type components, unwrapResponse } from '@tms/api-client';
 import {
   formatDateTime,
   fromVietnamInput,
@@ -8,7 +8,7 @@ import {
   PAPERWORK_STATUS,
   type PaperworkStatus,
 } from '@tms/domain';
-import { Can, FieldErrorsAlert, usePermissions } from '@tms/ui';
+import { Can, usePermissions } from '@tms/ui';
 import { Button, Card, Input, Select, Space, Table, Tag } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
@@ -16,6 +16,7 @@ import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import { PAPERWORK_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type Row = components['schemas']['PaperworkView'];
 
@@ -171,7 +172,7 @@ export function PaperworkPage() {
           }}
         />
       </Space>
-      <FieldErrorsAlert problem={failed instanceof ApiError ? failed.problem : null} />
+      <SaveErrorAlert error={failed} />
       <LoadErrorAlert queries={[list]} />
       <Table<Row>
         size="small"

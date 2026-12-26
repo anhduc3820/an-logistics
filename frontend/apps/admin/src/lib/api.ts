@@ -18,6 +18,9 @@ export const queryClient = new QueryClient({
   queryCache: new QueryCache({ onError: onApiError }),
   mutationCache: new MutationCache({ onError: onApiError }),
   defaultOptions: {
+    // Mất mạng thì báo lỗi ngay. Mặc định của thư viện là giữ lại: nút quay mãi rồi tự gửi khi có mạng, lúc người dùng
+    // có thể đã làm việc khác.
+    mutations: { networkMode: 'always' },
     queries: {
       staleTime: 30_000,
       retry: (failureCount, error) => {

@@ -1,9 +1,9 @@
 import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { ApiError, unwrapResponse } from '@tms/api-client';
+import { unwrapResponse } from '@tms/api-client';
 import { formatDate } from '@tms/domain';
-import { Can, FieldErrorsAlert } from '@tms/ui';
+import { Can } from '@tms/ui';
 import { Button, Card, Checkbox, Space, Table, Tag, Tooltip } from 'antd';
 import { useState } from 'react';
 import { api } from '../../lib/api';
@@ -12,6 +12,7 @@ import { useCustomerOptions } from '../orders/useOrderCatalogs';
 import type { RecurringOrderView } from './recurringForm';
 import { RECURRING_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 const STATUS_COLOR = { ACTIVE: 'green', PAUSED: 'orange', ARCHIVED: 'default' } as const;
 
@@ -54,7 +55,9 @@ export function RecurringOrdersPage() {
         await api.POST('/api/v1/recurring-orders/{id}/archive', { params, body }),
       );
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['recurring-orders'] }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['recurring-orders'] });
+    },
   });
 
   return (
@@ -84,7 +87,7 @@ export function RecurringOrdersPage() {
         {RECURRING_VI.showArchived}
       </Checkbox>
       <LoadErrorAlert queries={[query]} />
-      <FieldErrorsAlert problem={change.error instanceof ApiError ? change.error.problem : null} />
+      <SaveErrorAlert error={change.error} />
       <Table<RecurringOrderView>
         rowKey={(r) => r.id ?? ''}
         loading={query.isLoading}

@@ -1,7 +1,7 @@
 import { SafetyOutlined } from '@ant-design/icons';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
-import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { Can, VersionConflictModal } from '@tms/ui';
 import {
   App as AntdApp,
   Button,
@@ -20,6 +20,7 @@ import { api } from '../../lib/api';
 import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { PLATFORM_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { saveErrorText, SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type RoleView = components['schemas']['RoleView'];
 
@@ -143,6 +144,9 @@ export function RolesPage() {
       setEditedChecked(null);
       await qc.invalidateQueries({ queryKey: ['roles'] });
     },
+    onError: (err) => {
+      void message.error(saveErrorText(err));
+    },
   });
 
   return (
@@ -242,9 +246,7 @@ export function RolesPage() {
             <Typography.Text type="secondary">{PLATFORM_VI.roles.selectRoleHint}</Typography.Text>
           ) : (
             <>
-              <FieldErrorsAlert
-                problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
-              />
+              <SaveErrorAlert error={saveMutation.error} />
               <Checkbox.Group
                 value={effectiveChecked}
                 style={{ width: '100%' }}

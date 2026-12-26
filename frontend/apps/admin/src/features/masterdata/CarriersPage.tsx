@@ -2,7 +2,7 @@ import { PlusOutlined, TeamOutlined } from '@ant-design/icons';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
-import { Can, FieldErrorsAlert, VersionConflictModal } from '@tms/ui';
+import { Can, VersionConflictModal } from '@tms/ui';
 import {
   App as AntdApp,
   Button,
@@ -24,6 +24,7 @@ import { api } from '../../lib/api';
 import { LoadErrorAlert } from '../../lib/LoadErrorAlert';
 import { MASTERDATA_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 type CarrierView = components['schemas']['CarrierView'];
 type CarrierVehicleView = components['schemas']['CarrierVehicleView'];
@@ -204,6 +205,8 @@ export function CarriersPage() {
                 <Button
                   size="small"
                   onClick={() => {
+                    addVehicleMutation.reset();
+                    addDriverMutation.reset();
                     setSelected(row);
                   }}
                 >
@@ -250,9 +253,7 @@ export function CarriersPage() {
           })();
         }}
       >
-        <FieldErrorsAlert
-          problem={saveMutation.error instanceof ApiError ? saveMutation.error.problem : null}
-        />
+        <SaveErrorAlert error={saveMutation.error} />
         <Form layout="vertical">
           <Form.Item
             label={MASTERDATA_VI.common.code}
@@ -353,6 +354,7 @@ export function CarriersPage() {
                       </Form.Item>
                     </Form>
                   </Can>
+                  <SaveErrorAlert error={addVehicleMutation.error} />
                   <LoadErrorAlert queries={[detailQuery]} />
                   <Table<CarrierVehicleView>
                     rowKey={(r) => r.id ?? ''}
@@ -411,6 +413,7 @@ export function CarriersPage() {
                       </Form.Item>
                     </Form>
                   </Can>
+                  <SaveErrorAlert error={addDriverMutation.error} />
                   <LoadErrorAlert queries={[detailQuery]} />
                   <Table<CarrierDriverView>
                     rowKey={(r) => r.id ?? ''}

@@ -23,6 +23,7 @@ export const LAYOUT_VI = {
   },
   changePassword: 'Đổi mật khẩu',
   logout: 'Đăng xuất',
+  logoutFailed: 'Chưa đăng xuất được, tài khoản vẫn đang mở. Kiểm tra mạng rồi thử lại.',
   groups: {
     platform: 'Nền tảng & Quản trị',
     operations: 'Điều hành',

@@ -1,11 +1,11 @@
 import { DownloadOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ApiError, unwrapResponse } from '@tms/api-client';
-import { FieldErrorsAlert } from '@tms/ui';
+import { unwrapResponse } from '@tms/api-client';
 import { Alert, Button, Space } from 'antd';
 import { api } from '../../lib/api';
 import { periodQuery, type ReportFilter } from './reportsApi';
 import { REPORTS_VI } from './vi';
+import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 /** Tạo file Excel rồi hỏi {@code /exports/{id}} tới khi có đường tải (Đ-44). */
 export function ExportButton({ filter }: { readonly filter: ReportFilter }) {
@@ -45,7 +45,7 @@ export function ExportButton({ filter }: { readonly filter: ReportFilter }) {
       >
         {REPORTS_VI.export}
       </Button>
-      <FieldErrorsAlert problem={start.error instanceof ApiError ? start.error.problem : null} />
+      <SaveErrorAlert error={start.error} />
       {job.data?.status === 'DONE' && job.data.downloadUrl ? (
         <Alert
           type="success"
