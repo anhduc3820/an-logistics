@@ -2444,7 +2444,7 @@ create index ix_undelivered_events_resolution
 
 ## Đ-77. Sửa 16 lỗi của đợt kiểm thử chức năng lần hai (2026-12-26)
 
-**Vênh:** đợt kiểm thử thứ hai ngày 2026-12-26 (`reports/qa/`, kết luận chưa sẵn sàng phát hành) ghi 16 lỗi, đánh số lại từ BUG-001, không trùng với số ở Đ-76. Chủ dự án yêu cầu sửa hết. Các ý dưới đây là phần làm đổi hoặc làm rõ quy tắc; lỗi còn lại chỉ là sửa giao diện hoặc sửa test.
+**Vênh:** đợt kiểm thử thứ hai ngày 2026-12-26 (kết luận chưa sẵn sàng phát hành; báo cáo không lưu trong repo) ghi 16 lỗi, đánh số lại từ BUG-001, không trùng với số ở Đ-76. Chủ dự án yêu cầu sửa hết. Các ý dưới đây là phần làm đổi hoặc làm rõ quy tắc; lỗi còn lại chỉ là sửa giao diện hoặc sửa test.
 
 **Chốt:**
 
