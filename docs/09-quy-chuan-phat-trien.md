@@ -45,6 +45,7 @@ tms/
 - Chữ hiển thị nằm trong file `vi.ts` của từng tính năng, không viết cứng trong JSX. Nhãn trạng thái lấy từ `packages/domain`.
 - Ngày giờ hiển thị theo giờ Việt Nam, định dạng `dd/MM/yyyy HH:mm`; số theo kiểu Việt Nam (`8.450,5 kg`).
 - ESLint + Prettier; chạy tự động trước khi commit (lefthook).
+- Lần tải đầu của web văn phòng không quá 600 KB nén gzip (chủ dự án, 2026-12-26); CI báo lỗi khi vượt (`infra/ci/first-load-size.mjs`). Trang dùng thư viện lớn thì tải khi mở bằng `lazyRouteComponent`.
 
 ## Git và pull request
 
