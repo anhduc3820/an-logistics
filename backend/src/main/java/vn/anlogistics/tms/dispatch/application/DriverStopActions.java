@@ -29,6 +29,7 @@ import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -46,6 +47,7 @@ import vn.anlogistics.tms.shared.events.dispatch.TripStarted;
 class DriverStopActions {
 
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripAssignmentStore assignments;
     private final FleetApi fleet;
     private final OrderApi orders;
@@ -56,6 +58,7 @@ class DriverStopActions {
 
     DriverStopActions(
             TripStore store,
+            TripStopStore stopStore,
             TripAssignmentStore assignments,
             FleetApi fleet,
             OrderApi orders,
@@ -66,6 +69,7 @@ class DriverStopActions {
         this.orders = orders;
         this.changes = changes;
         this.store = store;
+        this.stopStore = stopStore;
         this.assignments = assignments;
         this.fleet = fleet;
         this.ids = ids;
@@ -85,14 +89,14 @@ class DriverStopActions {
                             trip.kind(),
                             apply.outOfOrder() ? new TripTransition.StartWithoutAccept() : new TripTransition.Start());
                     Instant now = now();
-                    var before = TripViews.detail(store, trip);
+                    var before = TripViews.detail(store, stopStore, trip);
                     store.markStarted(companyId, tripId, odometerStartKm, at, now, performer.userId());
                     promoteEnRouteIfNeeded(companyId, tripId, TripStatus.IN_PROGRESS, now);
 
                     publishStarted(trip, odometerStartKm, at, now);
 
                     var after = TripViews.detail(
-                            store, store.findById(companyId, tripId).orElseThrow());
+                            store, stopStore, store.findById(companyId, tripId).orElseThrow());
                     events.publishEvent(
                             new AuditRecord(companyId, "TRIP_STARTED", "Trip", tripId, before, after, null, null));
                     yield DriverMilestoneOutcome.applied(apply.outOfOrder(), false);
@@ -120,7 +124,7 @@ class DriverStopActions {
                 odometerStartKm));
 
         // Báo cho order chuyển các điểm đang hiệu lực sang IN_PROGRESS (tab 2 § Đơn, Đ-29)
-        for (var task : store.findTasks(companyId, trip.id())) {
+        for (var task : stopStore.findTasks(companyId, trip.id())) {
             if (task.status() != StopTaskStatus.CANCELLED && task.status() != StopTaskStatus.TRANSFERRED) {
                 events.publishEvent(new StopTaskChanged(
                         ids.newId(),
@@ -147,7 +151,7 @@ class DriverStopActions {
             int defaultGeofenceRadiusM,
             Instant at) {
         return withLockedTrip(companyId, performer, tripId, (trip, current) -> {
-            var stopOpt = store.findStop(companyId, tripId, stopId);
+            var stopOpt = stopStore.findStop(companyId, tripId, stopId);
             if (stopOpt.isEmpty()) {
                 return DriverMilestoneOutcome.rejected("STOP_NOT_FOUND");
             }
@@ -166,7 +170,7 @@ class DriverStopActions {
             return DriverMilestoneOutcome.rejected("HANDLED_BY_INVALID");
         }
         return withLockedTrip(companyId, performer, tripId, (trip, current) -> {
-            var stopOpt = store.findStop(companyId, tripId, stopId);
+            var stopOpt = stopStore.findStop(companyId, tripId, stopId);
             if (stopOpt.isEmpty()) {
                 return DriverMilestoneOutcome.rejected("STOP_NOT_FOUND");
             }
@@ -178,7 +182,7 @@ class DriverStopActions {
 
     DriverMilestoneOutcome departStop(UUID companyId, Performer performer, UUID tripId, UUID stopId, Instant at) {
         return withLockedTrip(companyId, performer, tripId, (trip, current) -> {
-            var stopOpt = store.findStop(companyId, tripId, stopId);
+            var stopOpt = stopStore.findStop(companyId, tripId, stopId);
             if (stopOpt.isEmpty()) {
                 return DriverMilestoneOutcome.rejected("STOP_NOT_FOUND");
             }
@@ -197,17 +201,17 @@ class DriverStopActions {
             @Nullable String note,
             Instant at) {
         return withLockedTrip(companyId, performer, tripId, (trip, current) -> {
-            var stopOpt = store.findStop(companyId, tripId, stopId);
+            var stopOpt = stopStore.findStop(companyId, tripId, stopId);
             if (stopOpt.isEmpty()) {
                 return DriverMilestoneOutcome.rejected("STOP_NOT_FOUND");
             }
-            var before = TripViews.detail(store, trip);
+            var before = TripViews.detail(store, stopStore, trip);
             var decision = StopMilestonePolicy.onSkip(
                     trip.status(), current, stopOpt.get().toSnapshot(), reasonCode, at);
             var outcome = applyMilestone(companyId, performer, trip, stopId, decision, false, true);
             if (outcome.result() == vn.anlogistics.tms.dispatch.DispatchApi.DriverActionResult.APPLIED) {
                 var after = TripViews.detail(
-                        store, store.findById(companyId, tripId).orElseThrow());
+                        store, stopStore, store.findById(companyId, tripId).orElseThrow());
                 events.publishEvent(
                         new AuditRecord(companyId, "STOP_SKIPPED", "Trip", tripId, before, after, reasonCode, note));
             }
@@ -224,7 +228,7 @@ class DriverStopActions {
             @Nullable String note,
             Instant at) {
         return withLockedTrip(companyId, performer, tripId, (trip, current) -> {
-            var stops = store.findStops(companyId, tripId);
+            var stops = stopStore.findStops(companyId, tripId);
             var ordered = stops.stream()
                     .map(s -> new StopMilestonePolicy.OrderedStop(
                             s.id(), s.seq(), s.actualSeq(), s.status(), s.arrivedAt(), s.departedAt()))
@@ -235,16 +239,16 @@ class DriverStopActions {
                 case StopMilestonePolicy.ReorderDecision.Conflict c -> DriverMilestoneOutcome.conflict();
                 case StopMilestonePolicy.ReorderDecision.Apply apply -> {
                     Instant now = now();
-                    var before = TripViews.detail(store, trip);
+                    var before = TripViews.detail(store, stopStore, trip);
                     var activeIds = apply.orderedActiveStopIds();
                     for (int i = 0; i < activeIds.size(); i++) {
-                        store.updateStopActualSeq(companyId, activeIds.get(i), i + 1, now, performer.userId());
+                        stopStore.updateStopActualSeq(companyId, activeIds.get(i), i + 1, now, performer.userId());
                     }
                     // Nếu có điểm EN_ROUTE chưa đến cổng mà không còn đứng đầu sau khi đổi thứ tự thì trả về PENDING
                     // trước khi chọn EN_ROUTE mới
-                    for (var s : store.findStops(companyId, tripId)) {
+                    for (var s : stopStore.findStops(companyId, tripId)) {
                         if (s.status() == StopStatus.EN_ROUTE && s.arrivedAt() == null) {
-                            store.updateStopStatus(companyId, s.id(), StopStatus.PENDING, now);
+                            stopStore.updateStopStatus(companyId, s.id(), StopStatus.PENDING, now);
                         }
                     }
                     promoteEnRouteIfNeeded(companyId, tripId, trip.status(), now);
@@ -252,7 +256,7 @@ class DriverStopActions {
                     events.publishEvent(new TripPlanTouched(companyId, tripId));
 
                     var after = TripViews.detail(
-                            store, store.findById(companyId, tripId).orElseThrow());
+                            store, stopStore, store.findById(companyId, tripId).orElseThrow());
                     events.publishEvent(new AuditRecord(
                             companyId, "STOPS_REORDERED", "Trip", tripId, before, after, reasonCode, note));
                     yield DriverMilestoneOutcome.applied(apply.outOfOrder(), false);
@@ -267,7 +271,7 @@ class DriverStopActions {
         if (tripOpt.isEmpty() || !mayAct(tripOpt.get(), performer)) {
             return Optional.empty();
         }
-        return store.findTasks(companyId, tripId).stream()
+        return stopStore.findTasks(companyId, tripId).stream()
                 .filter(t -> t.id().equals(stopTaskId) && t.stopId().equals(stopId))
                 .findFirst()
                 .map(t -> new DriverTaskRequirements(
@@ -290,11 +294,11 @@ class DriverStopActions {
             List<CompletedProofInput> proofs,
             Instant at) {
         return withLockedTrip(companyId, performer, tripId, (trip, current) -> {
-            var stopOpt = store.findStop(companyId, tripId, stopId);
+            var stopOpt = stopStore.findStop(companyId, tripId, stopId);
             if (stopOpt.isEmpty()) {
                 return DriverMilestoneOutcome.rejected("STOP_NOT_FOUND");
             }
-            var tasks = store.findTasks(companyId, tripId);
+            var tasks = stopStore.findTasks(companyId, tripId);
             var taskOpt = tasks.stream()
                     .filter(t -> t.id().equals(stopTaskId) && t.stopId().equals(stopId))
                     .findFirst();
@@ -356,7 +360,7 @@ class DriverStopActions {
         if (tripOpt.isEmpty() || !mayAct(tripOpt.get(), performer)) {
             return Optional.empty();
         }
-        return store.findTasks(companyId, tripId).stream()
+        return stopStore.findTasks(companyId, tripId).stream()
                 .filter(t -> t.id().equals(stopTaskId) && t.stopId().equals(stopId))
                 .findFirst()
                 .map(t -> new IssueTarget(
@@ -383,11 +387,11 @@ class DriverStopActions {
         UUID companyId = input.companyId();
         UUID tripId = input.tripId();
         return withLockedTrip(companyId, input.performer(), tripId, (trip, current) -> {
-            var stopOpt = store.findStop(companyId, tripId, input.stopId());
+            var stopOpt = stopStore.findStop(companyId, tripId, input.stopId());
             if (stopOpt.isEmpty()) {
                 return DriverMilestoneOutcome.rejected("STOP_NOT_FOUND");
             }
-            var taskOpt = store.findTasks(companyId, tripId).stream()
+            var taskOpt = stopStore.findTasks(companyId, tripId).stream()
                     .filter(t -> t.id().equals(input.stopTaskId()) && t.stopId().equals(input.stopId()))
                     .findFirst();
             if (taskOpt.isEmpty()) {
@@ -456,7 +460,7 @@ class DriverStopActions {
                 .filter(p -> p.type().equals("PICKUP"))
                 .map(OrderApi.DispatchPoint::id)
                 .collect(Collectors.toSet());
-        var pickups = store.findOrderTasks(companyId, orderId).stream()
+        var pickups = stopStore.findOrderTasks(companyId, orderId).stream()
                 .filter(t -> pickupPoints.contains(t.task().orderPointId()))
                 .collect(Collectors.partitioningBy(
                         t -> t.tripId().equals(trip.id()),
@@ -500,9 +504,9 @@ class DriverStopActions {
         var stop = f.stop();
         var task = f.task();
         Instant now = now();
-        var before = TripViews.detail(store, trip);
+        var before = TripViews.detail(store, stopStore, trip);
 
-        store.completeTask(
+        stopStore.completeTask(
                 companyId,
                 task.id(),
                 f.status(),
@@ -514,11 +518,11 @@ class DriverStopActions {
                 now,
                 f.performer().userId());
 
-        var stopTasksAfter = store.findTasks(companyId, tripId).stream()
+        var stopTasksAfter = stopStore.findTasks(companyId, tripId).stream()
                 .filter(t -> t.stopId().equals(stop.id()))
                 .toList();
         if (f.backfilled()) {
-            store.markStopBackfilled(companyId, stop.id());
+            stopStore.markStopBackfilled(companyId, stop.id());
         }
         var updatedStopTasks =
                 stopTasksAfter.stream().map(TripStore.TaskRow::status).toList();
@@ -534,7 +538,7 @@ class DriverStopActions {
                 .orElse(f.at());
         Instant nextDoneAt = StopMilestonePolicy.isTerminalWorkStatus(nextStopStatus) ? latestTaskDoneAt : null;
         var updatedSnap = stop.toSnapshot().withStatusAndDoneAt(nextStopStatus, nextDoneAt);
-        store.updateStopSnapshot(
+        stopStore.updateStopSnapshot(
                 companyId, stop.id(), updatedSnap, now, f.performer().userId());
         if (updatedSnap.departedAt() != null && StopMilestonePolicy.isTerminalWorkStatus(nextStopStatus)) {
             promoteEnRouteIfNeeded(companyId, tripId, trip.status(), now);
@@ -579,7 +583,8 @@ class DriverStopActions {
                 f.palletsDelivered(),
                 f.palletsReturned()));
 
-        var after = TripViews.detail(store, store.findById(companyId, tripId).orElseThrow());
+        var after = TripViews.detail(
+                store, stopStore, store.findById(companyId, tripId).orElseThrow());
         events.publishEvent(new AuditRecord(companyId, auditAction, "Trip", tripId, before, after, null, null));
     }
 
@@ -595,9 +600,9 @@ class DriverStopActions {
             case StopMilestonePolicy.MilestoneDecision.Conflict c -> DriverMilestoneOutcome.conflict();
             case StopMilestonePolicy.MilestoneDecision.Apply apply -> {
                 Instant now = now();
-                store.updateStopSnapshot(companyId, stopId, apply.updated(), now, performer.userId());
+                stopStore.updateStopSnapshot(companyId, stopId, apply.updated(), now, performer.userId());
                 if (performer instanceof Performer.Office) {
-                    store.markStopBackfilled(companyId, stopId);
+                    stopStore.markStopBackfilled(companyId, stopId);
                 }
                 if (checkEnRoute) {
                     promoteEnRouteIfNeeded(companyId, trip.id(), trip.status(), now);
@@ -609,12 +614,12 @@ class DriverStopActions {
     }
 
     void promoteEnRouteIfNeeded(UUID companyId, UUID tripId, TripStatus tripStatus, Instant now) {
-        var ordered = store.findStops(companyId, tripId).stream()
+        var ordered = stopStore.findStops(companyId, tripId).stream()
                 .map(s -> new StopMilestonePolicy.OrderedStop(
                         s.id(), s.seq(), s.actualSeq(), s.status(), s.arrivedAt(), s.departedAt()))
                 .toList();
         StopMilestonePolicy.nextEnRouteStopId(tripStatus, ordered)
-                .ifPresent(nextId -> store.updateStopStatus(companyId, nextId, StopStatus.EN_ROUTE, now));
+                .ifPresent(nextId -> stopStore.updateStopStatus(companyId, nextId, StopStatus.EN_ROUTE, now));
     }
 
     @FunctionalInterface

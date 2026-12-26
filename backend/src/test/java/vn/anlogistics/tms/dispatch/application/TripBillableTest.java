@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -20,9 +21,11 @@ import vn.anlogistics.tms.shared.IdGenerator;
 class TripBillableTest {
 
     private final TripStore store = mock(TripStore.class);
+    private final TripStopStore stopStore = mock(TripStopStore.class);
     private final OrderApi orders = mock(OrderApi.class);
     private final TripCompletion completion = new TripCompletion(
             store,
+            stopStore,
             mock(DriverStopActions.class),
             orders,
             mock(FleetApi.class),
@@ -51,7 +54,7 @@ class TripBillableTest {
         UUID early = UUID.randomUUID();
         when(store.findById(company, trip)).thenReturn(Optional.of(mock(TripStore.TripRow.class)));
         var tasks = List.of(cancelledTask(late), cancelledTask(early));
-        when(store.findTasks(company, trip)).thenReturn(tasks);
+        when(stopStore.findTasks(company, trip)).thenReturn(tasks);
         when(orders.billingViews(company, List.of(late, early)))
                 .thenReturn(List.of(view(late, true), view(early, false)));
 

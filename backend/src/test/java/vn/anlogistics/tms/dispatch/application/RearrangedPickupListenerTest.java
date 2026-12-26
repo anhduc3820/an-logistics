@@ -22,6 +22,7 @@ import org.mockito.ArgumentCaptor;
 import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.order.OrderApi;
 import vn.anlogistics.tms.shared.ProcessedEventRegistry;
@@ -34,11 +35,12 @@ class RearrangedPickupListenerTest {
 
     private final ProcessedEventRegistry processed = mock(ProcessedEventRegistry.class);
     private final TripStore trips = mock(TripStore.class);
+    private final TripStopStore stopStore = mock(TripStopStore.class);
     private final TripOrderChanges changes = mock(TripOrderChanges.class);
     private final OrderApi orders = mock(OrderApi.class);
     private final StrandedOrders stranded = mock(StrandedOrders.class);
-    private final RearrangedPickupListener listener =
-            new RearrangedPickupListener(processed, trips, changes, orders, stranded, Clock.fixed(NOW, ZoneOffset.UTC));
+    private final RearrangedPickupListener listener = new RearrangedPickupListener(
+            processed, stopStore, changes, orders, stranded, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final UUID company = UUID.randomUUID();
     private final UUID order = UUID.randomUUID();
@@ -191,7 +193,7 @@ class RearrangedPickupListenerTest {
         var removed = task(UUID.randomUUID(), pickupPoint, StopTaskStatus.CANCELLED, null);
         var delivered = task(deliveryTrip, deliveryPoint, StopTaskStatus.DONE, NOW);
         var waiting = task(pickupTrip, pickupPoint, StopTaskStatus.PENDING, null);
-        var cancelled = new TripStore.OrderTask(
+        var cancelled = new TripStopStore.OrderTask(
                 pickupTrip,
                 TripStatus.DRAFT,
                 new TripStore.TaskRow(
@@ -201,7 +203,7 @@ class RearrangedPickupListenerTest {
                         pickupPoint,
                         StopTaskStatus.CANCELLED,
                         ProofRequirements.NONE));
-        when(trips.findOrderTasks(company, order))
+        when(stopStore.findOrderTasks(company, order))
                 .thenReturn(List.of(waiting, removed, delivered), List.of(cancelled, removed, delivered));
         listener.on(event(true));
         verify(changes).applyToTrip(eq(company), eq(pickupTrip), eq(order), any(), eq(NOW));
@@ -247,16 +249,16 @@ class RearrangedPickupListenerTest {
         verify(stranded, never()).openForPickup(any(), any(), any(), any(), any(), any());
     }
 
-    private TripStore.OrderTask cancelledTask(UUID tripId, UUID pointId, Instant cancelledAt) {
+    private TripStopStore.OrderTask cancelledTask(UUID tripId, UUID pointId, Instant cancelledAt) {
         return changed(task(tripId, pointId, StopTaskStatus.CANCELLED, null), cancelledAt);
     }
 
-    private static TripStore.OrderTask changed(TripStore.OrderTask task, Instant changedAt) {
-        return new TripStore.OrderTask(task.tripId(), task.tripStatus(), task.task(), changedAt);
+    private static TripStopStore.OrderTask changed(TripStopStore.OrderTask task, Instant changedAt) {
+        return new TripStopStore.OrderTask(task.tripId(), task.tripStatus(), task.task(), changedAt);
     }
 
-    private void given(TripStore.OrderTask... tasks) {
-        when(trips.findOrderTasks(company, order)).thenReturn(List.of(tasks));
+    private void given(TripStopStore.OrderTask... tasks) {
+        when(stopStore.findOrderTasks(company, order)).thenReturn(List.of(tasks));
     }
 
     private RearrangedPickupStranded event(boolean cancelled) {
@@ -268,8 +270,9 @@ class RearrangedPickupListenerTest {
                 UUID.randomUUID(), NOW, company, order, pickupPoint, deliveryTrip, cancelled, deliveryFailed);
     }
 
-    private TripStore.OrderTask task(UUID tripId, UUID pointId, StopTaskStatus status, @Nullable Instant completedAt) {
-        return new TripStore.OrderTask(
+    private TripStopStore.OrderTask task(
+            UUID tripId, UUID pointId, StopTaskStatus status, @Nullable Instant completedAt) {
+        return new TripStopStore.OrderTask(
                 tripId,
                 TripStatus.IN_PROGRESS,
                 new TripStore.TaskRow(

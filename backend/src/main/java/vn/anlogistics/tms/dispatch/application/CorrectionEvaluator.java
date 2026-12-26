@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.dispatch.domain.CorrectionField;
 import vn.anlogistics.tms.dispatch.domain.CorrectionPolicy;
 import vn.anlogistics.tms.dispatch.infrastructure.CorrectionStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.settings.SettingKey;
 import vn.anlogistics.tms.settings.SettingsApi;
@@ -23,11 +24,13 @@ import vn.anlogistics.tms.shared.FieldViolation;
 class CorrectionEvaluator {
 
     private final TripStore trips;
+    private final TripStopStore stopStore;
     private final CorrectionStore corrections;
     private final SettingsApi settings;
 
-    CorrectionEvaluator(TripStore trips, CorrectionStore corrections, SettingsApi settings) {
+    CorrectionEvaluator(TripStore trips, TripStopStore stopStore, CorrectionStore corrections, SettingsApi settings) {
         this.trips = trips;
+        this.stopStore = stopStore;
         this.corrections = corrections;
         this.settings = settings;
     }
@@ -51,7 +54,7 @@ class CorrectionEvaluator {
     }
 
     private CorrectionPolicy.StopSnapshot stop(UUID companyId, UUID tripId, UUID stopId) {
-        return trips.findStops(companyId, tripId).stream()
+        return stopStore.findStops(companyId, tripId).stream()
                 .filter(s -> s.id().equals(stopId))
                 .findFirst()
                 .map(s -> new CorrectionPolicy.StopSnapshot(

@@ -13,6 +13,7 @@ import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -37,6 +38,7 @@ public class DispatchTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripAssignmentStore assignments;
     private final TripPlanning planning;
     private final IdGenerator ids;
@@ -48,6 +50,7 @@ public class DispatchTripUseCase {
     DispatchTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripStopStore stopStore,
             TripAssignmentStore assignments,
             TripPlanning planning,
             IdGenerator ids,
@@ -59,6 +62,7 @@ public class DispatchTripUseCase {
         this.check = check;
         this.context = context;
         this.store = store;
+        this.stopStore = stopStore;
         this.assignments = assignments;
         this.planning = planning;
         this.ids = ids;
@@ -86,11 +90,12 @@ public class DispatchTripUseCase {
         var acknowledged = check.requireAcknowledged(trip, cmd.acknowledgedWarnings());
 
         Instant now = Instant.now(clock);
-        var before = TripViews.detail(store, trip);
+        var before = TripViews.detail(store, stopStore, trip);
         planning.copyProofRequirements(companyId, pending, now, actorId);
         store.markDispatched(companyId, trip.id(), now, actorId);
         assignments.insertAssignment(companyId, trip.id(), "DISPATCHED", trip, null, null, acknowledged, now, actorId);
-        var view = TripViews.detail(store, store.findById(companyId, trip.id()).orElseThrow());
+        var view = TripViews.detail(
+                store, stopStore, store.findById(companyId, trip.id()).orElseThrow());
         events.publishEvent(new TripDispatched(ids.newId(), now, companyId, trip.id(), trip.code(), driverUserId));
         events.publishEvent(new AuditRecord(companyId, "TRIP_DISPATCHED", "Trip", trip.id(), before, view, null, null));
         return view;
@@ -101,18 +106,19 @@ public class DispatchTripUseCase {
         UUID companyId = trip.companyId();
         var pending = requirePendingTasks(trip);
         Instant now = Instant.now(clock);
-        var before = TripViews.detail(store, trip);
+        var before = TripViews.detail(store, stopStore, trip);
         planning.copyProofRequirements(companyId, pending, now, actorId);
         store.markStarted(companyId, trip.id(), null, now, now, actorId);
         stops.promoteEnRouteIfNeeded(companyId, trip.id(), TripStatus.IN_PROGRESS, now);
         stops.publishStarted(trip, null, now, now);
-        var view = TripViews.detail(store, store.findById(companyId, trip.id()).orElseThrow());
+        var view = TripViews.detail(
+                store, stopStore, store.findById(companyId, trip.id()).orElseThrow());
         events.publishEvent(new AuditRecord(companyId, "TRIP_DISPATCHED", "Trip", trip.id(), before, view, null, null));
         return view;
     }
 
     private List<TripStore.TaskRow> requirePendingTasks(TripStore.TripRow trip) {
-        var pending = store.findTasks(trip.companyId(), trip.id()).stream()
+        var pending = stopStore.findTasks(trip.companyId(), trip.id()).stream()
                 .filter(t -> t.status() == StopTaskStatus.PENDING)
                 .toList();
         if (pending.isEmpty()) {

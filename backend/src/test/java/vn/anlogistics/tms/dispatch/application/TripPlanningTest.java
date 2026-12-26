@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.ApplicationEventPublisher;
 import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -27,9 +28,14 @@ import vn.anlogistics.tms.shared.IdGenerator;
 class TripPlanningTest {
 
     private final TripStore store = mock(TripStore.class);
+    private final TripStopStore stopStore = mock(TripStopStore.class);
     private final OrderApi orders = mock(OrderApi.class);
     private final TripPlanning planning = new TripPlanning(
-            store, orders, mock(MasterdataApi.class), mock(IdGenerator.class), mock(ApplicationEventPublisher.class));
+            stopStore,
+            orders,
+            mock(MasterdataApi.class),
+            mock(IdGenerator.class),
+            mock(ApplicationEventPublisher.class));
     private final UUID company = UUID.randomUUID();
     private final UUID order = UUID.randomUUID();
 
@@ -90,7 +96,7 @@ class TripPlanningTest {
 
     private void given(OrderApi.DispatchPoint... points) {
         when(orders.isOrderAssignable(company, order)).thenReturn(true);
-        when(store.pointsWithActiveTask(eq(company), any())).thenReturn(Set.of());
+        when(stopStore.pointsWithActiveTask(eq(company), any())).thenReturn(Set.of());
         when(orders.dispatchViews(company, List.of(order)))
                 .thenReturn(List.of(new OrderApi.DispatchOrder(
                         order,

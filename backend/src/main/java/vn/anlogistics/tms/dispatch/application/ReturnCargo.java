@@ -20,6 +20,7 @@ import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
 import vn.anlogistics.tms.dispatch.domain.ReturnCargoPolicy;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
 import vn.anlogistics.tms.order.OrderApi;
@@ -39,6 +40,7 @@ import vn.anlogistics.tms.shared.events.dispatch.TripChanged;
 class ReturnCargo {
 
     private final TripStore trips;
+    private final TripStopStore stopStore;
     private final WorkItemStore workItems;
     private final TripPlanning planning;
     private final DriverStopActions stops;
@@ -50,6 +52,7 @@ class ReturnCargo {
 
     ReturnCargo(
             TripStore trips,
+            TripStopStore stopStore,
             WorkItemStore workItems,
             TripPlanning planning,
             DriverStopActions stops,
@@ -59,6 +62,7 @@ class ReturnCargo {
             Clock clock,
             ApplicationEventPublisher events) {
         this.trips = trips;
+        this.stopStore = stopStore;
         this.workItems = workItems;
         this.planning = planning;
         this.stops = stops;
@@ -106,7 +110,7 @@ class ReturnCargo {
         boolean lateCancel = item.stopTaskId() == null;
         // việc của điểm lấy hẹn lại chỉ nói về phần hàng của điểm đó (Đ-63)
         boolean onePickup = WorkItemStore.ORDER_POINT.equals(item.sourceRefType());
-        var orderTasks = trips.findOrderTasks(companyId, orderId);
+        var orderTasks = stopStore.findOrderTasks(companyId, orderId);
         var places = places(orderTasks, types);
         UUID loadedTripId = tripId;
         TripStore.TaskRow task;
@@ -125,7 +129,7 @@ class ReturnCargo {
             task = pickup == null ? null : pickup.task();
             loadedTripId = pickup == null ? tripId : pickup.tripId();
         } else {
-            task = trips.findTasks(companyId, tripId).stream()
+            task = stopStore.findTasks(companyId, tripId).stream()
                     .filter(t -> t.id().equals(item.stopTaskId()))
                     .findFirst()
                     .orElse(null);
@@ -145,7 +149,7 @@ class ReturnCargo {
         }
 
         Set<UUID> delivered = orderTasks.stream()
-                .map(TripStore.OrderTask::task)
+                .map(TripStopStore.OrderTask::task)
                 .filter(t -> isDone(t) && "DELIVERY".equals(types.get(t.orderPointId())))
                 .map(TripStore.TaskRow::orderPointId)
                 .collect(Collectors.toSet());
@@ -203,7 +207,7 @@ class ReturnCargo {
 
     /** BR-04, BR-06: mỗi xe còn hàng của đơn huỷ muộn một phần tử (Đ-63). Rỗng khi không còn hàng trên xe nào. */
     List<LateCancel> lateCancel(UUID companyId, UUID orderId) {
-        var tasks = trips.findOrderTasks(companyId, orderId);
+        var tasks = stopStore.findOrderTasks(companyId, orderId);
         // cargoOf tự tìm nơi có hàng, nên chuyến nào của đơn cũng cho biết còn hàng hay không
         if (tasks.isEmpty()
                 || cargoOf(companyId, lateCancelItem(null, tasks.getFirst().tripId(), orderId))
@@ -225,7 +229,7 @@ class ReturnCargo {
         return types;
     }
 
-    private static List<GoodsPlaces.Place> places(List<TripStore.OrderTask> tasks, Map<UUID, String> types) {
+    private static List<GoodsPlaces.Place> places(List<TripStopStore.OrderTask> tasks, Map<UUID, String> types) {
         return GoodsPlaces.of(tasks, pointsOf(types, "PICKUP"), pointsOf(types, "DELIVERY"));
     }
 
@@ -272,7 +276,7 @@ class ReturnCargo {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
         Instant now = Instant.now(clock);
-        var before = TripViews.detail(trips, trip);
+        var before = TripViews.detail(trips, stopStore, trip);
 
         var created = orders.createOnBoardReturnOrder(
                 companyId,
@@ -291,7 +295,7 @@ class ReturnCargo {
                 StopTaskStatus.DONE,
                 ProofRequirements.NONE);
         UUID originEventId = "DriverEvent".equals(item.sourceRefType()) ? item.sourceRefId() : null;
-        trips.insertDonePickup(companyId, pickup, originEventId, now, actorId);
+        stopStore.insertDonePickup(companyId, pickup, originEventId, now, actorId);
         events.publishEvent(new StopTaskChanged(
                 ids.newId(),
                 now,
@@ -304,7 +308,7 @@ class ReturnCargo {
                 loadedTrip.status().name(),
                 null));
 
-        var stop = trips.findStops(companyId, cargo.tripId()).stream()
+        var stop = stopStore.findStops(companyId, cargo.tripId()).stream()
                 .filter(s -> s.id().equals(cargo.stopId()))
                 .findFirst();
         events.publishEvent(new StopTaskCompleted(
@@ -331,7 +335,7 @@ class ReturnCargo {
                 null));
 
         var selection = planning.select(companyId, List.of(created.orderId()));
-        int nextSeq = trips.findStops(companyId, tripId).stream()
+        int nextSeq = stopStore.findStops(companyId, tripId).stream()
                         .mapToInt(TripStore.StopRow::seq)
                         .max()
                         .orElse(0)
@@ -345,7 +349,8 @@ class ReturnCargo {
         if (driverUserId != null) {
             events.publishEvent(new TripChanged(ids.newId(), now, companyId, tripId, trip.code(), driverUserId));
         }
-        var after = TripViews.detail(trips, trips.findById(companyId, tripId).orElseThrow());
+        var after = TripViews.detail(
+                trips, stopStore, trips.findById(companyId, tripId).orElseThrow());
         events.publishEvent(
                 new AuditRecord(companyId, "TRIP_RETURN_ATTACHED", "Trip", tripId, before, after, null, null));
         return created.orderId();

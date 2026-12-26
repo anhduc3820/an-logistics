@@ -17,6 +17,7 @@ import vn.anlogistics.tms.dispatch.domain.StopPlanner;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -36,19 +37,19 @@ class TripPlanning {
             List<StopPlanner.Candidate> candidates,
             Map<UUID, OrderApi.DispatchPoint> points) {}
 
-    private final TripStore store;
+    private final TripStopStore stopStore;
     private final OrderApi orders;
     private final MasterdataApi masterdata;
     private final IdGenerator ids;
     private final ApplicationEventPublisher events;
 
     TripPlanning(
-            TripStore store,
+            TripStopStore stopStore,
             OrderApi orders,
             MasterdataApi masterdata,
             IdGenerator ids,
             ApplicationEventPublisher events) {
-        this.store = store;
+        this.stopStore = stopStore;
         this.orders = orders;
         this.masterdata = masterdata;
         this.ids = ids;
@@ -65,7 +66,7 @@ class TripPlanning {
         var views = orders.dispatchViews(companyId, orderIds);
         var points = new HashMap<UUID, OrderApi.DispatchPoint>();
         views.forEach(o -> o.points().forEach(p -> points.put(p.id(), p)));
-        var taken = store.pointsWithActiveTask(companyId, points.keySet());
+        var taken = stopStore.pointsWithActiveTask(companyId, points.keySet());
 
         var candidates = new ArrayList<StopPlanner.Candidate>();
         var usable = new HashSet<UUID>();
@@ -129,7 +130,7 @@ class TripPlanning {
         int seq = firstSeq;
         for (var planned : StopPlanner.plan(selection.candidates())) {
             UUID stopId = ids.newId();
-            store.insertStop(companyId, stop(companyId, stopId, tripId, seq++, planned, selection), now, actorId);
+            stopStore.insertStop(companyId, stop(companyId, stopId, tripId, seq++, planned, selection), now, actorId);
             for (var candidate : planned.tasks()) {
                 var task = new TripStore.TaskRow(
                         ids.newId(),
@@ -183,20 +184,20 @@ class TripPlanning {
             }
         }
         for (var task : tasks) {
-            store.updateProof(
+            stopStore.updateProof(
                     companyId,
                     task.id(),
                     byPoint.getOrDefault(task.orderPointId(), ProofRequirements.NONE),
                     now,
                     actorId);
             // Đ-51: hạn lưu ảnh riêng của khách chép cùng lúc (ADR-22); trống thì dùng hạn chung
-            store.updatePhotoRetention(companyId, task.id(), retentionByOrder.get(task.orderId()));
+            stopStore.updatePhotoRetention(companyId, task.id(), retentionByOrder.get(task.orderId()));
         }
     }
 
     private void insert(UUID companyId, TripStore.TaskRow task, Instant now, @Nullable UUID actorId) {
         try {
-            store.insertTask(companyId, task, now, actorId);
+            stopStore.insertTask(companyId, task, now, actorId);
         } catch (DuplicateKeyException e) {
             // người khác vừa đưa điểm này vào chuyến khác (uq_stop_tasks_active)
             throw new BusinessRuleViolation(ErrorCode.DUPLICATE);

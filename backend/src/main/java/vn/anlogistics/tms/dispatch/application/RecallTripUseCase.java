@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.domain.Trip;
 import vn.anlogistics.tms.dispatch.domain.TripTransition;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -27,6 +28,7 @@ public class RecallTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripAssignmentStore assignments;
     private final IdGenerator ids;
     private final Clock clock;
@@ -35,12 +37,14 @@ public class RecallTripUseCase {
     RecallTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripStopStore stopStore,
             TripAssignmentStore assignments,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.stopStore = stopStore;
         this.assignments = assignments;
         this.ids = ids;
         this.clock = clock;
@@ -56,10 +60,11 @@ public class RecallTripUseCase {
         Trip.apply(trip.status(), trip.kind(), new TripTransition.Recall());
 
         Instant now = Instant.now(clock);
-        var before = TripViews.detail(store, trip);
+        var before = TripViews.detail(store, stopStore, trip);
         store.markRecalled(companyId, trip.id(), now, actorId);
         assignments.insertAssignment(companyId, trip.id(), "RECALLED", trip, null, null, now, actorId);
-        var view = TripViews.detail(store, store.findById(companyId, trip.id()).orElseThrow());
+        var view = TripViews.detail(
+                store, stopStore, store.findById(companyId, trip.id()).orElseThrow());
         events.publishEvent(new TripRecalled(
                 ids.newId(), now, companyId, trip.id(), trip.code(), Objects.requireNonNull(trip.driverUserId())));
         events.publishEvent(new AuditRecord(companyId, "TRIP_RECALLED", "Trip", trip.id(), before, view, null, null));

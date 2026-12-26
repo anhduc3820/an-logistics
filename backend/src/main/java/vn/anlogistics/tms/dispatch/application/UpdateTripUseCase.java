@@ -15,6 +15,7 @@ import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -56,6 +57,7 @@ public class UpdateTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripAssignmentStore assignments;
     private final TripPlanning planning;
     private final TripOrderChanges changes;
@@ -68,6 +70,7 @@ public class UpdateTripUseCase {
     UpdateTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripStopStore stopStore,
             TripAssignmentStore assignments,
             TripPlanning planning,
             TripOrderChanges changes,
@@ -79,6 +82,7 @@ public class UpdateTripUseCase {
         this.outsourceCheck = outsourceCheck;
         this.context = context;
         this.store = store;
+        this.stopStore = stopStore;
         this.assignments = assignments;
         this.planning = planning;
         this.changes = changes;
@@ -100,7 +104,7 @@ public class UpdateTripUseCase {
         TripSupport.requireValidTimes(cmd.plannedStartAt(), cmd.plannedEndAt());
 
         Instant now = Instant.now(clock);
-        var before = TripViews.detail(store, trip);
+        var before = TripViews.detail(store, stopStore, trip);
         var removed = removeOrders(trip, cmd.orderIds(), now);
         boolean reordered = reorder(trip, cmd.stopSequence(), now);
         var added = addOrders(trip, cmd.orderIds(), before, now, actorId);
@@ -121,7 +125,7 @@ public class UpdateTripUseCase {
         var after = store.findById(companyId, trip.id()).orElseThrow();
         recheck(after, cmd.acknowledgedWarnings(), now, actorId);
 
-        var view = TripViews.detail(store, after);
+        var view = TripViews.detail(store, stopStore, after);
         UUID driverUserId = after.driverUserId();
         if ((changed || retimed) && after.status().isWithDriver() && driverUserId != null) {
             events.publishEvent(new TripChanged(ids.newId(), now, companyId, trip.id(), trip.code(), driverUserId));
@@ -152,7 +156,7 @@ public class UpdateTripUseCase {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
         for (var task : dropped) {
-            store.cancelTask(trip.companyId(), task.id(), now);
+            stopStore.cancelTask(trip.companyId(), task.id(), now);
             events.publishEvent(new StopTaskChanged(
                     ids.newId(),
                     now,
@@ -173,7 +177,7 @@ public class UpdateTripUseCase {
         if (sequence == null) {
             return false;
         }
-        var stops = store.findStops(trip.companyId(), trip.id());
+        var stops = stopStore.findStops(trip.companyId(), trip.id());
         var current = stops.stream().map(TripStore.StopRow::id).toList();
         if (sequence.size() != current.size() || !new HashSet<>(sequence).equals(new HashSet<>(current))) {
             throw new BusinessRuleViolation(
@@ -192,7 +196,7 @@ public class UpdateTripUseCase {
             return false;
         }
         for (int i = 0; i < sequence.size(); i++) {
-            store.updateStopSeq(trip.companyId(), sequence.get(i), i + 1, now);
+            stopStore.updateStopSeq(trip.companyId(), sequence.get(i), i + 1, now);
         }
         return true;
     }
@@ -231,7 +235,7 @@ public class UpdateTripUseCase {
     }
 
     private List<TripStore.TaskRow> activeTasks(TripStore.TripRow trip) {
-        return store.findTasks(trip.companyId(), trip.id()).stream()
+        return stopStore.findTasks(trip.companyId(), trip.id()).stream()
                 .filter(t -> t.status() != StopTaskStatus.CANCELLED && t.status() != StopTaskStatus.TRANSFERRED)
                 .toList();
     }

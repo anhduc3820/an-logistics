@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.DispatchApi;
 import vn.anlogistics.tms.dispatch.domain.DriverTripCursor;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 
 /** Cài đặt {@link DispatchApi}. Chạy trong giao dịch của người gọi. */
@@ -22,6 +23,7 @@ import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 class DispatchFacade implements DispatchApi {
 
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final DriverTripAssembler assembler;
     private final Clock clock;
 
@@ -31,6 +33,7 @@ class DispatchFacade implements DispatchApi {
 
     DispatchFacade(
             TripStore store,
+            TripStopStore stopStore,
             DriverTripAssembler assembler,
             DriverTripActions actions,
             DriverStopActions stopActions,
@@ -40,6 +43,7 @@ class DispatchFacade implements DispatchApi {
         this.stopActions = stopActions;
         this.completion = completion;
         this.store = store;
+        this.stopStore = stopStore;
         this.assembler = assembler;
         this.clock = clock;
     }
@@ -218,12 +222,12 @@ class DispatchFacade implements DispatchApi {
 
     @Override
     public Map<UUID, Short> photoRetentionOverrides(UUID companyId, Collection<UUID> stopTaskIds) {
-        return store.photoRetentionOverrides(companyId, stopTaskIds);
+        return stopStore.photoRetentionOverrides(companyId, stopTaskIds);
     }
 
     @Override
     public Map<UUID, Short> stopTasksPastShortRetention(UUID companyId, int defaultMonths, Instant now, int limit) {
-        return store.tasksPastShortRetention(companyId, defaultMonths, now, limit);
+        return stopStore.tasksPastShortRetention(companyId, defaultMonths, now, limit);
     }
 
     @Override

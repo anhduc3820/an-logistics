@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -43,6 +44,7 @@ public class AssignTripUseCase {
 
     private final CompanyContext context;
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripAssignmentStore assignments;
     private final FleetApi fleet;
     private final Clock clock;
@@ -53,6 +55,7 @@ public class AssignTripUseCase {
     AssignTripUseCase(
             CompanyContext context,
             TripStore store,
+            TripStopStore stopStore,
             TripAssignmentStore assignments,
             FleetApi fleet,
             Clock clock,
@@ -63,6 +66,7 @@ public class AssignTripUseCase {
         this.check = check;
         this.context = context;
         this.store = store;
+        this.stopStore = stopStore;
         this.assignments = assignments;
         this.fleet = fleet;
         this.clock = clock;
@@ -99,7 +103,7 @@ public class AssignTripUseCase {
         }
 
         Instant now = Instant.now(clock);
-        var before = TripViews.detail(store, trip);
+        var before = TripViews.detail(store, stopStore, trip);
         store.assign(
                 companyId, trip.id(), cmd.vehicleId(), cmd.trailerId(), driver.id(), driver.userId(), now, actorId);
         if (running && driverChanged) {
@@ -109,7 +113,7 @@ public class AssignTripUseCase {
         var acknowledged =
                 warnings.stream().map(FieldViolation::code).distinct().toList();
         assignments.insertAssignment(companyId, trip.id(), "ASSIGNED", after, null, null, acknowledged, now, actorId);
-        var view = TripViews.detail(store, after);
+        var view = TripViews.detail(store, stopStore, after);
         notifyDrivers(companyId, trip, driver.userId(), driverChanged, now);
         events.publishEvent(new AuditRecord(companyId, "TRIP_ASSIGNED", "Trip", trip.id(), before, view, null, null));
         return view;

@@ -25,6 +25,7 @@ import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.order.OrderApi;
@@ -43,11 +44,13 @@ class FailedPickupReleaseTest {
     private final OrderApi.DispatchPoint pickup = point(1, "PICKUP");
     private final OrderApi.DispatchPoint delivery = point(2, "DELIVERY");
     private final TripStore store = mock(TripStore.class);
+    private final TripStopStore stopStore = mock(TripStopStore.class);
     private final OrderApi orders = mock(OrderApi.class);
     private final TripOrderChanges changes = mock(TripOrderChanges.class);
     private final IdGenerator ids = mock(IdGenerator.class);
     private final DriverStopActions actions = new DriverStopActions(
             store,
+            stopStore,
             mock(TripAssignmentStore.class),
             mock(FleetApi.class),
             orders,
@@ -83,11 +86,11 @@ class FailedPickupReleaseTest {
     @Test
     void DEC08_secondIssueOnAFailedPickupIsRecorded() {
         given(StopTaskStatus.FAILED);
-        when(store.findTasks(company, tripId)).thenReturn(List.of(task(pickup, StopTaskStatus.FAILED)));
+        when(stopStore.findTasks(company, tripId)).thenReturn(List.of(task(pickup, StopTaskStatus.FAILED)));
 
         assertThat(close("DONE_WITH_ISSUES").result()).isEqualTo(DispatchApi.DriverActionResult.APPLIED);
 
-        verify(store, never())
+        verify(stopStore, never())
                 .completeTask(
                         any(),
                         any(),
@@ -153,14 +156,14 @@ class FailedPickupReleaseTest {
         when(ids.newId()).thenAnswer(i -> UUID.randomUUID());
         when(store.findByIdForUpdate(company, tripId)).thenReturn(Optional.of(trip));
         when(store.findById(company, tripId)).thenReturn(Optional.of(trip));
-        when(store.findStop(company, tripId, stopId)).thenReturn(Optional.of(stop));
-        when(store.findStops(company, tripId)).thenReturn(List.of(stop));
-        when(store.findTasks(company, tripId))
+        when(stopStore.findStop(company, tripId, stopId)).thenReturn(Optional.of(stop));
+        when(stopStore.findStops(company, tripId)).thenReturn(List.of(stop));
+        when(stopStore.findTasks(company, tripId))
                 .thenReturn(List.of(task(pickup, StopTaskStatus.PENDING), task(delivery, StopTaskStatus.PENDING)));
-        when(store.findOrderTasks(company, order))
+        when(stopStore.findOrderTasks(company, order))
                 .thenReturn(List.of(
-                        new TripStore.OrderTask(tripId, TripStatus.IN_PROGRESS, task(pickup, after)),
-                        new TripStore.OrderTask(
+                        new TripStopStore.OrderTask(tripId, TripStatus.IN_PROGRESS, task(pickup, after)),
+                        new TripStopStore.OrderTask(
                                 tripId, TripStatus.IN_PROGRESS, task(delivery, StopTaskStatus.PENDING))));
         when(orders.dispatchViews(company, List.of(order)))
                 .thenReturn(List.of(new OrderApi.DispatchOrder(

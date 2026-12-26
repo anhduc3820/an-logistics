@@ -22,6 +22,7 @@ import vn.anlogistics.tms.dispatch.domain.EligibilityPolicy;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripLoad;
 import vn.anlogistics.tms.dispatch.infrastructure.TripAssignmentStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.fleet.FleetApi;
 import vn.anlogistics.tms.masterdata.MasterdataApi;
@@ -82,7 +83,7 @@ class AssignmentCheck {
             Map.entry("MAX_CUSTOMERS_PER_TRIP", "Số khách trên chuyến vượt mức cho phép"),
             Map.entry("DRIVER_ON_LEAVE", "Tài xế có ngày nghỉ trong thời gian chuyến"));
 
-    private final TripStore store;
+    private final TripStopStore stopStore;
     private final TripAssignmentStore assignments;
     private final OrderApi orders;
     private final FleetApi fleet;
@@ -91,14 +92,14 @@ class AssignmentCheck {
     private final SettingsApi settings;
 
     AssignmentCheck(
-            TripStore store,
+            TripStopStore stopStore,
             TripAssignmentStore assignments,
             OrderApi orders,
             FleetApi fleet,
             MasterdataApi masterdata,
             SettingsApi settings) {
         this.settings = settings;
-        this.store = store;
+        this.stopStore = stopStore;
         this.assignments = assignments;
         this.orders = orders;
         this.fleet = fleet;
@@ -130,10 +131,10 @@ class AssignmentCheck {
     }
 
     private EligibilityPolicy.TripFacts facts(UUID companyId, UUID tripId) {
-        var tasks = store.findTasks(companyId, tripId).stream()
+        var tasks = stopStore.findTasks(companyId, tripId).stream()
                 .filter(t -> t.status() != StopTaskStatus.CANCELLED && t.status() != StopTaskStatus.TRANSFERRED)
                 .toList();
-        var seqByStop = store.findStops(companyId, tripId).stream()
+        var seqByStop = stopStore.findStops(companyId, tripId).stream()
                 .collect(Collectors.toMap(TripStore.StopRow::id, TripStore.StopRow::seq));
         var views = orders.dispatchViews(
                 companyId,

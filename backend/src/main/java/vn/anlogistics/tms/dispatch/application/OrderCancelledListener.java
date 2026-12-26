@@ -10,6 +10,7 @@ import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
 import vn.anlogistics.tms.settings.SettingKey;
@@ -30,6 +31,7 @@ class OrderCancelledListener {
     private final ProcessedEventRegistry processedEvents;
     private final TripOrderChanges changes;
     private final TripStore trips;
+    private final TripStopStore stopStore;
     private final WorkItemStore workItems;
     private final ReturnCargo cargo;
     private final SettingsApi settings;
@@ -41,6 +43,7 @@ class OrderCancelledListener {
             ProcessedEventRegistry processedEvents,
             TripOrderChanges changes,
             TripStore trips,
+            TripStopStore stopStore,
             WorkItemStore workItems,
             ReturnCargo cargo,
             SettingsApi settings,
@@ -50,6 +53,7 @@ class OrderCancelledListener {
         this.processedEvents = processedEvents;
         this.changes = changes;
         this.trips = trips;
+        this.stopStore = stopStore;
         this.workItems = workItems;
         this.cargo = cargo;
         this.settings = settings;
@@ -72,7 +76,7 @@ class OrderCancelledListener {
         // gắn đơn trả sẽ ghi cả hai chuyến: khoá trước mọi chuyến liên quan theo thứ tự mã
         if (!places.isEmpty()) {
             Stream.concat(
-                            trips.openTripsOfOrder(companyId, orderId).stream(),
+                            stopStore.openTripsOfOrder(companyId, orderId).stream(),
                             places.stream().flatMap(p -> Stream.of(p.tripId(), p.loadedTripId())))
                     .distinct()
                     .sorted()

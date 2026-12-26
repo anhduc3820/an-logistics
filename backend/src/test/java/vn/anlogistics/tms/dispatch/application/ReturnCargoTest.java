@@ -25,6 +25,7 @@ import tools.jackson.databind.ObjectMapper;
 import vn.anlogistics.tms.dispatch.domain.ProofRequirements;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
 import vn.anlogistics.tms.order.OrderApi;
@@ -36,6 +37,7 @@ import vn.anlogistics.tms.shared.events.dispatch.StopTaskCompleted;
 class ReturnCargoTest {
 
     private final TripStore trips = mock(TripStore.class);
+    private final TripStopStore stopStore = mock(TripStopStore.class);
     private final WorkItemStore workItems = mock(WorkItemStore.class);
     private final TripPlanning planning = mock(TripPlanning.class);
     private final OrderApi orders = mock(OrderApi.class);
@@ -45,6 +47,7 @@ class ReturnCargoTest {
 
     private final ReturnCargo cargo = new ReturnCargo(
             trips,
+            stopStore,
             workItems,
             planning,
             mock(DriverStopActions.class),
@@ -96,7 +99,7 @@ class ReturnCargoTest {
                         List.of(delivery),
                         List.of(),
                         List.of(new OrderApi.DispatchItem(item, "Gạo", "bao", new BigDecimal("10"), null)))));
-        when(trips.findTasks(company, trip))
+        when(stopStore.findTasks(company, trip))
                 .thenReturn(List.of(new TripStore.TaskRow(
                         task, stop, order, point, StopTaskStatus.DONE_WITH_ISSUES, ProofRequirements.NONE)));
     }
@@ -154,7 +157,7 @@ class ReturnCargoTest {
 
         assertThat(created).isEqualTo(returnOrder);
         var pickup = ArgumentCaptor.forClass(TripStore.TaskRow.class);
-        verify(trips).insertDonePickup(eq(company), pickup.capture(), any(), any(), any());
+        verify(stopStore).insertDonePickup(eq(company), pickup.capture(), any(), any(), any());
         assertThat(pickup.getValue().stopId()).isEqualTo(stop);
         assertThat(pickup.getValue().orderPointId()).isEqualTo(returnPickup);
         assertThat(pickup.getValue().status()).isEqualTo(StopTaskStatus.DONE);
@@ -590,7 +593,7 @@ class ReturnCargoTest {
                         e -> assertThat(e.code())
                                 .isEqualTo(vn.anlogistics.tms.shared.ErrorCode.INVALID_STATE_TRANSITION));
         // lần bị từ chối không ghi việc lấy của đơn trả
-        verify(trips, org.mockito.Mockito.times(1)).insertDonePickup(any(), any(), any(), any(), any());
+        verify(stopStore, org.mockito.Mockito.times(1)).insertDonePickup(any(), any(), any(), any(), any());
     }
 
     /** TC-203-U11: giao thất bại ở xe này, điểm lấy hẹn lại đã lên xe kia. */
@@ -635,7 +638,7 @@ class ReturnCargoTest {
     }
 
     private WorkItemStore.ReturnContext deliveryItem(
-            TripStore.OrderTask delivery, String issueType, String issueItems) {
+            TripStopStore.OrderTask delivery, String issueType, String issueItems) {
         return new WorkItemStore.ReturnContext(
                 UUID.randomUUID(),
                 delivery.tripId(),
@@ -652,14 +655,14 @@ class ReturnCargoTest {
         givenOrder(List.of(pickupPoint, secondPickup), point);
     }
 
-    private TripStore.OrderTask on(
+    private TripStopStore.OrderTask on(
             UUID tripId,
             TripStatus tripStatus,
             UUID pointId,
             StopTaskStatus status,
             Instant completedAt,
             Instant changedAt) {
-        return new TripStore.OrderTask(
+        return new TripStopStore.OrderTask(
                 tripId,
                 tripStatus,
                 new TripStore.TaskRow(
@@ -711,28 +714,28 @@ class ReturnCargoTest {
         return new OrderApi.DispatchPoint(id, seq, type, "UNPLANNED", null, null, null, null, null, null, null, null);
     }
 
-    private void givenTasks(TripStore.OrderTask... tasks) {
-        when(trips.findOrderTasks(company, order)).thenReturn(List.of(tasks));
+    private void givenTasks(TripStopStore.OrderTask... tasks) {
+        when(stopStore.findOrderTasks(company, order)).thenReturn(List.of(tasks));
         for (UUID id : List.of(trip, secondTrip, thirdTrip)) {
-            when(trips.findTasks(company, id))
+            when(stopStore.findTasks(company, id))
                     .thenReturn(java.util.Arrays.stream(tasks)
                             .filter(t -> t.tripId().equals(id))
-                            .map(TripStore.OrderTask::task)
+                            .map(TripStopStore.OrderTask::task)
                             .toList());
         }
-        when(trips.openTripsOfOrder(company, order))
+        when(stopStore.openTripsOfOrder(company, order))
                 .thenReturn(java.util.Arrays.stream(tasks)
                         .filter(t -> t.tripStatus() != TripStatus.COMPLETED
                                 && t.tripStatus() != TripStatus.CANCELLED
                                 && t.task().status() != StopTaskStatus.CANCELLED
                                 && t.task().status() != StopTaskStatus.TRANSFERRED)
-                        .map(TripStore.OrderTask::tripId)
+                        .map(TripStopStore.OrderTask::tripId)
                         .distinct()
                         .toList());
     }
 
-    private TripStore.OrderTask on(UUID tripId, TripStatus tripStatus, UUID pointId, StopTaskStatus status) {
-        return new TripStore.OrderTask(
+    private TripStopStore.OrderTask on(UUID tripId, TripStatus tripStatus, UUID pointId, StopTaskStatus status) {
+        return new TripStopStore.OrderTask(
                 tripId,
                 tripStatus,
                 new TripStore.TaskRow(UUID.randomUUID(), stop, order, pointId, status, ProofRequirements.NONE));

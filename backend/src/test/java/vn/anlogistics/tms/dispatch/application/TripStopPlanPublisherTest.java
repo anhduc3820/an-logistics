@@ -21,6 +21,7 @@ import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripKind;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.events.dispatch.TripStopPlanChanged;
 
@@ -30,9 +31,10 @@ class TripStopPlanPublisherTest {
     private static final Instant NOW = Instant.parse("2026-12-15T03:00:00Z");
 
     private final TripStore store = mock(TripStore.class);
+    private final TripStopStore stopStore = mock(TripStopStore.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final TripStopPlanPublisher publisher =
-            new TripStopPlanPublisher(store, events, UUID::randomUUID, Clock.fixed(NOW, ZoneOffset.UTC));
+            new TripStopPlanPublisher(store, stopStore, events, UUID::randomUUID, Clock.fixed(NOW, ZoneOffset.UTC));
 
     private final UUID company = UUID.randomUUID();
     private final UUID tripId = UUID.randomUUID();
@@ -83,9 +85,9 @@ class TripStopPlanPublisherTest {
         var a = UUID.randomUUID();
         var b = UUID.randomUUID();
         when(store.findById(company, tripId)).thenReturn(Optional.of(trip(TripStatus.IN_PROGRESS)));
-        when(store.findStops(company, tripId))
+        when(stopStore.findStops(company, tripId))
                 .thenReturn(List.of(stop(s1, 1, null, StopStatus.DONE), stop(s2, 2, null, StopStatus.PENDING)));
-        when(store.findTasks(company, tripId))
+        when(stopStore.findTasks(company, tripId))
                 .thenReturn(List.of(
                         task(s1, a, StopTaskStatus.DONE),
                         task(s2, b, StopTaskStatus.PENDING),
@@ -107,8 +109,8 @@ class TripStopPlanPublisherTest {
     void TRK04_driverReorderedSeqWinsOverPlannedSeq() {
         var s1 = UUID.randomUUID();
         when(store.findById(company, tripId)).thenReturn(Optional.of(trip(TripStatus.IN_PROGRESS)));
-        when(store.findStops(company, tripId)).thenReturn(List.of(stop(s1, 1, 3, StopStatus.PENDING)));
-        when(store.findTasks(company, tripId)).thenReturn(List.of());
+        when(stopStore.findStops(company, tripId)).thenReturn(List.of(stop(s1, 1, 3, StopStatus.PENDING)));
+        when(stopStore.findTasks(company, tripId)).thenReturn(List.of());
 
         publisher.publish(company, tripId);
 
@@ -120,9 +122,9 @@ class TripStopPlanPublisherTest {
         var s1 = UUID.randomUUID();
         var s2 = UUID.randomUUID();
         when(store.findById(company, tripId)).thenReturn(Optional.of(trip(TripStatus.IN_PROGRESS)));
-        when(store.findStops(company, tripId))
+        when(stopStore.findStops(company, tripId))
                 .thenReturn(List.of(stop(s1, 1, null, StopStatus.SKIPPED), stop(s2, 2, null, StopStatus.EN_ROUTE)));
-        when(store.findTasks(company, tripId)).thenReturn(List.of());
+        when(stopStore.findTasks(company, tripId)).thenReturn(List.of());
 
         publisher.publish(company, tripId);
 

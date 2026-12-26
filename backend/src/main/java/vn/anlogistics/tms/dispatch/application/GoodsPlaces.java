@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
 import vn.anlogistics.tms.dispatch.domain.TripStatus;
-import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 
 /**
  * Hàng đã lấy của một đơn đang ở những xe nào (Đ-63). Xét theo việc giao mà chuyến từng mang, không theo thứ tự tạo
@@ -24,10 +24,10 @@ final class GoodsPlaces {
      * @param tripId chuyến đang giữ hàng, có thể đã kết thúc
      * @param pickup việc lấy đầu tiên của phần hàng này, có thể ở chuyến trước khi chuyển xe hoặc xếp lại
      */
-    record Place(UUID tripId, TripStore.OrderTask pickup) {}
+    record Place(UUID tripId, TripStopStore.OrderTask pickup) {}
 
     /** Nơi đi cùng việc giao đứng đầu, sau đó mỗi chuyến khác đã lấy hàng là một nơi. */
-    static List<Place> of(List<TripStore.OrderTask> tasks, Set<UUID> pickupPoints, Set<UUID> deliveryPoints) {
+    static List<Place> of(List<TripStopStore.OrderTask> tasks, Set<UUID> pickupPoints, Set<UUID> deliveryPoints) {
         var pickups = tasks.stream()
                 .filter(t -> hasGoods(t.task().status())
                         && pickupPoints.contains(t.task().orderPointId()))
@@ -50,7 +50,7 @@ final class GoodsPlaces {
      * lúc ghi nhận việc lấy cũng nói vậy.
      */
     static boolean wentWithDelivery(
-            TripStore.OrderTask pickup, List<TripStore.OrderTask> tasks, Set<UUID> deliveryPoints) {
+            TripStopStore.OrderTask pickup, List<TripStopStore.OrderTask> tasks, Set<UUID> deliveryPoints) {
         Instant loadedAt = pickup.task().completedAt();
         return tasks.stream()
                 .filter(t -> t.tripId().equals(pickup.tripId())
@@ -65,13 +65,14 @@ final class GoodsPlaces {
     }
 
     /** Chuyến còn mở mang việc giao chưa làm; không có thì chuyến đã lấy hàng, kể cả khi đã kết thúc. */
-    private static UUID tripWithDelivery(List<TripStore.OrderTask> tasks, Set<UUID> deliveryPoints, UUID loadedTripId) {
+    private static UUID tripWithDelivery(
+            List<TripStopStore.OrderTask> tasks, Set<UUID> deliveryPoints, UUID loadedTripId) {
         return tasks.stream()
                 .filter(t -> t.tripStatus() != TripStatus.COMPLETED
                         && t.tripStatus() != TripStatus.CANCELLED
                         && t.task().status() == StopTaskStatus.PENDING
                         && deliveryPoints.contains(t.task().orderPointId()))
-                .map(TripStore.OrderTask::tripId)
+                .map(TripStopStore.OrderTask::tripId)
                 .findFirst()
                 .orElse(loadedTripId);
     }

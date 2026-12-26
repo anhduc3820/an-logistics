@@ -14,6 +14,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import vn.anlogistics.tms.dispatch.domain.StopStatus;
 import vn.anlogistics.tms.dispatch.domain.StopTaskStatus;
+import vn.anlogistics.tms.dispatch.infrastructure.TripStopStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.events.dispatch.StopTaskChanged;
@@ -45,12 +46,15 @@ class TripStopPlanPublisher {
             Set.of(StopTaskStatus.PENDING, StopTaskStatus.DONE, StopTaskStatus.DONE_WITH_ISSUES, StopTaskStatus.FAILED);
 
     private final TripStore store;
+    private final TripStopStore stopStore;
     private final ApplicationEventPublisher events;
     private final IdGenerator ids;
     private final Clock clock;
 
-    TripStopPlanPublisher(TripStore store, ApplicationEventPublisher events, IdGenerator ids, Clock clock) {
+    TripStopPlanPublisher(
+            TripStore store, TripStopStore stopStore, ApplicationEventPublisher events, IdGenerator ids, Clock clock) {
         this.store = store;
+        this.stopStore = stopStore;
         this.events = events;
         this.ids = ids;
         this.clock = clock;
@@ -154,8 +158,8 @@ class TripStopPlanPublisher {
         if (trip == null) {
             return;
         }
-        var tasks = store.findTasks(companyId, tripId);
-        var stops = store.findStops(companyId, tripId).stream()
+        var tasks = stopStore.findTasks(companyId, tripId);
+        var stops = stopStore.findStops(companyId, tripId).stream()
                 .map(s -> new TripStopPlanChanged.Stop(
                         s.id(),
                         s.actualSeq() != null ? s.actualSeq() : s.seq(),
