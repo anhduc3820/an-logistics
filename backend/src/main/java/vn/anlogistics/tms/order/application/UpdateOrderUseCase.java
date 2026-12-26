@@ -18,6 +18,7 @@ import vn.anlogistics.tms.order.domain.OrderPointStatus;
 import vn.anlogistics.tms.order.domain.OrderSplitPolicy;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.domain.SourceChannel;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -58,6 +59,7 @@ public class UpdateOrderUseCase {
 
     private final CompanyContext context;
     private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final MasterdataApi masterdataApi;
     private final SettingsApi settingsApi;
     private final IdGenerator ids;
@@ -67,6 +69,7 @@ public class UpdateOrderUseCase {
     UpdateOrderUseCase(
             CompanyContext context,
             OrderStore store,
+            OrderContentStore contentStore,
             MasterdataApi masterdataApi,
             SettingsApi settingsApi,
             IdGenerator ids,
@@ -74,6 +77,7 @@ public class UpdateOrderUseCase {
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.contentStore = contentStore;
         this.masterdataApi = masterdataApi;
         this.settingsApi = settingsApi;
         this.ids = ids;
@@ -159,9 +163,9 @@ public class UpdateOrderUseCase {
                 existing.id(),
                 reasonCode,
                 existing.code(),
-                OrderSupport.pointInfos(store.findPoints(companyId, existing.id()))));
-        var points = store.findPoints(companyId, existing.id());
-        var items = store.findItems(companyId, existing.id());
+                OrderSupport.pointInfos(contentStore.findPoints(companyId, existing.id()))));
+        var points = contentStore.findPoints(companyId, existing.id());
+        var items = contentStore.findItems(companyId, existing.id());
         events.publishEvent(new AuditRecord(
                 companyId,
                 "ORDER_UPDATED",
@@ -224,35 +228,35 @@ public class UpdateOrderUseCase {
     private OrderAudit contentOf(UUID companyId, OrderStore.OrderRow order) {
         return new OrderAudit(
                 order,
-                store.findPoints(companyId, order.id()).stream()
+                contentStore.findPoints(companyId, order.id()).stream()
                         .map(AuditPoint::of)
                         .toList(),
-                store.findItems(companyId, order.id()));
+                contentStore.findItems(companyId, order.id()));
     }
 
     private void replacePoints(
             UUID companyId, UUID orderId, List<CreateOrderUseCase.PointInput> inputs, Instant now, UUID actorId) {
-        var bySeq = store.findAllPoints(companyId, orderId).stream()
+        var bySeq = contentStore.findAllPoints(companyId, orderId).stream()
                 .filter(p -> p.attemptNo() == 1)
                 .collect(Collectors.toMap(OrderStore.OrderPointRow::seq, Function.identity()));
         for (var row : OrderSupport.pointRows(ids, orderId, inputs)) {
             var old = bySeq.remove(row.seq());
             if (old == null) {
-                store.insertPoint(companyId, row, now, actorId);
+                contentStore.insertPoint(companyId, row, now, actorId);
             } else {
-                store.updatePoint(companyId, OrderSupport.withId(row, old.id()), now, actorId);
+                contentStore.updatePoint(companyId, OrderSupport.withId(row, old.id()), now, actorId);
             }
         }
         for (var removed : bySeq.values()) {
             if (removed.status() != OrderPointStatus.CANCELLED) {
-                store.cancelPoint(companyId, removed.id(), now, actorId);
+                contentStore.cancelPoint(companyId, removed.id(), now, actorId);
             }
         }
     }
 
     private void replaceItems(
             UUID companyId, UUID orderId, List<CreateOrderUseCase.ItemInput> inputs, Instant now, UUID actorId) {
-        var bySeq = store.findItems(companyId, orderId).stream()
+        var bySeq = contentStore.findItems(companyId, orderId).stream()
                 .collect(Collectors.toMap(OrderStore.OrderItemRow::seq, Function.identity()));
         var added = new ArrayList<OrderStore.OrderItemRow>();
         for (var row : OrderSupport.itemRows(ids, orderId, inputs)) {
@@ -260,22 +264,22 @@ public class UpdateOrderUseCase {
             if (old == null) {
                 added.add(row);
             } else {
-                store.updateItem(companyId, OrderSupport.withId(row, old.id()), now, actorId);
+                contentStore.updateItem(companyId, OrderSupport.withId(row, old.id()), now, actorId);
             }
         }
-        store.insertItems(companyId, added, now, actorId);
-        bySeq.values().forEach(removed -> store.archiveItem(companyId, removed.id(), now, actorId));
+        contentStore.insertItems(companyId, added, now, actorId);
+        bySeq.values().forEach(removed -> contentStore.archiveItem(companyId, removed.id(), now, actorId));
     }
 
     private void requireSameContent(UUID companyId, UUID orderId, UpdateOrderCommand cmd) {
-        var currentPoints = OrderSupport.latestAttempts(store.findPoints(companyId, orderId)).stream()
+        var currentPoints = OrderSupport.latestAttempts(contentStore.findPoints(companyId, orderId)).stream()
                 .map(OrderSupport::content)
                 .toList();
         var requestedPoints = cmd.points().stream()
                 .sorted(Comparator.comparingInt(CreateOrderUseCase.PointInput::seq))
                 .map(OrderSupport::content)
                 .toList();
-        var currentItems = store.findItems(companyId, orderId).stream()
+        var currentItems = contentStore.findItems(companyId, orderId).stream()
                 .map(OrderSupport::content)
                 .toList();
         var requestedItems = cmd.items().stream()

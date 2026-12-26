@@ -12,6 +12,7 @@ import vn.anlogistics.tms.order.domain.FailureParty;
 import vn.anlogistics.tms.order.domain.OrderLifecyclePolicy;
 import vn.anlogistics.tms.order.domain.OrderPointStatus;
 import vn.anlogistics.tms.order.domain.OrderPointType;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -43,6 +44,7 @@ public class RescheduleOrderUseCase {
 
     private final CompanyContext context;
     private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final SettingsApi settingsApi;
     private final OrderStatusRecalculator recalculator;
     private final IdGenerator ids;
@@ -52,6 +54,7 @@ public class RescheduleOrderUseCase {
     RescheduleOrderUseCase(
             CompanyContext context,
             OrderStore store,
+            OrderContentStore contentStore,
             SettingsApi settingsApi,
             OrderStatusRecalculator recalculator,
             IdGenerator ids,
@@ -59,6 +62,7 @@ public class RescheduleOrderUseCase {
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.contentStore = contentStore;
         this.settingsApi = settingsApi;
         this.recalculator = recalculator;
         this.ids = ids;
@@ -85,7 +89,7 @@ public class RescheduleOrderUseCase {
         if (!OrderLifecyclePolicy.canReschedule(order.status(), store.hasChildOrders(companyId, order.id()))) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
-        var points = store.findPoints(companyId, order.id());
+        var points = contentStore.findPoints(companyId, order.id());
         var old = points.stream()
                 .filter(p -> p.id().equals(cmd.pointId()))
                 .findFirst()
@@ -122,7 +126,7 @@ public class RescheduleOrderUseCase {
         // BR-05: việc cũ FAILED do khách, không tính là giao thất bại do công ty
         // Điểm đã FAILED giữ nguyên bên gây ra (giao lại sau giao thất bại, BR-06)
         if (old.status() != OrderPointStatus.FAILED) {
-            store.markPointFailed(companyId, old.id(), FailureParty.CUSTOMER, now, actorId);
+            contentStore.markPointFailed(companyId, old.id(), FailureParty.CUSTOMER, now, actorId);
         }
         var next = new OrderStore.OrderPointRow(
                 ids.newId(),
@@ -143,7 +147,7 @@ public class RescheduleOrderUseCase {
                 OrderPointStatus.UNPLANNED,
                 null,
                 null);
-        store.insertPoint(companyId, next, now, actorId);
+        contentStore.insertPoint(companyId, next, now, actorId);
         store.updateStatus(companyId, order.id(), order.status(), now, actorId); // luôn tăng version
         recalculator.recalculate(companyId, order.id());
 
@@ -154,11 +158,11 @@ public class RescheduleOrderUseCase {
                 order.id(),
                 reasonCode,
                 order.code(),
-                OrderSupport.pointInfos(store.findPoints(companyId, order.id()))));
+                OrderSupport.pointInfos(contentStore.findPoints(companyId, order.id()))));
         var after = store.findById(companyId, order.id()).orElseThrow();
         events.publishEvent(new AuditRecord(
                 companyId, "ORDER_RESCHEDULED", "Order", order.id(), order, after, reasonCode, cmd.reasonNote()));
         return OrderViews.OrderDetailView.of(
-                after, store.findPoints(companyId, order.id()), store.findItems(companyId, order.id()));
+                after, contentStore.findPoints(companyId, order.id()), contentStore.findItems(companyId, order.id()));
     }
 }

@@ -8,6 +8,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Component;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.domain.OrderStatusCalculator;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.events.order.OrderCompleted;
@@ -21,12 +22,19 @@ import vn.anlogistics.tms.shared.events.order.OrderStatusChanged;
 class OrderStatusRecalculator {
 
     private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
-    OrderStatusRecalculator(OrderStore store, IdGenerator ids, Clock clock, ApplicationEventPublisher events) {
+    OrderStatusRecalculator(
+            OrderStore store,
+            OrderContentStore contentStore,
+            IdGenerator ids,
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.store = store;
+        this.contentStore = contentStore;
         this.ids = ids;
         this.clock = clock;
         this.events = events;
@@ -39,7 +47,7 @@ class OrderStatusRecalculator {
             return;
         }
         if (!store.hasChildOrders(companyId, orderId)) {
-            var points = store.findPoints(companyId, orderId);
+            var points = contentStore.findPoints(companyId, orderId);
             var next = OrderStatusCalculator.compute(false, OrderSupport.snapshots(points));
             applyStatus(order, next, points);
         }

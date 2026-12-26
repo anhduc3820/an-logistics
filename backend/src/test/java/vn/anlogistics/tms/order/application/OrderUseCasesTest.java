@@ -31,6 +31,8 @@ import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.domain.OrderType;
 import vn.anlogistics.tms.order.domain.SourceChannel;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
+import vn.anlogistics.tms.order.infrastructure.OrderSearchStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -51,6 +53,8 @@ class OrderUseCasesTest {
 
     private final CompanyContext context = mock(CompanyContext.class);
     private final OrderStore store = mock(OrderStore.class);
+    private final OrderSearchStore searchStore = mock(OrderSearchStore.class);
+    private final OrderContentStore contentStore = mock(OrderContentStore.class);
     private final SettingsApi settings = mock(SettingsApi.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final CodeGenerator codes = mock(CodeGenerator.class);
@@ -70,7 +74,7 @@ class OrderUseCasesTest {
                         reason("RESCHEDULE", "CUSTOMER_REQUEST"),
                         reason("FAILED", "RECIPIENT_ABSENT"),
                         reason("ORDER_EDIT", "TYPO")));
-        recalculator = new OrderStatusRecalculator(store, ids, clock, events);
+        recalculator = new OrderStatusRecalculator(store, contentStore, ids, clock, events);
     }
 
     private static SettingsApi.ReasonCodeSummary reason(String group, String code) {
@@ -138,7 +142,7 @@ class OrderUseCasesTest {
     // ---- BR-04
 
     private CancelOrderUseCase cancelUseCase() {
-        return new CancelOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+        return new CancelOrderUseCase(context, store, contentStore, settings, recalculator, ids, clock, events);
     }
 
     @Test
@@ -163,7 +167,7 @@ class OrderUseCasesTest {
         var existing = order(id, OrderStatus.ASSIGNED, null);
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(existing));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(existing));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.PLANNED),
                         point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.PLANNED)));
@@ -186,7 +190,7 @@ class OrderUseCasesTest {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.PICKING_UP, null)));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.PICKING_UP, null)));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.IN_PROGRESS),
                         point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.IN_PROGRESS)));
@@ -197,8 +201,8 @@ class OrderUseCasesTest {
 
         verify(store).markCancelled(COMPANY, id, 3L, "CUSTOMER_CANCEL", true, NOW, USER);
         // Giữ nguyên điểm và dòng hàng: không xoá, không đổi điểm
-        verify(store, never()).cancelPoint(any(), any(), any(), any());
-        verify(store, never()).markPointFailed(any(), any(), any(), any(), any());
+        verify(contentStore, never()).cancelPoint(any(), any(), any(), any());
+        verify(contentStore, never()).markPointFailed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -217,7 +221,7 @@ class OrderUseCasesTest {
     // ---- BR-05
 
     private RescheduleOrderUseCase rescheduleUseCase() {
-        return new RescheduleOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+        return new RescheduleOrderUseCase(context, store, contentStore, settings, recalculator, ids, clock, events);
     }
 
     @Test
@@ -227,7 +231,7 @@ class OrderUseCasesTest {
         var delivery = point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED);
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.IN_TRANSIT, null)));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.RESCHEDULED, null)));
-        when(store.findPoints(COMPANY, id)).thenReturn(List.of(pickup, delivery));
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(List.of(pickup, delivery));
         var newWindowFrom = Instant.parse("2026-12-08T01:00:00Z");
         var newWindowTo = Instant.parse("2026-12-08T05:00:00Z");
 
@@ -236,7 +240,7 @@ class OrderUseCasesTest {
                         id, delivery.id(), newWindowFrom, newWindowTo, "CUSTOMER_REQUEST", null, 3L));
 
         var next = ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
-        verify(store).insertPoint(eq(COMPANY), next.capture(), eq(NOW), eq(USER));
+        verify(contentStore).insertPoint(eq(COMPANY), next.capture(), eq(NOW), eq(USER));
         assertThat(next.getValue().attemptNo()).isEqualTo((short) 2);
         assertThat(next.getValue().previousPointId()).isEqualTo(delivery.id());
         assertThat(next.getValue().seq()).isEqualTo(delivery.seq());
@@ -251,15 +255,15 @@ class OrderUseCasesTest {
         var delivery = point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED);
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.ASSIGNED, null)));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.RESCHEDULED, null)));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.PLANNED), delivery));
 
         rescheduleUseCase()
                 .handle(new RescheduleOrderUseCase.Command(
                         id, delivery.id(), null, null, "CUSTOMER_REQUEST", null, 3L));
 
-        verify(store).markPointFailed(COMPANY, delivery.id(), FailureParty.CUSTOMER, NOW, USER);
-        verify(store, never()).markPointFailed(any(), any(), eq(FailureParty.COMPANY), any(), any());
+        verify(contentStore).markPointFailed(COMPANY, delivery.id(), FailureParty.CUSTOMER, NOW, USER);
+        verify(contentStore, never()).markPointFailed(any(), any(), eq(FailureParty.COMPANY), any(), any());
     }
 
     /** Đ-63 (DEC-08): điểm lấy thất bại được hẹn lại khi còn việc giao chưa kết thúc. */
@@ -273,10 +277,10 @@ class OrderUseCasesTest {
                 .handle(new RescheduleOrderUseCase.Command(id, pickup.id(), null, null, "CUSTOMER_REQUEST", null, 3L));
 
         var next = ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
-        verify(store).insertPoint(eq(COMPANY), next.capture(), eq(NOW), eq(USER));
+        verify(contentStore).insertPoint(eq(COMPANY), next.capture(), eq(NOW), eq(USER));
         assertThat(next.getValue().type()).isEqualTo(OrderPointType.PICKUP);
         assertThat(next.getValue().attemptNo()).isEqualTo((short) 2);
-        verify(store, never()).markPointFailed(any(), any(), any(), any(), any());
+        verify(contentStore, never()).markPointFailed(any(), any(), any(), any(), any());
     }
 
     @Test
@@ -294,7 +298,7 @@ class OrderUseCasesTest {
     private void givenReschedulable(UUID id, OrderStore.OrderPointRow... points) {
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.PICKING_UP, null)));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null)));
-        when(store.findPoints(COMPANY, id)).thenReturn(List.of(points));
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(List.of(points));
     }
 
     private void assertRescheduleRefused(UUID id, UUID pointId) {
@@ -321,7 +325,7 @@ class OrderUseCasesTest {
     // ---- BR-06
 
     private OrderReturnService returnService() {
-        return new OrderReturnService(store, settings, codes, ids, clock, events, recalculator);
+        return new OrderReturnService(store, contentStore, settings, codes, ids, clock, events, recalculator);
     }
 
     @Test
@@ -346,7 +350,7 @@ class OrderUseCasesTest {
         UUID id = UUID.randomUUID();
         var original = order(id, OrderStatus.FAILED, null);
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(original));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.DONE),
                         point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.FAILED)));
@@ -359,7 +363,8 @@ class OrderUseCasesTest {
         assertThat(row.customerId()).isEqualTo(original.customerId());
         assertThat(row.status()).isEqualTo(OrderStatus.UNASSIGNED);
         var inserted = ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
-        verify(store, org.mockito.Mockito.times(2)).insertPoint(eq(COMPANY), inserted.capture(), any(), eq(USER));
+        verify(contentStore, org.mockito.Mockito.times(2))
+                .insertPoint(eq(COMPANY), inserted.capture(), any(), eq(USER));
         var points = new ArrayList<>(inserted.getAllValues());
         // Đảo chiều: điểm giao thất bại của đơn gốc thành điểm lấy, đứng trước điểm giao mới (BR-02)
         assertThat(points.get(0).type()).isEqualTo(OrderPointType.PICKUP);
@@ -379,7 +384,7 @@ class OrderUseCasesTest {
         UUID id = UUID.randomUUID();
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null)));
         when(store.hasChildOrders(COMPANY, id)).thenReturn(true);
-        var facade = new OrderFacade(context, store, returnService());
+        var facade = new OrderFacade(context, store, searchStore, contentStore, returnService());
 
         assertThat(facade.isOrderAssignable(COMPANY, id)).isFalse();
 
@@ -394,11 +399,11 @@ class OrderUseCasesTest {
     void BR03_blocksSplitExceedingParent() {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null)));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.UNPLANNED),
                         point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED)));
-        var useCase = new SplitOrderUseCase(context, store, codes, ids, clock, events);
+        var useCase = new SplitOrderUseCase(context, store, contentStore, codes, ids, clock, events);
 
         var tooHeavy = new SplitOrderUseCase.Command(
                 id,
@@ -417,11 +422,11 @@ class OrderUseCasesTest {
     void BR03_allowsSplitWithinParent() {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null)));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, 1, OrderPointStatus.UNPLANNED),
                         point(id, 2, OrderPointType.DELIVERY, 1, OrderPointStatus.UNPLANNED)));
-        var useCase = new SplitOrderUseCase(context, store, codes, ids, clock, events);
+        var useCase = new SplitOrderUseCase(context, store, contentStore, codes, ids, clock, events);
 
         var children = useCase.handle(new SplitOrderUseCase.Command(
                 id,
@@ -438,7 +443,7 @@ class OrderUseCasesTest {
             assertThat(c.paperworkRequired()).isTrue();
         });
         verify(store, org.mockito.Mockito.times(2)).insertOrder(any(), eq(USER));
-        verify(store, org.mockito.Mockito.times(4)).insertPoint(eq(COMPANY), any(), any(), eq(USER));
+        verify(contentStore, org.mockito.Mockito.times(4)).insertPoint(eq(COMPANY), any(), any(), eq(USER));
     }
 
     // ---- sửa đơn (BR-04)
@@ -449,7 +454,14 @@ class OrderUseCasesTest {
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null)));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null)));
         var useCase = new UpdateOrderUseCase(
-                context, store, mock(vn.anlogistics.tms.masterdata.MasterdataApi.class), settings, ids, clock, events);
+                context,
+                store,
+                contentStore,
+                mock(vn.anlogistics.tms.masterdata.MasterdataApi.class),
+                settings,
+                ids,
+                clock,
+                events);
         var cmd = new UpdateOrderUseCase.UpdateOrderCommand(
                 id,
                 null,

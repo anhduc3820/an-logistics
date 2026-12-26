@@ -21,6 +21,7 @@ import vn.anlogistics.tms.IntegrationTestBase;
 import vn.anlogistics.tms.identity.TestAccounts;
 import vn.anlogistics.tms.identity.infrastructure.PolicyReloader;
 import vn.anlogistics.tms.order.domain.OrderPointStatus;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 
 /**
@@ -48,6 +49,9 @@ class OrderApiIT extends IntegrationTestBase {
 
     @Autowired
     OrderStore store;
+
+    @Autowired
+    OrderContentStore contentStore;
 
     private record Session(String cookie, String xsrf) {}
 
@@ -295,8 +299,9 @@ class OrderApiIT extends IntegrationTestBase {
                 .path("points[1].id"));
         Instant newer = Instant.parse("2026-12-07T03:00:00Z");
 
-        store.updatePointFromStopTask(company(), point, OrderPointStatus.DONE, UUID.randomUUID(), null, newer, newer);
-        store.updatePointFromStopTask(
+        contentStore.updatePointFromStopTask(
+                company(), point, OrderPointStatus.DONE, UUID.randomUUID(), null, newer, newer);
+        contentStore.updatePointFromStopTask(
                 company(), point, OrderPointStatus.PLANNED, UUID.randomUUID(), null, newer.minusSeconds(60), newer);
 
         assertThat(jdbc.sql("select status from ordering.order_points where id = :id")

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.order.domain.OrderLifecyclePolicy;
 import vn.anlogistics.tms.order.domain.OrderStatus;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -34,6 +35,7 @@ public class CancelOrderUseCase {
 
     private final CompanyContext context;
     private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final SettingsApi settingsApi;
     private final OrderStatusRecalculator recalculator;
     private final IdGenerator ids;
@@ -43,6 +45,7 @@ public class CancelOrderUseCase {
     CancelOrderUseCase(
             CompanyContext context,
             OrderStore store,
+            OrderContentStore contentStore,
             SettingsApi settingsApi,
             OrderStatusRecalculator recalculator,
             IdGenerator ids,
@@ -50,6 +53,7 @@ public class CancelOrderUseCase {
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.contentStore = contentStore;
         this.settingsApi = settingsApi;
         this.recalculator = recalculator;
         this.ids = ids;
@@ -73,7 +77,7 @@ public class CancelOrderUseCase {
         if (!OrderLifecyclePolicy.canCancel(order.status(), store.hasChildOrders(companyId, order.id()))) {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
-        var points = store.findPoints(companyId, order.id());
+        var points = contentStore.findPoints(companyId, order.id());
         boolean late = OrderLifecyclePolicy.isLateCancel(OrderSupport.snapshots(points));
         Instant now = Instant.now(clock);
         if (store.markCancelled(companyId, order.id(), cmd.version(), reasonCode, late, now, actorId) == 0) {
@@ -89,6 +93,6 @@ public class CancelOrderUseCase {
         if (order.parentOrderId() != null) {
             recalculator.syncParent(companyId, order.parentOrderId());
         }
-        return OrderViews.OrderDetailView.of(cancelled, points, store.findItems(companyId, order.id()));
+        return OrderViews.OrderDetailView.of(cancelled, points, contentStore.findItems(companyId, order.id()));
     }
 }

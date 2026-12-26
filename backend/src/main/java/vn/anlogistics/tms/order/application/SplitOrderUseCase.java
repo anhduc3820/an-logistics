@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.anlogistics.tms.order.domain.OrderPointStatus;
 import vn.anlogistics.tms.order.domain.OrderSplitPolicy;
 import vn.anlogistics.tms.order.domain.OrderStatus;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -46,6 +47,7 @@ public class SplitOrderUseCase {
 
     private final CompanyContext context;
     private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final CodeGenerator codeGenerator;
     private final IdGenerator ids;
     private final Clock clock;
@@ -54,12 +56,14 @@ public class SplitOrderUseCase {
     SplitOrderUseCase(
             CompanyContext context,
             OrderStore store,
+            OrderContentStore contentStore,
             CodeGenerator codeGenerator,
             IdGenerator ids,
             Clock clock,
             ApplicationEventPublisher events) {
         this.context = context;
         this.store = store;
+        this.contentStore = contentStore;
         this.codeGenerator = codeGenerator;
         this.ids = ids;
         this.clock = clock;
@@ -86,7 +90,7 @@ public class SplitOrderUseCase {
             OrderSupport.requireNonNegative(
                     "children[" + i + "].", c.weightKg(), c.volumeM3(), c.packages(), c.pallets());
         }
-        var parentPoints = store.findPoints(companyId, parent.id());
+        var parentPoints = contentStore.findPoints(companyId, parent.id());
         // Đơn con không tách tiếp; đơn đã gán chuyến hoặc đã kết thúc không tách được
         boolean splittable = parent.parentOrderId() == null
                 && parent.status() == OrderStatus.UNASSIGNED
@@ -150,7 +154,7 @@ public class SplitOrderUseCase {
                     0L);
             store.insertOrder(child, actorId);
             for (var p : parentPoints) {
-                store.insertPoint(
+                contentStore.insertPoint(
                         companyId,
                         new OrderStore.OrderPointRow(
                                 ids.newId(),
@@ -185,7 +189,7 @@ public class SplitOrderUseCase {
                     child.customerId(),
                     child.paperworkRequired(),
                     child.paperworkReturnRequired(),
-                    OrderSupport.pointInfos(store.findPoints(companyId, childId))));
+                    OrderSupport.pointInfos(contentStore.findPoints(companyId, childId))));
         }
         // Tăng version đơn cha để người đang sửa bản cũ nhận VERSION_CONFLICT
         store.updateStatus(companyId, parent.id(), parent.status(), now, actorId);

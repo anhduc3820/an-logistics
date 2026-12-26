@@ -5,7 +5,7 @@ import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
-import vn.anlogistics.tms.order.infrastructure.OrderStore;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.CompanyContext;
@@ -27,15 +27,15 @@ public class CreateReturnOrderUseCase {
 
     private final CompanyContext context;
     private final OrderReturnService service;
-    private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final FileStorage storage;
 
     CreateReturnOrderUseCase(
-            CompanyContext context, OrderReturnService service, OrderStore store, FileStorage storage) {
+            CompanyContext context, OrderReturnService service, OrderContentStore contentStore, FileStorage storage) {
         this.storage = storage;
         this.context = context;
         this.service = service;
-        this.store = store;
+        this.contentStore = contentStore;
     }
 
     @RequiresPermission(Permission.ORDER_WRITE)
@@ -47,7 +47,7 @@ public class CreateReturnOrderUseCase {
         var row =
                 service.create(companyId, actorId, cmd.orderId(), cmd.reasonCode(), cmd.reasonNote(), cmd.photoKeys());
         return OrderViews.OrderDetailView.of(
-                row, store.findPoints(companyId, row.id()), store.findItems(companyId, row.id()));
+                row, contentStore.findPoints(companyId, row.id()), contentStore.findItems(companyId, row.id()));
     }
 
     /** Đ-36: chỉ nhận ảnh đã tải lên cho chính đơn này; thiếu ảnh thì để {@code OrderReturnService} báo. */

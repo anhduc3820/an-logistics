@@ -15,6 +15,7 @@ import vn.anlogistics.tms.order.domain.OrderPointStatus;
 import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.domain.OrderType;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.AuditRecord;
@@ -37,6 +38,7 @@ import vn.anlogistics.tms.shared.events.order.OrderUpdated;
 class OrderReturnService {
 
     private final OrderStore store;
+    private final OrderContentStore contentStore;
     private final SettingsApi settingsApi;
     private final CodeGenerator codeGenerator;
     private final IdGenerator ids;
@@ -46,6 +48,7 @@ class OrderReturnService {
 
     OrderReturnService(
             OrderStore store,
+            OrderContentStore contentStore,
             SettingsApi settingsApi,
             CodeGenerator codeGenerator,
             IdGenerator ids,
@@ -54,6 +57,7 @@ class OrderReturnService {
             OrderStatusRecalculator recalculator) {
         this.recalculator = recalculator;
         this.store = store;
+        this.contentStore = contentStore;
         this.settingsApi = settingsApi;
         this.codeGenerator = codeGenerator;
         this.ids = ids;
@@ -82,7 +86,7 @@ class OrderReturnService {
                     List.of(new FieldViolation("photoKeys", "REQUIRED", "Đơn trả hàng bắt buộc có ít nhất một ảnh")));
         }
 
-        var points = store.findPoints(companyId, originalId);
+        var points = contentStore.findPoints(companyId, originalId);
         var latest = OrderSupport.latestAttempts(points);
         var returned = returnableDeliveries(original, latest);
         if (returned.isEmpty()) {
@@ -108,7 +112,7 @@ class OrderReturnService {
         var row = returnRow(original, returnId, companyId, code, wholeOrder, reasonNote, now);
         store.insertOrder(row, actorId);
         for (var p : reversePoints(returnId, returned, pickups)) {
-            store.insertPoint(companyId, p, now, actorId);
+            contentStore.insertPoint(companyId, p, now, actorId);
         }
         announce(companyId, row, new ReturnAudit(originalId, photoKeys), reason, reasonNote, now);
         return row;
@@ -118,7 +122,7 @@ class OrderReturnService {
         UUID originalId = request.originalOrderId();
         var original = store.findByIdForUpdate(companyId, originalId)
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
-        var latest = OrderSupport.latestAttempts(store.findPoints(companyId, originalId));
+        var latest = OrderSupport.latestAttempts(contentStore.findPoints(companyId, originalId));
         var origin = latest.stream()
                 .filter(p -> p.type() == OrderPointType.PICKUP)
                 .findFirst()
@@ -140,7 +144,7 @@ class OrderReturnService {
         UUID returnId = ids.newId();
         var items = new ArrayList<OrderStore.OrderItemRow>();
         short seq = 1;
-        for (var item : store.findItems(companyId, originalId)) {
+        for (var item : contentStore.findItems(companyId, originalId)) {
             BigDecimal quantity = quantities == null ? item.quantity() : quantities.get(item.id());
             if (quantity != null && quantity.signum() > 0) {
                 items.add(new OrderStore.OrderItemRow(
@@ -182,9 +186,9 @@ class OrderReturnService {
                     null,
                     null);
         }
-        store.insertPoint(companyId, pickup, now, request.actorId());
-        store.insertPoint(companyId, delivery, now, request.actorId());
-        store.insertItems(companyId, items, now, request.actorId());
+        contentStore.insertPoint(companyId, pickup, now, request.actorId());
+        contentStore.insertPoint(companyId, delivery, now, request.actorId());
+        contentStore.insertItems(companyId, items, now, request.actorId());
         announce(companyId, row, new ReturnAudit(originalId, List.of()), null, null, now);
         return new OrderApi.OnBoardReturn(returnId, pickup.id(), delivery.id());
     }
@@ -196,7 +200,7 @@ class OrderReturnService {
             return;
         }
         // tài xế đã giao đơn trả thì không đổi cách xử lý được nữa
-        boolean delivered = store.findPoints(companyId, returnOrderId).stream()
+        boolean delivered = contentStore.findPoints(companyId, returnOrderId).stream()
                 .anyMatch(p -> p.type() == OrderPointType.DELIVERY
                         && (p.status() == OrderPointStatus.DONE
                                 || p.status() == OrderPointStatus.DONE_WITH_ISSUES
@@ -212,7 +216,7 @@ class OrderReturnService {
         events.publishEvent(recalculator.completed(
                 store.findById(companyId, returnOrderId).orElseThrow(),
                 OrderStatus.CANCELLED,
-                store.findPoints(companyId, returnOrderId)));
+                contentStore.findPoints(companyId, returnOrderId)));
         events.publishEvent(
                 new AuditRecord(companyId, "ORDER_CANCELLED", "Order", returnOrderId, order, null, "OTHER", null));
     }
@@ -220,7 +224,7 @@ class OrderReturnService {
     void redeliver(UUID companyId, UUID orderId, UUID pointId, UUID actorId) {
         var order = store.findByIdForUpdate(companyId, orderId)
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND));
-        var old = OrderSupport.latestAttempts(store.findPoints(companyId, orderId)).stream()
+        var old = OrderSupport.latestAttempts(contentStore.findPoints(companyId, orderId)).stream()
                 .filter(p -> p.id().equals(pointId) && p.type() == OrderPointType.DELIVERY)
                 .findFirst()
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION));
@@ -230,7 +234,7 @@ class OrderReturnService {
             throw new BusinessRuleViolation(ErrorCode.INVALID_STATE_TRANSITION);
         }
         Instant now = Instant.now(clock);
-        store.insertPoint(
+        contentStore.insertPoint(
                 companyId,
                 new OrderStore.OrderPointRow(
                         ids.newId(),
@@ -262,7 +266,7 @@ class OrderReturnService {
                 orderId,
                 "OTHER",
                 order.code(),
-                OrderSupport.pointInfos(store.findPoints(companyId, orderId))));
+                OrderSupport.pointInfos(contentStore.findPoints(companyId, orderId))));
         events.publishEvent(new AuditRecord(companyId, "ORDER_RESCHEDULED", "Order", orderId, order, null, null, null));
     }
 
@@ -324,7 +328,7 @@ class OrderReturnService {
                 row.customerId(),
                 row.paperworkRequired(),
                 row.paperworkReturnRequired(),
-                OrderSupport.pointInfos(store.findPoints(companyId, row.id()))));
+                OrderSupport.pointInfos(contentStore.findPoints(companyId, row.id()))));
         events.publishEvent(
                 new AuditRecord(companyId, "ORDER_RETURN_CREATED", "Order", row.id(), null, audit, reason, note));
     }

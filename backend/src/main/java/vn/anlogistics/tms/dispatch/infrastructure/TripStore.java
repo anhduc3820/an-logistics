@@ -23,7 +23,7 @@ import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.shared.SseMessage;
 import vn.anlogistics.tms.shared.SsePublisher;
 
-/** Đọc ghi chuyến, điểm dừng, việc và lịch sử gán trong schema {@code dispatch}. Không xoá dòng. */
+/** Chuyến ({@code dispatch.trips}): đọc, khoá, ghi, và sửa số liệu sau khi hoàn thành. Điểm dừng và việc ở {@link TripStopStore}. */
 @Repository
 public class TripStore {
 

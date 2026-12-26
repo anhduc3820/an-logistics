@@ -15,6 +15,8 @@ import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.domain.OrderType;
 import vn.anlogistics.tms.order.domain.SourceChannel;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
+import vn.anlogistics.tms.order.infrastructure.OrderSearchStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.shared.CompanyContext;
 
@@ -25,8 +27,10 @@ class OrderDispatchViewTest {
     private static final Instant NOW = Instant.parse("2026-12-07T01:00:00Z");
 
     private final OrderStore store = mock(OrderStore.class);
-    private final OrderFacade facade =
-            new OrderFacade(mock(CompanyContext.class), store, mock(OrderReturnService.class));
+    private final OrderSearchStore searchStore = mock(OrderSearchStore.class);
+    private final OrderContentStore contentStore = mock(OrderContentStore.class);
+    private final OrderFacade facade = new OrderFacade(
+            mock(CompanyContext.class), store, searchStore, contentStore, mock(OrderReturnService.class));
 
     @Test
     void returnsLatestAttemptOfEachPointWithContactInRequestedOrder() {
@@ -75,8 +79,8 @@ class OrderDispatchViewTest {
 
     private void given(UUID id, String code, List<OrderStore.OrderPointRow> points) {
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, code)));
-        when(store.findPoints(COMPANY, id)).thenReturn(points);
-        when(store.findItems(COMPANY, id)).thenReturn(List.of());
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(points);
+        when(contentStore.findItems(COMPANY, id)).thenReturn(List.of());
     }
 
     private static OrderStore.OrderRow order(UUID id, String code) {

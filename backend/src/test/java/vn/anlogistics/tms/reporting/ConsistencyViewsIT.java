@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import vn.anlogistics.tms.IntegrationTestBase;
+import vn.anlogistics.tms.order.infrastructure.OrderSearchStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.reporting.domain.ConsistencyCheck;
 import vn.anlogistics.tms.reporting.infrastructure.ConsistencyQueries;
@@ -32,6 +33,9 @@ class ConsistencyViewsIT extends IntegrationTestBase {
 
     @Autowired
     OrderStore orders;
+
+    @Autowired
+    OrderSearchStore searchStore;
 
     private ReportingSamples data;
     private UUID customer;
@@ -109,8 +113,8 @@ class ConsistencyViewsIT extends IntegrationTestBase {
             }
         }
 
-        var waiting = orders.findWaiting(data.companyId, 1000).stream()
-                .map(OrderStore.WaitingRow::id)
+        var waiting = searchStore.findWaiting(data.companyId, 1000).stream()
+                .map(OrderSearchStore.WaitingRow::id)
                 .toList();
         var lost = items(ConsistencyCheck.LOST_ORDERS);
 

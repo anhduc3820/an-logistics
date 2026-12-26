@@ -31,6 +31,7 @@ import vn.anlogistics.tms.order.domain.OrderPointType;
 import vn.anlogistics.tms.order.domain.OrderStatus;
 import vn.anlogistics.tms.order.domain.OrderType;
 import vn.anlogistics.tms.order.domain.SourceChannel;
+import vn.anlogistics.tms.order.infrastructure.OrderContentStore;
 import vn.anlogistics.tms.order.infrastructure.OrderStore;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
@@ -52,13 +53,15 @@ class OrderRulesGapTest {
 
     private final CompanyContext context = mock(CompanyContext.class);
     private final OrderStore store = mock(OrderStore.class);
+    private final OrderContentStore contentStore = mock(OrderContentStore.class);
     private final MasterdataApi masterdata = mock(MasterdataApi.class);
     private final SettingsApi settings = mock(SettingsApi.class);
     private final ApplicationEventPublisher events = mock(ApplicationEventPublisher.class);
     private final CodeGenerator codes = mock(CodeGenerator.class);
     private final Clock clock = Clock.fixed(NOW, ZoneOffset.UTC);
     private final IdGenerator ids = UUID::randomUUID;
-    private final OrderStatusRecalculator recalculator = new OrderStatusRecalculator(store, ids, clock, events);
+    private final OrderStatusRecalculator recalculator =
+            new OrderStatusRecalculator(store, contentStore, ids, clock, events);
 
     @BeforeEach
     void setUp() {
@@ -146,9 +149,9 @@ class OrderRulesGapTest {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, "1000", false)));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(point(id, 1, OrderPointType.PICKUP, OrderPointStatus.UNPLANNED)));
-        var useCase = new SplitOrderUseCase(context, store, codes, ids, clock, events);
+        var useCase = new SplitOrderUseCase(context, store, contentStore, codes, ids, clock, events);
         var command = new SplitOrderUseCase.Command(
                 id,
                 List.of(
@@ -170,7 +173,7 @@ class OrderRulesGapTest {
                 .thenReturn(Optional.of(order(parent, OrderStatus.UNASSIGNED, null, "1000", false)));
         when(store.findChildOrders(COMPANY, parent))
                 .thenReturn(List.of(childRow, order(sibling, OrderStatus.UNASSIGNED, parent, "600", false)));
-        var useCase = new UpdateOrderUseCase(context, store, masterdata, settings, ids, clock, events);
+        var useCase = new UpdateOrderUseCase(context, store, contentStore, masterdata, settings, ids, clock, events);
         var points = List.of(
                 new CreateOrderUseCase.PointInput(
                         (short) 1, OrderPointType.PICKUP, null, null, "Kho", null, null, null, null, null, null),
@@ -207,7 +210,7 @@ class OrderRulesGapTest {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, null, false)));
-        var useCase = new CancelOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+        var useCase = new CancelOrderUseCase(context, store, contentStore, settings, recalculator, ids, clock, events);
 
         assertRejected(
                 () -> useCase.handle(new CancelOrderUseCase.Command(id, "OTHER", " ", 3L)), ErrorCode.REASON_REQUIRED);
@@ -218,7 +221,8 @@ class OrderRulesGapTest {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.ASSIGNED, null, null, false)));
-        var useCase = new RescheduleOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+        var useCase =
+                new RescheduleOrderUseCase(context, store, contentStore, settings, recalculator, ids, clock, events);
 
         assertRejected(
                 () -> useCase.handle(new RescheduleOrderUseCase.Command(
@@ -250,14 +254,15 @@ class OrderRulesGapTest {
                 null);
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.ASSIGNED, null, null, false)));
-        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
-        var useCase = new RescheduleOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+        var useCase =
+                new RescheduleOrderUseCase(context, store, contentStore, settings, recalculator, ids, clock, events);
 
         assertRejected(
                 () -> useCase.handle(new RescheduleOrderUseCase.Command(
                         id, delivery.id(), NOW.plusSeconds(7200), null, "RECEIVER_CLOSED", null, 3L)),
                 ErrorCode.VALIDATION_FAILED);
-        verify(store, never()).insertPoint(any(), any(), any(), any());
+        verify(contentStore, never()).insertPoint(any(), any(), any(), any());
     }
 
     @Test
@@ -267,17 +272,18 @@ class OrderRulesGapTest {
         var row = order(id, OrderStatus.FAILED, null, null, false);
         when(store.findByIdForUpdate(COMPANY, id)).thenReturn(Optional.of(row));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(row));
-        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
-        var useCase = new RescheduleOrderUseCase(context, store, settings, recalculator, ids, clock, events);
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+        var useCase =
+                new RescheduleOrderUseCase(context, store, contentStore, settings, recalculator, ids, clock, events);
 
         useCase.handle(new RescheduleOrderUseCase.Command(id, delivery.id(), null, null, "RECEIVER_CLOSED", null, 3L));
 
-        verify(store, never()).markPointFailed(any(), any(), any(), any(), any());
-        verify(store).insertPoint(eq(COMPANY), any(), eq(NOW), eq(USER));
+        verify(contentStore, never()).markPointFailed(any(), any(), any(), any(), any());
+        verify(contentStore).insertPoint(eq(COMPANY), any(), eq(NOW), eq(USER));
     }
 
     private OrderReturnService returnService() {
-        return new OrderReturnService(store, settings, codes, ids, clock, events, recalculator);
+        return new OrderReturnService(store, contentStore, settings, codes, ids, clock, events, recalculator);
     }
 
     private OrderStore.OrderRow createReturn(UUID id) {
@@ -291,12 +297,12 @@ class OrderRulesGapTest {
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.FAILED, null, "500", false)));
         when(store.findById(COMPANY, id)).thenReturn(Optional.of(order(id, OrderStatus.FAILED, null, "500", false)));
-        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
 
         returnService().redeliver(COMPANY, id, delivery.id(), USER);
 
         var added = org.mockito.ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
-        verify(store).insertPoint(eq(COMPANY), added.capture(), eq(NOW), eq(USER));
+        verify(contentStore).insertPoint(eq(COMPANY), added.capture(), eq(NOW), eq(USER));
         assertThat(added.getValue().attemptNo()).isEqualTo((short) 2);
         assertThat(added.getValue().previousPointId()).isEqualTo(delivery.id());
         assertThat(added.getValue().status()).isEqualTo(OrderPointStatus.UNPLANNED);
@@ -308,11 +314,11 @@ class OrderRulesGapTest {
         var delivery = point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.IN_PROGRESS);
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.IN_TRANSIT, null, "500", false)));
-        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
 
         assertThatThrownBy(() -> returnService().redeliver(COMPANY, id, delivery.id(), USER))
                 .isInstanceOf(BusinessRuleViolation.class);
-        verify(store, never()).insertPoint(any(), any(), any(), any());
+        verify(contentStore, never()).insertPoint(any(), any(), any(), any());
     }
 
     @Test
@@ -320,7 +326,7 @@ class OrderRulesGapTest {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.IN_TRANSIT, null, "500", false)));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.DONE)));
 
         assertThatThrownBy(() -> returnService().cancel(COMPANY, id, USER)).isInstanceOf(BusinessRuleViolation.class);
@@ -332,11 +338,11 @@ class OrderRulesGapTest {
         var delivery = point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.CANCELLED);
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
-        when(store.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(List.of(delivery));
 
         assertThatThrownBy(() -> returnService().redeliver(COMPANY, id, delivery.id(), USER))
                 .isInstanceOf(BusinessRuleViolation.class);
-        verify(store, never()).insertPoint(any(), any(), any(), any());
+        verify(contentStore, never()).insertPoint(any(), any(), any(), any());
     }
 
     @Test
@@ -344,7 +350,7 @@ class OrderRulesGapTest {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, OrderPointStatus.DONE),
                         point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.IN_PROGRESS)));
@@ -360,7 +366,7 @@ class OrderRulesGapTest {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.UNASSIGNED, null, null, false)));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, OrderPointStatus.UNPLANNED),
                         point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.UNPLANNED)));
@@ -373,7 +379,7 @@ class OrderRulesGapTest {
         UUID id = UUID.randomUUID();
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.DONE_WITH_ISSUES, null, "900", false)));
-        when(store.findPoints(COMPANY, id))
+        when(contentStore.findPoints(COMPANY, id))
                 .thenReturn(List.of(
                         point(id, 1, OrderPointType.PICKUP, OrderPointStatus.DONE),
                         point(id, 2, OrderPointType.DELIVERY, OrderPointStatus.DONE),
@@ -382,7 +388,7 @@ class OrderRulesGapTest {
         var row = createReturn(id);
 
         var inserted = ArgumentCaptor.forClass(OrderStore.OrderPointRow.class);
-        verify(store, times(2)).insertPoint(eq(COMPANY), inserted.capture(), any(), eq(USER));
+        verify(contentStore, times(2)).insertPoint(eq(COMPANY), inserted.capture(), any(), eq(USER));
         assertThat(inserted.getAllValues())
                 .extracting(OrderStore.OrderPointRow::addressText)
                 .containsExactly("Địa chỉ 3", "Địa chỉ 1");
@@ -480,14 +486,14 @@ class OrderRulesGapTest {
     private BigDecimal failedReturnWeight(UUID id, OrderStore.OrderPointRow... points) {
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.FAILED, null, "500", false)));
-        when(store.findPoints(COMPANY, id)).thenReturn(List.of(points));
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(List.of(points));
         return createReturn(id).totalWeightKg();
     }
 
     private BigDecimal returnWeight(UUID id, OrderStore.OrderPointRow... points) {
         when(store.findByIdForUpdate(COMPANY, id))
                 .thenReturn(Optional.of(order(id, OrderStatus.CANCELLED, null, "500", true)));
-        when(store.findPoints(COMPANY, id)).thenReturn(List.of(points));
+        when(contentStore.findPoints(COMPANY, id)).thenReturn(List.of(points));
         return createReturn(id).totalWeightKg();
     }
 
@@ -498,7 +504,7 @@ class OrderRulesGapTest {
     @Test
     void replayedStopTaskChangedIsIgnored() {
         var registry = mock(ProcessedEventRegistry.class);
-        var listener = new StopTaskChangedListener(registry, store, recalculator, clock, ids, events);
+        var listener = new StopTaskChangedListener(registry, store, contentStore, recalculator, clock, ids, events);
         var event = new StopTaskChanged(
                 UUID.randomUUID(),
                 NOW,
@@ -515,13 +521,13 @@ class OrderRulesGapTest {
 
         listener.on(event);
 
-        verify(store, never()).updatePointFromStopTask(any(), any(), any(), any(), any(), any(), any());
+        verify(contentStore, never()).updatePointFromStopTask(any(), any(), any(), any(), any(), any(), any());
     }
 
     @Test
     void stopTaskChangedPassesItsOccurredAtSoOlderEventsCanBeSkipped() {
         var registry = mock(ProcessedEventRegistry.class);
-        var listener = new StopTaskChangedListener(registry, store, recalculator, clock, ids, events);
+        var listener = new StopTaskChangedListener(registry, store, contentStore, recalculator, clock, ids, events);
         UUID orderId = UUID.randomUUID();
         UUID pointId = UUID.randomUUID();
         UUID tripId = UUID.randomUUID();
@@ -544,7 +550,7 @@ class OrderRulesGapTest {
 
         listener.on(event);
 
-        verify(store)
+        verify(contentStore)
                 .updatePointFromStopTask(COMPANY, pointId, OrderPointStatus.PLANNED, tripId, null, occurredAt, NOW);
     }
 
@@ -554,7 +560,7 @@ class OrderRulesGapTest {
     void BR05_lastDeliveryGivesUpTheRearrangedPickupBeforeRecalculating(OrderPointStatus ended) {
         var registry = mock(ProcessedEventRegistry.class);
         var spied = mock(OrderStatusRecalculator.class);
-        var listener = new StopTaskChangedListener(registry, store, spied, clock, ids, events);
+        var listener = new StopTaskChangedListener(registry, store, contentStore, spied, clock, ids, events);
         UUID orderId = UUID.randomUUID();
         UUID tripId = UUID.randomUUID();
         var delivery = attempt(orderId, 2, OrderPointType.DELIVERY, 1, ended, tripId);
@@ -562,7 +568,7 @@ class OrderRulesGapTest {
         when(registry.firstTime(any(), any())).thenReturn(true);
         when(store.findByIdForUpdate(COMPANY, orderId))
                 .thenReturn(Optional.of(order(orderId, OrderStatus.IN_TRANSIT, null, "1000.00", false)));
-        when(store.findPoints(COMPANY, orderId))
+        when(contentStore.findPoints(COMPANY, orderId))
                 .thenReturn(List.of(
                         attempt(orderId, 1, OrderPointType.PICKUP, 1, OrderPointStatus.FAILED, tripId),
                         retry,
@@ -580,8 +586,8 @@ class OrderRulesGapTest {
                 "IN_PROGRESS",
                 null));
 
-        var order = org.mockito.Mockito.inOrder(store, spied);
-        order.verify(store).cancelPoint(COMPANY, retry.id(), NOW, null);
+        var order = org.mockito.Mockito.inOrder(contentStore, spied);
+        order.verify(contentStore).cancelPoint(COMPANY, retry.id(), NOW, null);
         order.verify(spied).recalculate(COMPANY, orderId);
         var published = ArgumentCaptor.forClass(Object.class);
         verify(events).publishEvent(published.capture());
