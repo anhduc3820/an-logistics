@@ -86,7 +86,10 @@ test('đặt và sửa ghim cho địa chỉ lẻ, điểm dừng của tài x�
   await delivery.getByRole('button', { name: 'Đặt ghim trên bản đồ' }).click();
   const dialog = page.getByRole('dialog', { name: 'Vị trí của địa chỉ' });
   await dialog.getByLabel('Tìm địa chỉ').click();
-  await page.getByText(/^Cảng Cát Lái — /).click();
+  // Chọn bằng phím: click() của Playwright có lúc tự cuộn trang phía sau, danh sách chạy khỏi con trỏ giữa cú bấm
+  await expect(page.getByText(/^Cảng Cát Lái — /)).toBeVisible();
+  await dialog.getByLabel('Tìm địa chỉ').press('ArrowDown');
+  await dialog.getByLabel('Tìm địa chỉ').press('Enter');
   await expect(dialog.getByLabel('Vĩ độ')).toHaveValue('10.7640');
   await dialog.getByRole('button', { name: 'Dùng vị trí này' }).click();
   await delivery.getByRole('button', { name: 'Sửa ghim' }).click();

@@ -24,8 +24,13 @@ class VietmapGeocodingProviderTest {
     @RegisterExtension
     static final WireMockExtension API = WireMockExtension.newInstance().build();
 
+    /** Giới hạn gồm cả lúc đọc nội dung; lần đầu nạp bộ đọc JSON trên máy bận có thể mất hơn nửa giây. */
     private static VietmapGeocodingProvider provider() {
-        return new VietmapGeocodingProvider(API.baseUrl(), "test-key", Duration.ofMillis(500));
+        return provider(Duration.ofSeconds(10));
+    }
+
+    private static VietmapGeocodingProvider provider(Duration timeout) {
+        return new VietmapGeocodingProvider(API.baseUrl(), "test-key", timeout);
     }
 
     @Test
@@ -51,17 +56,20 @@ class VietmapGeocodingProviderTest {
 
     @Test
     void anyProviderFailureGivesNoSuggestions() {
-        var failures = List.of(
-                okJson("[]"),
-                status(401),
-                status(423),
-                status(429),
-                status(500),
-                okJson("[]").withFixedDelay(1500));
+        var failures = List.of(okJson("[]"), status(401), status(423), status(429), status(500));
         for (var response : failures) {
             API.stubFor(get(urlPathEqualTo("/api/autocomplete/v4")).willReturn(response));
             assertThat(provider().search("tran phu", null, null)).isEmpty();
         }
+    }
+
+    @Test
+    void aProviderThatDoesNotAnswerInTimeGivesNoSuggestions() {
+        API.stubFor(get(urlPathEqualTo("/api/autocomplete/v4"))
+                .willReturn(okJson("[]").withFixedDelay(1500)));
+
+        assertThat(provider(Duration.ofMillis(500)).search("tran phu", null, null))
+                .isEmpty();
     }
 
     @Test

@@ -39,9 +39,9 @@ const BODIES: Record<string, unknown> = {
 };
 const writes: string[] = [];
 
-// Lần vẽ đầu của cả ứng dụng có thể mất vài giây khi máy bận
-configure({ asyncUtilTimeout: 5000 });
-vi.setConfig({ testTimeout: 20_000 });
+// Lần vẽ đầu của cả ứng dụng mất dưới 1 giây khi máy rảnh, đo được 5,6 giây khi máy bận
+configure({ asyncUtilTimeout: 20_000 });
+vi.setConfig({ testTimeout: 60_000 });
 
 /** Đọc được, còn mọi yêu cầu ghi thì mất kết nối. */
 beforeEach(() => {
