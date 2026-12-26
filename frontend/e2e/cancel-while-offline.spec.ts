@@ -43,7 +43,17 @@ test('huỷ điểm khi tài xế mất mạng sinh việc cần xử lý, khôn
   );
 
   // Tài xế mất mạng và làm xong điểm 1; trong lúc đó điều phối huỷ đơn
-  const order = await get(dispatcher, `/api/v1/orders/${orderId}`);
+  // Máy chủ đổi trạng thái (và version) của đơn ở nền sau TRIP_STARTED: đợi xong rồi mới lấy version để huỷ
+  let order = await get(dispatcher, `/api/v1/orders/${orderId}`);
+  await expect
+    .poll(
+      async () => {
+        order = await get(dispatcher, `/api/v1/orders/${orderId}`);
+        return order.order.status;
+      },
+      { timeout: 15_000 },
+    )
+    .toBe('PICKING_UP');
   await post(dispatcher, `/api/v1/orders/${orderId}/cancel`, {
     reasonCode: 'CUSTOMER_CANCELLED',
     version: order.order.version,
