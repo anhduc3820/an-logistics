@@ -54,7 +54,7 @@ class SettingsCacheIT extends IntegrationTestBase {
                 .param("c", company)
                 .query(Long.class)
                 .single();
-        assertThat(settingCount).isEqualTo(32);
+        assertThat(settingCount).isEqualTo(35);
         assertThat(reasonGroups).isEqualTo(11);
 
         assertThat(settingsApi.get(company, SettingKey.GEOFENCE_DEFAULT_RADIUS_M))

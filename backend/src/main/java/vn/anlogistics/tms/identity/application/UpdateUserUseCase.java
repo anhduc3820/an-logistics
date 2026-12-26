@@ -18,6 +18,8 @@ import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.ErrorCode;
 import vn.anlogistics.tms.shared.FieldViolation;
+import vn.anlogistics.tms.shared.IdGenerator;
+import vn.anlogistics.tms.shared.events.identity.UserDisabled;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
@@ -46,6 +48,7 @@ public class UpdateUserUseCase {
     private final UserSessionStore sessionStore;
     private final ApplicationEventPublisher events;
     private final Clock clock;
+    private final IdGenerator ids;
 
     UpdateUserUseCase(
             PolicyWrite write,
@@ -55,7 +58,8 @@ public class UpdateUserUseCase {
             PolicyChangePublisher publisher,
             UserSessionStore sessionStore,
             ApplicationEventPublisher events,
-            Clock clock) {
+            Clock clock,
+            IdGenerator ids) {
         this.write = write;
         this.store = store;
         this.directory = directory;
@@ -64,6 +68,7 @@ public class UpdateUserUseCase {
         this.sessionStore = sessionStore;
         this.events = events;
         this.clock = clock;
+        this.ids = ids;
     }
 
     @RequiresPermission(Permission.USER_MANAGE)
@@ -152,6 +157,7 @@ public class UpdateUserUseCase {
 
         if (becomingDisabled) {
             sessionStore.revokeAllForUser(caller.companyId(), command.userId(), caller.userId());
+            events.publishEvent(new UserDisabled(ids.newId(), now, caller.companyId(), command.userId()));
         }
 
         events.publishEvent(new AuditRecord(

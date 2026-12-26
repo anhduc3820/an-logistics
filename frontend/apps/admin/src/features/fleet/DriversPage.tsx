@@ -211,8 +211,15 @@ export function DriversPage({ q, status, page }: DriversPageProps) {
           },
         }),
       ),
-    onSuccess: async () => {
+    onSuccess: async (_, values) => {
       void message.success(FLEET_VI.common.savedSuccess);
+      if (
+        (values.status !== 'ACTIVE' || values.archived) &&
+        editing?.status === 'ACTIVE' &&
+        !editing.archivedAt
+      ) {
+        void message.warning(FLEET_VI.drivers.openTripsWarning, 8);
+      }
       setEditing(null);
       await qc.invalidateQueries({ queryKey: ['drivers'] });
     },

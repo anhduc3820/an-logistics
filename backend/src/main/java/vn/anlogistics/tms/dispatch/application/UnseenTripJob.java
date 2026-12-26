@@ -18,19 +18,26 @@ import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.security.SystemOnly;
 
-/** Mỗi phút: chuyến đã gửi quá {@code dispatch.unseen_alert_min} phút mà chưa mở xem thì tạo việc (BR-29). */
+/** Mỗi phút: chuyến đã gửi quá {@code dispatch.unseen_alert_min} phút mà chưa mở xem thì tạo việc, rồi xét các cảnh báo còn lại (BR-29). */
 @Component
 class UnseenTripJob {
 
     private final WorkItemStore store;
+    private final TripAlerts alerts;
     private final SettingsApi settings;
     private final IdGenerator ids;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
     UnseenTripJob(
-            WorkItemStore store, SettingsApi settings, IdGenerator ids, Clock clock, ApplicationEventPublisher events) {
+            WorkItemStore store,
+            TripAlerts alerts,
+            SettingsApi settings,
+            IdGenerator ids,
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.store = store;
+        this.alerts = alerts;
         this.settings = settings;
         this.ids = ids;
         this.clock = clock;
@@ -56,5 +63,7 @@ class UnseenTripJob {
             events.publishEvent(
                     new AuditRecord(trip.companyId(), "WORK_ITEM_OPENED", "WorkItem", itemId, null, title, null, null));
         }
+        // sau việc trên: chuyến vừa có TRIP_UNSEEN không báo thêm "chưa nhận"
+        alerts.refresh(now);
     }
 }

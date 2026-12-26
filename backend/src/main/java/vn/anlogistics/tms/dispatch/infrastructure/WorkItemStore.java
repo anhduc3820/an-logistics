@@ -68,7 +68,7 @@ public class WorkItemStore {
     }
 
     /** Báo màn hình điều phối tải lại việc cần xử lý (tab 4): sau commit, chỉ mang mã. */
-    private void announce(UUID companyId, UUID workItemId) {
+    public void announce(UUID companyId, UUID workItemId) {
         sse.publishAfterCommit(
                 new SseMessage(companyId, SseMessage.Type.WORK_ITEM, Map.of("workItemId", workItemId.toString())));
     }
@@ -257,6 +257,49 @@ public class WorkItemStore {
             @Nullable UUID driverUserId,
             Instant now) {
         open(id, companyId, type, severity, title, tripId, UNDELIVERED_EVENT, undeliveredEventId, driverUserId, now);
+    }
+
+    /** Việc do hệ thống tự mở; chỉ mục duy nhất giữ một việc đang mở cho mỗi chuyến, điểm hoặc bản ghi lệch (Đ-74). */
+    public record NewAlert(
+            UUID id,
+            UUID companyId,
+            String type,
+            String severity,
+            String title,
+            @Nullable UUID tripId,
+            @Nullable UUID stopId,
+            @Nullable UUID orderId,
+            String sourceRefType,
+            UUID sourceRefId,
+            @Nullable UUID driverUserId) {}
+
+    /** @return {@code false} nếu đã có việc cùng loại đang mở */
+    public boolean openOnce(NewAlert alert, Instant now) {
+        boolean opened = jdbc.sql("""
+                                insert into dispatch.work_items (
+                                    id, company_id, created_at, updated_at, type, severity, title, trip_id, stop_id,
+                                    order_id, source_ref_type, source_ref_id, driver_user_id, opened_at)
+                                values (:id, :companyId, :now, :now, :type, :severity, :title, :tripId, :stopId,
+                                    :orderId, :sourceRefType, :sourceRefId, :driverUserId, :now)
+                                on conflict do nothing""")
+                        .param("id", alert.id())
+                        .param("companyId", alert.companyId())
+                        .param("type", alert.type())
+                        .param("severity", alert.severity())
+                        .param("title", alert.title())
+                        .param("tripId", alert.tripId())
+                        .param("stopId", alert.stopId())
+                        .param("orderId", alert.orderId())
+                        .param("sourceRefType", alert.sourceRefType())
+                        .param("sourceRefId", alert.sourceRefId())
+                        .param("driverUserId", alert.driverUserId())
+                        .param("now", Timestamp.from(now))
+                        .update()
+                == 1;
+        if (opened) {
+            announce(alert.companyId(), alert.id());
+        }
+        return opened;
     }
 
     private void open(

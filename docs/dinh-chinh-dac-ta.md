@@ -67,6 +67,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-71 | Việc còn dở trước khi chốt kỳ: báo cáo, xác nhận từng loại, từ chối lần sửa sau khi chốt (2026-12-26) | 2, 3, 4 | Chốt · đã gộp, kế toán chưa xác nhận |
 | Đ-72 | Siết đăng nhập, mã phiên, khoá chống gửi trùng và cỡ yêu cầu (2026-12-26) | 4, 7 | Chốt · đã gộp |
 | Đ-73 | Giờ kết thúc ca, chạy khi chưa nhận chuyến, mục tiêu chỉ số vào cài đặt (2026-12-26) | 2, 4 | Chốt · đã gộp |
+| Đ-74 | Cảnh báo cho điều phối: chuyến chưa nhận, chưa chạy, sắp trễ, tài xế bị ngưng, dữ liệu lệch (2026-12-26) | 1, 2, 3, 4 | Chốt · đã gộp; các mức phút chờ điều phối |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -517,6 +518,7 @@ Danh sách khoá được khai báo trong mã (kiểu dữ liệu, giới hạn,
 | `edit.approval_threshold_pct` | 10 | BR-22 |
 | `shift.auto_close_idle_h` | 2 | BR-27 |
 | `dispatch.unseen_alert_min` | 15 | BR-29 |
+| `dispatch.not_accepted_alert_min`, `dispatch.not_started_alert_min`, `dispatch.late_alert_min` | 60, 15, 30 | BR-29 (Đ-74) |
 | `kpi.on_time_tolerance_min` | 15 | Chỉ số đúng khung giờ |
 | `kpi.target_evidence_pct`, `kpi.target_km_valid_pct`, `kpi.target_backfill_max_pct`, `kpi.target_device_position_pct` | 98, 95, 5, 90 | Mục tiêu trên báo cáo RPT-03 (Đ-73) |
 | `tracking.poll_interval_s` | 30 | TRK-02 |
@@ -2394,3 +2396,15 @@ create index ix_undelivered_events_resolution
 2. Ca đã đóng trước bản này giữ nguyên giờ cũ.
 3. `DISPATCHED → IN_PROGRESS` là một mũi tên của sơ đồ, chỉ cho chuyến xe công ty; sự kiện vẫn gắn cờ `out_of_order`. Mọi lần đổi trạng thái chuyến đi qua `Trip.apply`.
 4. Bốn khoá `kpi.target_*` giữ mục tiêu, mặc định bằng giá trị cũ. Mốc 750 kg của rơ-moóc chờ DEC-16.
+
+## Đ-74. Cảnh báo cho điều phối (2026-12-26)
+
+**Vênh:** điều phối chỉ được báo khi chuyến chưa mở xem. Không ai báo khi chuyến đã xem mà chưa nhận, đã nhận mà chưa chạy, sắp trễ khung giờ, hoặc khi tài xế bị ngưng giữa chuyến. Bản ghi lệch giữa các phân hệ chỉ là một con số trong số đo (ENG-112, 302, 303, 304; DEC-09, DEC-10; EP-018).
+
+**Chốt:**
+
+1. **Chuyến.** Việc nền mỗi phút mở `TRIP_NOT_ACCEPTED`, `TRIP_NOT_STARTED` và `STOP_LATE`, mức `HIGH`, một việc cho mỗi lần gửi. Đóng tay thì không mở lại cho tới lần gửi sau. Hết lý do thì việc tự đóng, chậm nhất một phút sau.
+2. **Không báo hai lần.** Chuyến gửi sát giờ được chừa thêm `dispatch.unseen_alert_min` phút sau lúc gửi. Chuyến đang có `TRIP_UNSEEN` chưa đóng thì không có `TRIP_NOT_ACCEPTED`. Hai quy tắc này và ba mức 60, 15, 30 phút chờ điều phối xác nhận (DEC-10).
+3. **Trễ khung giờ.** Đọc khung giờ hiện tại từ `order`; nhiều đơn ở một điểm thì lấy giờ kết thúc sớm nhất. Không dự báo đường đi. Chuyến thuê ngoài không xét. `dispatch.late_alert_min = 0` là tắt.
+4. **Tài xế bị ngưng.** Tạm ngưng, lưu trữ hồ sơ hoặc khoá tài khoản vẫn lưu được ngay; mỗi chuyến chưa `COMPLETED`, chưa `CANCELLED` của tài xế có một việc `DRIVER_UNAVAILABLE`. Cho làm lại không đóng việc.
+5. **Dữ liệu lệch.** Mỗi kiểm tra và mỗi bản ghi có một việc `DATA_ANOMALY` đang mở, `source_ref_type = 'Consistency.<kiểm tra>'`. Đóng mà chưa sửa thì đêm sau mở lại.

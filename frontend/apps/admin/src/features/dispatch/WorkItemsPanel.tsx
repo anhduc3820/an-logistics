@@ -1,5 +1,6 @@
 import { BellOutlined } from '@ant-design/icons';
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { ApiError, type components, unwrapResponse } from '@tms/api-client';
 import { formatDateTime, getStatusMeta, WORK_ITEM_SEVERITY, WORK_ITEM_STATUS } from '@tms/domain';
 import { Can, FieldErrorsAlert } from '@tms/ui';
@@ -20,7 +21,11 @@ type ReturnMode = (typeof RETURN_MODES)[number];
 /** Việc này chỉ đóng khi thao tác của tài xế được nhập bù hoặc bỏ qua (Đ-62). */
 const UNDELIVERED = 'UndeliveredEvent';
 
-export function WorkItemsPanel() {
+interface WorkItemsPanelProps {
+  readonly onOpenTrip?: (tripId: string) => void;
+}
+
+export function WorkItemsPanel({ onOpenTrip }: WorkItemsPanelProps) {
   const me = useMe().data;
   const [closing, setClosing] = useState<WorkItem>();
   const [note, setNote] = useState('');
@@ -90,6 +95,22 @@ export function WorkItemsPanel() {
               <>
                 {formatWorkItemTitle(row.title)}
                 <DriverContact item={row} />
+                {onOpenTrip && row.tripId ? (
+                  <Button
+                    type="link"
+                    size="small"
+                    onClick={() => {
+                      onOpenTrip(row.tripId ?? '');
+                    }}
+                  >
+                    {DISPATCH_VI.openTrip}
+                  </Button>
+                ) : null}
+                {row.orderId ? (
+                  <Link to="/orders/$orderId" params={{ orderId: row.orderId }}>
+                    {DISPATCH_VI.openOrder}
+                  </Link>
+                ) : null}
               </>
             ),
           },

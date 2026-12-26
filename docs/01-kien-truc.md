@@ -62,7 +62,7 @@ Tên phân hệ là tên package gốc `vn.anlogistics.tms.<tên>`. Cột cuối
 | `tracking` | Điểm vị trí, bản đồ đội xe, kết nối thiết bị giám sát hành trình, đo quãng đường chuyến | TRK-01, TRK-02 | `fleet`, `settings` |
 | `documents` | Trạng thái chứng từ gốc theo đơn | DOC-01 | `order`, `settings` |
 | `settlement` | Kỳ đối soát, bảng kê, chốt kỳ có phiên bản, xuất file, đường dẫn ảnh `/p/` | RPT-01, RPT-02 | `masterdata`, `settings` |
-| `reporting` | Báo cáo vận hành và chỉ số, chỉ đọc | RPT-03 | (đọc view) |
+| `reporting` | Báo cáo vận hành và chỉ số, chỉ đọc; kiểm tra nhất quán, phát `ConsistencyIssueFound` (Đ-74) | RPT-03 | (đọc view) |
 
 Phân hệ `settlement` không gọi `order`, `dispatch` hay `execution`. Nó tự giữ bản sao dòng bảng kê, cập nhật từ các sự kiện `OrderCompleted`, `StopTaskCompleted`, `TripCompleted`, `BillableFactsRecorded`, `CorrectionApplied` (Đ-08). Các sự kiện này mang đủ dữ liệu để dựng dòng bảng kê (Đ-07). Nhờ vậy bảng kê đã chốt không bị ảnh hưởng khi dữ liệu vận hành thay đổi.
 
@@ -95,13 +95,13 @@ Tất cả chạy trong cùng tiến trình ứng dụng, dùng `@Scheduled` kè
 | --- | --- | --- |
 | Lấy vị trí từ API thiết bị giám sát hành trình | 30 giây (theo chu kỳ dữ liệu của nhà cung cấp, chốt ở M2) | tracking |
 | Phát lại sự kiện thất bại hoặc bị treo | 1 phút | shared (Modulith) |
-| Cảnh báo chuyến chưa được tài xế xem quá hạn | 1 phút | dispatch |
+| Cảnh báo chuyến chưa được xem, chưa nhận, chưa chạy, hoặc sắp trễ khung giờ (BR-29) | 1 phút | dispatch |
 | Leo thang SOS chưa có người nhận (Đ-19) | 1 phút | dispatch |
 | So phiên bản chính sách phân quyền, nạp lại nếu lệch (Đ-23). Chạy trên **mọi** máy chủ, không ShedLock, vì mỗi máy giữ bản chính sách riêng trong bộ nhớ (Đ-32) | 60 giây | identity |
 | Nhắc hạn giấy tờ 30/15/7 ngày | Hằng ngày 06:00 | fleet |
 | Tạo trước phân vùng tháng cho bảng vị trí và bảng toạ độ tại thao tác (qua hàm `SECURITY DEFINER`, Đ-09, Đ-29) | Hằng ngày 02:00 (tạo trước 2 tháng) | tracking, execution |
 | Xoá dữ liệu quá hạn lưu (vị trí > 12 tháng; ảnh và toạ độ tại thao tác > 24 tháng, Đ-29); dọn bảng kỹ thuật: khoá chống gửi trùng > 24 giờ, `event_publication` hoàn tất và `processed_events` > 30 ngày (Đ-31), mẫu phản hồi GSHT > 7 ngày, việc xuất file > 7 ngày, `user_sessions` > 90 ngày, đường dẫn ảnh hết hạn (Đ-09) | Hằng ngày 03:00 | tracking, shared, identity, settlement, notification (Đ-47), execution (Đ-51) |
-| Kiểm tra nhất quán giữa các phân hệ, chỉ đọc (tab 3 § View kiểm tra nhất quán) | Hằng ngày 04:30 | reporting |
+| Kiểm tra nhất quán giữa các phân hệ, không tự sửa (tab 3 § View kiểm tra nhất quán) | Hằng ngày 04:30 | reporting |
 | Xoá phiên đăng nhập hết hạn | Hằng giờ | identity |
 | Sinh đơn định kỳ (BR-31, BR-32; Đ-49, Đ-53) | Hằng giờ | order |
 

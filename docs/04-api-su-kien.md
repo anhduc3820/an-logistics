@@ -222,6 +222,9 @@ Vì có thể phát lại, **mọi nơi nhận phải idempotent**: xử lý cù
 | `PeriodDiscrepancyDetected` | settlement | Có sai lệch mới, hoặc sai lệch đang mở đổi nội dung; mang kỳ và đơn, không mang giá trị (Đ-68) | notification (báo người có `period.close`, một lần cho mỗi kỳ trong một ngày nghiệp vụ) |
 | `CustomerNotificationSettingsChanged` | masterdata | Đổi cấu hình thông báo của khách (Đ-47) | notification (giữ bản sao) |
 | `AccountLocked` | identity | Tài khoản bị khoá vì sai mật khẩu quá nhiều (Đ-72) | notification (báo người có quyền `user.manage`) |
+| `UserDisabled` | identity | Quản trị khoá một tài khoản đang mở (Đ-74) | dispatch (mỗi chuyến còn mở của tài xế một việc `DRIVER_UNAVAILABLE`) |
+| `DriverAvailabilityChanged` | fleet | Tài xế bị tạm ngưng, lưu trữ hoặc làm việc trở lại; chỉ khi thật sự đổi (Đ-74) | dispatch (như trên, khi không còn làm việc được) |
+| `ConsistencyIssueFound` | reporting | Kiểm tra ban đêm thấy một bản ghi lệch; mang tên kiểm tra, mã bản ghi, chuyến và đơn nếu có (Đ-74) | dispatch (tạo việc `DATA_ANOMALY`, một việc đang mở cho mỗi bản ghi) |
 | `ConsentGranted`, `ConsentWithdrawn` | identity | Tài xế đồng ý hoặc rút đồng ý (Đ-24) | execution và tracking (mỗi bên giữ bảng tra cứu đồng ý; bỏ toạ độ, ngừng nhận vị trí điện thoại khi không còn đồng ý) |
 
 Vị trí từ thiết bị giám sát hành trình (khoảng 2 dòng mỗi giây) **không** đi qua outbox: ghi thẳng vào `location_points` và đẩy ra luồng cập nhật trực tiếp bên dưới.

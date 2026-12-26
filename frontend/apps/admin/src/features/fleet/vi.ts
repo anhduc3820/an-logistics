@@ -76,6 +76,8 @@ export const FLEET_VI = {
     editTitle: 'Cập nhật hồ sơ xe',
   },
   drivers: {
+    openTripsWarning:
+      'Nếu tài xế còn chuyến mở, mỗi chuyến có một việc cần xử lý ở màn hình điều phối. Hãy chuyển hoặc thu hồi các chuyến đó.',
     title: 'Tài xế, GPLX & Ngày nghỉ',
     searchPlaceholder: 'Tìm theo mã NV, họ tên hoặc số điện thoại...',
     allStatuses: 'Mọi trạng thái',

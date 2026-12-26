@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-018
-- Status: VERIFIED
+- Status: IMPLEMENTED
 - Created: 2026-12-22
-- Updated: 2026-12-25
+- Updated: 2026-12-26
 - Source: import of docs/improvement-plan (ENG-302, ENG-303, ENG-304, ENG-112)
 - Base commit: c066c00
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 9941021506e5
-- Implementation: NOT_STARTED
+- Implementation: DONE
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -112,7 +112,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-018-T01 · Alert for trips that are not accepted or not started
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-302](../../improvement-plan/03-engineering-backlog.md#eng-302--alert-for-trips-that-are-not-accepted-or-not-started) · Dispatch · size M · gate G3
 - Priority: P2
 - Depends on: -
@@ -125,7 +125,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-018-T02 · Alert for stops that will miss their time window
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-303](../../improvement-plan/03-engineering-backlog.md#eng-303--alert-for-stops-that-will-miss-their-time-window) · Dispatch · size M · gate G4
 - Priority: P3
 - Depends on: EP-018-T01
@@ -138,7 +138,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-018-T03 · Tell the office when a driver with open trips is suspended
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-304](../../improvement-plan/03-engineering-backlog.md#eng-304--tell-the-office-when-a-driver-with-open-trips-is-suspended) · Fleet, identity, dispatch · size M · gate G3
 - Priority: P2
 - Depends on: -
@@ -151,7 +151,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-018-T04 · Open a work item for each inconsistency
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-112](../../improvement-plan/03-engineering-backlog.md#eng-112--open-a-work-item-for-each-inconsistency) · Dispatch, operations · size S · gate G3
 - Priority: P2
 - Depends on: EP-006-T05
@@ -187,15 +187,25 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
-- Blockers: -
-- Next action: Run `/impl-plan EP-018`, starting with EP-018-T01; meet the conditions of the open findings in section 12
+- Branch: `feat/EP-018-dispatcher-alerts`, on top of `feat/EP-026-small-dispatch-rules`
+- Changed files: see the report
+- Blockers: none; EP-018-V03 waits for the dispatcher, EP-018-V05 for the pilot
+- Next action: CI of the PR, then `/review-plan EP-018`
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | EP-018-T01 | `./mvnw verify -DskipITs` | PASS | 1234 tests, 0 failures; `TripAlertPolicyTest` 4 (TC-302-U1) |
+| 2026-12-26 | EP-018-T01 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `TripAlertsIT` 5 (TC-302-I1), `SettingsCacheIT` 1 with 35 keys, `TripDispatchIT` 6, `TripTransferIT` 6, `DispatchBoardIT` 6 |
+| 2026-12-26 | EP-018-T02 | `./mvnw verify -DskipITs` | PASS | `TripAlertPolicyTest` (TC-303-U1) |
+| 2026-12-26 | EP-018-T02 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `TripAlertsIT.BR29_lateStopHasOneItemUntilTheVehicleArrives` (TC-303-I1) |
+| 2026-12-26 | EP-018-T03 | `./mvnw verify -DskipITs` | PASS | `UpdateDriverUseCaseTest` 4, `ManageUsersUseCaseTest` (TC-304-U1) |
+| 2026-12-26 | EP-018-T03 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `TripAlertsIT.BR08_suspendedDriverWithAnOpenTripGivesOneItem` (TC-304-I1) |
+| 2026-12-26 | EP-018-T04 | `./mvnw verify -DskipITs` | PASS | `ConsistencyCheckJobTest` 4 |
+| 2026-12-26 | EP-018-T04 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `ConsistencyWorkItemsIT` 1 (TC-112-I1), `ConsistencyViewsIT` 12, `OpenApiExportIT` 1 |
+| 2026-12-26 | EP-018-T04 | `pnpm verify` | PASS | admin 145, driver 295; links to trip and order in `dispatch.test.tsx` |
+| 2026-12-26 | EP-018-T01 | PR CI: full `./mvnw -B verify`, Playwright | CI_PENDING | the PR of this branch |
 
 ## 12. Review Findings
 
