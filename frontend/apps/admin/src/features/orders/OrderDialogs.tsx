@@ -15,6 +15,7 @@ import {
 import { useReasonOptions } from './useOrderCatalogs';
 import { ORDERS_VI } from './vi';
 import { UserMessageError } from '../../lib/UserMessageError';
+import { UPLOAD_LIMIT_MS } from '../../lib/timeLimit';
 import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 export interface DialogProps {
@@ -365,6 +366,7 @@ export function ReturnDialog({ detail, onClose, onDone, onReload }: DialogProps)
           method: 'PUT',
           headers: upload.headers ?? {},
           body: file,
+          signal: AbortSignal.timeout(UPLOAD_LIMIT_MS),
         }).then(
           (response) => response.ok,
           () => false,

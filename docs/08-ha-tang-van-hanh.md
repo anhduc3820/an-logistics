@@ -96,6 +96,7 @@ Tên miền thật chốt ở M1. Web điều phối và ứng dụng tài xế 
 | Đọc và ghi tệp xuất, giấy tờ | 60 giây cho cả lời gọi, gồm thử lại |
 | Số lần gọi S3 | 2 |
 | Bể kết nối PostgreSQL của ứng dụng | 20 trên 50 (`max_connections`); chờ kết nối tối đa 5 giây |
+| Web điều phối chờ máy chủ trả lời (`lib/timeLimit.ts`, Đ-76) | Đọc 30 giây; ghi và tải PDF 75 giây, phải dài hơn hạn của kho tệp ở trên; tải ảnh 120 giây |
 
 ## Quy trình CI/CD
 

@@ -23,6 +23,7 @@ import type { TripDetail } from './tripEdit';
 import { photoGroups, photoName, UndeliveredIssue } from './UndeliveredContent';
 import { DISPATCH_VI } from './vi';
 import { UserMessageError } from '../../lib/UserMessageError';
+import { UPLOAD_LIMIT_MS } from '../../lib/timeLimit';
 import { SaveErrorAlert } from '../../lib/SaveErrorAlert';
 
 const VI = DISPATCH_VI.backfillForm;
@@ -82,6 +83,7 @@ async function uploadDocument(tripId: string, companyId: string, file: File): Pr
     method: 'PUT',
     headers: upload.headers ?? {},
     body: photo,
+    signal: AbortSignal.timeout(UPLOAD_LIMIT_MS),
   });
   if (!response.ok) {
     throw new UserMessageError(VI.uploadFailed);

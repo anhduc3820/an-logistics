@@ -1,6 +1,7 @@
 import { ApiError } from '@tms/api-client';
 import { errorMessageOf } from '@tms/domain';
 import { Alert, Button } from 'antd';
+import { isTimeout } from './timeLimit';
 import { LIB_VI } from './vi';
 
 /** Phần của kết quả `useQuery` cần để biết lần tải có hỏng không. */
@@ -38,7 +39,9 @@ export function LoadErrorAlert({ queries }: LoadErrorAlertProps) {
       description={
         first.error instanceof ApiError
           ? errorMessageOf(first.error.problem.code, first.error.problem.title)
-          : LIB_VI.loadFailedNetwork
+          : isTimeout(first.error)
+            ? LIB_VI.loadTimeout
+            : LIB_VI.loadFailedNetwork
       }
       action={
         <Button

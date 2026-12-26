@@ -69,7 +69,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-73 | Giờ kết thúc ca, chạy khi chưa nhận chuyến, mục tiêu chỉ số vào cài đặt (2026-12-26) | 2, 4 | Chốt · đã gộp |
 | Đ-74 | Cảnh báo cho điều phối: chuyến chưa nhận, chưa chạy, sắp trễ, tài xế bị ngưng, dữ liệu lệch (2026-12-26) | 1, 2, 3, 4 | Chốt · đã gộp; các mức phút chờ điều phối |
 | Đ-75 | Ghim bản đồ cho địa chỉ nhập tay trong đơn (2026-12-26) | 6 | Chốt · đã gộp; khoá Vietmap và bản đồ nền còn chờ (DEC-21) |
-| Đ-76 | Ghi thao tác tài xế trước khi có GPS, hỏi quyền trước khi kiểm dữ liệu, siết dữ liệu danh mục (2026-12-26) | 4, 5, 7 | Chốt · đã gộp; đánh dấu `required` trong openapi còn chờ chủ dự án |
+| Đ-76 | Ghi thao tác tài xế trước khi có GPS, hỏi quyền trước khi kiểm dữ liệu, siết dữ liệu danh mục (2026-12-26) | 4, 5, 7, 8 | Chốt · đã gộp; đánh dấu `required` trong openapi còn chờ chủ dự án |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -2439,4 +2439,4 @@ create index ix_undelivered_events_resolution
    Bản ghi cũ đã lưu giá trị sai vẫn đọc được; lần sửa sau phải chọn lại giá trị đúng.
 4. **Trường bắt buộc kiểu nguyên thuỷ (BUG-007).** Thiếu `archived`, `sortOrder`, `version`… vẫn là `400 MALFORMED_REQUEST`, nay có tên trường trong `errors`. Không đặt giá trị mặc định: thiếu `archived` mà hiểu là `false` sẽ lặng lẽ khôi phục bản ghi đã lưu trữ. `openapi.yaml` ghi điều này ở mô tả của trường. **Còn lại:** đưa các trường này vào `required` là đúng nhất nhưng `oasdiff` coi là phá vỡ v1, nên cần chủ dự án cho qua trong `api/oasdiff-err-ignore.txt`.
 5. **Trang nhập đơn (BUG-006).** `/orders/new`, `/orders/{id}/edit` và `/recurring-orders/new` cần `order.write`; người chỉ có `order.read` mở mẫu định kỳ thì thấy biểu mẫu khoá.
-6. **Lưu lúc mất mạng ở Admin.** Thao tác ghi không nhận được trả lời của máy chủ thì báo ngay và nhắc xem lại dữ liệu trước khi thử lại, vì có thể máy chủ đã lưu. Không giữ thao tác để tự gửi khi có mạng lại: khác ứng dụng tài xế, người dùng văn phòng có thể đã sửa việc khác. Đăng xuất không tới được máy chủ thì ở lại trang và báo, vì phiên vẫn còn sống.
+6. **Lưu lúc mất mạng ở Admin.** Thao tác ghi không nhận được trả lời của máy chủ thì báo ngay và nhắc xem lại dữ liệu trước khi thử lại, vì có thể máy chủ đã lưu. Không giữ thao tác để tự gửi khi có mạng lại: khác ứng dụng tài xế, người dùng văn phòng có thể đã sửa việc khác. Đăng xuất không tới được máy chủ thì ở lại trang và báo, vì phiên vẫn còn sống. Máy chủ treo mà mạng không đứt thì cũng báo như vậy khi quá hạn chờ (tab 8 § Thời hạn và số kết nối).
