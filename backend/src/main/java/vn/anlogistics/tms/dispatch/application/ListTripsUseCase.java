@@ -13,7 +13,7 @@ import vn.anlogistics.tms.shared.PageResult;
 import vn.anlogistics.tms.shared.security.Permission;
 import vn.anlogistics.tms.shared.security.RequiresPermission;
 
-/** Danh sách chuyến ({@code GET /trips}); lọc theo ngày (giờ Việt Nam) và trạng thái. Chưa lọc chi nhánh (Đ-37). */
+/** Danh sách chuyến ({@code GET /trips}); lọc theo ngày (giờ Việt Nam), trạng thái và một phần mã chuyến. Chưa lọc chi nhánh (Đ-37). */
 @Component
 public class ListTripsUseCase {
 
@@ -28,7 +28,7 @@ public class ListTripsUseCase {
     @RequiresPermission(Permission.TRIP_READ)
     @Transactional(readOnly = true)
     public PageResult<TripViews.TripSummaryView> handle(
-            @Nullable LocalDate date, @Nullable TripStatus status, int page, int size) {
+            @Nullable LocalDate date, @Nullable TripStatus status, @Nullable String code, int page, int size) {
         UUID companyId = context.requireCompanyId();
         var from = date == null
                 ? null
@@ -36,12 +36,13 @@ public class ListTripsUseCase {
         var to = date == null
                 ? null
                 : date.plusDays(1).atStartOfDay(BusinessTime.BUSINESS_ZONE).toInstant();
+        var filter = new TripStore.TripFilter(code == null || code.isBlank() ? null : code.trim(), from, to, status);
         return new PageResult<>(
-                store.list(companyId, from, to, status, page, size).stream()
-                        .map(TripViews::summary)
+                store.list(companyId, filter, page, size).stream()
+                        .map(row -> TripViews.summary(row.trip(), row.referenceAt()))
                         .toList(),
                 page,
                 size,
-                store.count(companyId, from, to, status));
+                store.count(companyId, filter));
     }
 }

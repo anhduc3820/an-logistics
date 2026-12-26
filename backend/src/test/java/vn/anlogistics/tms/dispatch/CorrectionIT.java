@@ -7,8 +7,10 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -134,6 +136,52 @@ class CorrectionIT extends TripScenario {
                                 .query(Integer.class)
                                 .single()
                         >= 2);
+    }
+
+    /** TC-409-I1: hai lần sửa 9% gửi cùng lúc; khoá chuyến xếp thứ tự nên lần sau thấy lần trước, cộng dồn 18%. */
+    @Test
+    void BR22_parallelEditsAddUp() throws Exception {
+        var dispatcher = login("DISPATCHER");
+        String tripId = createOutsourcedTrip(dispatcher, carrier(), order(dispatcher, customer()));
+        completeByBackfill(dispatcher, tripId, uploadPhoto());
+        jdbc.sql("update dispatch.trips set odometer_start_km = 100.0, odometer_end_km = 200.0 where id = :id")
+                .param("id", UUID.fromString(tripId))
+                .update();
+
+        List<String> statuses;
+        try (var pool = Executors.newFixedThreadPool(2)) {
+            var start = pool.submit(() -> correct(dispatcher, tripId, "ODOMETER_START", "91.0"));
+            var end = pool.submit(() -> correct(dispatcher, tripId, "ODOMETER_END", "209.0"));
+            statuses = List.of(start.get(), end.get());
+        }
+
+        assertThat(statuses).containsExactlyInAnyOrder("APPLIED", "PENDING_APPROVAL");
+        as(login("ACCOUNTANT"))
+                .queryParam("tripId", tripId)
+                .queryParam("status", "PENDING_APPROVAL")
+                .get("/api/v1/corrections")
+                .then()
+                .statusCode(200)
+                .body("items[0].baseValue", equalTo(100.0f))
+                .body("items[0].totalDeviationPct", equalTo(18.0f));
+    }
+
+    private String correct(Session session, String tripId, String field, String newValue) {
+        return as(session)
+                .body(Map.of(
+                        "field",
+                        field,
+                        "newValue",
+                        newValue,
+                        "reasonCode",
+                        "ODOMETER_MISREAD",
+                        "reasonText",
+                        "Đọc nhầm"))
+                .post("/api/v1/trips/" + tripId + "/corrections")
+                .then()
+                .statusCode(201)
+                .extract()
+                .path("status");
     }
 
     @Test

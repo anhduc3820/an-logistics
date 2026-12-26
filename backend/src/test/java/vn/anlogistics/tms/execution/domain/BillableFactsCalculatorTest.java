@@ -32,9 +32,56 @@ class BillableFactsCalculatorTest {
                         stop,
                         START.plusSeconds(600),
                         START.plusSeconds(1200),
-                        null,
-                        List.of(new BillableFactsCalculator.Task(order, point, START.plusSeconds(1290))))),
+                        "WAREHOUSE",
+                        List.of(new BillableFactsCalculator.Task(order, point, START.plusSeconds(1290), true)))),
                 List.of(orders));
+    }
+
+    private List<BillableFactsCalculator.Fact> factsOfStop(String handledBy, boolean handled) {
+        return BillableFactsCalculator.calculate(
+                        new BillableFactsCalculator.Trip(
+                                null,
+                                null,
+                                null,
+                                START,
+                                START.plusSeconds(3600),
+                                List.of(new BillableFactsCalculator.Stop(
+                                        stop,
+                                        START,
+                                        START,
+                                        handledBy,
+                                        List.of(new BillableFactsCalculator.Task(order, point, START, handled)))),
+                                List.of()),
+                        device(null),
+                        15,
+                        CUTOFF)
+                .stream()
+                .filter(f -> stop.equals(f.stopId()))
+                .toList();
+    }
+
+    /** TC-116-U1: không ai ghi người bốc xếp thì không có dữ kiện; chỉ gắn cờ khi hàng đã thật sự được bốc dỡ. */
+    @Test
+    void missingHandlerGivesNoFactAndAFlagOnlyWhereGoodsWereHandled() {
+        assertThat(factsOfStop(null, true))
+                .noneMatch(f -> f.type().equals("HANDLED_BY"))
+                .filteredOn(f -> f.flags().contains("handled_by_missing"))
+                .extracting(BillableFactsCalculator.Fact::type)
+                .containsExactly("HANDLING_MIN");
+        assertThat(factsOfStop(null, false))
+                .noneMatch(f -> f.type().equals("HANDLED_BY"))
+                .allSatisfy(f -> assertThat(f.flags()).isEmpty());
+    }
+
+    @Test
+    void eachGivenHandlerGivesItsFact() {
+        for (var value : List.of("DRIVER", "WAREHOUSE", "HIRED")) {
+            assertThat(factsOfStop(value, true))
+                    .allSatisfy(f -> assertThat(f.flags()).isEmpty())
+                    .filteredOn(f -> f.type().equals("HANDLED_BY"))
+                    .extracting(BillableFactsCalculator.Fact::text)
+                    .containsExactly(value);
+        }
     }
 
     private static BillableFactsCalculator.Distance device(String km) {
@@ -83,7 +130,7 @@ class BillableFactsCalculatorTest {
     }
 
     @Test
-    void recordsStopTimesAndDefaultHandler() {
+    void recordsStopTimesAndHandler() {
         var facts = BillableFactsCalculator.calculate(trip("1100"), device(null), 15, CUTOFF);
 
         assertThat(fact(facts, "WAIT_MIN", null).number()).isEqualByComparingTo("10");

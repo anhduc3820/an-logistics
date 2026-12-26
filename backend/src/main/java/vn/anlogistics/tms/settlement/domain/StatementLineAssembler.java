@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.shared.events.dispatch.StopTaskCompleted;
 import vn.anlogistics.tms.shared.events.dispatch.TripCompleted;
@@ -65,6 +66,9 @@ public final class StatementLineAssembler {
         }
     }
 
+    /** Có bốc dỡ mà không ai ghi người bốc xếp (Đ-70). */
+    static final String HANDLED_BY_MISSING = "handled_by_missing";
+
     private StatementLineAssembler() {}
 
     public static boolean shouldMaterialize(
@@ -106,7 +110,8 @@ public final class StatementLineAssembler {
                             tc.kind(),
                             plate,
                             t.resolvedVehicleTypeName(),
-                            tc.completedAt());
+                            tc.completedAt(),
+                            ordersOn(t.facts()));
                 })
                 .toList();
 
@@ -141,6 +146,8 @@ public final class StatementLineAssembler {
         Integer packages = order.totalPackages();
         Integer pallets = order.totalPallets();
         var factFlags = new LinkedHashSet<String>();
+        var orderStopIds =
+                orderSnap.stopTasks().stream().map(StopTaskCompleted::stopId).collect(Collectors.toSet());
         boolean edited = false;
 
         for (var ts : sortedTrips) {
@@ -155,7 +162,10 @@ public final class StatementLineAssembler {
                 }
             }
             for (var f : ts.facts()) {
-                factFlags.addAll(f.flags());
+                // thiếu người bốc xếp là chuyện của từng điểm: không gắn vào đơn khác đi chung chuyến
+                f.flags().stream()
+                        .filter(flag -> !HANDLED_BY_MISSING.equals(flag) || orderStopIds.contains(f.stopId()))
+                        .forEach(factFlags::add);
                 if (f.flags().contains(LineFlags.EDITED)) {
                     edited = true;
                 }
@@ -376,6 +386,16 @@ public final class StatementLineAssembler {
                 order.occurredAt());
 
         return new AssembledLine(latestTripId, lineData, flags, dates);
+    }
+
+    /** Mỗi đơn trên chuyến có dữ kiện riêng; chưa có dữ kiện thì chưa biết. */
+    private static @Nullable Integer ordersOn(List<BillableFactsRecorded.Fact> facts) {
+        long orders = facts.stream()
+                .map(BillableFactsRecorded.Fact::orderId)
+                .filter(Objects::nonNull)
+                .distinct()
+                .count();
+        return orders == 0 ? null : Math.toIntExact(orders);
     }
 
     private static String resolvePlace(OrderCompleted.PointResult pt, Map<UUID, String> locationNames) {

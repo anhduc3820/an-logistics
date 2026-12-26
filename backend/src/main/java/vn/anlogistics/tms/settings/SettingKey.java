@@ -3,6 +3,7 @@ package vn.anlogistics.tms.settings;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
@@ -124,6 +125,17 @@ public final class SettingKey<T> {
             TRACKING_LINK_EXPIRE_DAYS,
             SHIFT_TYPES);
 
+    /**
+     * Khoá mà đổi giá trị thì số liệu của mọi kỳ đang mở đổi theo, vì cài đặt không có ngày hiệu lực (ENG-413).
+     * {@code statement.photo_link_days} không nằm đây: nó chỉ đổi hạn của đường dẫn ảnh.
+     */
+    private static final Set<SettingKey<?>> AFFECTS_BILLING = Set.of(
+            BUSINESS_DAY_CUTOFF_TIME,
+            SETTLEMENT_DEFAULT_PERIOD_TYPE,
+            SETTLEMENT_DEFAULT_ASSIGNMENT_RULE,
+            EDIT_APPROVAL_THRESHOLD_PCT,
+            ODOMETER_DEVIATION_PCT);
+
     private static final Map<String, SettingKey<?>> BY_KEY =
             ALL.stream().collect(Collectors.toUnmodifiableMap(SettingKey::key, Function.identity()));
 
@@ -163,6 +175,10 @@ public final class SettingKey<T> {
 
     public String key() {
         return key;
+    }
+
+    public boolean affectsBilling() {
+        return AFFECTS_BILLING.contains(this);
     }
 
     public ValueType type() {

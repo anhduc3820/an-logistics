@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 
 import io.restassured.response.Response;
@@ -54,6 +55,50 @@ class OutsourcedTripIT extends TripScenario {
                         .query(String.class)
                         .single()
                         .equals("PICKING_UP"));
+    }
+
+    /** TC-411-I1: chuyến không có giờ dự kiến vẫn tìm được theo ngày chạy hoặc theo mã (ENG-411). */
+    @Test
+    void outsourcedTripWithoutPlannedStartIsFoundOnTheDayItStarted() {
+        var dispatcher = login("DISPATCHER");
+        String trip = createOutsourcedTrip(dispatcher, carrier(), order(dispatcher, customer()));
+        // chạy lúc 06:30 ngày 03/11 giờ Việt Nam, tức vẫn là ngày 02/11 theo UTC
+        jdbc.sql("""
+                        update dispatch.trips
+                        set planned_start_at = null, planned_end_at = null, started_at = '2026-11-02T23:30:00Z'
+                        where id = :id""").param("id", UUID.fromString(trip)).update();
+        String code = jdbc.sql("select code from dispatch.trips where id = :id")
+                .param("id", UUID.fromString(trip))
+                .query(String.class)
+                .single();
+
+        as(dispatcher)
+                .queryParam("date", "2026-11-03")
+                .queryParam("size", 200)
+                .get("/api/v1/trips")
+                .then()
+                .statusCode(200)
+                .body("items.id", hasItem(trip))
+                .body("items.find { it.id == '" + trip + "' }.referenceAt", equalTo("2026-11-02T23:30:00Z"));
+        as(dispatcher)
+                .queryParam("date", "2026-11-02")
+                .queryParam("size", 200)
+                .get("/api/v1/trips")
+                .then()
+                .statusCode(200)
+                .body("items.id", not(hasItem(trip)));
+        as(dispatcher)
+                .queryParam("code", code.toLowerCase(java.util.Locale.ROOT).substring(1))
+                .get("/api/v1/trips")
+                .then()
+                .statusCode(200)
+                .body("items.id", hasItem(trip));
+        as(dispatcher)
+                .queryParam("code", "%")
+                .get("/api/v1/trips")
+                .then()
+                .statusCode(200)
+                .body("total", equalTo(0));
     }
 
     @Test

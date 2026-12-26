@@ -16,6 +16,7 @@ vi.mock('../../lib/api', () => ({
 import { ChangeList } from './ChangeList';
 import { DiscrepanciesPanel } from './DiscrepanciesPanel';
 import { PeriodDrawer } from './PeriodDrawer';
+import { LinesTable } from './LinesTable';
 import { SETTLEMENT_VI } from './vi';
 
 afterEach(() => {
@@ -116,7 +117,7 @@ describe('sai lệch sau khi chốt kỳ (TC-402-U1, BR-24, Đ-68)', () => {
   it('hiện trường đã đổi bằng tiếng Việt, tên người nhận chỉ báo có đổi', async () => {
     show([discrepancy]);
     await screen.findByText('DH-1');
-    expect(screen.getByText(/Tổng km/).textContent).toBe('Tổng km: 100 → 1.250,5');
+    expect(screen.getByText(/Km chuyến/).textContent).toBe('Km chuyến (chung): 100 → 1.250,5');
     expect(screen.getByText(/Người nhận/).textContent).toBe('Người nhận: đã thay đổi');
   });
 
@@ -191,5 +192,32 @@ describe('sai lệch sau khi chốt kỳ (TC-402-U1, BR-24, Đ-68)', () => {
     );
     // lý do đã lưu trữ vẫn phải đọc được
     expect(await screen.findByText(/Lý do huỷ: — → Không có xe đáp ứng/)).toBeTruthy();
+  });
+});
+
+describe('dòng bảng kê (EP-015)', () => {
+  it('TC-412-U1 nói rõ mấy đơn đi chung chuyến; TC-116-U2 báo thiếu người bốc xếp', () => {
+    render(
+      <LinesTable
+        loading={false}
+        lines={[
+          {
+            id: 'l1',
+            flags: [],
+            data: {
+              orderCode: 'DH-1',
+              totalKm: 120,
+              factFlags: ['handled_by_missing', 'odometer_from_device'],
+              trips: [{ tripId: 't1', orderCount: 2 }, { tripId: 't2' }],
+            },
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText(SETTLEMENT_VI.ordersOnTrip).length).toBeGreaterThan(0);
+    expect(screen.getByText('2; ?')).toBeTruthy();
+    expect(screen.getByText('Không ghi nhận người bốc xếp')).toBeTruthy();
+    expect(screen.queryByText('Km theo thiết bị')).toBeNull();
   });
 });

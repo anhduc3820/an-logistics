@@ -2,7 +2,6 @@ package vn.anlogistics.tms.dispatch.application;
 
 import java.time.Clock;
 import java.time.Instant;
-import java.util.List;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.context.ApplicationEventPublisher;
@@ -14,14 +13,12 @@ import vn.anlogistics.tms.dispatch.domain.CorrectionStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.CorrectionStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
-import vn.anlogistics.tms.settings.SettingKey;
 import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.AuditRecord;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.CompanyContext;
 import vn.anlogistics.tms.shared.ErrorCode;
-import vn.anlogistics.tms.shared.FieldViolation;
 import vn.anlogistics.tms.shared.IdGenerator;
 import vn.anlogistics.tms.shared.events.dispatch.CorrectionRequested;
 import vn.anlogistics.tms.shared.security.Permission;
@@ -45,6 +42,7 @@ public class RequestCorrectionUseCase {
     private final TripStore trips;
     private final CorrectionStore corrections;
     private final WorkItemStore workItems;
+    private final CorrectionEvaluator evaluator;
     private final CorrectionApplier applier;
     private final SettingsApi settings;
     private final IdGenerator ids;
@@ -56,6 +54,7 @@ public class RequestCorrectionUseCase {
             TripStore trips,
             CorrectionStore corrections,
             WorkItemStore workItems,
+            CorrectionEvaluator evaluator,
             CorrectionApplier applier,
             SettingsApi settings,
             IdGenerator ids,
@@ -65,6 +64,7 @@ public class RequestCorrectionUseCase {
         this.trips = trips;
         this.corrections = corrections;
         this.workItems = workItems;
+        this.evaluator = evaluator;
         this.applier = applier;
         this.settings = settings;
         this.ids = ids;
@@ -91,31 +91,7 @@ public class RequestCorrectionUseCase {
                 cmd.reasonText());
         String validReasonCode = matchedReason.orElseThrow().code();
 
-        CorrectionPolicy.StopSnapshot stopSnap = null;
-        if (cmd.stopId() != null) {
-            var stopRow = trips.findStops(companyId, trip.id()).stream()
-                    .filter(s -> s.id().equals(cmd.stopId()))
-                    .findFirst()
-                    .orElseThrow(() -> new BusinessRuleViolation(
-                            ErrorCode.VALIDATION_FAILED,
-                            List.of(new FieldViolation("stopId", "STOP_NOT_IN_TRIP", "Điểm dừng không thuộc chuyến"))));
-            stopSnap = new CorrectionPolicy.StopSnapshot(
-                    stopRow.id(),
-                    stopRow.arrivedAt(),
-                    stopRow.workStartedAt(),
-                    stopRow.doneAt(),
-                    stopRow.departedAt(),
-                    stopRow.handledBy());
-        }
-
-        var tripSnap = new CorrectionPolicy.TripSnapshot(
-                trip.status(),
-                trips.isPeriodLocked(companyId, trip.id()),
-                trip.odometerStartKm(),
-                trips.findOdometerEndKm(companyId, trip.id()));
-
-        int thresholdPct = settings.get(companyId, SettingKey.EDIT_APPROVAL_THRESHOLD_PCT);
-        var eval = CorrectionPolicy.evaluate(tripSnap, stopSnap, cmd.field(), cmd.newValue(), thresholdPct);
+        var eval = evaluator.evaluate(companyId, trip, cmd.stopId(), cmd.field(), cmd.newValue());
 
         UUID correctionId = ids.newId();
         Instant now = Instant.now(clock);
@@ -171,7 +147,7 @@ public class RequestCorrectionUseCase {
         }
 
         var saved = corrections.findById(companyId, correctionId).orElseThrow();
-        var view = CorrectionViews.CorrectionView.of(saved);
+        var view = CorrectionViews.CorrectionView.of(saved, eval);
         events.publishEvent(new AuditRecord(
                 companyId,
                 eval.requiresApproval() ? "CORRECTION_REQUESTED" : "CORRECTION_APPLIED",

@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-015
-- Status: VERIFIED
+- Status: IMPLEMENTED
 - Created: 2026-12-22
-- Updated: 2026-12-25
+- Updated: 2026-12-26
 - Source: import of docs/improvement-plan (ENG-409, ENG-410, ENG-411, ENG-412, ENG-116, ENG-413)
 - Base commit: c066c00
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: 8097219325d4
-- Implementation: NOT_STARTED
+- Implementation: DONE
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -122,7 +122,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-015-T01 · Measure corrections from the original value
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-409](../../improvement-plan/03-engineering-backlog.md#eng-409--measure-corrections-from-the-original-value) · Dispatch, settlement · size S · gate G2
 - Priority: P2
 - Depends on: -
@@ -135,7 +135,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-015-T02 · Approval when a corrected time changes the business date
 
-- Status: PENDING
+- Status: REVIEW_REQUIRED
 - Source: [ENG-410](../../improvement-plan/03-engineering-backlog.md#eng-410--approval-when-a-corrected-time-changes-the-business-date) · Dispatch, settlement · size S · gate G2
 - Priority: P2
 - Depends on: EP-015-T01
@@ -148,7 +148,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-015-T03 · Find every completed trip on the correction page
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-411](../../improvement-plan/03-engineering-backlog.md#eng-411--find-every-completed-trip-on-the-correction-page) · Settlement · size S · gate G2
 - Priority: P2
 - Depends on: -
@@ -161,7 +161,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-015-T04 · Say that trip km is shared between orders
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-412](../../improvement-plan/03-engineering-backlog.md#eng-412--say-that-trip-km-is-shared-between-orders) · Settlement · size S · gate G2
 - Priority: P3
 - Depends on: -
@@ -174,7 +174,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-015-T05 · Keep a missing loading party empty
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-116](../../improvement-plan/03-engineering-backlog.md#eng-116--keep-a-missing-loading-party-empty) · Execution, settlement · size S · gate G2
 - Priority: P2
 - Depends on: -
@@ -187,7 +187,7 @@ Tasks that the text mentions without a declared dependency:
 
 ### EP-015-T06 · Warn when a billing setting changes in an open period
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-413](../../improvement-plan/03-engineering-backlog.md#eng-413--warn-when-a-billing-setting-changes-in-an-open-period) · Settings, settlement · size S · gate G4
 - Priority: P3
 - Depends on: -
@@ -224,15 +224,26 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
-- Blockers: -
-- Next action: Run `/impl-plan EP-015`, starting with EP-015-T01; meet the conditions of the open findings in section 12
+- Branch: `feat/EP-015-corrections-clarity`, on top of `feat/ENG-506-event-replay`
+- Changed files: see the report
+- Blockers: none; the accountant still has to confirm the rule of T01 and T02 (Đ-60)
+- Next action: CI of the PR, then `/review-plan EP-015`
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | EP-015-T01 | `./mvnw verify -DskipITs` | PASS | 1191 tests, 0 failures; `CorrectionPolicyTest` 14 (BR22_) |
+| 2026-12-26 | EP-015-T01 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `CorrectionIT` 3 tests, with BR22_parallelEditsAddUp |
+| 2026-12-26 | EP-015-T02 | `./mvnw verify -DskipITs` | PASS | `CorrectionPolicyTest`: same date, other date, both sides of the cutoff |
+| 2026-12-26 | EP-015-T03 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `OutsourcedTripIT` 5 tests, with TC-411-I1 |
+| 2026-12-26 | EP-015-T03 | `pnpm verify` | PASS | admin 137 tests, with TC-411-U1 |
+| 2026-12-26 | EP-015-T04 | `./mvnw verify -DskipITs` | PASS | `StatementTemplateTest` 10, `StatementLineAssemblerTest` 5, `LateChangesTest` 17 (TC-412-U1) |
+| 2026-12-26 | EP-015-T04 | `*IT` in WSL (Failsafe, real PostGIS and Redis) | PASS | `StatementLineIT` 2, `PeriodDiscrepancyIT` 2 |
+| 2026-12-26 | EP-015-T05 | `./mvnw verify -DskipITs` | PASS | `BillableFactsCalculatorTest` 10 (TC-116-U1), `StatementTemplateTest` (TC-116-U2) |
+| 2026-12-26 | EP-015-T06 | `./mvnw verify -DskipITs` | PASS | `BillingSettingsTest` 2: scans which keys `settlement` and `BillableFactsRecorder` read |
+| 2026-12-26 | EP-015-T06 | `pnpm verify` | PASS | TC-413-U1 in `settingsAudit.test.tsx` |
+| 2026-12-26 | EP-015-T01 | PR CI: full `./mvnw -B verify`, Playwright | CI_PENDING | the PR of this branch |
 
 ## 12. Review Findings
 

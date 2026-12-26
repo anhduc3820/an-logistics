@@ -8,7 +8,7 @@ import vn.anlogistics.tms.settings.infrastructure.SettingsStore;
 import vn.anlogistics.tms.shared.CompanyContext;
 import vn.anlogistics.tms.shared.security.AuthenticatedOnly;
 
-/** PLT-05: trả toàn bộ 22 khoá cài đặt kèm kiểu, giới hạn và mặc định để giao diện sinh biểu mẫu ({@code GET /settings}). */
+/** PLT-05: trả toàn bộ khoá cài đặt kèm kiểu, giới hạn và mặc định để giao diện sinh biểu mẫu ({@code GET /settings}). */
 @Component
 public class ListSettingsUseCase {
 
@@ -20,6 +20,7 @@ public class ListSettingsUseCase {
             @Nullable Integer min,
             @Nullable Integer max,
             List<String> allowedValues,
+            boolean affectsBilling,
             long version) {}
 
     private final CompanyContext context;
@@ -44,6 +45,7 @@ public class ListSettingsUseCase {
                             meta.min(),
                             meta.max(),
                             meta.allowedValues(),
+                            meta.affectsBilling(),
                             row == null ? 0L : row.version());
                 })
                 .toList();

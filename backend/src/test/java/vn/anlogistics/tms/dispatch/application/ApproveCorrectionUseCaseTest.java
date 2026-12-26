@@ -19,6 +19,8 @@ import vn.anlogistics.tms.dispatch.domain.TripStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.CorrectionStore;
 import vn.anlogistics.tms.dispatch.infrastructure.TripStore;
 import vn.anlogistics.tms.dispatch.infrastructure.WorkItemStore;
+import vn.anlogistics.tms.settings.SettingKey;
+import vn.anlogistics.tms.settings.SettingsApi;
 import vn.anlogistics.tms.shared.Actor;
 import vn.anlogistics.tms.shared.BusinessRuleViolation;
 import vn.anlogistics.tms.shared.CompanyContext;
@@ -57,11 +59,16 @@ class ApproveCorrectionUseCaseTest {
         // sau khi đề nghị, một lần sửa khác đã đổi km cuối
         when(trips.findOdometerEndKm(company, tripId)).thenReturn(new BigDecimal("208"));
 
+        var settings = mock(SettingsApi.class);
+        when(settings.get(company, SettingKey.EDIT_APPROVAL_THRESHOLD_PCT)).thenReturn(10);
+        when(settings.get(company, SettingKey.BUSINESS_DAY_CUTOFF_TIME)).thenReturn("04:00");
+
         var useCase = new ApproveCorrectionUseCase(
                 context,
                 trips,
                 corrections,
                 mock(WorkItemStore.class),
+                new CorrectionEvaluator(trips, corrections, settings),
                 mock(CorrectionApplier.class),
                 Clock.fixed(Instant.parse("2026-12-10T00:00:00Z"), ZoneOffset.UTC),
                 mock(ApplicationEventPublisher.class));

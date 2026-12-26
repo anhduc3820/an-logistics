@@ -93,7 +93,7 @@ public final class ByStopTemplate implements StatementTemplate {
                                 StatementCells.time(s.departedAt()),
                                 StatementCells.count(s.waitMin()),
                                 StatementCells.count(s.handlingMin()),
-                                new Cell.Text(StatementCells.handledBy(s.handledBy())),
+                                new Cell.Text(StatementCells.handledBy(s.handledBy(), s.result(), d.factFlags())),
                                 StatementCells.text(s.recipientName()),
                                 new Cell.Text(StatementCells.result(s.result())),
                                 new Cell.Photos(s.proofs()),

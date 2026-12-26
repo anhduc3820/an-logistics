@@ -180,7 +180,11 @@ class StatementLineAssemblerTest {
                 new BillableFactsRecorded.Fact(null, stop2Id, "WAIT_MIN", new BigDecimal("30"), null, List.of()),
                 new BillableFactsRecorded.Fact(null, stop2Id, "HANDLING_MIN", new BigDecimal("25"), null, List.of()),
                 new BillableFactsRecorded.Fact(null, stop2Id, "HANDLED_BY", null, "DRIVER", List.of()),
-                new BillableFactsRecorded.Fact(orderId, null, "STOP_COUNT", new BigDecimal("2"), null, List.of()));
+                new BillableFactsRecorded.Fact(orderId, null, "STOP_COUNT", new BigDecimal("2"), null, List.of()),
+                // đơn khác đi chung chuyến 2, điểm của nó thiếu người bốc xếp
+                new BillableFactsRecorded.Fact(UUID.randomUUID(), null, "STOP_COUNT", BigDecimal.ONE, null, List.of()),
+                new BillableFactsRecorded.Fact(
+                        null, UUID.randomUUID(), "HANDLING_MIN", BigDecimal.TEN, null, List.of("handled_by_missing")));
 
         var assembled = StatementLineAssembler.assemble(
                 new StatementLineAssembler.OrderSnapshotInput(
@@ -206,6 +210,11 @@ class StatementLineAssemblerTest {
         // Đ-43f: trip_id trên dòng là chuyến cuối; data.trips giữ đủ danh sách chuyến
         assertThat(assembled.latestTripId()).isEqualTo(trip2Id);
         assertThat(assembled.data().trips()).hasSize(2);
+        // TC-412-U1: chuyến 2 chở hai đơn; chuyến 1 chưa có dữ kiện của đơn nào
+        assertThat(assembled.data().trips())
+                .extracting(StatementLineData.TripSummary::orderCount)
+                .containsExactly(null, 2);
+        assertThat(assembled.data().factFlags()).doesNotContain("handled_by_missing");
         assertThat(assembled.data().outsourced()).isTrue();
         assertThat(assembled.data().vehiclePlate()).isEqualTo("51D-999.88");
         assertThat(assembled.data().totalKm()).isEqualByComparingTo("128.5");

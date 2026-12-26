@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ObjectNode;
 import vn.anlogistics.tms.settlement.domain.LineFlags;
 import vn.anlogistics.tms.settlement.domain.StatementLineData;
 import vn.anlogistics.tms.settlement.domain.StatementVersionLine;
@@ -11,7 +14,16 @@ import vn.anlogistics.tms.settlement.domain.StatementVersionLine;
 /** Dòng bảng kê giả cho kiểm thử mẫu và bộ ghi file. */
 public final class StatementSamples {
 
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
     private StatementSamples() {}
+
+    /** Bản sao của dòng sau khi sửa trên JSON, vì bản ghi có quá nhiều trường để dựng lại. */
+    public static StatementVersionLine change(StatementVersionLine line, Consumer<ObjectNode> edit) {
+        ObjectNode json = JSON.valueToTree(line);
+        edit.accept(json);
+        return JSON.treeToValue(json, StatementVersionLine.class);
+    }
 
     public static StatementVersionLine line(int n) {
         return line(n, null, null);

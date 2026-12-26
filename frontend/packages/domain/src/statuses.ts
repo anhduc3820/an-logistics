@@ -182,6 +182,7 @@ export const FACT_FLAG = {
   distance_unavailable: { label: 'Không đo được quãng đường', color: 'warning' },
   odometer_from_device: { label: 'Km theo thiết bị', color: 'default' },
   odometer_anomaly: { label: 'Km đồng hồ lệch thiết bị', color: 'warning' },
+  handled_by_missing: { label: 'Không ghi nhận người bốc xếp', color: 'warning' },
 } as const satisfies Record<string, StatusMeta>;
 
 export const CORRECTION_FIELD = {

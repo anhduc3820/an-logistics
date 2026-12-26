@@ -165,12 +165,25 @@ public class TripStore {
         }
     }
 
+    /** @param referenceAt giờ dùng để xếp chuyến vào ngày: giờ dự kiến, thiếu thì giờ chạy, thiếu nữa thì giờ lập */
+    public record ListedTrip(TripRow trip, Instant referenceAt) {}
+
+    /** @param code một phần mã chuyến; @param from đầu khoảng thời gian, trống thì không lọc ngày (cùng {@code to}) */
+    public record TripFilter(
+            @Nullable String code,
+            @Nullable Instant from,
+            @Nullable Instant to,
+            @Nullable TripStatus status) {}
+
+    /** Chuyến thuê ngoài thường không có giờ dự kiến, nên phải lùi về giờ chạy rồi giờ lập (ENG-411). */
     private static final String LIST_FILTER = """
              from dispatch.trips
             where company_id = :companyId
               and (cast(:status as text) is null or status = :status)
+              and (cast(:code as text) is null or code ilike :code)
               and (cast(:from as timestamptz) is null
-                   or (planned_start_at < :to and coalesce(planned_end_at, planned_start_at) >= :from))""";
+                   or (coalesce(planned_start_at, started_at, created_at) < :to
+                       and coalesce(planned_end_at, planned_start_at, started_at, created_at) >= :from))""";
 
     private static final String TRIP_COLUMNS = """
             id, company_id, branch_id, code, kind, status, vehicle_id, trailer_id, driver_id, driver_user_id,
@@ -372,32 +385,32 @@ public class TripStore {
                 .list();
     }
 
-    /** @param from đầu khoảng giờ dự kiến; null thì không lọc ngày (cả hai đầu cùng null) */
-    public List<TripRow> list(
-            UUID companyId,
-            @Nullable Instant from,
-            @Nullable Instant to,
-            @Nullable TripStatus status,
-            int page,
-            int size) {
-        return jdbc.sql("select " + TRIP_COLUMNS + LIST_FILTER
-                        + " order by planned_start_at nulls last, code limit :limit offset :offset")
-                .param("companyId", companyId)
-                .param("status", status == null ? null : status.name())
-                .param("from", timestamp(from))
-                .param("to", timestamp(to))
+    public List<ListedTrip> list(UUID companyId, TripFilter filter, int page, int size) {
+        return filtered(
+                        "select coalesce(planned_start_at, started_at, created_at) as reference_at, " + TRIP_COLUMNS
+                                + LIST_FILTER + " order by reference_at, code limit :limit offset :offset",
+                        companyId,
+                        filter)
                 .param("limit", size)
                 .param("offset", (long) page * size)
-                .query(TripStore::mapTrip)
+                .query((rs, n) -> new ListedTrip(
+                        mapTrip(rs, n), rs.getTimestamp("reference_at").toInstant()))
                 .list();
     }
 
-    public long count(UUID companyId, @Nullable Instant from, @Nullable Instant to, @Nullable TripStatus status) {
-        return jdbc.sql("select count(*)" + LIST_FILTER)
+    private JdbcClient.StatementSpec filtered(String sql, UUID companyId, TripFilter filter) {
+        var status = filter.status();
+        var code = filter.code();
+        return jdbc.sql(sql)
                 .param("companyId", companyId)
                 .param("status", status == null ? null : status.name())
-                .param("from", timestamp(from))
-                .param("to", timestamp(to))
+                .param("code", code == null ? null : "%" + code.replaceAll("([\\\\%_])", "\\\\$1") + "%")
+                .param("from", timestamp(filter.from()))
+                .param("to", timestamp(filter.to()));
+    }
+
+    public long count(UUID companyId, TripFilter filter) {
+        return filtered("select count(*)" + LIST_FILTER, companyId, filter)
                 .query(Long.class)
                 .single();
     }

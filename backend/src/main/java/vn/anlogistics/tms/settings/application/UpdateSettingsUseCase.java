@@ -80,6 +80,7 @@ public class UpdateSettingsUseCase {
                             meta.min(),
                             meta.max(),
                             meta.allowedValues(),
+                            meta.affectsBilling(),
                             row == null ? 0L : row.version());
                 })
                 .toList();

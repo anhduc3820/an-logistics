@@ -52,6 +52,7 @@ public final class TripViews {
             @Nullable String driverPhone) {}
 
     /** Một dòng của {@code GET /trips}. */
+    /** @param referenceAt giờ dùng để xếp chuyến vào ngày: giờ dự kiến, thiếu thì giờ chạy, thiếu nữa thì giờ lập */
     public record TripSummaryView(
             UUID id,
             String code,
@@ -63,9 +64,10 @@ public final class TripViews {
             @Nullable Instant plannedStartAt,
             @Nullable Instant plannedEndAt,
             @Nullable Instant firstSeenAt,
+            Instant referenceAt,
             long version) {}
 
-    static TripSummaryView summary(TripStore.TripRow trip) {
+    static TripSummaryView summary(TripStore.TripRow trip, Instant referenceAt) {
         return new TripSummaryView(
                 trip.id(),
                 trip.code(),
@@ -77,6 +79,7 @@ public final class TripViews {
                 trip.plannedStartAt(),
                 trip.plannedEndAt(),
                 trip.firstSeenAt(),
+                referenceAt,
                 trip.version());
     }
 

@@ -5,12 +5,18 @@ import java.time.Instant;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import vn.anlogistics.tms.dispatch.domain.CorrectionField;
+import vn.anlogistics.tms.dispatch.domain.CorrectionPolicy;
 import vn.anlogistics.tms.dispatch.domain.CorrectionStatus;
 import vn.anlogistics.tms.dispatch.infrastructure.CorrectionStore;
 
 /** DTO lần sửa số liệu sau hoàn thành (BR-22). */
 public final class CorrectionViews {
 
+    /**
+     * @param baseValue giá trị gốc của đại lượng: số km đã chạy hoặc số phút chờ; chỉ có ở câu trả lời của lần đề nghị
+     *     và ở các lần sửa còn chờ duyệt
+     * @param totalDeviationPct chênh cộng dồn so với giá trị gốc (Đ-69)
+     */
     public record CorrectionView(
             UUID id,
             UUID tripId,
@@ -28,9 +34,15 @@ public final class CorrectionViews {
             @Nullable UUID decidedBy,
             @Nullable Instant decidedAt,
             @Nullable String decisionNote,
-            long version) {
+            long version,
+            @Nullable BigDecimal baseValue,
+            @Nullable BigDecimal totalDeviationPct) {
 
         static CorrectionView of(CorrectionStore.Row row) {
+            return of(row, null);
+        }
+
+        static CorrectionView of(CorrectionStore.Row row, CorrectionPolicy.@Nullable Evaluation evaluation) {
             return new CorrectionView(
                     row.id(),
                     row.tripId(),
@@ -48,7 +60,9 @@ public final class CorrectionViews {
                     row.decidedBy(),
                     row.decidedAt(),
                     row.decisionNote(),
-                    row.version());
+                    row.version(),
+                    evaluation == null ? null : evaluation.baseValue(),
+                    evaluation == null ? null : evaluation.totalDeviationPct());
         }
     }
 

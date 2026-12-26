@@ -32,6 +32,7 @@ public class ApproveCorrectionUseCase {
     private final TripStore trips;
     private final CorrectionStore corrections;
     private final WorkItemStore workItems;
+    private final CorrectionEvaluator evaluator;
     private final CorrectionApplier applier;
     private final Clock clock;
     private final ApplicationEventPublisher events;
@@ -41,6 +42,7 @@ public class ApproveCorrectionUseCase {
             TripStore trips,
             CorrectionStore corrections,
             WorkItemStore workItems,
+            CorrectionEvaluator evaluator,
             CorrectionApplier applier,
             Clock clock,
             ApplicationEventPublisher events) {
@@ -48,6 +50,7 @@ public class ApproveCorrectionUseCase {
         this.trips = trips;
         this.corrections = corrections;
         this.workItems = workItems;
+        this.evaluator = evaluator;
         this.applier = applier;
         this.clock = clock;
         this.events = events;
@@ -110,19 +113,7 @@ public class ApproveCorrectionUseCase {
 
     /** Giá trị đã đổi từ lúc đề nghị thì không áp: người duyệt đã xem một chênh lệch khác (BR-22). */
     private void assertStillCurrent(UUID companyId, CorrectionStore.Row row, TripStore.TripRow trip) {
-        CorrectionPolicy.StopSnapshot stop = null;
-        if (row.stopId() != null) {
-            stop = trips.findStops(companyId, trip.id()).stream()
-                    .filter(s -> s.id().equals(row.stopId()))
-                    .findFirst()
-                    .map(s -> new CorrectionPolicy.StopSnapshot(
-                            s.id(), s.arrivedAt(), s.workStartedAt(), s.doneAt(), s.departedAt(), s.handledBy()))
-                    .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.VERSION_CONFLICT));
-        }
-        var current = new CorrectionPolicy.TripSnapshot(
-                trip.status(), false, trip.odometerStartKm(), trips.findOdometerEndKm(companyId, trip.id()));
-        // ngưỡng không dùng ở đây: chỉ cần kiểm hợp lệ và giá trị cũ
-        var evaluation = CorrectionPolicy.evaluate(current, stop, row.field(), row.newValue(), 100);
+        var evaluation = evaluator.evaluate(companyId, trip, row.stopId(), row.field(), row.newValue());
         if (!Objects.equals(evaluation.oldValue(), row.oldValue())) {
             throw new BusinessRuleViolation(ErrorCode.VERSION_CONFLICT);
         }

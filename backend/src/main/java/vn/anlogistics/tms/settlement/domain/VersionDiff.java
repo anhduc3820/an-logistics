@@ -179,7 +179,9 @@ public final class VersionDiff {
      * chúng đã có trong dòng.
      */
     private static StatementLineData withoutNames(StatementLineData line, StatementLineData closed) {
-        var trips = line.trips().stream().map(t -> withVehicleType(t, null)).toList();
+        var trips = line.trips().stream()
+                .map(t -> withVehicleType(t, null, t.orderCount()))
+                .toList();
         var stops = line.stops().stream()
                 .map(s -> withNames(s, "", s.recipientName()))
                 .toList();
@@ -187,9 +189,9 @@ public final class VersionDiff {
     }
 
     private static StatementLineData.TripSummary withVehicleType(
-            StatementLineData.TripSummary t, @Nullable String vehicleTypeName) {
+            StatementLineData.TripSummary t, @Nullable String vehicleTypeName, @Nullable Integer orderCount) {
         return new StatementLineData.TripSummary(
-                t.tripId(), t.tripCode(), t.kind(), t.vehiclePlate(), vehicleTypeName, t.completedAt());
+                t.tripId(), t.tripCode(), t.kind(), t.vehiclePlate(), vehicleTypeName, t.completedAt(), orderCount);
     }
 
     /** Lấy lại tên địa điểm (cùng điểm của đơn) và tên loại xe (cùng chuyến) của dòng đã chốt. */
@@ -201,7 +203,8 @@ public final class VersionDiff {
                 .map(t -> closed.trips().stream()
                         .filter(old -> old.tripId().equals(t.tripId()))
                         .findFirst()
-                        .map(old -> withVehicleType(t, old.vehicleTypeName()))
+                        .map(old -> withVehicleType(
+                                t, old.vehicleTypeName(), old.orderCount() == null ? null : t.orderCount()))
                         .orElse(t))
                 .toList();
         var stops = rebuilt.stops().stream()
@@ -342,7 +345,7 @@ public final class VersionDiff {
                 da.returnOrderIds().stream().sorted().toList(),
                 db.returnOrderIds().stream().sorted().toList(),
                 ids -> ids.size() + " đơn");
-        checkList(changes, "trips", da.trips(), db.trips(), VersionDiff::tripCodes);
+        checkList(changes, "trips", da.trips(), withKnownOrderCounts(da, db), VersionDiff::tripCodes);
         checkList(
                 changes,
                 "stops",
@@ -350,6 +353,17 @@ public final class VersionDiff {
                 db.stops(),
                 stops -> stops.size() + " điểm (" + summarizeStops(stops) + ")");
         return changes;
+    }
+
+    /** Phiên bản chốt trước khi có số đơn trên chuyến: trường trống tính là không đổi (EP-015-V04). */
+    private static List<StatementLineData.TripSummary> withKnownOrderCounts(
+            StatementLineData before, StatementLineData after) {
+        return after.trips().stream()
+                .map(t -> before.trips().stream()
+                                .anyMatch(old -> old.tripId().equals(t.tripId()) && old.orderCount() == null)
+                        ? withVehicleType(t, t.vehicleTypeName(), null)
+                        : t)
+                .toList();
     }
 
     private static String sorted(List<String> values) {

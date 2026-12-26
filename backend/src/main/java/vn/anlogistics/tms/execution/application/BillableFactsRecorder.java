@@ -156,7 +156,7 @@ class BillableFactsRecorder {
                         s.handledBy(),
                         s.tasks().stream()
                                 .map(t -> new BillableFactsCalculator.Task(
-                                        t.orderId(), t.orderPointId(), t.completedAt()))
+                                        t.orderId(), t.orderPointId(), t.completedAt(), t.handled()))
                                 .toList()))
                 .toList();
         var orders = trip.orders().stream()

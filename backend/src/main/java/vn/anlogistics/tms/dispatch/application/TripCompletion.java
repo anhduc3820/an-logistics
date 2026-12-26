@@ -194,7 +194,11 @@ class TripCompletion {
                             tasks.stream()
                                     .filter(t -> t.stopId().equals(s.id()))
                                     .map(t -> new DispatchApi.BillableTask(
-                                            t.orderId(), t.orderPointId(), t.completedAt()))
+                                            t.orderId(),
+                                            t.orderPointId(),
+                                            t.completedAt(),
+                                            t.status() == StopTaskStatus.DONE
+                                                    || t.status() == StopTaskStatus.DONE_WITH_ISSUES))
                                     .toList());
                 })
                 .toList();
