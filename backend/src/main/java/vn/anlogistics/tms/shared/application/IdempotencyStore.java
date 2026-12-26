@@ -3,6 +3,7 @@ package vn.anlogistics.tms.shared.application;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -18,11 +19,17 @@ public class IdempotencyStore {
 
     static final Duration RETENTION = Duration.ofHours(24);
 
+    /** Khoá chưa có phản hồi quá lâu là của yêu cầu đã chết theo máy chủ; phải dài hơn yêu cầu lâu nhất (Đ-72). */
+    static final Duration STALE_CLAIM = Duration.ofMinutes(5);
+
     /** Kết quả khi nhận một khoá. */
     public sealed interface Claim {}
 
-    /** Khoá mới: xử lý yêu cầu như bình thường rồi gọi {@link #complete} hoặc {@link #release}. */
-    public record Fresh() implements Claim {}
+    /**
+     * Khoá mới, hoặc khoá lấy lại của yêu cầu đã chết: xử lý như bình thường rồi gọi {@link #complete} hoặc
+     * {@link #release} với đúng {@code claimedAt}, để yêu cầu cũ chạy chậm không ghi đè lên yêu cầu lấy lại khoá.
+     */
+    public record Fresh(Instant claimedAt) implements Claim {}
 
     /** Đã xử lý xong với cùng thân yêu cầu: trả lại đúng phản hồi cũ. */
     public record Replay(int status, @Nullable String body) implements Claim {}
@@ -40,7 +47,8 @@ public class IdempotencyStore {
 
     @Transactional
     public Claim claim(UUID userId, UUID key, UUID companyId, String method, String path, String requestHash) {
-        var now = Instant.now(clock);
+        // PostgreSQL giữ tới micro giây: cắt trước để so sánh bằng khi hoàn tất
+        var now = Instant.now(clock).truncatedTo(ChronoUnit.MICROS);
         jdbc.sql("delete from shared.idempotency_keys where user_id = :user and key = :key and created_at < :expired")
                 .param("user", userId)
                 .param("key", key)
@@ -60,7 +68,20 @@ public class IdempotencyStore {
                 .param("now", java.sql.Timestamp.from(now))
                 .update();
         if (inserted == 1) {
-            return new Fresh();
+            return new Fresh(now);
+        }
+        int takenOver = jdbc.sql("""
+                        update shared.idempotency_keys set created_at = :now
+                        where user_id = :user and key = :key and request_hash = :hash
+                          and response_status is null and created_at < :stale""")
+                .param("now", java.sql.Timestamp.from(now))
+                .param("user", userId)
+                .param("key", key)
+                .param("hash", requestHash)
+                .param("stale", java.sql.Timestamp.from(now.minus(STALE_CLAIM)))
+                .update();
+        if (takenOver == 1) {
+            return new Fresh(now);
         }
         return jdbc.sql("""
                         select request_hash, response_status, response_body::text as body
@@ -78,11 +99,12 @@ public class IdempotencyStore {
     }
 
     @Transactional
-    public void complete(UUID userId, UUID key, int status, @Nullable String jsonBody) {
+    public void complete(UUID userId, UUID key, Instant claimedAt, int status, @Nullable String jsonBody) {
         jdbc.sql("""
                         update shared.idempotency_keys
                         set response_status = :status, response_body = cast(:body as jsonb)
-                        where user_id = :user and key = :key""")
+                        where user_id = :user and key = :key and created_at = :claimedAt""")
+                .param("claimedAt", java.sql.Timestamp.from(claimedAt))
                 .param("status", status)
                 .param("body", jsonBody)
                 .param("user", userId)
@@ -92,8 +114,9 @@ public class IdempotencyStore {
 
     /** Yêu cầu lỗi phía máy chủ: bỏ khoá để client gửi lại được. */
     @Transactional
-    public void release(UUID userId, UUID key) {
-        jdbc.sql("delete from shared.idempotency_keys where user_id = :user and key = :key")
+    public void release(UUID userId, UUID key, Instant claimedAt) {
+        jdbc.sql("delete from shared.idempotency_keys where user_id = :user and key = :key and created_at = :claimedAt")
+                .param("claimedAt", java.sql.Timestamp.from(claimedAt))
                 .param("user", userId)
                 .param("key", key)
                 .update();

@@ -68,6 +68,10 @@
 
 	# flush_interval -1 để SSE không bị đệm
 	handle /api/* {
+		# lô 50 sự kiện của tài xế cỡ 100 KB; ảnh đi thẳng lên S3. Quá mức thì 413, ứng dụng tài xế tự chia lô (Đ-72)
+		request_body {
+			max_size 2MB
+		}
 		reverse_proxy app:8080 {
 			flush_interval -1
 		}

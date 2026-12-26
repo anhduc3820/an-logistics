@@ -38,14 +38,14 @@ class UserSessionCleanupIT extends IntegrationTestBase {
     }
 
     private void insert(String id, UUID company, UUID user, Instant lastSeen) {
-        jdbc.sql("insert into identity.user_sessions (session_primary_id, company_id, user_id, client, last_seen_at)"
+        jdbc.sql("insert into identity.user_sessions (session_hash, company_id, user_id, client, last_seen_at)"
                         + " values (?, ?, ?, 'WEB', ?)")
                 .params(id, company, user, Timestamp.from(lastSeen))
                 .update();
     }
 
     private boolean exists(String id) {
-        return jdbc.sql("select count(*) from identity.user_sessions where session_primary_id = ?")
+        return jdbc.sql("select count(*) from identity.user_sessions where session_hash = ?")
                         .param(id)
                         .query(Long.class)
                         .single()

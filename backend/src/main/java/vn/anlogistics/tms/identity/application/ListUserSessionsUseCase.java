@@ -18,6 +18,7 @@ import vn.anlogistics.tms.shared.security.RequiresPermission;
 @Component
 public class ListUserSessionsUseCase {
 
+    /** @param id SHA-256 của mã phiên: đủ để thu hồi, không dùng để đăng nhập được (Đ-72) */
     public record SessionView(
             String id,
             ClientType client,
@@ -47,7 +48,7 @@ public class ListUserSessionsUseCase {
                 .orElseThrow(() -> new BusinessRuleViolation(ErrorCode.NOT_FOUND, List.of()));
         return sessionStore.listByUser(companyId, userId).stream()
                 .map(s -> new SessionView(
-                        s.sessionPrimaryId(),
+                        s.sessionHash(),
                         s.client(),
                         s.deviceId(),
                         s.deviceName(),

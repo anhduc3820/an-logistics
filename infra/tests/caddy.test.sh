@@ -73,6 +73,13 @@ check "/driver/ là ứng dụng tài xế" has "$(body "$base/driver/")" "drive
 check "đường dẫn SPA rơi về index.html (driver)" has "$(body "$base/driver/trips/1")" "driver-index"
 check "/driver chuyển sang /driver/" has "$(headers "$base/driver")" "location: /driver/"
 
+# --- giới hạn thân yêu cầu ở /api/* (Đ-72): lô tài xế lớn nhất đi qua, thân quá 2 MB bị chặn trước ứng dụng
+post() { head -c "$1" /dev/zero | curl -s -w ' status=%{http_code}' -H 'Expect:' --data-binary @- "$base/api/v1/driver/events:batch"; }
+check "thân 1 MB tới ứng dụng" has "$(post 1000000)" "upstream-ok size=1000000"
+oversized=$(post 3000000)
+check "thân 3 MB trả 413" has "$oversized" "status=413"
+check "thân 3 MB không tới ứng dụng" lacks "$oversized" "upstream-ok"
+
 # --- Digital Asset Links cho vỏ Android (P23-T01): JSON hợp lệ, không rơi vào SPA admin, không qua /driver/*
 links=$(body "$base/.well-known/assetlinks.json")
 check "assetlinks.json trả 200" test "$(status "$base/.well-known/assetlinks.json")" = 200
