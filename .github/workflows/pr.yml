@@ -151,7 +151,8 @@ jobs:
           git diff --exit-code packages/api-client/src/generated/schema.d.ts
       - name: pnpm verify (lint, typecheck, test, build)
         run: pnpm verify
-      - name: dung lượng lần tải đầu (chỉ in, chưa có ngưỡng)
+      - name: dung lượng lần tải đầu (ngưỡng ở first-load-size.mjs)
+        shell: bash # có pipefail, để lỗi của script không bị tee che mất
         run: node ../infra/ci/first-load-size.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: độ phủ kiểm thử (ngưỡng ở vite.config.ts của từng ứng dụng)
         if: always()

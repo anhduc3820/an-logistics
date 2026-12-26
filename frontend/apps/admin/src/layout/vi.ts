@@ -7,6 +7,12 @@ export const LAYOUT_VI = {
   forbiddenHint:
     'Chức năng này dành cho vai trò nghiệp vụ chuyên trách theo ma trận phân quyền của hệ thống.',
   backHome: 'Về trang chủ',
+  pageLoading: 'Đang mở trang...',
+  pageError: {
+    title: 'Không mở được trang',
+    hint: 'Kiểm tra kết nối mạng rồi tải lại. Nếu vẫn lỗi, hãy báo quản trị.',
+    reload: 'Tải lại',
+  },
   loadingSession: 'Đang kiểm tra phiên đăng nhập...',
   changePassword: 'Đổi mật khẩu',
   logout: 'Đăng xuất',
