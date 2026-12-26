@@ -3,14 +3,14 @@
 ## Metadata
 
 - ID: EP-021
-- Status: VERIFIED
+- Status: IN_PROGRESS
 - Created: 2026-12-22
-- Updated: 2026-12-25
+- Updated: 2026-12-26
 - Source: import of docs/improvement-plan (ENG-208, ENG-209)
 - Base commit: c066c00
 - Verification: APPROVED_WITH_CONDITIONS
 - Verified design: dba7258c6502
-- Implementation: NOT_STARTED
+- Implementation: IN_PROGRESS
 - Review: NOT_REVIEWED
 
 ## 1. Objective
@@ -82,7 +82,7 @@ None.
 
 ### EP-021-T01 · Extract the point editor of the order form
 
-- Status: READY
+- Status: REVIEW_REQUIRED
 - Source: [ENG-208](../../improvement-plan/03-engineering-backlog.md#eng-208--extract-the-point-editor-of-the-order-form) · Order · size S · gate G3
 - Priority: P3
 - Depends on: -
@@ -127,15 +127,18 @@ General rules: [04-testing-strategy.md](../../improvement-plan/04-testing-strate
 
 ## 10. Implementation Progress
 
-- Branch: -
-- Changed files: -
-- Blockers: EP-021-T02 (DEC-21)
-- Next action: Run `/impl-plan EP-021`, starting with EP-021-T01; meet the conditions of the open findings in section 12
+- Branch: `refactor/EP-021-order-point-editor`, on top of `feat/EP-018-dispatcher-alerts`
+- Changed files: see the report
+- Blockers: EP-021-T02 waits for DEC-21
+- Next action: CI of the PR; after the answer to DEC-21 run `/impl-plan EP-021` with EP-021-T02
 
 ## 11. Test Evidence
 
 | Date | Task | Command | Result | Evidence |
 | --- | --- | --- | --- | --- |
+| 2026-12-26 | EP-021-T01 | `npx vitest run src/features/orders` before the split | PASS | 18 tests; `orderPoints.test.tsx` 2 on the old form, which recorded the request body |
+| 2026-12-26 | EP-021-T01 | `pnpm verify` | PASS | after the split, the test file unchanged: admin 147, driver 295 (TC-208-U1) |
+| 2026-12-26 | EP-021-T01 | PR CI: Playwright, existing order flow (TC-208-E1) | CI_PENDING | the PR of this branch |
 
 ## 12. Review Findings
 
