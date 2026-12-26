@@ -2,6 +2,7 @@ package vn.anlogistics.tms.execution;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.hamcrest.Matchers.hasItem;
 
 import java.time.Duration;
 import java.util.List;
@@ -47,8 +48,18 @@ class RedeliveryAfterClosingIT extends DriverTripScenario {
                 .param("id", UUID.fromString(orderId))
                 .query(UUID.class)
                 .single();
+        // TC-407-I1: đơn đã lên bảng kê đang được giao lại, phải xác nhận mới chốt được (DR-03, Đ-71)
+        await().atMost(Duration.ofSeconds(15))
+                .untilAsserted(() -> as(accountant)
+                        .get("/api/v1/settlement/periods/" + periodId + "/readiness")
+                        .then()
+                        .statusCode(200)
+                        .body("findings.find { it.code == 'ORDER_NOT_FINAL' }.orders.orderId", hasItem(orderId)));
+        List<String> acknowledged = as(accountant)
+                .get("/api/v1/settlement/periods/" + periodId + "/readiness")
+                .path("findings.code");
         String checksum = as(accountant)
-                .body(Map.of("version", 0))
+                .body(Map.of("version", 0, "acknowledgedWarnings", acknowledged))
                 .post("/api/v1/settlement/periods/" + periodId + "/close")
                 .then()
                 .statusCode(200)

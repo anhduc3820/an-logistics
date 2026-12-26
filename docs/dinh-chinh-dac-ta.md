@@ -64,6 +64,7 @@ Tất cả các mục, trừ phần "Tạm quyết" và "Còn mở" của Đ-60,
 | Đ-68 | Thay đổi đến sau khi chốt kỳ: bảng `period_discrepancies`, danh sách, thông báo, bỏ qua (2026-12-25) | 2, 3, 4, 7 | Chốt · đã gộp |
 | Đ-69 | Ngưỡng duyệt sửa số liệu tính cộng dồn; đổi ngày nghiệp vụ phải duyệt; tìm chuyến không có giờ dự kiến (2026-12-25) | 2, 4 | Chốt · đã gộp, kế toán chưa xác nhận |
 | Đ-70 | Bảng kê nói rõ km chung của chuyến, người bốc xếp không ghi nhận, tham số ảnh hưởng kỳ đang mở (2026-12-25) | 2, 4 | Chốt · đã gộp |
+| Đ-71 | Việc còn dở trước khi chốt kỳ: báo cáo, xác nhận từng loại, từ chối lần sửa sau khi chốt (2026-12-26) | 2, 3, 4 | Chốt · đã gộp, kế toán chưa xác nhận |
 
 Nguồn gốc các mục:
 - Đ-01 đến Đ-06: phát hiện khi đọc lần đầu.
@@ -1881,7 +1882,7 @@ Chốt khi hiện thực (trong phạm vi tài liệu, chủ dự án xem lại)
 Chờ chủ dự án quyết (đặc tả chưa nói, mã đang cho phép):
 
 - Ngưỡng `edit.approval_threshold_pct` tính theo từng lần sửa, nên nhiều lần sửa nhỏ liên tiếp không cần Kế toán duyệt. **Đã xử lý ở Đ-69.**
-- Được chốt kỳ chưa hết ngày, hoặc còn đơn có chuyến chưa hoàn thành.
+- Được chốt kỳ chưa hết ngày, hoặc còn đơn có chuyến chưa hoàn thành. **Đã xử lý ở Đ-71: được, sau khi xác nhận.**
 
 ## Đ-44. P16 · Báo cáo vận hành và giấy vận tải PDF (2026-12-11)
 
@@ -2355,3 +2356,16 @@ create index ix_undelivered_events_resolution
 2. Không ghi được người bốc xếp thì không có dữ kiện `HANDLED_BY`. Điểm có hàng được bốc dỡ thì dữ kiện thời gian bốc dỡ mang cờ `handled_by_missing`; bảng kê ghi "Không ghi nhận". Điểm chỉ giao thất bại hoặc bỏ qua không có cờ. Thay ý cuối Đ-48 mục 3.
 3. Dữ kiện đã ghi giữ nguyên; chuyến được tính lại sau khi sửa số liệu thì theo quy tắc mới.
 4. `GET /settings` trả `affectsBilling` cho các khoá mà kỳ đang mở phụ thuộc: `business_day.cutoff_time`, `settlement.default_period_type`, `settlement.default_assignment_rule`, `edit.approval_threshold_pct`, `odometer.deviation_pct`. Trang tham số hỏi lại trước khi đổi. Tham số vẫn chưa có ngày hiệu lực.
+
+## Đ-71. Việc còn dở trước khi chốt kỳ (2026-12-26)
+
+**Vênh:** chốt kỳ chỉ xét phiên bản và trạng thái, nên kỳ còn lần sửa chờ duyệt, chuyến chưa xong hay chứng từ chưa về vẫn chốt mà không ai hay. Lần sửa còn treo lúc chốt thì sau đó không duyệt được, cũng không từ chối được (ENG-403 đến ENG-407; EP-014). Kế toán chưa xác nhận quy tắc này (Đ-60).
+
+**Chốt:**
+
+1. Một loại chặn chốt kỳ, không xác nhận để bỏ qua được: `EVENTS_UNPROCESSED`, sự kiện của `settlement` đã lỗi hoặc chờ quá 30 giây. `event_publication` không có công ty nên số này là của cả hệ thống. Sự kiện hết lượt phát lại thì xử lý theo `/system/failed-events` (tab 4).
+2. Các loại phải xác nhận: `PERIOD_NOT_ENDED` (kỳ chưa hết ngày nghiệp vụ cuối), `CORRECTION_PENDING`, `DISCREPANCY_OPEN`, `TRIP_NOT_COMPLETED`, `ORDER_NOT_FINAL` (đơn đang giao lại), `TRIP_DATA_ANOMALY`, `PAPERWORK_MISSING` (chứng từ gốc chưa về văn phòng), `HANDLED_BY_MISSING`. Mỗi loại nêu số đơn và tối đa 20 đơn để mở; riêng sự kiện nêu số lượng, kỳ chưa hết nêu ngày (chủ dự án, 2026-12-25).
+3. Việc còn dở được tính lại trong giao dịch chốt kỳ. Loại nào chưa được xác nhận thì `409`, kể cả loại vừa xuất hiện sau khi Kế toán xem báo cáo. Xác nhận theo loại, không theo từng đơn. Loại và số lượng đã xác nhận ghi vào nhật ký `PERIOD_WARNINGS_ACKNOWLEDGED`.
+4. Kỳ đã chốt: duyệt lần sửa vẫn bị chặn (`PERIOD_CLOSED`), từ chối thì được, vì từ chối không đổi số liệu nào.
+5. `settlement` không đọc `dispatch`, `order` hay `execution`: trạng thái lần sửa, trạng thái đơn và mã bất thường tới bằng sự kiện. Đơn và chuyến có trước bản này không có dữ liệu đó nên không sinh cảnh báo.
+6. **Phát hành:** máy chủ và web văn phòng triển khai cùng lúc. Web bản cũ không xác nhận được cảnh báo nên không chốt được kỳ còn việc dở.

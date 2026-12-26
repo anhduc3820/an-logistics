@@ -14,6 +14,7 @@ export const ERROR_MESSAGES: Readonly<Record<string, string>> = {
   VEHICLE_NOT_ELIGIBLE: 'Xe không đủ điều kiện để thực hiện chuyến này.',
   DRIVER_NOT_ELIGIBLE: 'Tài xế không đủ điều kiện để thực hiện chuyến này.',
   PROOF_REQUIRED: 'Chưa đủ bằng chứng bắt buộc theo yêu cầu khách hàng.',
+  PERIOD_NOT_READY: 'Kỳ còn dữ liệu đang chờ xử lý, chưa chốt được.',
   PERIOD_CLOSED: 'Kỳ bảng kê đã chốt, không thể chỉnh sửa dữ liệu thuộc kỳ này.',
   SPLIT_EXCEEDS_PARENT: 'Khối lượng tách vượt quá đơn hàng gốc.',
   REASON_REQUIRED: 'Vui lòng chọn lý do trước khi thực hiện.',
