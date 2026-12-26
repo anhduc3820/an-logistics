@@ -51,6 +51,7 @@ public interface GeocodingProvider {
 - Trình duyệt gọi `GET /api/v1/geocode`, máy chủ gọi hộ nhà cung cấp; khoá API không bao giờ xuất hiện ở giao diện.
 - Ô tìm chờ người dùng ngừng gõ 400 ms và có ít nhất 3 ký tự mới gọi; dùng session token của nhà cung cấp (nếu có) để cả phiên gõ tính là một lượt.
 - Kết quả tìm kiếm chỉ lưu tạm theo điều khoản của nhà cung cấp được chọn (cache Redis `geocode`, TTL theo điều khoản, ADR-20). Toạ độ mà điều phối đã kéo ghim xác nhận và lưu thành Địa điểm là dữ liệu của công ty, dùng lâu dài.
+- Địa chỉ nhập tay trong đơn cũng đặt được ghim (Đ-75): tìm qua `/geocode`, kéo ghim hoặc nhập toạ độ, lưu ở `order_points.geo`. Bản đồ hoặc dịch vụ tìm hỏng thì đơn vẫn lưu được.
 - Chọn nhà cung cấp ở M1 (Google Maps, Vietmap, Goong) bằng cách thử 50 địa chỉ thật của khách: tỷ lệ tìm đúng trong 100 m tính từ cổng, chi phí dự kiến, điều khoản lưu dữ liệu.
 
 ## Nền bản đồ

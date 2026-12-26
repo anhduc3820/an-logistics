@@ -20,14 +20,12 @@ import {
   Switch,
   Table,
   Tag,
-  Typography,
 } from 'antd';
-import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { api } from '../../lib/api';
-import { useLocationMap } from './useMapLibre';
+import LocationMapPicker from './LocationMapPicker';
 import { MASTERDATA_VI } from './vi';
 import { PageTitle } from '../../lib/PageTitle';
 
@@ -46,37 +44,6 @@ const schema = z.object({
 });
 
 type FormValues = z.infer<typeof schema>;
-
-function LocationMapPicker({
-  lat,
-  lng,
-  radiusM,
-  onPick,
-}: {
-  readonly lat: number;
-  readonly lng: number;
-  readonly radiusM: number;
-  readonly onPick: (lat: number, lng: number) => void;
-}) {
-  const containerRef = useLocationMap({ lat, lng, radiusM, onPick });
-  return (
-    <div>
-      <div
-        ref={containerRef}
-        style={{
-          width: '100%',
-          height: 260,
-          borderRadius: 6,
-          border: '1px solid #d9d9d9',
-          overflow: 'hidden',
-        }}
-      />
-      <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-        {MASTERDATA_VI.locations.mapHint}
-      </Typography.Text>
-    </div>
-  );
-}
 
 export interface LocationsPageProps {
   readonly search?: string | undefined;

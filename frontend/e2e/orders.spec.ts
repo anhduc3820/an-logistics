@@ -1,4 +1,14 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
+import {
+  assign,
+  createTrip,
+  DISPATCHER_PHONE,
+  dispatchTrip,
+  driverPhone,
+  get,
+  login as apiLogin,
+  pickVehicleAndDriver,
+} from './support/api';
 
 /** Luồng 1 (tab 9): tạo đơn hai điểm giao, tách đơn, tìm lại theo mã tham chiếu. */
 async function login(page: Page) {
@@ -59,4 +69,47 @@ test('tạo đơn hai điểm giao, tách đơn, tìm lại theo mã tham chiế
   await expect(page.getByLabel('Mã tham chiếu của khách')).toHaveValue('');
   await page.getByRole('button', { name: 'Lưu đơn' }).click();
   await expect(page.getByText('Chưa xếp chuyến').first()).toBeVisible();
+});
+
+/** TC-209-E1 (ORD-01, ENG-209): ghim đặt trong đơn là toạ độ mà nút chỉ đường của tài xế dùng. */
+test('đặt và sửa ghim cho địa chỉ lẻ, điểm dừng của tài xế mang đúng toạ độ', async ({ page }) => {
+  await login(page);
+  await page.getByRole('menuitem', { name: 'Đơn hàng' }).click();
+  await page.getByRole('button', { name: 'Tạo đơn', exact: true }).click();
+  await page.getByLabel('Khách hàng').click();
+  await page.locator('.ant-select-item-option').first().click();
+  await page.getByLabel('Khối lượng (kg)').first().fill('500');
+  await fillPoint(page.getByTestId('point-0'), 'Kho tổng, Bình Dương');
+  await fillPoint(page.getByTestId('point-1'), 'Cát Lái');
+
+  const delivery = page.getByTestId('point-1');
+  await delivery.getByRole('button', { name: 'Đặt ghim trên bản đồ' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Vị trí của địa chỉ' });
+  await dialog.getByLabel('Tìm địa chỉ').click();
+  await page.getByText(/^Cảng Cát Lái — /).click();
+  await expect(dialog.getByLabel('Vĩ độ')).toHaveValue('10.7640');
+  await dialog.getByRole('button', { name: 'Dùng vị trí này' }).click();
+  await delivery.getByRole('button', { name: 'Sửa ghim' }).click();
+  await dialog.getByLabel('Vĩ độ').fill('10.7655');
+  await dialog.getByRole('button', { name: 'Dùng vị trí này' }).click();
+  await expect(delivery.getByText('Đã đặt ghim')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Lưu đơn' }).click();
+  await expect(page).toHaveURL(/\/orders\/[0-9a-f-]{36}$/);
+  const orderId = page.url().split('/').pop() ?? '';
+
+  const [dispatcher, driver] = await Promise.all([
+    apiLogin(DISPATCHER_PHONE),
+    apiLogin(driverPhone(14), 'DRIVER_PWA'),
+  ]);
+  const tripId = await createTrip(dispatcher, orderId);
+  const { vehicleId, driverId } = await pickVehicleAndDriver(
+    dispatcher,
+    '51C-900.09',
+    driverPhone(14),
+  );
+  await assign(dispatcher, tripId, vehicleId, driverId);
+  await dispatchTrip(dispatcher, tripId);
+  const trip = await get(driver, `/api/v1/driver/trips/${tripId}`);
+  expect(trip.stops[1]).toMatchObject({ lat: 10.7655, lng: 106.7915 });
 });

@@ -153,7 +153,8 @@ export function buildMapStyle(): StyleSpecification {
 export interface UseLocationMapOptions {
   readonly lat: number;
   readonly lng: number;
-  readonly radiusM: number;
+  /** Bỏ trống thì không vẽ vùng địa lý. */
+  readonly radiusM?: number | undefined;
   readonly onPick: (lat: number, lng: number) => void;
 }
 
@@ -196,6 +197,9 @@ export function useLocationMap({ lat, lng, radiusM, onPick }: UseLocationMapOpti
     });
 
     map.on('load', () => {
+      if (initial.radiusM === undefined) {
+        return;
+      }
       map.addSource('geofence', {
         type: 'geojson',
         data: circleGeoJson(initial.lat, initial.lng, initial.radiusM),
@@ -234,7 +238,7 @@ export function useLocationMap({ lat, lng, radiusM, onPick }: UseLocationMapOpti
     marker.setLngLat([lng, lat]);
     map.easeTo({ center: [lng, lat], duration: 250 });
     const src = map.getSource('geofence');
-    if (src instanceof GeoJSONSource) {
+    if (radiusM !== undefined && src instanceof GeoJSONSource) {
       void src.setData(circleGeoJson(lat, lng, radiusM));
     }
   }, [lat, lng, radiusM]);

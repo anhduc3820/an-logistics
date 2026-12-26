@@ -24,7 +24,7 @@ export default defineConfig({
         'src/features/fleet/{CreateDriverDialog,DocumentTypesDrawer,DriverDocumentsDrawer,DriverLeavesDrawer,DriversPage,EditDriverDialog,VehicleAvailabilityDialog,VehicleDocumentsDrawer,VehicleFormDialog,VehiclesPage}.tsx',
         'src/features/fleet/vehicleForm.ts',
         'src/features/masterdata/{CarriersPage,ContractsPage,CustomersPage,LocationsPage,VehicleTypesPage}.tsx',
-        'src/features/orders/{OrderFormFields.tsx,OrderFormPage.tsx,OrderPointsEditor.tsx,orderForm.ts}',
+        'src/features/orders/{OrderFormFields.tsx,OrderFormPage.tsx,OrderPointsEditor.tsx,PointPin.tsx,PointPinDialog.tsx,orderForm.ts}',
         'src/features/platform/{ReasonCodesPage,UsersPage}.tsx',
         'src/features/recurring-orders/{RecurringOrderFormPage.tsx,recurringForm.ts}',
       ],
